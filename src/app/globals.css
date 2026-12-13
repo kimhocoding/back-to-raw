@@ -1,26 +1,80 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-canvas: #f4f4f0;
+  --bg-surface: #ffffff;
+  --bg-obsidian: #0c0d0c;
+  --bg-obsidian-soft: #171917;
+  --ink-primary: #0c0d0c;
+  --ink-secondary: #5c5f5a;
+  --ink-muted: #8a8d86;
+  --volt: #ccff00;
+  --volt-hover: #b8eb00;
+  --signal-orange: #ff4d2a;
+  --signal-cobalt: #2563eb;
+  --border-hairline: rgba(12, 13, 12, 0.09);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-obsidian: var(--bg-obsidian);
+  --color-volt: var(--volt);
+  --color-signal: var(--signal-orange);
+  --font-sans: var(--font-display), "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
 }
 
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-feature-settings: "ss01" on, "cv01" on;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Subtle kinetic dot-grid background for obsidian heroes */
+.btr-kinetic-grid {
+  background-color: #0c0d0c;
+  background-image:
+    radial-gradient(circle at 82% 18%, rgba(204, 255, 0, 0.22) 0%, transparent 44%),
+    radial-gradient(circle at 12% 90%, rgba(255, 77, 42, 0.14) 0%, transparent 38%),
+    radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 22px 22px;
+}
+
+/* Ticket stub notch divider */
+.btr-ticket-cut {
+  position: relative;
+}
+.btr-ticket-cut::before,
+.btr-ticket-cut::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #0c0d0c;
+  transform: translateY(-50%);
+}
+.btr-ticket-cut::before {
+  left: -10px;
+}
+.btr-ticket-cut::after {
+  right: -10px;
+}
+
+/* Hide scrollbars cleanly for horizontal filter chips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
