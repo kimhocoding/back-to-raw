@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { HOST_TYPE_LABELS, SPORT_META_CONFIG } from "@/lib/types";
-import { SessionCard } from "./SessionCard";
+import { TimelineSessionRow } from "./TimelineSessionRow";
 
 export function HostLinkInBioClient({ handle }: { handle: string }) {
   const {
@@ -37,10 +37,12 @@ export function HostLinkInBioClient({ handle }: { handle: string }) {
   if (!host) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
-        <h1 className="text-xl font-bold">/@{handle} 호스트를 찾을 수 없습니다.</h1>
+        <h1 className="text-xl font-bold text-white">
+          /@{handle} 호스트를 찾을 수 없습니다.
+        </h1>
         <Link
           href="/hosts"
-          className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#0C0D0C] px-5 py-2.5 text-sm font-bold text-[#CCFF00]"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#CCFF00] px-5 py-2.5 text-sm font-extrabold text-[#080808]"
         >
           <ArrowLeft className="h-4 w-4" /> 호스트 디렉토리로 이동
         </Link>
@@ -71,25 +73,25 @@ export function HostLinkInBioClient({ handle }: { handle: string }) {
 
   return (
     <div className="mx-auto max-w-4xl px-4 pt-5 sm:px-6 space-y-6">
-      {/* Link-in-Bio Hero Card */}
-      <section className="overflow-hidden rounded-[28px] border border-black/[0.1] bg-white shadow-sm">
-        <div className="relative h-44 sm:h-56 w-full bg-[#0C0D0C]">
+      {/* Dark Editorial Link-in-Bio Hero */}
+      <section className="overflow-hidden rounded-[28px] border border-white/[0.11] bg-[#111211]">
+        <div className="relative h-44 sm:h-56 w-full bg-[#080808]">
           <img
             src={host.coverUrl}
             alt={host.name}
-            className="h-full w-full object-cover opacity-80"
+            className="h-full w-full object-cover opacity-75"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0C0D0C] via-[#0C0D0C]/35 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#111211] via-[#111211]/35 to-black/30" />
 
           <div className="absolute left-4 right-4 top-4 flex items-center justify-between">
-            <span className="rounded-full bg-black/70 px-3 py-1 font-mono text-[11px] font-bold text-[#CCFF00] backdrop-blur">
-              BACK TO RAW · LINK IN BIO
+            <span className="rounded-full border border-white/15 bg-black/70 px-3 py-1 font-mono text-[10px] font-bold text-[#CCFF00] backdrop-blur">
+              LINK IN BIO // BACK TO RAW
             </span>
             <div className="flex gap-2">
               {isOwner && (
                 <Link
                   href="/studio"
-                  className="inline-flex items-center gap-1 rounded-full bg-[#CCFF00] px-3 py-1 text-[11px] font-bold text-[#0C0D0C]"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#CCFF00] px-3 py-1 text-[11px] font-extrabold text-[#080808]"
                 >
                   <SlidersHorizontal className="h-3 w-3" /> 스튜디오 관리
                 </Link>
@@ -97,39 +99,36 @@ export function HostLinkInBioClient({ handle }: { handle: string }) {
               <button
                 type="button"
                 onClick={copyBioLink}
-                className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 font-mono text-[11px] font-bold text-[#0C0D0C] hover:bg-white"
+                className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/70 px-3 py-1 font-mono text-[11px] font-bold text-white backdrop-blur hover:border-[#CCFF00]"
               >
-                <Copy className="h-3 w-3" /> /@{host.handle}
+                <Copy className="h-3 w-3 text-[#CCFF00]" /> /@{host.handle}
               </button>
             </div>
           </div>
         </div>
 
         <div className="relative px-5 pb-6 sm:px-7">
-          {/* Avatar overlapping cover */}
           <div className="-mt-10 flex flex-wrap items-end justify-between gap-4">
             <div className="flex items-end gap-3.5">
-              <div className="flex h-20 w-20 items-center justify-center rounded-[22px] border-4 border-white bg-[#0C0D0C] font-mono text-2xl font-bold text-[#CCFF00] shadow-lg">
+              <div className="flex h-20 w-20 items-center justify-center rounded-[22px] border-4 border-[#111211] bg-[#080808] font-mono text-2xl font-black text-[#CCFF00] ring-1 ring-white/15">
                 {host.avatarInitials}
               </div>
               <div className="pb-1">
                 <div className="flex items-center gap-1.5">
-                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0C0D0C]">
+                  <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
                     {host.name}
                   </h1>
-                  {host.isVerified && (
-                    <BadgeCheck className="h-5 w-5 text-[#2563EB]" />
-                  )}
+                  {host.isVerified && <BadgeCheck className="h-5 w-5 text-[#3B82F6]" />}
                 </div>
-                <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[12px] text-[#5C5F5A]">
+                <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#A0A49E]">
                   <span>/@{host.handle}</span>
-                  <span>·</span>
+                  <span>//</span>
                   <span>{HOST_TYPE_LABELS[host.hostType]}</span>
                   {host.instagramHandle && (
                     <>
-                      <span>·</span>
-                      <span className="inline-flex items-center gap-1 text-[#0C0D0C]">
-                        <AtSign className="h-3 w-3" /> {host.instagramHandle}
+                      <span>//</span>
+                      <span className="inline-flex items-center gap-1 text-white/90">
+                        <AtSign className="h-3 w-3 text-[#CCFF00]" /> {host.instagramHandle}
                       </span>
                     </>
                   )}
@@ -137,47 +136,40 @@ export function HostLinkInBioClient({ handle }: { handle: string }) {
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => toggleFollowHost(host.id)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-[13px] font-bold transition ${
-                  isFollowing
-                    ? "bg-[#0C0D0C] text-[#CCFF00]"
-                    : "bg-[#CCFF00] text-[#0C0D0C] ring-1 ring-black/15 hover:bg-[#B8EB00]"
-                }`}
-              >
-                {isFollowing ? (
-                  <>
-                    <BellRing className="h-4 w-4" /> 오픈 알림 ON
-                  </>
-                ) : (
-                  <>
-                    <Bell className="h-4 w-4" /> 다음 세션 알림 받기
-                  </>
-                )}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => toggleFollowHost(host.id)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-[13px] font-extrabold transition ${
+                isFollowing
+                  ? "border border-[#CCFF00] bg-[#CCFF00]/12 text-[#CCFF00]"
+                  : "bg-[#CCFF00] text-[#080808] hover:bg-[#B8EB00]"
+              }`}
+            >
+              {isFollowing ? (
+                <>
+                  <BellRing className="h-4 w-4" /> 오픈 알림 ON
+                </>
+              ) : (
+                <>
+                  <Bell className="h-4 w-4" /> 다음 세션 알림 받기
+                </>
+              )}
+            </button>
           </div>
 
-          {/* Bio & Sport Tags */}
-          <p className="mt-4 text-[14px] font-semibold text-[#0C0D0C]">
-            {host.tagline}
-          </p>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-[#5C5F5A]">
-            {host.bio}
-          </p>
+          <p className="mt-4 text-[14px] font-semibold text-white">{host.tagline}</p>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-[#A0A49E]">{host.bio}</p>
 
           <div className="mt-3.5 flex flex-wrap gap-1.5">
             {host.isFoundingHost && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#0C0D0C] px-2.5 py-1 font-mono text-[10px] font-bold text-[#CCFF00]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#CCFF00]/35 bg-[#CCFF00]/10 px-2.5 py-1 font-mono text-[10px] font-bold text-[#CCFF00]">
                 <Sparkles className="h-3 w-3" /> FOUNDING HOST
               </span>
             )}
             {host.primarySports.map((sp) => (
               <span
                 key={sp}
-                className="rounded-full bg-[#F4F4F0] px-3 py-1 font-mono text-[11px] font-bold text-[#0C0D0C]"
+                className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 font-mono text-[10px] font-bold text-white/85"
               >
                 {SPORT_META_CONFIG[sp].tag} · {SPORT_META_CONFIG[sp].label}
               </span>
@@ -185,50 +177,44 @@ export function HostLinkInBioClient({ handle }: { handle: string }) {
           </div>
 
           {/* 3-Metric Trust Strip */}
-          <div className="mt-5 grid grid-cols-3 gap-2.5 border-t border-black/[0.07] pt-5">
-            <div className="rounded-2xl bg-[#F4F4F0] p-3.5 text-center">
-              <p className="font-mono text-xl font-bold text-[#0C0D0C]">
+          <div className="mt-5 grid grid-cols-3 gap-2.5 border-t border-white/[0.08] pt-5">
+            <div className="rounded-2xl border border-white/[0.07] bg-[#080808] p-3.5 text-center">
+              <p className="font-mono text-xl font-bold text-white">
                 {host.totalSessionsHosted}
               </p>
-              <p className="mt-0.5 text-[11px] font-medium text-[#5C5F5A]">
-                누적 진행 세션
-              </p>
+              <p className="mt-0.5 text-[11px] text-[#6C706A]">누적 진행 세션</p>
             </div>
-            <div className="rounded-2xl bg-[#F4F4F0] p-3.5 text-center">
-              <p className="font-mono text-xl font-bold text-[#0C0D0C]">
+            <div className="rounded-2xl border border-white/[0.07] bg-[#080808] p-3.5 text-center">
+              <p className="font-mono text-xl font-bold text-[#CCFF00]">
                 {host.avgAttendanceRate}%
               </p>
-              <p className="mt-0.5 text-[11px] font-medium text-[#5C5F5A]">
-                평균 현장 출석률
-              </p>
+              <p className="mt-0.5 text-[11px] text-[#6C706A]">평균 현장 출석률</p>
             </div>
-            <div className="rounded-2xl bg-[#F4F4F0] p-3.5 text-center">
-              <p className="font-mono text-xl font-bold text-[#0C0D0C]">
+            <div className="rounded-2xl border border-white/[0.07] bg-[#080808] p-3.5 text-center">
+              <p className="font-mono text-xl font-bold text-white">
                 {host.followerCount.toLocaleString()}
               </p>
-              <p className="mt-0.5 text-[11px] font-medium text-[#5C5F5A]">
-                오픈 알림 팔로워
-              </p>
+              <p className="mt-0.5 text-[11px] text-[#6C706A]">오픈 알림 팔로워</p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Open Sessions (with ?ref=host automatic attribution!) */}
+      {/* Open Sessions Timeline (?ref=host direct attribution) */}
       <section className="space-y-3.5">
         <div className="flex items-center justify-between">
           <div>
-            <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#5C5F5A]">
-              OPEN SESSIONS · DIRECT LINK ATTRIBUTION
+            <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#6C706A]">
+              OPEN TIMELINE // DIRECT LINK ATTRIBUTION
             </p>
-            <h2 className="text-lg font-bold text-[#0C0D0C]">
+            <h2 className="text-lg font-bold text-white">
               현재 모집 중인 세션 ({hostSessions.length})
             </h2>
           </div>
           {isOwner && (
             <Link
               href="/studio/new"
-              className="rounded-full bg-[#0C0D0C] px-3.5 py-1.5 text-[12px] font-bold text-[#CCFF00]"
+              className="rounded-full bg-[#CCFF00] px-3.5 py-1.5 text-[12px] font-extrabold text-[#080808]"
             >
               + 새 세션 열기
             </Link>
@@ -236,20 +222,20 @@ export function HostLinkInBioClient({ handle }: { handle: string }) {
         </div>
 
         {hostSessions.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-black/15 bg-white p-10 text-center">
-            <p className="text-sm font-bold text-[#0C0D0C]">
+          <div className="rounded-3xl border border-dashed border-white/15 bg-[#111211] p-10 text-center">
+            <p className="text-sm font-bold text-white">
               현재 열려 있는 세션이 없습니다.
             </p>
-            <p className="mt-1 text-[12px] text-[#5C5F5A]">
-              상단 <strong>다음 세션 알림 받기</strong>를 켜두면 오픈 즉시 알려드립니다!
+            <p className="mt-1 text-[12px] text-[#A0A49E]">
+              상단 <strong className="text-white">다음 세션 알림 받기</strong>를 켜두면 오픈 즉시 알려드립니다!
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-3">
             {hostSessions.map((session) => {
               const counts = getSessionCounts(session.id);
               return (
-                <SessionCard
+                <TimelineSessionRow
                   key={session.id}
                   session={session}
                   host={host}
@@ -264,53 +250,53 @@ export function HostLinkInBioClient({ handle }: { handle: string }) {
         )}
       </section>
 
-      {/* Verified Community Reviews */}
-      <section className="rounded-[24px] border border-black/[0.08] bg-white p-5 sm:p-6 space-y-5">
+      {/* Verified Reviews */}
+      <section className="rounded-[24px] border border-white/[0.09] bg-[#111211] p-5 sm:p-6 space-y-5">
         <div className="flex items-center justify-between">
           <div>
-            <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#5C5F5A]">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#6C706A]">
               VERIFIED REVIEWS
             </p>
-            <h2 className="text-lg font-bold text-[#0C0D0C]">
+            <h2 className="text-lg font-bold text-white">
               참여자 리얼 후기 ({hostReviews.length})
             </h2>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#F4F4F0] px-3 py-1 font-mono text-xs font-bold">
-            <Star className="h-3.5 w-3.5 fill-[#0C0D0C] text-[#0C0D0C]" />
+          <span className="inline-flex items-center gap-1 rounded-full border border-white/12 bg-[#080808] px-3 py-1 font-mono text-xs font-bold text-[#CCFF00]">
+            <Star className="h-3.5 w-3.5 fill-[#CCFF00] text-[#CCFF00]" />
             5.0
           </span>
         </div>
 
         <div className="space-y-3">
           {hostReviews.map((rev) => (
-            <div key={rev.id} className="rounded-2xl bg-[#F4F4F0] p-4">
+            <div
+              key={rev.id}
+              className="rounded-2xl border border-white/[0.07] bg-[#080808] p-4"
+            >
               <div className="flex items-center justify-between">
-                <span className="text-[13px] font-bold text-[#0C0D0C]">
-                  {rev.authorName}
-                </span>
+                <span className="text-[13px] font-bold text-white">{rev.authorName}</span>
                 <div className="flex items-center gap-0.5">
                   {Array.from({ length: rev.rating }).map((_, idx) => (
                     <Star
                       key={idx}
-                      className="h-3 w-3 fill-[#0C0D0C] text-[#0C0D0C]"
+                      className="h-3 w-3 fill-[#CCFF00] text-[#CCFF00]"
                     />
                   ))}
                 </div>
               </div>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-[#3A3D38]">
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[#A0A49E]">
                 {rev.content}
               </p>
             </div>
           ))}
         </div>
 
-        {/* Quick Add Review */}
         <form
           onSubmit={handleSubmitReview}
-          className="border-t border-black/[0.07] pt-4 space-y-2.5"
+          className="border-t border-white/[0.08] pt-4 space-y-2.5"
         >
           <div className="flex items-center justify-between">
-            <label className="text-[12px] font-bold text-[#0C0D0C]">
+            <label className="text-[12px] font-bold text-white">
               후기 남기기 ({currentUser.displayName})
             </label>
             <div className="flex gap-1">
@@ -324,8 +310,8 @@ export function HostLinkInBioClient({ handle }: { handle: string }) {
                   <Star
                     className={`h-4 w-4 ${
                       n <= reviewRating
-                        ? "fill-[#0C0D0C] text-[#0C0D0C]"
-                        : "text-black/20"
+                        ? "fill-[#CCFF00] text-[#CCFF00]"
+                        : "text-white/20"
                     }`}
                   />
                 </button>
@@ -338,11 +324,11 @@ export function HostLinkInBioClient({ handle }: { handle: string }) {
               value={reviewText}
               onChange={(e) => setReviewText(e.target.value)}
               placeholder="세션 분위기와 배운 점을 짧게 남겨주세요..."
-              className="flex-1 rounded-xl border border-black/15 px-3.5 py-2.5 text-[13px] outline-none focus:border-[#0C0D0C]"
+              className="flex-1 rounded-xl border border-white/15 bg-[#080808] px-3.5 py-2.5 text-[13px] text-white placeholder:text-white/30 outline-none focus:border-[#CCFF00]"
             />
             <button
               type="submit"
-              className="shrink-0 rounded-xl bg-[#0C0D0C] px-4 py-2.5 text-[13px] font-bold text-[#CCFF00]"
+              className="shrink-0 rounded-xl bg-[#CCFF00] px-4 py-2.5 text-[13px] font-extrabold text-[#080808]"
             >
               등록
             </button>

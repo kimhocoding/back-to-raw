@@ -166,20 +166,23 @@ export default function NewSessionPage() {
     }
   };
 
+  const inputCls =
+    "w-full rounded-xl border border-white/15 bg-[#080808] px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 outline-none focus:border-[#CCFF00]";
+
   return (
     <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
       <div className="mb-5 flex items-center gap-3">
         <Link
           href="/studio"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/10 bg-white hover:border-black/30"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-[#111211] text-white hover:border-white/30"
         >
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div>
-          <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#5C5F5A]">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#CCFF00]">
             30-SECOND SESSION STUDIO · ₩0
           </p>
-          <h1 className="text-xl font-bold tracking-tight text-[#0C0D0C]">
+          <h1 className="text-xl font-bold tracking-tight text-white">
             새 액티브 세션 개설
           </h1>
         </div>
@@ -188,10 +191,10 @@ export default function NewSessionPage() {
       <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-12">
         {/* Left Form Column */}
         <div className="lg:col-span-8 space-y-5">
-          {/* 1. Sport & Session Type */}
-          <div className="rounded-[24px] border border-black/[0.08] bg-white p-5 space-y-4">
+          {/* 1. Sport & Type */}
+          <div className="rounded-[24px] border border-white/[0.09] bg-[#111211] p-5 space-y-4">
             <div>
-              <label className="mb-2 block font-mono text-[11px] font-bold uppercase text-[#5C5F5A]">
+              <label className="mb-2 block font-mono text-[10px] font-bold uppercase text-[#6C706A]">
                 1. 종목 선택 (종목별 맞춤 필드 자동 생성)
               </label>
               <div className="flex flex-wrap gap-1.5">
@@ -200,10 +203,10 @@ export default function NewSessionPage() {
                     key={key}
                     type="button"
                     onClick={() => handleSportChange(key)}
-                    className={`rounded-full px-3.5 py-2 text-[12px] font-bold transition ${
+                    className={`rounded-full px-3.5 py-2 font-mono text-[11px] font-bold transition ${
                       sportCategory === key
-                        ? "bg-[#0C0D0C] text-[#CCFF00]"
-                        : "bg-[#F4F4F0] text-[#5C5F5A] hover:text-[#0C0D0C]"
+                        ? "bg-[#CCFF00] text-[#080808]"
+                        : "border border-white/12 bg-[#080808] text-[#A0A49E] hover:text-white"
                     }`}
                   >
                     {SPORT_META_CONFIG[key].tag} · {SPORT_META_CONFIG[key].label}
@@ -213,7 +216,7 @@ export default function NewSessionPage() {
             </div>
 
             <div>
-              <label className="mb-2 block font-mono text-[11px] font-bold uppercase text-[#5C5F5A]">
+              <label className="mb-2 block font-mono text-[10px] font-bold uppercase text-[#6C706A]">
                 세션 유형
               </label>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -231,8 +234,8 @@ export default function NewSessionPage() {
                     onClick={() => handleSessionTypeChange(t.id)}
                     className={`rounded-xl py-2.5 text-[12px] font-bold transition ${
                       sessionType === t.id
-                        ? "bg-[#CCFF00] text-[#0C0D0C] ring-1 ring-black/15"
-                        : "border border-black/10 bg-white text-[#5C5F5A]"
+                        ? "bg-white text-[#080808]"
+                        : "border border-white/10 bg-[#080808] text-[#A0A49E]"
                     }`}
                   >
                     {t.label}
@@ -242,7 +245,7 @@ export default function NewSessionPage() {
             </div>
 
             <div>
-              <label className="mb-2 block font-mono text-[11px] font-bold uppercase text-[#5C5F5A]">
+              <label className="mb-2 block font-mono text-[10px] font-bold uppercase text-[#6C706A]">
                 에디토리얼 포스터 선택
               </label>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -251,14 +254,14 @@ export default function NewSessionPage() {
                     key={p.url}
                     type="button"
                     onClick={() => setPosterUrl(p.url)}
-                    className={`group relative aspect-[4/3] overflow-hidden rounded-xl border-2 transition ${
+                    className={`relative aspect-[4/3] overflow-hidden rounded-xl border-2 transition ${
                       posterUrl === p.url
-                        ? "border-[#0C0D0C] ring-2 ring-[#CCFF00]"
-                        : "border-transparent opacity-75 hover:opacity-100"
+                        ? "border-[#CCFF00]"
+                        : "border-white/10 opacity-65 hover:opacity-100"
                     }`}
                   >
                     <img src={p.url} alt={p.label} className="h-full w-full object-cover" />
-                    <span className="absolute inset-x-0 bottom-0 bg-black/65 py-0.5 text-[10px] font-bold text-white">
+                    <span className="absolute inset-x-0 bottom-0 bg-black/75 py-0.5 text-[10px] font-bold text-white">
                       {p.label}
                     </span>
                   </button>
@@ -268,148 +271,147 @@ export default function NewSessionPage() {
           </div>
 
           {/* 2. Basic Info */}
-          <div className="rounded-[24px] border border-black/[0.08] bg-white p-5 space-y-4">
-            <p className="font-mono text-[11px] font-bold uppercase text-[#5C5F5A]">
+          <div className="rounded-[24px] border border-white/[0.09] bg-[#111211] p-5 space-y-4">
+            <p className="font-mono text-[10px] font-bold uppercase text-[#6C706A]">
               2. 기본 정보 & 일시·장소
             </p>
             <div>
-              <label className="mb-1 block text-[12px] font-bold">세션 제목 *</label>
+              <label className="mb-1 block text-[12px] font-bold text-white">세션 제목 *</label>
               <input
                 type="text"
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="예: 성수 서울숲 새벽 6K 템포런 & 모빌리티"
-                className="w-full rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#0C0D0C]"
+                className={inputCls}
               />
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-bold">한 줄 요약</label>
+              <label className="mb-1 block text-[12px] font-bold text-white">한 줄 요약</label>
               <input
                 type="text"
                 value={subtitle}
                 onChange={(e) => setSubtitle(e.target.value)}
                 placeholder="예: 5:00~6:00 페이스별 그룹 운영 · 출석 시 보증금 전액 환급"
-                className="w-full rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#0C0D0C]"
+                className={inputCls}
               />
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-[12px] font-bold">지역 태그</label>
+                <label className="mb-1 block text-[12px] font-bold text-white">지역 태그</label>
                 <input
                   type="text"
                   value={region}
                   onChange={(e) => setRegion(e.target.value)}
-                  placeholder="예: 서울·성수"
-                  className="w-full rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#0C0D0C]"
+                  className={inputCls}
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[12px] font-bold">집결지명 *</label>
+                <label className="mb-1 block text-[12px] font-bold text-white">집결지명 *</label>
                 <input
                   type="text"
                   required
                   value={locationName}
                   onChange={(e) => setLocationName(e.target.value)}
                   placeholder="예: 서울숲역 3번 출구 광장"
-                  className="w-full rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#0C0D0C]"
+                  className={inputCls}
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[12px] font-bold">시작 일시 *</label>
+                <label className="mb-1 block text-[12px] font-bold text-white">시작 일시 *</label>
                 <input
                   type="datetime-local"
                   required
                   value={startsAtLocal}
                   onChange={(e) => setStartsAtLocal(e.target.value)}
-                  className="w-full rounded-xl border border-black/15 px-3.5 py-2.5 font-mono text-sm outline-none focus:border-[#0C0D0C]"
+                  className={`${inputCls} font-mono`}
                 />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="mb-1 block text-[12px] font-bold">소요(분)</label>
+                  <label className="mb-1 block text-[12px] font-bold text-white">소요(분)</label>
                   <input
                     type="number"
                     min={30}
                     max={480}
                     value={durationMin}
                     onChange={(e) => setDurationMin(Number(e.target.value))}
-                    className="w-full rounded-xl border border-black/15 px-3 py-2.5 font-mono text-sm outline-none focus:border-[#0C0D0C]"
+                    className={`${inputCls} font-mono`}
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[12px] font-bold">정원(명)</label>
+                  <label className="mb-1 block text-[12px] font-bold text-white">정원(명)</label>
                   <input
                     type="number"
                     min={2}
                     max={200}
                     value={capacity}
                     onChange={(e) => setCapacity(Number(e.target.value))}
-                    className="w-full rounded-xl border border-black/15 px-3 py-2.5 font-mono text-sm outline-none focus:border-[#0C0D0C]"
+                    className={`${inputCls} font-mono`}
                   />
                 </div>
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-bold">세션 상세 안내</label>
+              <label className="mb-1 block text-[12px] font-bold text-white">세션 상세 안내</label>
               <textarea
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="진행 순서, 분위기, 준비물 등을 간결하게 적어주세요."
-                className="w-full rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#0C0D0C]"
+                className={inputCls}
               />
             </div>
           </div>
 
           {/* 3. Dynamic Sport Specs */}
-          <div className="rounded-[24px] border border-black/[0.08] bg-white p-5 space-y-4">
-            <p className="font-mono text-[11px] font-bold uppercase text-[#5C5F5A]">
+          <div className="rounded-[24px] border border-white/[0.09] bg-[#111211] p-5 space-y-4">
+            <p className="font-mono text-[10px] font-bold uppercase text-[#6C706A]">
               3. 종목 특화 옵션 ({SPORT_META_CONFIG[sportCategory].tag})
             </p>
             <div>
-              <label className="mb-1 block text-[12px] font-bold">
+              <label className="mb-1 block text-[12px] font-bold text-white">
                 참가자 선택 옵션 (쉼표로 구분 · 페이스 그룹/레벨 등)
               </label>
               <input
                 type="text"
                 value={paceGroupsText}
                 onChange={(e) => setPaceGroupsText(e.target.value)}
-                className="w-full rounded-xl border border-black/15 px-3.5 py-2.5 text-sm outline-none focus:border-[#0C0D0C]"
+                className={inputCls}
               />
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               {(sportCategory === "running" || sportCategory === "trail") && (
                 <div>
-                  <label className="mb-1 block text-[12px] font-bold">목표 거리 (km)</label>
+                  <label className="mb-1 block text-[12px] font-bold text-white">목표 거리 (km)</label>
                   <input
                     type="number"
                     value={distanceKm}
                     onChange={(e) => setDistanceKm(e.target.value)}
-                    className="w-full rounded-xl border border-black/15 px-3.5 py-2.5 font-mono text-sm"
+                    className={`${inputCls} font-mono`}
                   />
                 </div>
               )}
               {(sportCategory === "trail" || sportCategory === "hiking") && (
                 <>
                   <div>
-                    <label className="mb-1 block text-[12px] font-bold">획득 고도 (m)</label>
+                    <label className="mb-1 block text-[12px] font-bold text-white">획득 고도 (m)</label>
                     <input
                       type="number"
                       value={elevationGainM}
                       onChange={(e) => setElevationGainM(e.target.value)}
-                      className="w-full rounded-xl border border-black/15 px-3.5 py-2.5 font-mono text-sm"
+                      className={`${inputCls} font-mono`}
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[12px] font-bold">산행 난이도</label>
+                    <label className="mb-1 block text-[12px] font-bold text-white">산행 난이도</label>
                     <select
                       value={difficulty}
                       onChange={(e) =>
                         setDifficulty(e.target.value as "입문" | "초중급" | "중급" | "상급")
                       }
-                      className="w-full rounded-xl border border-black/15 px-3.5 py-2.5 text-sm"
+                      className={inputCls}
                     >
                       <option value="입문">입문</option>
                       <option value="초중급">초중급</option>
@@ -421,38 +423,40 @@ export default function NewSessionPage() {
               )}
               {(sportCategory === "hyrox" || sportCategory === "wellness") && (
                 <div>
-                  <label className="mb-1 block text-[12px] font-bold">운동 강도 (1~5)</label>
+                  <label className="mb-1 block text-[12px] font-bold text-white">운동 강도 (1~5)</label>
                   <input
                     type="range"
                     min={1}
                     max={5}
                     value={intensity}
                     onChange={(e) => setIntensity(Number(e.target.value) as 1 | 2 | 3 | 4 | 5)}
-                    className="w-full accent-[#0C0D0C]"
+                    className="w-full accent-[#CCFF00]"
                   />
-                  <span className="font-mono text-xs font-bold">강도 {intensity}/5</span>
+                  <span className="font-mono text-xs font-bold text-[#CCFF00]">
+                    강도 {intensity}/5
+                  </span>
                 </div>
               )}
               {sessionType === "brand_trial" && (
                 <>
                   <div>
-                    <label className="mb-1 block text-[12px] font-bold">스폰서 브랜드명</label>
+                    <label className="mb-1 block text-[12px] font-bold text-white">스폰서 브랜드명</label>
                     <input
                       type="text"
                       value={brandName}
                       onChange={(e) => setBrandName(e.target.value)}
                       placeholder="예: ASICS / ON / 2XU"
-                      className="w-full rounded-xl border border-black/15 px-3.5 py-2.5 text-sm"
+                      className={inputCls}
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[12px] font-bold">시착/체험 제품명</label>
+                    <label className="mb-1 block text-[12px] font-bold text-white">시착/체험 제품명</label>
                     <input
                       type="text"
                       value={featuredProduct}
                       onChange={(e) => setFeaturedProduct(e.target.value)}
                       placeholder="예: Superblast 3 시착화"
-                      className="w-full rounded-xl border border-black/15 px-3.5 py-2.5 text-sm"
+                      className={inputCls}
                     />
                   </div>
                 </>
@@ -460,21 +464,21 @@ export default function NewSessionPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-[12px] font-bold">
+              <label className="mb-1 block text-[12px] font-bold text-white">
                 신청 시 추가 질문 (발 사이즈, 목표 기록 등)
               </label>
               <input
                 type="text"
                 value={customQuestionLabel}
                 onChange={(e) => setCustomQuestionLabel(e.target.value)}
-                className="w-full rounded-xl border border-black/15 px-3.5 py-2.5 text-sm"
+                className={inputCls}
               />
             </div>
           </div>
 
-          {/* 4. Pricing + Confirmed Private Info */}
-          <div className="rounded-[24px] border border-black/[0.08] bg-white p-5 space-y-4">
-            <p className="font-mono text-[11px] font-bold uppercase text-[#5C5F5A]">
+          {/* 4. Pricing & Private Info */}
+          <div className="rounded-[24px] border border-white/[0.09] bg-[#111211] p-5 space-y-4">
+            <p className="font-mono text-[10px] font-bold uppercase text-[#6C706A]">
               4. 참가비 · 확정자 전용 안내 · 자동 면책
             </p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -492,8 +496,8 @@ export default function NewSessionPage() {
                   onClick={() => setPricingType(p.id)}
                   className={`rounded-xl py-2.5 text-[12px] font-bold ${
                     pricingType === p.id
-                      ? "bg-[#0C0D0C] text-[#CCFF00]"
-                      : "bg-[#F4F4F0] text-[#5C5F5A]"
+                      ? "bg-[#CCFF00] text-[#080808]"
+                      : "border border-white/10 bg-[#080808] text-[#A0A49E]"
                   }`}
                 >
                   {p.label}
@@ -504,31 +508,31 @@ export default function NewSessionPage() {
             {(pricingType === "deposit" || pricingType === "paid") && (
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-[12px] font-bold">금액 (원)</label>
+                  <label className="mb-1 block text-[12px] font-bold text-white">금액 (원)</label>
                   <input
                     type="number"
                     step={1000}
                     value={priceKrw}
                     onChange={(e) => setPriceKrw(Number(e.target.value))}
-                    className="w-full rounded-xl border border-black/15 px-3.5 py-2.5 font-mono text-sm"
+                    className={`${inputCls} font-mono`}
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[12px] font-bold">
+                  <label className="mb-1 block text-[12px] font-bold text-white">
                     직결 송금 계좌 안내 (1단계 수수료 0%)
                   </label>
                   <input
                     type="text"
                     value={bankAccountNotice}
                     onChange={(e) => setBankAccountNotice(e.target.value)}
-                    className="w-full rounded-xl border border-black/15 px-3.5 py-2.5 text-sm"
+                    className={inputCls}
                   />
                 </div>
               </div>
             )}
 
-            <div className="rounded-2xl bg-[#F4F4F0] p-4 space-y-3">
-              <p className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#0C0D0C]">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#080808] p-4 space-y-3">
+              <p className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#CCFF00]">
                 <Lock className="h-3.5 w-3.5" /> 확정자에게만 자동 공개되는 비밀 영역
               </p>
               <input
@@ -536,54 +540,54 @@ export default function NewSessionPage() {
                 value={openchatUrl}
                 onChange={(e) => setOpenchatUrl(e.target.value)}
                 placeholder="카카오 오픈채팅 링크 (https://open.kakao.com/...)"
-                className="w-full rounded-xl border border-black/12 bg-white px-3.5 py-2 text-sm"
+                className={inputCls}
               />
               <input
                 type="text"
                 value={exactMeetingNote}
                 onChange={(e) => setExactMeetingNote(e.target.value)}
                 placeholder="상세 집결 안내 (예: 서울숲역 3번 출구 CU 앞 19:15까지)"
-                className="w-full rounded-xl border border-black/12 bg-white px-3.5 py-2 text-sm"
+                className={inputCls}
               />
             </div>
 
-            <div className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3.5 py-2.5 text-[12px] font-semibold text-emerald-800">
+            <div className="flex items-center gap-2 rounded-xl border border-emerald-400/25 bg-emerald-400/10 px-3.5 py-2.5 text-[12px] font-semibold text-emerald-300">
               <ShieldCheck className="h-4 w-4 shrink-0" />
               Back to Raw 표준 스포츠 안전 면책 동의서(Waiver)와 대기자 자동 승격이 기본 적용됩니다.
             </div>
           </div>
         </div>
 
-        {/* Right Sticky Live Card Preview + Publish */}
+        {/* Right Sticky Live Preview */}
         <div className="lg:col-span-4">
           <div className="sticky top-22 space-y-4">
-            <div className="overflow-hidden rounded-[24px] border border-black/[0.1] bg-white shadow-sm">
-              <div className="border-b border-black/[0.06] px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#5C5F5A]">
-                LIVE CARD PREVIEW
+            <div className="overflow-hidden rounded-[24px] border border-white/[0.12] bg-[#111211]">
+              <div className="border-b border-white/[0.08] px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#6C706A]">
+                LIVE PREVIEW // HYBRID 2
               </div>
-              <div className="relative aspect-[4/3] w-full bg-[#0C0D0C]">
+              <div className="relative aspect-[4/3] w-full bg-[#080808]">
                 <img src={posterUrl} alt="미리보기" className="h-full w-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#111211] via-transparent to-black/30" />
                 <div className="absolute left-3 top-3 flex gap-1.5">
-                  <span className="rounded-full bg-[#0C0D0C]/85 px-2.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                  <span className="rounded-full border border-white/15 bg-black/75 px-2.5 py-0.5 font-mono text-[10px] font-bold text-white">
                     {SPORT_META_CONFIG[sportCategory].tag}
                   </span>
-                  <span className="rounded-full bg-[#CCFF00] px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-[#0C0D0C]">
+                  <span className="rounded-full bg-[#CCFF00] px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-[#080808]">
                     {formatPriceLabel(pricingType, priceKrw)}
                   </span>
                 </div>
               </div>
               <div className="p-4">
-                <p className="font-mono text-[11px] font-bold text-[#5C5F5A]">
+                <p className="font-mono text-[10px] font-bold text-[#A0A49E]">
                   {myHostProfile?.name ?? "신규 호스트"} · {region || "서울"}
                 </p>
-                <h3 className="mt-1 text-[16px] font-bold leading-snug text-[#0C0D0C]">
+                <h3 className="mt-1 text-[16px] font-bold leading-snug text-white">
                   {title || "여기에 세션 제목이 표시됩니다"}
                 </h3>
-                <p className="mt-1 text-[12px] text-[#5C5F5A]">
+                <p className="mt-1 text-[12px] text-[#A0A49E]">
                   {subtitle || "한 줄 요약이 여기에 표시됩니다"}
                 </p>
-                <div className="mt-3 flex items-center justify-between border-t border-black/[0.06] pt-3 font-mono text-[11px] text-[#5C5F5A]">
+                <div className="mt-3 flex items-center justify-between border-t border-white/[0.08] pt-3 font-mono text-[11px] text-[#6C706A]">
                   <span>정원 {capacity}명</span>
                   <span>{durationMin}분</span>
                 </div>
@@ -592,14 +596,14 @@ export default function NewSessionPage() {
 
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0C0D0C] py-4 text-[15px] font-extrabold text-[#CCFF00] shadow-lg transition hover:bg-black/85"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#CCFF00] py-4 text-[15px] font-extrabold text-[#080808] transition hover:bg-[#B8EB00]"
             >
               <Zap className="h-4 w-4" />
               지금 바로 세션 오픈하기
             </button>
-            <p className="flex items-center justify-center gap-1 text-[11px] text-[#5C5F5A]">
-              <Sparkles className="h-3.5 w-3.5" />
-              오픈 즉시 탐색 피드 + /@{myHostProfile?.handle ?? "내핸들"} 홈에 동시 게시
+            <p className="flex items-center justify-center gap-1 text-[11px] text-[#6C706A]">
+              <Sparkles className="h-3.5 w-3.5 text-[#CCFF00]" />
+              오픈 즉시 타임라인 + /@{myHostProfile?.handle ?? "내핸들"} 홈에 동시 게시
             </p>
           </div>
         </div>

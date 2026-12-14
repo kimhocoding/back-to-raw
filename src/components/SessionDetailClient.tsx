@@ -95,10 +95,10 @@ export function SessionDetailClient({ slug }: { slug: string }) {
   if (!session || !counts) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center">
-        <h1 className="text-xl font-bold">세션을 찾을 수 없습니다.</h1>
+        <h1 className="text-xl font-bold text-white">세션을 찾을 수 없습니다.</h1>
         <Link
           href="/"
-          className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#0C0D0C] px-5 py-2.5 text-sm font-bold text-[#CCFF00]"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#CCFF00] px-5 py-2.5 text-sm font-extrabold text-[#080808]"
         >
           <ArrowLeft className="h-4 w-4" /> 탐색으로 돌아가기
         </Link>
@@ -145,26 +145,26 @@ export function SessionDetailClient({ slug }: { slug: string }) {
       <div className="mb-4 flex items-center justify-between">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-[12px] font-bold text-[#0C0D0C] hover:border-black/30"
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-[#111211] px-3.5 py-1.5 text-[12px] font-bold text-white hover:border-white/30"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          탐색
+          타임라인
         </Link>
 
         <div className="flex items-center gap-2">
           {isHostOwner && (
             <Link
               href={`/studio/sessions/${session.id}`}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#CCFF00] px-3.5 py-1.5 text-[12px] font-bold text-[#0C0D0C] ring-1 ring-black/15"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#CCFF00] px-3.5 py-1.5 text-[12px] font-extrabold text-[#080808]"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              호스트 관리 콘솔 열기
+              호스트 관리 콘솔
             </Link>
           )}
           <button
             type="button"
             onClick={handleShare}
-            className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3.5 py-1.5 text-[12px] font-bold text-[#0C0D0C] hover:border-black/30"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-[#111211] px-3.5 py-1.5 text-[12px] font-bold text-white hover:border-white/30"
           >
             <Share2 className="h-3.5 w-3.5" />
             공유
@@ -176,39 +176,38 @@ export function SessionDetailClient({ slug }: { slug: string }) {
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left: Editorial Poster & Details */}
         <div className="lg:col-span-7 space-y-5">
-          {/* Poster Card */}
-          <div className="overflow-hidden rounded-[26px] border border-black/10 bg-white">
-            <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0C0D0C]">
+          <div className="overflow-hidden rounded-[26px] border border-white/[0.1] bg-[#111211]">
+            <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#080808]">
               <img
                 src={session.posterUrl}
                 alt={session.title}
                 className="h-full w-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#111211] via-black/15 to-black/35" />
               <div className="absolute left-4 top-4 flex flex-wrap gap-1.5">
-                <span className="rounded-full bg-[#0C0D0C]/85 px-3 py-1 font-mono text-[11px] font-bold text-white backdrop-blur">
+                <span className="rounded-full border border-white/15 bg-black/75 px-3 py-1 font-mono text-[10px] font-bold text-white backdrop-blur">
                   {sport.tag} · {sport.label}
                 </span>
-                <span className="rounded-full bg-[#CCFF00] px-3 py-1 font-mono text-[11px] font-extrabold text-[#0C0D0C]">
+                <span className="rounded-full border border-white/15 bg-black/60 px-3 py-1 font-mono text-[10px] font-bold text-[#CCFF00] backdrop-blur">
                   {sType.badge}
                 </span>
                 {refParam === "host" && (
-                  <span className="rounded-full bg-white/90 px-2.5 py-1 font-mono text-[10px] font-bold text-[#0C0D0C]">
+                  <span className="rounded-full bg-[#CCFF00] px-2.5 py-1 font-mono text-[10px] font-extrabold text-[#080808]">
                     HOST LINK DIRECT
                   </span>
                 )}
               </div>
               <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between text-white">
-                <div className="flex items-center gap-2 font-mono text-[12px]">
-                  <span className="rounded-full bg-black/70 px-3 py-1 backdrop-blur">
+                <div className="flex items-center gap-2 font-mono text-[11px]">
+                  <span className="rounded-full border border-white/12 bg-black/70 px-3 py-1 backdrop-blur">
                     {formatSessionDate(session.startsAt)}
                   </span>
-                  <span className="rounded-full bg-black/70 px-3 py-1 backdrop-blur">
+                  <span className="rounded-full border border-white/12 bg-black/70 px-3 py-1 backdrop-blur">
                     {session.durationMin}분
                   </span>
                 </div>
                 {counts.spotsLeft <= 4 && counts.spotsLeft > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FF4D2A] px-3 py-1 text-[11px] font-bold text-white">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#CCFF00] px-3 py-1 font-mono text-[11px] font-extrabold text-[#080808]">
                     <Flame className="h-3.5 w-3.5" /> 잔여 {counts.spotsLeft}석
                   </span>
                 )}
@@ -216,36 +215,34 @@ export function SessionDetailClient({ slug }: { slug: string }) {
             </div>
 
             <div className="p-5 sm:p-6">
-              <h1 className="text-2xl sm:text-[28px] font-bold leading-tight tracking-[-0.03em] text-[#0C0D0C]">
+              <h1 className="text-2xl sm:text-[28px] font-bold leading-tight tracking-[-0.03em] text-white">
                 {session.title}
               </h1>
-              <p className="mt-2 text-[14px] font-medium text-[#5C5F5A]">
-                {session.subtitle}
-              </p>
+              <p className="mt-2 text-[14px] text-[#A0A49E]">{session.subtitle}</p>
 
               {/* Key Logistics Strip */}
               <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                <div className="rounded-2xl bg-[#F4F4F0] p-3.5">
-                  <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-[#5C5F5A]">
-                    <Calendar className="h-3.5 w-3.5" /> 일시
+                <div className="rounded-2xl border border-white/[0.08] bg-[#080808] p-3.5">
+                  <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-[#6C706A]">
+                    <Calendar className="h-3.5 w-3.5 text-[#CCFF00]" /> DATE
                   </div>
-                  <p className="mt-1 font-mono text-[13px] font-bold text-[#0C0D0C]">
+                  <p className="mt-1 font-mono text-[13px] font-bold text-white">
                     {formatSessionDate(session.startsAt)}
                   </p>
                 </div>
-                <div className="rounded-2xl bg-[#F4F4F0] p-3.5">
-                  <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-[#5C5F5A]">
-                    <MapPin className="h-3.5 w-3.5" /> 집결지
+                <div className="rounded-2xl border border-white/[0.08] bg-[#080808] p-3.5">
+                  <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-[#6C706A]">
+                    <MapPin className="h-3.5 w-3.5 text-[#CCFF00]" /> LOCATION
                   </div>
-                  <p className="mt-1 text-[13px] font-bold text-[#0C0D0C]">
+                  <p className="mt-1 text-[13px] font-bold text-white">
                     {session.locationName}
                   </p>
                 </div>
-                <div className="rounded-2xl bg-[#F4F4F0] p-3.5">
-                  <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-[#5C5F5A]">
-                    <Clock className="h-3.5 w-3.5" /> 참가비
+                <div className="rounded-2xl border border-white/[0.08] bg-[#080808] p-3.5">
+                  <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-[#6C706A]">
+                    <Clock className="h-3.5 w-3.5 text-[#CCFF00]" /> ENTRY
                   </div>
-                  <p className="mt-1 font-mono text-[13px] font-bold text-[#0C0D0C]">
+                  <p className="mt-1 font-mono text-[13px] font-bold text-white">
                     {formatPriceLabel(session.pricingType, session.priceKrw)}
                   </p>
                 </div>
@@ -255,13 +252,13 @@ export function SessionDetailClient({ slug }: { slug: string }) {
 
           {/* Host Live Announcement */}
           {session.hostAnnouncement && (
-            <div className="flex items-start gap-3 rounded-2xl border border-[#0C0D0C]/15 bg-[#CCFF00]/35 p-4">
-              <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-[#0C0D0C]" />
+            <div className="flex items-start gap-3 rounded-2xl border border-[#CCFF00]/30 bg-[#CCFF00]/[0.08] p-4">
+              <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-[#CCFF00]" />
               <div>
-                <p className="font-mono text-[11px] font-bold uppercase text-[#0C0D0C]">
+                <p className="font-mono text-[10px] font-bold uppercase text-[#CCFF00]">
                   HOST ANNOUNCEMENT
                 </p>
-                <p className="mt-0.5 text-[13px] font-medium text-[#0C0D0C]">
+                <p className="mt-0.5 text-[13px] font-medium text-white">
                   {session.hostAnnouncement}
                 </p>
               </div>
@@ -270,29 +267,27 @@ export function SessionDetailClient({ slug }: { slug: string }) {
 
           {/* Host Trust Card */}
           {host && (
-            <div className="flex flex-col gap-4 rounded-[22px] border border-black/[0.08] bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-4 rounded-[22px] border border-white/[0.09] bg-[#111211] p-5 sm:flex-row sm:items-center sm:justify-between">
               <Link href={`/@${host.handle}`} className="flex items-center gap-3.5 group">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#0C0D0C] font-mono text-sm font-bold text-[#CCFF00]">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-[#080808] font-mono text-sm font-bold text-[#CCFF00]">
                   {host.avatarInitials}
                 </span>
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[15px] font-bold text-[#0C0D0C] group-hover:underline">
+                    <span className="text-[15px] font-bold text-white group-hover:text-[#CCFF00] transition-colors">
                       {host.name}
                     </span>
-                    {host.isVerified && (
-                      <BadgeCheck className="h-4 w-4 text-[#2563EB]" />
-                    )}
+                    {host.isVerified && <BadgeCheck className="h-4 w-4 text-[#3B82F6]" />}
                     {host.isFoundingHost && (
-                      <span className="rounded-full bg-[#0C0D0C] px-2 py-0.5 font-mono text-[9px] font-bold text-[#CCFF00]">
+                      <span className="rounded-full border border-[#CCFF00]/35 bg-[#CCFF00]/10 px-2 py-0.5 font-mono text-[9px] font-bold text-[#CCFF00]">
                         FOUNDING
                       </span>
                     )}
                   </div>
-                  <p className="mt-0.5 text-[12px] text-[#5C5F5A]">
-                    누적 세션 {host.totalSessionsHosted}회 · 평균 출석률{" "}
-                    <strong className="text-[#0C0D0C]">{host.avgAttendanceRate}%</strong> ·
-                    /@{host.handle}
+                  <p className="mt-0.5 font-mono text-[11px] text-[#A0A49E]">
+                    세션 {host.totalSessionsHosted}회 · 출석률{" "}
+                    <strong className="text-white">{host.avgAttendanceRate}%</strong> · /@
+                    {host.handle}
                   </p>
                 </div>
               </Link>
@@ -301,8 +296,8 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                 onClick={() => toggleFollowHost(host.id)}
                 className={`shrink-0 rounded-full px-4 py-2 text-[12px] font-bold transition ${
                   isFollowing
-                    ? "bg-[#0C0D0C] text-[#CCFF00]"
-                    : "border border-black/15 bg-white text-[#0C0D0C] hover:bg-[#0C0D0C] hover:text-white"
+                    ? "bg-[#CCFF00] text-[#080808]"
+                    : "border border-white/18 bg-transparent text-white hover:border-[#CCFF00] hover:text-[#CCFF00]"
                 }`}
               >
                 {isFollowing ? "오픈 알림 ON" : "+ 오픈 알림 팔로우"}
@@ -310,102 +305,102 @@ export function SessionDetailClient({ slug }: { slug: string }) {
             </div>
           )}
 
-          {/* Session Story & Sport-Specific Specs */}
-          <div className="rounded-[24px] border border-black/[0.08] bg-white p-5 sm:p-6 space-y-5">
+          {/* Session Story & Tech-Pack Sport Specs */}
+          <div className="rounded-[24px] border border-white/[0.09] bg-[#111211] p-5 sm:p-6 space-y-5">
             <div>
-              <h2 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#5C5F5A]">
+              <h2 className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#6C706A]">
                 SESSION BRIEF
               </h2>
-              <p className="mt-2 whitespace-pre-line text-[14px] leading-relaxed text-[#0C0D0C]">
+              <p className="mt-2 whitespace-pre-line text-[14px] leading-relaxed text-white/85">
                 {session.description}
               </p>
             </div>
 
-            {/* Dynamic Sport Specs */}
-            <div className="border-t border-black/[0.07] pt-5">
-              <h3 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#5C5F5A]">
-                SPORT SPECS ({sport.tag})
+            <div className="border-t border-white/[0.08] pt-5">
+              <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#6C706A]">
+                SPORT SPECS // {sport.tag}
               </h3>
               <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
                 {session.sportMeta.brandName && (
-                  <div className="sm:col-span-2 rounded-2xl bg-[#0C0D0C] p-3.5 text-white">
+                  <div className="sm:col-span-2 rounded-2xl border border-[#CCFF00]/25 bg-[#080808] p-3.5">
                     <p className="font-mono text-[10px] font-bold text-[#CCFF00]">
                       BRAND SPONSOR TRIAL
                     </p>
-                    <p className="mt-0.5 text-[13px] font-bold">
+                    <p className="mt-0.5 text-[13px] font-bold text-white">
                       {session.sportMeta.brandName} — {session.sportMeta.featuredProduct}
                     </p>
                   </div>
                 )}
                 {session.sportMeta.distanceKm && (
-                  <div className="rounded-xl bg-[#F4F4F0] p-3">
-                    <p className="font-mono text-[10px] text-[#5C5F5A]">DISTANCE</p>
-                    <p className="mt-0.5 font-mono text-[14px] font-bold">
+                  <div className="rounded-xl border border-white/[0.07] bg-[#080808] p-3">
+                    <p className="font-mono text-[10px] text-[#6C706A]">DISTANCE</p>
+                    <p className="mt-0.5 font-mono text-[14px] font-bold text-white">
                       {session.sportMeta.distanceKm} km
                     </p>
                   </div>
                 )}
                 {session.sportMeta.elevationGainM && (
-                  <div className="rounded-xl bg-[#F4F4F0] p-3">
-                    <p className="font-mono text-[10px] text-[#5C5F5A]">ELEVATION GAIN</p>
-                    <p className="mt-0.5 inline-flex items-center gap-1 font-mono text-[14px] font-bold">
-                      <Mountain className="h-3.5 w-3.5" />+{session.sportMeta.elevationGainM} m
+                  <div className="rounded-xl border border-white/[0.07] bg-[#080808] p-3">
+                    <p className="font-mono text-[10px] text-[#6C706A]">ELEVATION GAIN</p>
+                    <p className="mt-0.5 inline-flex items-center gap-1 font-mono text-[14px] font-bold text-white">
+                      <Mountain className="h-3.5 w-3.5 text-[#CCFF00]" />+
+                      {session.sportMeta.elevationGainM} m
                     </p>
                   </div>
                 )}
                 {session.sportMeta.difficulty && (
-                  <div className="rounded-xl bg-[#F4F4F0] p-3">
-                    <p className="font-mono text-[10px] text-[#5C5F5A]">LEVEL</p>
-                    <p className="mt-0.5 text-[14px] font-bold">
+                  <div className="rounded-xl border border-white/[0.07] bg-[#080808] p-3">
+                    <p className="font-mono text-[10px] text-[#6C706A]">LEVEL</p>
+                    <p className="mt-0.5 text-[14px] font-bold text-white">
                       {session.sportMeta.difficulty}
                     </p>
                   </div>
                 )}
                 {session.sportMeta.intensity && (
-                  <div className="rounded-xl bg-[#F4F4F0] p-3">
-                    <p className="font-mono text-[10px] text-[#5C5F5A]">INTENSITY</p>
+                  <div className="rounded-xl border border-white/[0.07] bg-[#080808] p-3">
+                    <p className="font-mono text-[10px] text-[#6C706A]">INTENSITY</p>
                     <div className="mt-1.5 flex items-center gap-1">
                       {[1, 2, 3, 4, 5].map((lv) => (
                         <span
                           key={lv}
                           className={`h-2 w-6 rounded-full ${
                             lv <= (session.sportMeta.intensity ?? 3)
-                              ? "bg-[#0C0D0C]"
-                              : "bg-black/10"
+                              ? "bg-[#CCFF00]"
+                              : "bg-white/12"
                           }`}
                         />
                       ))}
-                      <span className="ml-1.5 font-mono text-[11px] font-bold">
+                      <span className="ml-1.5 font-mono text-[11px] font-bold text-white">
                         {session.sportMeta.intensity}/5
                       </span>
                     </div>
                   </div>
                 )}
                 {session.sportMeta.routeNote && (
-                  <div className="sm:col-span-2 rounded-xl bg-[#F4F4F0] p-3">
-                    <p className="font-mono text-[10px] text-[#5C5F5A]">ROUTE / PROGRAM</p>
-                    <p className="mt-0.5 text-[13px] font-medium text-[#0C0D0C]">
+                  <div className="sm:col-span-2 rounded-xl border border-white/[0.07] bg-[#080808] p-3">
+                    <p className="font-mono text-[10px] text-[#6C706A]">ROUTE / PROGRAM</p>
+                    <p className="mt-0.5 text-[13px] text-white/90">
                       {session.sportMeta.routeNote}
                     </p>
                   </div>
                 )}
                 {session.sportMeta.equipmentNote && (
-                  <div className="sm:col-span-2 rounded-xl bg-[#F4F4F0] p-3">
-                    <p className="font-mono text-[10px] text-[#5C5F5A]">FACILITY & GEAR</p>
-                    <p className="mt-0.5 text-[13px] font-medium text-[#0C0D0C]">
+                  <div className="sm:col-span-2 rounded-xl border border-white/[0.07] bg-[#080808] p-3">
+                    <p className="font-mono text-[10px] text-[#6C706A]">FACILITY & GEAR</p>
+                    <p className="mt-0.5 text-[13px] text-white/90">
                       {session.sportMeta.equipmentNote}
                     </p>
                   </div>
                 )}
                 {session.sportMeta.gearChecklist &&
                   session.sportMeta.gearChecklist.length > 0 && (
-                    <div className="sm:col-span-2 rounded-xl bg-[#F4F4F0] p-3">
-                      <p className="font-mono text-[10px] text-[#5C5F5A]">GEAR CHECKLIST</p>
+                    <div className="sm:col-span-2 rounded-xl border border-white/[0.07] bg-[#080808] p-3">
+                      <p className="font-mono text-[10px] text-[#6C706A]">GEAR CHECKLIST</p>
                       <div className="mt-1.5 flex flex-wrap gap-1.5">
                         {session.sportMeta.gearChecklist.map((g) => (
                           <span
                             key={g}
-                            className="rounded-lg bg-white px-2.5 py-1 text-[12px] font-semibold text-[#0C0D0C]"
+                            className="rounded-lg border border-white/10 bg-[#111211] px-2.5 py-1 text-[12px] font-semibold text-white"
                           >
                             ✓ {g}
                           </span>
@@ -416,9 +411,8 @@ export function SessionDetailClient({ slug }: { slug: string }) {
               </div>
             </div>
 
-            {/* Refund Policy */}
-            <div className="border-t border-black/[0.07] pt-4 text-[12px] text-[#5C5F5A]">
-              <strong className="text-[#0C0D0C]">취소·환불 규정:</strong>{" "}
+            <div className="border-t border-white/[0.08] pt-4 text-[12px] text-[#A0A49E]">
+              <strong className="text-white">취소·환불 규정:</strong>{" "}
               {session.refundPolicy}
             </div>
           </div>
@@ -427,12 +421,12 @@ export function SessionDetailClient({ slug }: { slug: string }) {
         {/* Right Sticky: 5-Second Apply / Confirmed Private Zone */}
         <div className="lg:col-span-5">
           <div className="sticky top-22 space-y-4">
-            <div className="overflow-hidden rounded-[26px] border border-black/[0.1] bg-white shadow-sm">
+            <div className="overflow-hidden rounded-[26px] border border-white/[0.12] bg-[#111211]">
               {/* Top Pricing Bar */}
-              <div className="border-b border-black/[0.07] bg-[#0C0D0C] p-5 text-white">
+              <div className="btr-dark-grid border-b border-white/[0.08] p-5 text-white">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="font-mono text-[11px] uppercase tracking-wider text-[#CCFF00]">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#CCFF00]">
                       {formatPriceSubtext(session.pricingType)}
                     </p>
                     <p className="mt-0.5 font-mono text-2xl font-bold">
@@ -440,48 +434,46 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                     </p>
                   </div>
                   <div className="text-right font-mono">
-                    <p className="text-[11px] text-white/65">참여 현황</p>
-                    <p className="text-sm font-bold">
+                    <p className="text-[10px] text-[#A0A49E]">SPOTS</p>
+                    <p className="text-sm font-bold text-white">
                       {counts.confirmed + counts.pending} / {session.capacity}명
                     </p>
                   </div>
                 </div>
               </div>
 
-              {/* Body: Already Registered vs 5-Sec Apply Form */}
               <div className="p-5">
                 {myReg ? (
                   <div className="space-y-4">
-                    <div className="flex items-center justify-between rounded-2xl bg-[#F4F4F0] p-4">
+                    <div className="flex items-center justify-between rounded-2xl border border-white/[0.09] bg-[#080808] p-4">
                       <div>
-                        <p className="font-mono text-[10px] font-bold uppercase text-[#5C5F5A]">
-                          MY REGISTRATION STATUS
+                        <p className="font-mono text-[10px] font-bold uppercase text-[#6C706A]">
+                          MY REGISTRATION
                         </p>
-                        <p className="mt-1 flex items-center gap-1.5 text-base font-bold text-[#0C0D0C]">
-                          <CheckCircle2 className="h-5 w-5 text-[#16A34A]" />
+                        <p className="mt-1 flex items-center gap-1.5 text-base font-bold text-white">
+                          <CheckCircle2 className="h-5 w-5 text-[#CCFF00]" />
                           {getStatusLabel(myReg.status).label}
                         </p>
-                        <p className="mt-0.5 text-[12px] text-[#5C5F5A]">
-                          선택 옵션: {myReg.selectedOption}
+                        <p className="mt-0.5 text-[12px] text-[#A0A49E]">
+                          옵션: {myReg.selectedOption}
                         </p>
                       </div>
-                      <span className="rounded-xl bg-[#0C0D0C] px-3 py-1.5 font-mono text-xs font-bold text-[#CCFF00]">
+                      <span className="rounded-xl border border-[#CCFF00]/30 bg-[#CCFF00]/10 px-3 py-1.5 font-mono text-xs font-bold text-[#CCFF00]">
                         {myReg.checkinCode}
                       </span>
                     </div>
 
-                    {/* Pending Payment Instructions */}
                     {myReg.status === "pending_payment" && session.bankAccountNotice && (
-                      <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-2">
-                        <p className="text-[12px] font-bold text-amber-950">
+                      <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 space-y-2">
+                        <p className="text-[12px] font-bold text-amber-200">
                           송금 후 호스트가 1클릭 확정하면 오픈채팅이 열립니다
                         </p>
-                        <div className="flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-[12px] font-mono">
+                        <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#080808] px-3 py-2 font-mono text-[11px] text-white">
                           <span className="truncate">{session.bankAccountNotice}</span>
                           <button
                             type="button"
                             onClick={handleCopyAccount}
-                            className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-[#0C0D0C] px-2.5 py-1 text-[11px] font-bold text-[#CCFF00]"
+                            className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-[#CCFF00] px-2.5 py-1 text-[11px] font-extrabold text-[#080808]"
                           >
                             <Copy className="h-3 w-3" /> 복사
                           </button>
@@ -489,13 +481,12 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                       </div>
                     )}
 
-                    {/* Confirmed Private Zone */}
                     {isConfirmed ? (
-                      <div className="rounded-2xl border border-[#0C0D0C]/15 bg-[#CCFF00]/25 p-4 space-y-3">
-                        <p className="font-mono text-[11px] font-bold uppercase text-[#0C0D0C]">
+                      <div className="rounded-2xl border border-[#CCFF00]/35 bg-[#CCFF00]/[0.08] p-4 space-y-3">
+                        <p className="font-mono text-[10px] font-bold uppercase text-[#CCFF00]">
                           UNLOCKED · 확정자 전용 안내
                         </p>
-                        <p className="text-[13px] font-medium leading-relaxed text-[#0C0D0C]">
+                        <p className="text-[13px] leading-relaxed text-white">
                           {session.exactMeetingNote}
                         </p>
                         {session.openchatUrl && (
@@ -503,7 +494,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                             href={session.openchatUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0C0D0C] py-2.5 text-[13px] font-bold text-[#CCFF00]"
+                            className="flex w-full items-center justify-center gap-1.5 rounded-full bg-[#CCFF00] py-2.5 text-[13px] font-extrabold text-[#080808]"
                           >
                             확정자 전용 오픈채팅 입장
                             <ExternalLink className="h-3.5 w-3.5" />
@@ -511,10 +502,10 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                         )}
                       </div>
                     ) : (
-                      <div className="flex items-center gap-2.5 rounded-2xl border border-black/10 bg-[#F4F4F0] p-3.5 text-[12px] text-[#5C5F5A]">
-                        <Lock className="h-4 w-4 shrink-0" />
+                      <div className="flex items-center gap-2.5 rounded-2xl border border-white/[0.08] bg-[#080808] p-3.5 text-[12px] text-[#A0A49E]">
+                        <Lock className="h-4 w-4 shrink-0 text-[#6C706A]" />
                         <span>
-                          참여 확정 시 <strong>오픈채팅 링크 & 상세 집결지</strong>가 자동으로 열립니다.
+                          참여 확정 시 <strong className="text-white">오픈채팅 링크 & 상세 집결지</strong>가 자동 공개됩니다.
                         </span>
                       </div>
                     )}
@@ -523,15 +514,15 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                       <button
                         type="button"
                         onClick={() => setPassOpen(true)}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0C0D0C] py-3 text-[13px] font-bold text-white hover:bg-black/85"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-full bg-white py-3 text-[13px] font-bold text-[#080808] hover:bg-white/90"
                       >
-                        <Ticket className="h-4 w-4 text-[#CCFF00]" />
+                        <Ticket className="h-4 w-4" />
                         체크인 패스
                       </button>
                       <button
                         type="button"
                         onClick={() => cancelMyRegistration(myReg.id)}
-                        className="rounded-xl border border-black/15 bg-white py-3 text-[13px] font-bold text-[#5C5F5A] hover:border-red-400 hover:text-red-600"
+                        className="rounded-full border border-white/15 bg-transparent py-3 text-[13px] font-bold text-[#A0A49E] hover:border-red-400 hover:text-red-400"
                       >
                         신청 취소
                       </button>
@@ -539,9 +530,8 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                   </div>
                 ) : (
                   <form onSubmit={handleApply} className="space-y-4">
-                    {/* Option / Pace Group Selector */}
                     <div>
-                      <label className="mb-2 block text-[12px] font-bold text-[#0C0D0C]">
+                      <label className="mb-2 block text-[12px] font-bold text-white">
                         그룹 / 옵션 선택
                       </label>
                       <div className="flex flex-wrap gap-1.5">
@@ -552,8 +542,8 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                             onClick={() => setSelectedOption(opt)}
                             className={`rounded-xl px-3 py-2 text-[12px] font-bold transition ${
                               selectedOption === opt
-                                ? "bg-[#0C0D0C] text-[#CCFF00]"
-                                : "border border-black/12 bg-[#F4F4F0] text-[#0C0D0C] hover:border-black/30"
+                                ? "bg-[#CCFF00] text-[#080808]"
+                                : "border border-white/12 bg-[#080808] text-[#A0A49E] hover:border-white/30 hover:text-white"
                             }`}
                           >
                             {opt}
@@ -562,10 +552,9 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                       </div>
                     </div>
 
-                    {/* Custom Question (Shoe Size / Pace / Experience) */}
                     {session.customQuestionLabel && (
                       <div>
-                        <label className="mb-1.5 block text-[12px] font-bold text-[#0C0D0C]">
+                        <label className="mb-1.5 block text-[12px] font-bold text-white">
                           {session.customQuestionLabel}
                         </label>
                         <input
@@ -574,14 +563,13 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                           value={customAnswer}
                           onChange={(e) => setCustomAnswer(e.target.value)}
                           placeholder="예: 265mm / 슈퍼블라스트2 또는 목표 기록"
-                          className="w-full rounded-xl border border-black/15 px-3.5 py-2.5 text-[13px] outline-none focus:border-[#0C0D0C]"
+                          className="w-full rounded-xl border border-white/15 bg-[#080808] px-3.5 py-2.5 text-[13px] text-white placeholder:text-white/30 outline-none focus:border-[#CCFF00]"
                         />
                       </div>
                     )}
 
-                    {/* Emergency Contact */}
                     <div>
-                      <label className="mb-1.5 block text-[12px] font-bold text-[#0C0D0C]">
+                      <label className="mb-1.5 block text-[12px] font-bold text-white">
                         비상연락처 (호스트 안전 관리용)
                       </label>
                       <input
@@ -590,58 +578,56 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                         value={emergencyContact}
                         onChange={(e) => setEmergencyContact(e.target.value)}
                         placeholder="010-0000-0000"
-                        className="w-full rounded-xl border border-black/15 px-3.5 py-2.5 text-[13px] outline-none focus:border-[#0C0D0C]"
+                        className="w-full rounded-xl border border-white/15 bg-[#080808] px-3.5 py-2.5 text-[13px] text-white placeholder:text-white/30 outline-none focus:border-[#CCFF00]"
                       />
                     </div>
 
-                    {/* Bank Transfer Preview for Paid/Deposit */}
                     {(session.pricingType === "deposit" ||
                       session.pricingType === "paid") &&
                       session.bankAccountNotice && (
-                        <div className="rounded-xl bg-[#F4F4F0] p-3 text-[12px]">
+                        <div className="rounded-xl border border-white/[0.08] bg-[#080808] p-3 text-[12px]">
                           <div className="flex items-center justify-between">
-                            <span className="font-bold text-[#0C0D0C]">
+                            <span className="font-bold text-white">
                               1단계 무수수료 직결 송금
                             </span>
                             <button
                               type="button"
                               onClick={handleCopyAccount}
-                              className="font-mono text-[11px] font-bold underline"
+                              className="font-mono text-[11px] font-bold text-[#CCFF00] underline"
                             >
                               계좌 복사
                             </button>
                           </div>
-                          <p className="mt-1 font-mono text-[11px] text-[#5C5F5A]">
+                          <p className="mt-1 font-mono text-[11px] text-[#A0A49E]">
                             {session.bankAccountNotice}
                           </p>
                         </div>
                       )}
 
-                    {/* Mandatory Safety Waiver */}
-                    <div className="rounded-2xl border border-black/10 bg-[#F4F4F0]/80 p-3.5">
+                    <div className="rounded-2xl border border-white/[0.09] bg-[#080808] p-3.5">
                       <label className="flex items-start gap-2.5 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={waiverChecked}
                           onChange={(e) => setWaiverChecked(e.target.checked)}
-                          className="mt-0.5 h-4 w-4 accent-[#0C0D0C]"
+                          className="mt-0.5 h-4 w-4 accent-[#CCFF00]"
                         />
-                        <span className="text-[12px] leading-snug text-[#0C0D0C]">
+                        <span className="text-[12px] leading-snug text-white/90">
                           <strong className="inline-flex items-center gap-1">
-                            <ShieldCheck className="h-3.5 w-3.5 text-[#16A34A]" />
+                            <ShieldCheck className="h-3.5 w-3.5 text-[#CCFF00]" />
                             [필수] 스포츠 안전 면책 및 노쇼 정책 동의
                           </strong>
                           <button
                             type="button"
                             onClick={() => setShowWaiverFull((v) => !v)}
-                            className="ml-1.5 font-mono text-[11px] text-[#5C5F5A] underline"
+                            className="ml-1.5 font-mono text-[11px] text-[#A0A49E] underline"
                           >
                             {showWaiverFull ? "접기" : "전문 보기"}
                           </button>
                         </span>
                       </label>
                       {showWaiverFull && (
-                        <pre className="mt-2.5 max-h-36 overflow-y-auto whitespace-pre-wrap rounded-xl bg-white p-2.5 font-sans text-[11px] leading-relaxed text-[#5C5F5A]">
+                        <pre className="mt-2.5 max-h-36 overflow-y-auto whitespace-pre-wrap rounded-xl border border-white/[0.08] bg-[#111211] p-2.5 font-sans text-[11px] leading-relaxed text-[#A0A49E]">
                           {session.waiverText}
                         </pre>
                       )}
@@ -649,7 +635,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
 
                     <button
                       type="submit"
-                      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0C0D0C] py-3.5 text-[14px] font-bold text-[#CCFF00] transition hover:bg-black/85"
+                      className="flex w-full items-center justify-center gap-2 rounded-full bg-[#CCFF00] py-3.5 text-[14px] font-extrabold text-[#080808] transition hover:bg-[#B8EB00]"
                     >
                       <Zap className="h-4 w-4" />
                       {counts.spotsLeft === 0
@@ -657,7 +643,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                         : "5초 신청 완료하기"}
                     </button>
 
-                    <p className="text-center font-mono text-[11px] text-[#8A8D86]">
+                    <p className="text-center font-mono text-[11px] text-[#6C706A]">
                       신청자: {currentUser.displayName} (출석 신뢰도 {currentUser.attendanceRate}%)
                     </p>
                   </form>

@@ -1,26 +1,24 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #f4f4f0;
-  --bg-surface: #ffffff;
-  --bg-obsidian: #0c0d0c;
-  --bg-obsidian-soft: #171917;
-  --ink-primary: #0c0d0c;
-  --ink-secondary: #5c5f5a;
-  --ink-muted: #8a8d86;
+  --bg-obsidian: #080808;
+  --bg-surface: #111211;
+  --bg-surface-hover: #171817;
+  --bg-elevated: #191b19;
+  --ink-primary: #ffffff;
+  --ink-secondary: #a0a49e;
+  --ink-muted: #6c706a;
   --volt: #ccff00;
   --volt-hover: #b8eb00;
-  --signal-orange: #ff4d2a;
-  --signal-cobalt: #2563eb;
-  --border-hairline: rgba(12, 13, 12, 0.09);
+  --signal-orange: #ff5c35;
+  --border-hairline: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
 }
 
 @theme inline {
-  --color-canvas: var(--bg-canvas);
-  --color-surface: var(--bg-surface);
   --color-obsidian: var(--bg-obsidian);
+  --color-surface: var(--bg-surface);
   --color-volt: var(--volt);
-  --color-signal: var(--signal-orange);
   --font-sans: var(--font-display), "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
@@ -31,24 +29,32 @@
 
 html,
 body {
-  background-color: var(--bg-canvas);
+  background-color: var(--bg-obsidian);
   color: var(--ink-primary);
+  color-scheme: dark;
   font-feature-settings: "ss01" on, "cv01" on;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Subtle kinetic dot-grid background for obsidian heroes */
-.btr-kinetic-grid {
-  background-color: #0c0d0c;
+/* Luma-inspired subtle top atmospheric glow in Deep Obsidian */
+.btr-ambient-page {
+  background-color: #080808;
   background-image:
-    radial-gradient(circle at 82% 18%, rgba(204, 255, 0, 0.22) 0%, transparent 44%),
-    radial-gradient(circle at 12% 90%, rgba(255, 77, 42, 0.14) 0%, transparent 38%),
-    radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 22px 22px;
+    radial-gradient(ellipse 68% 26% at 50% 0%, rgba(204, 255, 0, 0.085) 0%, transparent 100%),
+    radial-gradient(circle at 86% 10%, rgba(255, 255, 255, 0.03) 0%, transparent 40%);
 }
 
-/* Ticket stub notch divider */
+/* Subtle kinetic dot-grid for hero & studio command headers */
+.btr-dark-grid {
+  background-color: #0e0f0e;
+  background-image:
+    radial-gradient(circle at 85% 15%, rgba(204, 255, 0, 0.14) 0%, transparent 45%),
+    radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+  background-size: 100% 100%, 22px 22px;
+}
+
+/* Ticket stub perforated notches (dark mode) */
 .btr-ticket-cut {
   position: relative;
 }
@@ -60,17 +66,18 @@ body {
   width: 20px;
   height: 20px;
   border-radius: 9999px;
-  background: #0c0d0c;
+  background: #080808;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   transform: translateY(-50%);
 }
 .btr-ticket-cut::before {
-  left: -10px;
+  left: -11px;
 }
 .btr-ticket-cut::after {
-  right: -10px;
+  right: -11px;
 }
 
-/* Hide scrollbars cleanly for horizontal filter chips */
+/* Hide scrollbars cleanly */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
