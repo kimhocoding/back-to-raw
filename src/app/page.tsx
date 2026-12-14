@@ -74,6 +74,7 @@ function groupByDate(list: SessionItem[]) {
 
 export default function DiscoverPage() {
   const {
+    loadingLive,
     sessions,
     hosts,
     getHostById,
@@ -396,7 +397,16 @@ export default function DiscoverPage() {
         </div>
 
         {/* Preview Feed (Up to 4 on Home + Full Directory CTA) */}
-        {previewSessions.length === 0 ? (
+        {loadingLive && previewSessions.length === 0 ? (
+          <div className="space-y-3 pt-2">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="h-28 animate-pulse rounded-2xl border border-black/[0.05] bg-white/80"
+              />
+            ))}
+          </div>
+        ) : previewSessions.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-black/15 bg-white/80 p-12 text-center">
             <p className="text-[15px] font-semibold text-[#131517]">
               조건에 맞는 오픈 세션이 아직 없습니다.

@@ -23,16 +23,17 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
+    process.env.NEXT_PUBLIC_SITE_URL || "https://back-to-raw.vercel.app"
   ),
-  title: "Back to Raw — 액티브 스포츠 & 아웃도어 세션 OS",
+  title: "Back to Raw — Return to Raw Energy",
   description:
-    "Back to Raw, Move Time Outside. 러닝·트레일·하이킹·HYROX·리커버리 세션을 발견하고 호스트는 월 0원으로 운영하세요.",
+    "살아있는 에너지가 모이는 공간. 러닝·트레일·하이킹·HYROX·리커버리 세션을 발견하고 호스트는 월 0원으로 운영하세요.",
   openGraph: {
-    title: "Back to Raw — Move Time Outside",
+    title: "Back to Raw — Return to Raw Energy",
     description:
       "인간은 가장 원초적인 모습으로 돌아갈 때, 가장 높은 수준의 에너지를 유지하게 된다.",
-    images: ["/api/og?title=Back+to+Raw&subtitle=Move+Time+Outside"],
+    url: "https://back-to-raw.vercel.app",
+    images: ["/api/og?title=Back+to+Raw&subtitle=Return+to+Raw+Energy"],
   },
 };
 

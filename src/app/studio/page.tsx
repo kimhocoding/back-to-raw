@@ -20,6 +20,9 @@ import { SPORT_META_CONFIG } from "@/lib/types";
 
 export default function HostStudioPage() {
   const {
+    isLiveMode,
+    isAuthenticated,
+    openAuthModal,
     currentUser,
     myHostProfile,
     sessions,
@@ -84,7 +87,7 @@ export default function HostStudioPage() {
                   className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.05] px-3.5 py-1.5 font-mono text-[12px] font-medium text-[#131517] hover:bg-black/[0.1]"
                 >
                   <Copy className="h-3.5 w-3.5 text-[#696D73]" />
-                  backtoraw.kr/@{myHostProfile.handle}
+                  back-to-raw.vercel.app/@{myHostProfile.handle}
                 </button>
                 <Link
                   href={`/@${myHostProfile.handle}`}
@@ -147,17 +150,31 @@ export default function HostStudioPage() {
         <div className="rounded-2xl border border-black/[0.06] bg-white p-8 text-center">
           <Sparkles className="mx-auto h-7 w-7 text-[#131517]" />
           <h2 className="mt-3 text-[17px] font-semibold text-[#131517]">
-            첫 세션을 만들면 전용 호스트 캘린더가 자동 생성됩니다
+            {isLiveMode && !isAuthenticated
+              ? "로그인하고 나만의 월 0원 호스트 스튜디오를 여세요"
+              : "첫 세션을 만들면 전용 호스트 캘린더가 자동 생성됩니다"}
           </h2>
           <p className="mt-1 text-[13px] text-[#696D73]">
-            현재 계정은 참가자 계정({currentUser.displayName})입니다. 바로 세션을 열거나, 우측 상단 계정 메뉴에서 호스트 계정(김호진)으로 전환해 보세요.
+            {isLiveMode && !isAuthenticated
+              ? "5초 만에 계정을 만들고 링크인바이오(/@handle), 신청 수집, 면책 동의, 입금·출석 관리를 무료로 시작하세요."
+              : `현재 계정(${currentUser.displayName})으로 첫 세션을 열면 전용 /@handle 링크인바이오가 즉시 만들어집니다.`}
           </p>
-          <Link
-            href="/studio/new"
-            className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-[#131517] px-5 py-2.5 text-[13px] font-medium text-white"
-          >
-            <Plus className="h-4 w-4" /> 첫 세션 만들기
-          </Link>
+          {isLiveMode && !isAuthenticated ? (
+            <button
+              type="button"
+              onClick={() => openAuthModal("호스트 스튜디오를 시작하려면 로그인해 주세요.")}
+              className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-[#131517] px-5 py-2.5 text-[13px] font-medium text-white"
+            >
+              5초 로그인 / 시작하기
+            </button>
+          ) : (
+            <Link
+              href="/studio/new"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-[#131517] px-5 py-2.5 text-[13px] font-medium text-white"
+            >
+              <Plus className="h-4 w-4" /> 첫 세션 만들기
+            </Link>
+          )}
         </div>
       )}
 

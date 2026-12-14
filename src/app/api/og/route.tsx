@@ -7,7 +7,7 @@ export async function GET(request: Request) {
     searchParams.get("subtitle") || "Move Time Outside · Active Sports OS"
   ).slice(0, 80);
   const badge = (searchParams.get("badge") || "SEOUL SESSION").slice(0, 24);
-  const meta = (searchParams.get("meta") || "backtoraw.kr · 호스트 월 0원").slice(0, 50);
+  const meta = (searchParams.get("meta") || "back-to-raw.vercel.app · 호스트 월 0원").slice(0, 50);
 
   return new ImageResponse(
     (
@@ -76,7 +76,7 @@ export async function GET(request: Request) {
           }}
         >
           <span>{meta}</span>
-          <span style={{ color: "#131517", fontWeight: 600 }}>backtoraw.kr</span>
+          <span style={{ color: "#131517", fontWeight: 600 }}>back-to-raw.vercel.app</span>
         </div>
       </div>
     ),

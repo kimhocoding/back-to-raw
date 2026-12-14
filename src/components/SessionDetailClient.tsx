@@ -40,6 +40,9 @@ export function SessionDetailClient({ slug }: { slug: string }) {
     refParam === "host" ? "host_link" : "discover";
 
   const {
+    isLiveMode,
+    isAuthenticated,
+    openAuthModal,
     currentUser,
     registrations,
     followedHostIds,
@@ -78,6 +81,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
   const [waiverChecked, setWaiverChecked] = useState(false);
   const [showWaiverFull, setShowWaiverFull] = useState(false);
   const [passOpen, setPassOpen] = useState(false);
+  const [applying, setApplying] = useState(false);
 
   useEffect(() => {
     setEmergencyContact(currentUser.emergencyContact);
@@ -125,19 +129,28 @@ export function SessionDetailClient({ slug }: { slug: string }) {
     showToast("계좌 정보가 복사되었습니다.", "dark");
   };
 
-  const handleApply = (e: React.FormEvent) => {
+  const handleApply = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLiveMode && !isAuthenticated) {
+      openAuthModal("5초 로그인 후 바로 세션 신청을 완료할 수 있습니다.");
+      return;
+    }
     if (!waiverChecked) {
       showToast("안전 면책 동의서에 체크해 주세요.", "error");
       return;
     }
-    applyToSession({
-      sessionId: session.id,
-      selectedOption,
-      customAnswer,
-      emergencyContact,
-      refType: attributionRef,
-    });
+    setApplying(true);
+    try {
+      await applyToSession({
+        sessionId: session.id,
+        selectedOption,
+        customAnswer,
+        emergencyContact,
+        refType: attributionRef,
+      });
+    } finally {
+      setApplying(false);
+    }
   };
 
   return (
@@ -532,15 +545,22 @@ export function SessionDetailClient({ slug }: { slug: string }) {
 
                   <button
                     type="submit"
-                    className="w-full rounded-xl bg-[#131517] py-3 text-[14px] font-medium text-white shadow-sm transition hover:bg-[#2C2F33]"
+                    disabled={applying}
+                    className="w-full rounded-xl bg-[#131517] py-3 text-[14px] font-medium text-white shadow-sm transition hover:bg-[#2C2F33] disabled:opacity-60"
                   >
-                    {counts.spotsLeft === 0
-                      ? "대기자 등록하기"
-                      : "원클릭 신청 완료"}
+                    {applying
+                      ? "신청 처리 중..."
+                      : isLiveMode && !isAuthenticated
+                        ? "5초 로그인 후 바로 신청"
+                        : counts.spotsLeft === 0
+                          ? "대기자 등록하기"
+                          : "원클릭 신청 완료"}
                   </button>
 
                   <p className="text-center text-[11px] text-[#959AA1]">
-                    신청자: {currentUser.displayName} (출석률 {currentUser.attendanceRate}%)
+                    {isLiveMode && !isAuthenticated
+                      ? "로그인 없이 둘러보는 중 · 신청 버튼 클릭 시 5초 로그인"
+                      : `신청자: ${currentUser.displayName} (출석률 ${currentUser.attendanceRate}%)`}
                   </p>
                 </form>
               )}

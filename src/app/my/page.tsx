@@ -19,6 +19,9 @@ import { RegistrationItem, SessionItem } from "@/lib/types";
 
 export default function MyActivityPage() {
   const {
+    isLiveMode,
+    isAuthenticated,
+    openAuthModal,
     currentUser,
     registrations,
     hosts,
@@ -33,6 +36,31 @@ export default function MyActivityPage() {
     session: SessionItem;
     registration: RegistrationItem;
   } | null>(null);
+
+  if (isLiveMode && !isAuthenticated) {
+    return (
+      <div className="mx-auto max-w-xl px-4 pt-16 sm:px-6 text-center">
+        <div className="rounded-[24px] border border-black/[0.06] bg-white p-8 sm:p-10 shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+          <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-black/[0.05] text-[#131517]">
+            <Ticket className="h-5 w-5" />
+          </span>
+          <h1 className="mt-4 text-[22px] font-semibold tracking-tight text-[#131517]">
+            내 일정과 출석 패스 확인하기
+          </h1>
+          <p className="mt-2 text-[14px] leading-relaxed text-[#696D73]">
+            신청한 세션의 체크인 패스, 확정자 전용 오픈채팅, 팔로우한 호스트 알림을 한눈에 관리하려면 로그인해 주세요.
+          </p>
+          <button
+            type="button"
+            onClick={() => openAuthModal("내 일정과 출석 패스를 확인하려면 로그인해 주세요.")}
+            className="mt-6 inline-flex items-center justify-center rounded-xl bg-[#131517] px-6 py-3 text-[14px] font-medium text-white transition hover:bg-[#2C2F33]"
+          >
+            5초 로그인 / 회원가입
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const myRegs = registrations
     .filter((r) => r.userId === currentUser.id && r.status !== "cancelled")

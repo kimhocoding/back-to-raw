@@ -96,7 +96,7 @@ export default function HostProfileSettingsPage() {
           </div>
           <div>
             <label className="mb-1 block text-[12px] font-medium text-[#696D73]">
-              고유 핸들 (backtoraw.kr/@핸들)
+              고유 핸들 (back-to-raw.vercel.app/@핸들)
             </label>
             <input
               type="text"

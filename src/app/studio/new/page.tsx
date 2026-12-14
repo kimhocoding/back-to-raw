@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ShieldCheck, Lock, Image as ImageIcon } from "lucide-react";
+import { ArrowLeft, ShieldCheck, Lock, Image as ImageIcon, Upload, Loader2 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import {
   DEFAULT_WAIVER_TEXT,
@@ -25,7 +25,16 @@ const POSTER_PRESETS: Array<{ label: string; url: string; sport: SportCategory }
 
 export default function NewSessionPage() {
   const router = useRouter();
-  const { myHostProfile, createSession } = useApp();
+  const {
+    isLiveMode,
+    isAuthenticated,
+    openAuthModal,
+    myHostProfile,
+    createSession,
+    uploadPoster,
+  } = useApp();
+  const [submitting, setSubmitting] = useState(false);
+  const [uploadingPoster, setUploadingPoster] = useState(false);
 
   const defaultStart = () => {
     const d = new Date();
@@ -96,8 +105,27 @@ export default function NewSessionPage() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handlePosterFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingPoster(true);
+    try {
+      const uploadedUrl = await uploadPoster(file);
+      if (uploadedUrl) {
+        setPosterUrl(uploadedUrl);
+      }
+    } finally {
+      setUploadingPoster(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLiveMode && !isAuthenticated) {
+      openAuthModal("세션을 개설하려면 먼저 로그인해 주세요.");
+      return;
+    }
     if (!title.trim() || !locationName.trim()) return;
 
     const paceGroups = paceGroupsText
@@ -105,64 +133,69 @@ export default function NewSessionPage() {
       .map((s) => s.trim())
       .filter(Boolean);
 
-    const created = createSession({
-      title: title.trim(),
-      subtitle:
-        subtitle.trim() ||
-        `${SPORT_META_CONFIG[sportCategory].label} · ${region} 액티브 세션`,
-      description:
-        description.trim() ||
-        "Back to Raw와 함께 원초적 에너지를 되찾는 실전 세션입니다.",
-      posterUrl,
-      sportCategory,
-      sessionType,
-      pricingType,
-      priceKrw: pricingType === "free" || pricingType === "sponsor" ? 0 : priceKrw,
-      bankAccountNotice,
-      refundPolicy:
-        pricingType === "deposit"
-          ? "현장 체크인 시 보증금 100% 환급 · 노쇼 환급 불가"
-          : "세션 시작 24시간 전까지 100% 환불 / 이후 환불 불가",
-      region: region.trim() || "서울",
-      locationName: locationName.trim(),
-      startsAt: new Date(startsAtLocal).toISOString(),
-      durationMin,
-      capacity,
-      allowWaitlist: true,
-      waiverText: DEFAULT_WAIVER_TEXT,
-      sportMeta: {
-        paceGroups,
-        distanceKm:
-          sportCategory === "running" || sportCategory === "trail"
-            ? Number(distanceKm) || undefined
-            : undefined,
-        elevationGainM:
-          sportCategory === "trail" || sportCategory === "hiking"
-            ? Number(elevationGainM) || undefined
-            : undefined,
-        difficulty:
-          sportCategory === "trail" || sportCategory === "hiking"
-            ? difficulty
-            : undefined,
-        environment:
-          sportCategory === "hyrox" || sportCategory === "wellness" ? "실내" : "실외",
-        intensity:
-          sportCategory === "hyrox" || sportCategory === "wellness"
-            ? intensity
-            : undefined,
-        brandName: sessionType === "brand_trial" ? brandName || "BRAND PARTNER" : undefined,
-        featuredProduct:
-          sessionType === "brand_trial" ? featuredProduct || "신상 기어 시착" : undefined,
-        collectShoeSize: sessionType === "brand_trial",
-      },
-      customQuestionLabel: customQuestionLabel.trim() || undefined,
-      openchatUrl: openchatUrl.trim(),
-      exactMeetingNote:
-        exactMeetingNote.trim() || `${locationName.trim()} 정문 앞 15분 전 집결`,
-    });
+    setSubmitting(true);
+    try {
+      const created = await createSession({
+        title: title.trim(),
+        subtitle:
+          subtitle.trim() ||
+          `${SPORT_META_CONFIG[sportCategory].label} · ${region} 액티브 세션`,
+        description:
+          description.trim() ||
+          "Back to Raw와 함께 원초적 에너지를 되찾는 실전 세션입니다.",
+        posterUrl,
+        sportCategory,
+        sessionType,
+        pricingType,
+        priceKrw: pricingType === "free" || pricingType === "sponsor" ? 0 : priceKrw,
+        bankAccountNotice,
+        refundPolicy:
+          pricingType === "deposit"
+            ? "현장 체크인 시 보증금 100% 환급 · 노쇼 환급 불가"
+            : "세션 시작 24시간 전까지 100% 환불 / 이후 환불 불가",
+        region: region.trim() || "서울",
+        locationName: locationName.trim(),
+        startsAt: new Date(startsAtLocal).toISOString(),
+        durationMin,
+        capacity,
+        allowWaitlist: true,
+        waiverText: DEFAULT_WAIVER_TEXT,
+        sportMeta: {
+          paceGroups,
+          distanceKm:
+            sportCategory === "running" || sportCategory === "trail"
+              ? Number(distanceKm) || undefined
+              : undefined,
+          elevationGainM:
+            sportCategory === "trail" || sportCategory === "hiking"
+              ? Number(elevationGainM) || undefined
+              : undefined,
+          difficulty:
+            sportCategory === "trail" || sportCategory === "hiking"
+              ? difficulty
+              : undefined,
+          environment:
+            sportCategory === "hyrox" || sportCategory === "wellness" ? "실내" : "실외",
+          intensity:
+            sportCategory === "hyrox" || sportCategory === "wellness"
+              ? intensity
+              : undefined,
+          brandName: sessionType === "brand_trial" ? brandName || "BRAND PARTNER" : undefined,
+          featuredProduct:
+            sessionType === "brand_trial" ? featuredProduct || "신상 기어 시착" : undefined,
+          collectShoeSize: sessionType === "brand_trial",
+        },
+        customQuestionLabel: customQuestionLabel.trim() || undefined,
+        openchatUrl: openchatUrl.trim(),
+        exactMeetingNote:
+          exactMeetingNote.trim() || `${locationName.trim()} 정문 앞 15분 전 집결`,
+      });
 
-    if (created) {
-      router.push(`/studio/sessions/${created.id}`);
+      if (created) {
+        router.push(`/studio/sessions/${created.id}`);
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -205,10 +238,26 @@ export default function NewSessionPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-black/[0.06] bg-white p-4 space-y-2.5">
-              <p className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#696D73]">
-                <ImageIcon className="h-3.5 w-3.5" /> 커버 이미지 선택
-              </p>
+            <div className="rounded-2xl border border-black/[0.06] bg-white p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <p className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#696D73]">
+                  <ImageIcon className="h-3.5 w-3.5" /> 커버 이미지 선택
+                </p>
+                <label className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-black/[0.05] px-2.5 py-1 text-[11px] font-medium text-[#131517] transition hover:bg-black/[0.1]">
+                  {uploadingPoster ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Upload className="h-3 w-3" />
+                  )}
+                  {uploadingPoster ? "업로드 중..." : "내 사진 업로드"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/avif"
+                    onChange={handlePosterFileChange}
+                    className="hidden"
+                  />
+                </label>
+              </div>
               <div className="grid grid-cols-3 gap-2">
                 {POSTER_PRESETS.map((p) => (
                   <button
@@ -577,9 +626,11 @@ export default function NewSessionPage() {
 
           <button
             type="submit"
-            className="w-full rounded-xl bg-[#131517] py-3.5 text-[15px] font-medium text-white shadow-sm transition hover:bg-[#2C2F33]"
+            disabled={submitting || uploadingPoster}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#131517] py-3.5 text-[15px] font-medium text-white shadow-sm transition hover:bg-[#2C2F33] disabled:opacity-60"
           >
-            세션 만들기
+            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+            {submitting ? "세션 오픈 중..." : "세션 만들기"}
           </button>
         </div>
       </form>
