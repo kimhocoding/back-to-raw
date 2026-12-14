@@ -11,6 +11,9 @@ import {
   BellRing,
   ArrowRight,
   BadgeCheck,
+  Pencil,
+  Check,
+  X,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { formatSessionDate, getStatusLabel } from "@/lib/format";
@@ -30,7 +33,30 @@ export default function MyActivityPage() {
     getHostById,
     cancelMyRegistration,
     toggleFollowHost,
+    updateMyProfile,
   } = useApp();
+
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [editBio, setEditBio] = useState("");
+
+  const startEditProfile = () => {
+    setEditName(currentUser.displayName);
+    setEditPhone(currentUser.emergencyContact);
+    setEditBio(currentUser.bio);
+    setEditingProfile(true);
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await updateMyProfile({
+      displayName: editName,
+      emergencyContact: editPhone,
+      bio: editBio,
+    });
+    setEditingProfile(false);
+  };
 
   const [activePass, setActivePass] = useState<{
     session: SessionItem;
@@ -81,9 +107,20 @@ export default function MyActivityPage() {
               {currentUser.avatarInitials}
             </span>
             <div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
-                <ShieldCheck className="h-3.5 w-3.5" /> 출석 신뢰 프로필
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
+                  <ShieldCheck className="h-3.5 w-3.5" /> 출석 신뢰 프로필
+                </span>
+                {!editingProfile && (
+                  <button
+                    type="button"
+                    onClick={startEditProfile}
+                    className="inline-flex items-center gap-1 rounded-full bg-black/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-[#474B52] hover:bg-black/[0.1] hover:text-[#131517]"
+                  >
+                    <Pencil className="h-3 w-3" /> 프로필 수정
+                  </button>
+                )}
+              </div>
               <h1 className="mt-1 text-[22px] font-semibold tracking-tight text-[#131517]">
                 {currentUser.displayName}
               </h1>
@@ -112,6 +149,64 @@ export default function MyActivityPage() {
             </div>
           </div>
         </div>
+
+        {editingProfile && (
+          <form
+            onSubmit={handleSaveProfile}
+            className="mt-5 grid gap-3 border-t border-black/[0.06] pt-5 sm:grid-cols-3"
+          >
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-[#696D73]">
+                이름
+              </label>
+              <input
+                type="text"
+                required
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                className="w-full rounded-xl border border-black/[0.1] bg-[#FAFAFA] px-3 py-2 text-[13px] outline-none focus:border-black/25 focus:bg-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-[#696D73]">
+                비상연락처
+              </label>
+              <input
+                type="tel"
+                value={editPhone}
+                onChange={(e) => setEditPhone(e.target.value)}
+                placeholder="010-1234-5678"
+                className="w-full rounded-xl border border-black/[0.1] bg-[#FAFAFA] px-3 py-2 text-[13px] outline-none focus:border-black/25 focus:bg-white"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-[#696D73]">
+                한 줄 소개
+              </label>
+              <input
+                type="text"
+                value={editBio}
+                onChange={(e) => setEditBio(e.target.value)}
+                className="w-full rounded-xl border border-black/[0.1] bg-[#FAFAFA] px-3 py-2 text-[13px] outline-none focus:border-black/25 focus:bg-white"
+              />
+            </div>
+            <div className="flex items-center gap-2 sm:col-span-3">
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1 rounded-xl bg-[#131517] px-4 py-2 text-[12px] font-medium text-white hover:bg-[#2C2F33]"
+              >
+                <Check className="h-3.5 w-3.5" /> 저장
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditingProfile(false)}
+                className="inline-flex items-center gap-1 rounded-xl bg-black/[0.05] px-4 py-2 text-[12px] font-medium text-[#474B52] hover:bg-black/[0.1]"
+              >
+                <X className="h-3.5 w-3.5" /> 취소
+              </button>
+            </div>
+          </form>
+        )}
       </section>
 
       {/* My Registered Sessions */}

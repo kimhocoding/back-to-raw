@@ -55,6 +55,7 @@ export interface UserProfile {
   email: string;
   avatarInitials: string;
   avatarBg: string;
+  avatarUrl?: string;
   emergencyContact: string;
   bio: string;
   favoriteSports: SportCategory[];

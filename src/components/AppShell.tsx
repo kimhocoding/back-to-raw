@@ -17,13 +17,9 @@ import {
   ArrowUpRight,
   Calendar,
   LogOut,
-  Mail,
-  Lock,
-  Loader2,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
-
-type AuthTab = "signin" | "signup" | "magic";
+import { AuthForm } from "./AuthForm";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -39,27 +35,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     myHostProfile,
     toast,
     switchUser,
-    quickSignIn,
-    signInWithPassword,
-    signUpWithPassword,
-    signInWithMagicLink,
     signOut,
     resetDemoData,
   } = useApp();
 
   const [clock, setClock] = useState("");
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
-
-  // Auth modal form state
-  const [authTab, setAuthTab] = useState<AuthTab>("signup");
-  const [authName, setAuthName] = useState("");
-  const [authEmail, setAuthEmail] = useState("");
-  const [authPassword, setAuthPassword] = useState("");
-  const [authPhone, setAuthPhone] = useState("");
-  const [authLoading, setAuthLoading] = useState(false);
-  const [authNotice, setAuthNotice] = useState<{ type: "ok" | "error"; text: string } | null>(
-    null
-  );
 
   useEffect(() => {
     const tick = () => {
@@ -76,12 +57,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const id = setInterval(tick, 15000);
     return () => clearInterval(id);
   }, []);
-
-  useEffect(() => {
-    if (authModalOpen) {
-      setAuthNotice(null);
-    }
-  }, [authModalOpen]);
 
   const isStudio = pathname.startsWith("/studio");
 
@@ -104,51 +79,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     },
     { href: "/my", label: "내 일정", icon: Ticket, active: pathname.startsWith("/my") },
   ];
-
-  const handleAuthSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthNotice(null);
-
-    if (!isLiveMode) {
-      if (!authName.trim() || !authEmail.trim()) return;
-      quickSignIn(authName, authEmail, authPhone);
-      closeAuthModal();
-      setAccountMenuOpen(false);
-      return;
-    }
-
-    setAuthLoading(true);
-    try {
-      if (authTab === "signin") {
-        const res = await signInWithPassword(authEmail, authPassword);
-        if (!res.ok) setAuthNotice({ type: "error", text: res.message });
-      } else if (authTab === "signup") {
-        if (authPassword.length < 6) {
-          setAuthNotice({ type: "error", text: "비밀번호는 6자 이상 입력해 주세요." });
-          return;
-        }
-        const res = await signUpWithPassword(
-          authName,
-          authEmail,
-          authPassword,
-          authPhone
-        );
-        if (!res.ok) {
-          setAuthNotice({ type: "error", text: res.message });
-        } else if (res.needsEmailConfirm) {
-          setAuthNotice({ type: "ok", text: res.message });
-        }
-      } else {
-        const res = await signInWithMagicLink(authEmail);
-        setAuthNotice({
-          type: res.ok ? "ok" : "error",
-          text: res.message,
-        });
-      }
-    } finally {
-      setAuthLoading(false);
-    }
-  };
 
   return (
     <div className="luma-page-bg min-h-screen flex flex-col text-[#131517]">
@@ -213,10 +143,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {isLiveMode && !isAuthenticated ? (
               <button
                 type="button"
-                onClick={() => {
-                  setAuthTab("signin");
-                  openAuthModal();
-                }}
+                onClick={() => openAuthModal()}
                 className="rounded-full bg-[#131517] px-4 py-1.5 text-[13px] font-medium text-white transition hover:bg-[#2C2F33]"
               >
                 로그인
@@ -229,12 +156,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   className="flex items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/90 py-1 pl-1 pr-2.5 text-left shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:border-black/20"
                   aria-label="계정 메뉴"
                 >
-                  <span
-                    className="flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-semibold text-white"
-                    style={{ backgroundColor: currentUser.avatarBg }}
-                  >
-                    {currentUser.avatarInitials}
-                  </span>
+                  {currentUser.avatarUrl ? (
+                    <img
+                      src={currentUser.avatarUrl}
+                      alt={currentUser.displayName}
+                      className="h-6 w-6 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span
+                      className="flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-semibold text-white"
+                      style={{ backgroundColor: currentUser.avatarBg }}
+                    >
+                      {currentUser.avatarInitials}
+                    </span>
+                  )}
                   <span className="hidden sm:inline text-[12px] font-medium text-[#131517]">
                     {currentUser.displayName}
                   </span>
@@ -331,7 +266,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                               className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-[12px] font-medium text-[#131517] hover:bg-black/[0.04]"
                             >
                               <Ticket className="h-3.5 w-3.5 text-[#696D73]" />
-                              내 일정 · 출석 패스
+                              내 일정 · 프로필 설정
                             </Link>
                             <Link
                               href="/studio"
@@ -402,6 +337,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span>호스트 월 0원 스포츠 커뮤니티 OS</span>
           </div>
           <div className="flex items-center gap-5 text-[12px] font-medium">
+            <Link href="/login" className="hover:text-[#131517]">
+              로그인
+            </Link>
             <Link href="/studio/new" className="hover:text-[#131517]">
               세션 만들기
             </Link>
@@ -440,21 +378,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Link>
       </nav>
 
-      {/* Luma-Styled Real Supabase Auth Modal */}
+      {/* Luma-Styled Real Supabase Auth Modal (Google / Kakao / Email / Magic Link) */}
       {authModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md overflow-hidden rounded-[24px] border border-black/[0.08] bg-white shadow-2xl">
+          <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-[24px] border border-black/[0.08] bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-black/[0.06] px-6 py-5">
               <div>
                 <p className="text-[12px] font-medium text-[#696D73]">
-                  Back to Raw ✦ · {isLiveMode ? "실계정 로그인" : "간편 체험"}
+                  Back to Raw ✦ · Return to Raw Energy
                 </p>
                 <h3 className="mt-0.5 text-[18px] font-semibold tracking-tight text-[#131517]">
-                  {authTab === "signin"
-                    ? "다시 오신 걸 환영합니다"
-                    : authTab === "magic"
-                      ? "이메일 링크로 1클릭 로그인"
-                      : "5초 만에 시작하기"}
+                  로그인 / 5초 시작하기
                 </h3>
               </div>
               <button
@@ -466,155 +400,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
 
-            <div className="px-6 pt-5">
-              {authModalReason && (
-                <div className="mb-4 rounded-xl bg-black/[0.04] px-3.5 py-2.5 text-[12px] font-medium text-[#131517]">
-                  {authModalReason}
-                </div>
-              )}
-
-              {isLiveMode && (
-                <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/[0.05] p-1 text-[12px] font-medium">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthTab("signup");
-                      setAuthNotice(null);
-                    }}
-                    className={`rounded-lg py-1.5 transition ${
-                      authTab === "signup"
-                        ? "bg-white text-[#131517] shadow-sm"
-                        : "text-[#696D73] hover:text-[#131517]"
-                    }`}
-                  >
-                    회원가입
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthTab("signin");
-                      setAuthNotice(null);
-                    }}
-                    className={`rounded-lg py-1.5 transition ${
-                      authTab === "signin"
-                        ? "bg-white text-[#131517] shadow-sm"
-                        : "text-[#696D73] hover:text-[#131517]"
-                    }`}
-                  >
-                    로그인
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthTab("magic");
-                      setAuthNotice(null);
-                    }}
-                    className={`rounded-lg py-1.5 transition ${
-                      authTab === "magic"
-                        ? "bg-white text-[#131517] shadow-sm"
-                        : "text-[#696D73] hover:text-[#131517]"
-                    }`}
-                  >
-                    이메일 링크
-                  </button>
-                </div>
-              )}
+            <div className="p-6">
+              <AuthForm
+                initialTab="signin"
+                reason={authModalReason}
+                nextPath={pathname}
+                onSuccess={closeAuthModal}
+              />
             </div>
-
-            <form onSubmit={handleAuthSubmit} className="space-y-3.5 p-6">
-              {authNotice && (
-                <div
-                  className={`rounded-xl px-3.5 py-2.5 text-[12px] font-medium ${
-                    authNotice.type === "error"
-                      ? "border border-rose-200 bg-rose-50 text-rose-700"
-                      : "border border-emerald-200 bg-emerald-50 text-emerald-800"
-                  }`}
-                >
-                  {authNotice.text}
-                </div>
-              )}
-
-              {(authTab === "signup" || !isLiveMode) && (
-                <div>
-                  <label className="mb-1.5 block text-[12px] font-medium text-[#131517]">
-                    이름 (실명 권장)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={authName}
-                    onChange={(e) => setAuthName(e.target.value)}
-                    placeholder="김민준"
-                    className="w-full rounded-xl border border-black/[0.1] bg-[#FAFAFA] px-3.5 py-2.5 text-sm outline-none transition focus:border-black/30 focus:bg-white"
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="mb-1.5 block text-[12px] font-medium text-[#131517]">
-                  이메일
-                </label>
-                <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#959AA1]" />
-                  <input
-                    type="email"
-                    required
-                    value={authEmail}
-                    onChange={(e) => setAuthEmail(e.target.value)}
-                    placeholder="runner@example.com"
-                    className="w-full rounded-xl border border-black/[0.1] bg-[#FAFAFA] py-2.5 pl-10 pr-3.5 text-sm outline-none transition focus:border-black/30 focus:bg-white"
-                  />
-                </div>
-              </div>
-
-              {isLiveMode && authTab !== "magic" && (
-                <div>
-                  <label className="mb-1.5 block text-[12px] font-medium text-[#131517]">
-                    비밀번호 {authTab === "signup" && <span className="text-[#959AA1]">(6자 이상)</span>}
-                  </label>
-                  <div className="relative">
-                    <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#959AA1]" />
-                    <input
-                      type="password"
-                      required
-                      minLength={6}
-                      value={authPassword}
-                      onChange={(e) => setAuthPassword(e.target.value)}
-                      placeholder="••••••••"
-                      className="w-full rounded-xl border border-black/[0.1] bg-[#FAFAFA] py-2.5 pl-10 pr-3.5 text-sm outline-none transition focus:border-black/30 focus:bg-white"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {(authTab === "signup" || !isLiveMode) && (
-                <div>
-                  <label className="mb-1.5 block text-[12px] font-medium text-[#131517]">
-                    비상연락처 <span className="text-[#959AA1]">(선택 · 안전 면책용)</span>
-                  </label>
-                  <input
-                    type="tel"
-                    value={authPhone}
-                    onChange={(e) => setAuthPhone(e.target.value)}
-                    placeholder="010-1234-5678"
-                    className="w-full rounded-xl border border-black/[0.1] bg-[#FAFAFA] px-3.5 py-2.5 text-sm outline-none transition focus:border-black/30 focus:bg-white"
-                  />
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={authLoading}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#131517] py-3 text-[14px] font-medium text-white transition hover:bg-[#2C2F33] disabled:opacity-60"
-              >
-                {authLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-                {authTab === "signin"
-                  ? "로그인"
-                  : authTab === "magic"
-                    ? "이메일 로그인 링크 받기"
-                    : "가입하고 바로 시작하기"}
-              </button>
-            </form>
           </div>
         </div>
       )}

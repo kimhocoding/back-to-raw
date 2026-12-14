@@ -137,6 +137,15 @@ interface AppContextValue {
     emergencyContact: string
   ) => Promise<AuthResult>;
   signInWithMagicLink: (email: string) => Promise<AuthResult>;
+  signInWithOAuth: (
+    provider: "google" | "kakao",
+    nextPath?: string
+  ) => Promise<AuthResult>;
+  updateMyProfile: (patch: {
+    displayName?: string;
+    emergencyContact?: string;
+    bio?: string;
+  }) => Promise<void>;
   signOut: () => Promise<void>;
   uploadPoster: (file: File) => Promise<string | null>;
   refreshData: () => Promise<void>;
@@ -301,6 +310,7 @@ function mapProfileRow(row: any, ownedHostId?: string): UserProfile {
     email: row.email ?? "",
     avatarInitials: row.avatar_initials ?? "BR",
     avatarBg: row.avatar_bg ?? "#131517",
+    avatarUrl: row.avatar_url || undefined,
     emergencyContact: row.emergency_contact ?? "",
     bio: row.bio ?? "",
     favoriteSports: (row.favorite_sports ?? []) as SportCategory[],
@@ -638,6 +648,93 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
     },
     []
+  );
+
+  const signInWithOAuth = useCallback(
+    async (provider: "google" | "kakao", nextPath = "/"): Promise<AuthResult> => {
+      const supabase = createClient();
+      if (!supabase) {
+        return { ok: false, message: "Supabase가 설정되지 않았습니다." };
+      }
+      const origin = window.location.origin;
+      const safeNext =
+        nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/";
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}`,
+        },
+      });
+      if (error) {
+        const providerName = provider === "google" ? "Google" : "카카오";
+        if (
+          error.message.toLowerCase().includes("not enabled") ||
+          error.message.toLowerCase().includes("unsupported provider")
+        ) {
+          return {
+            ok: false,
+            message: `${providerName} 간편 로그인은 Supabase 대시보드에서 Provider 활성화 후 바로 작동합니다. 지금은 아래 이메일로 5초 로그인해 보세요!`,
+          };
+        }
+        return { ok: false, message: error.message };
+      }
+      return { ok: true, message: `${provider} 로그인 페이지로 이동합니다.` };
+    },
+    []
+  );
+
+  const updateMyProfile = useCallback(
+    async (patch: {
+      displayName?: string;
+      emergencyContact?: string;
+      bio?: string;
+    }) => {
+      if (isLiveMode) {
+        const supabase = createClient();
+        if (!supabase || !authUserId) return;
+        const dbPatch: Record<string, string> = {};
+        if (patch.displayName?.trim()) {
+          dbPatch.display_name = patch.displayName.trim();
+          dbPatch.avatar_initials = patch.displayName.trim().slice(0, 2).toUpperCase();
+        }
+        if (patch.emergencyContact !== undefined) {
+          dbPatch.emergency_contact = patch.emergencyContact.trim();
+        }
+        if (patch.bio !== undefined) {
+          dbPatch.bio = patch.bio.trim();
+        }
+        const { error } = await supabase
+          .from("profiles")
+          .update(dbPatch)
+          .eq("id", authUserId);
+        if (error) {
+          showToast(error.message, "error");
+          return;
+        }
+        await refreshData();
+        showToast("프로필이 저장되었습니다.", "volt");
+        return;
+      }
+
+      setState((prev) => ({
+        ...prev,
+        users: prev.users.map((u) =>
+          u.id === prev.currentUserId
+            ? {
+                ...u,
+                displayName: patch.displayName?.trim() || u.displayName,
+                emergencyContact:
+                  patch.emergencyContact !== undefined
+                    ? patch.emergencyContact.trim()
+                    : u.emergencyContact,
+                bio: patch.bio !== undefined ? patch.bio.trim() : u.bio,
+              }
+            : u
+        ),
+      }));
+      showToast("프로필이 저장되었습니다.", "volt");
+    },
+    [isLiveMode, authUserId, refreshData, showToast]
   );
 
   const signOut = useCallback(async () => {
@@ -1478,6 +1575,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         signInWithPassword,
         signUpWithPassword,
         signInWithMagicLink,
+        signInWithOAuth,
+        updateMyProfile,
         signOut,
         uploadPoster,
         refreshData,
