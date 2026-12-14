@@ -57,7 +57,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isStudio = pathname.startsWith("/studio");
 
   const navItems = [
-    { href: "/", label: "탐색", icon: Compass, active: pathname === "/" },
+    { href: "/", label: "홈", icon: Compass, active: pathname === "/" },
+    {
+      href: "/sessions",
+      label: "전체 세션",
+      icon: Calendar,
+      active: pathname.startsWith("/sessions") || pathname.startsWith("/s/"),
+    },
     {
       href: "/hosts",
       label: "호스트",
@@ -288,24 +294,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </footer>
 
       {/* Mobile Floating Light Glass Dock */}
-      <nav className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-black/[0.08] bg-white/92 p-1.5 shadow-[0_12px_36px_-8px_rgba(0,0,0,0.16)] backdrop-blur-xl md:hidden">
+      <nav className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-black/[0.08] bg-white/92 p-1.5 shadow-[0_12px_36px_-8px_rgba(0,0,0,0.16)] backdrop-blur-xl md:hidden">
         {navItems.map((item) => (
           <Link
             key={item.href}
             href={item.href}
-            className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12px] font-medium transition-all ${
+            className={`flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-2 text-[11px] font-medium transition-all ${
               item.active
                 ? "bg-[#131517] text-white"
                 : "text-[#696D73] hover:text-[#131517]"
             }`}
           >
-            <item.icon className="h-3.5 w-3.5" />
+            <item.icon className="h-3.5 w-3.5 shrink-0" />
             <span>{item.label}</span>
           </Link>
         ))}
         <Link
           href="/studio/new"
-          className="ml-0.5 flex h-9 w-9 items-center justify-center rounded-full bg-black/[0.07] text-[#131517] hover:bg-black/[0.12]"
+          className="ml-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/[0.07] text-[#131517] hover:bg-black/[0.12]"
           aria-label="세션 만들기"
         >
           <Plus className="h-4 w-4" />

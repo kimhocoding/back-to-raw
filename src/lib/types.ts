@@ -174,6 +174,78 @@ export const HOST_TYPE_LABELS: Record<HostType, string> = {
   brand: "스포츠 브랜드",
 };
 
+export interface RegionGroup {
+  id: string;
+  label: string;
+  sublabel: string;
+  keywords: string[];
+  badgeBg: string;
+  badgeColor: string;
+}
+
+export const REGION_GROUPS: RegionGroup[] = [
+  {
+    id: "all",
+    label: "전체 지역",
+    sublabel: "전국 모든 세션",
+    keywords: [],
+    badgeBg: "bg-black/[0.06]",
+    badgeColor: "text-[#131517]",
+  },
+  {
+    id: "seoul-gangnam",
+    label: "잠실·여의도·한강",
+    sublabel: "송파 · 영등포 · 강남",
+    keywords: ["송파", "잠실", "영등포", "여의도", "강남", "한강", "반포"],
+    badgeBg: "bg-blue-50",
+    badgeColor: "text-blue-600",
+  },
+  {
+    id: "seoul-seongsu",
+    label: "성수·한남·강북",
+    sublabel: "성수 · 용산 · 종로 · 북한산",
+    keywords: ["성수", "한남", "용산", "종로", "강북", "북한산", "인왕산", "서울숲"],
+    badgeBg: "bg-amber-50",
+    badgeColor: "text-amber-600",
+  },
+  {
+    id: "gyeonggi",
+    label: "경기·인천",
+    sublabel: "분당 · 과천 · 청계산 · 인천",
+    keywords: ["경기", "인천", "과천", "분당", "판교", "수원", "청계산", "하남"],
+    badgeBg: "bg-emerald-50",
+    badgeColor: "text-emerald-600",
+  },
+  {
+    id: "busan",
+    label: "부산·영남",
+    sublabel: "광안리 · 해운대 · 대구",
+    keywords: ["부산", "광안리", "해운대", "영남", "대구", "울산", "경남"],
+    badgeBg: "bg-sky-50",
+    badgeColor: "text-sky-600",
+  },
+  {
+    id: "jeju-gangwon",
+    label: "강원·제주",
+    sublabel: "제주 · 속초 · 강릉 · 설악",
+    keywords: ["제주", "애월", "한라산", "강원", "속초", "강릉", "춘천", "설악"],
+    badgeBg: "bg-rose-50",
+    badgeColor: "text-rose-600",
+  },
+];
+
+export function matchesRegionGroup(
+  region: string,
+  locationName: string,
+  groupId: string
+): boolean {
+  if (groupId === "all") return true;
+  const group = REGION_GROUPS.find((g) => g.id === groupId);
+  if (!group) return true;
+  const target = `${region} ${locationName}`.toLowerCase();
+  return group.keywords.some((kw) => target.includes(kw.toLowerCase()));
+}
+
 export const DEFAULT_WAIVER_TEXT = `[Back to Raw 스포츠 세션 안전 면책 및 참여 동의서]
 
 1. 자발적 참여 및 건강 확인: 본인은 본 세션(러닝·트레일·하이킹·피트니스·웰니스 등)이 신체적 부담을 동반함을 인지하며, 현재 참여에 무리가 없는 건강 상태임을 확인합니다.

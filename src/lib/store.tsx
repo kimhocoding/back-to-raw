@@ -20,7 +20,7 @@ import {
 } from "./seed";
 import { generateCheckinCode, slugifyTitle } from "./format";
 
-const STORAGE_KEY = "back_to_raw_os_state_v1";
+const STORAGE_KEY = "back_to_raw_os_state_v2";
 
 interface PersistedState {
   currentUserId: string;

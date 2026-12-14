@@ -12,6 +12,7 @@ import {
   Mountain,
   Flame,
   Wind,
+  MapPin,
   Check,
   Plus,
 } from "lucide-react";
@@ -19,9 +20,11 @@ import { useApp } from "@/lib/store";
 import { SessionCard } from "@/components/SessionCard";
 import { TimelineSessionRow } from "@/components/TimelineSessionRow";
 import {
+  REGION_GROUPS,
   SessionItem,
   SessionType,
   SportCategory,
+  matchesRegionGroup,
 } from "@/lib/types";
 
 const SPORT_FILTERS: Array<{ id: "all" | SportCategory; label: string }> = [
@@ -43,6 +46,7 @@ const TYPE_FILTERS: Array<{ id: "all" | SessionType; label: string }> = [
   { id: "brand_trial", label: "브랜드 시착" },
 ];
 
+const HOME_PREVIEW_LIMIT = 4;
 const DAYS_KO = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
 
 function groupByDate(list: SessionItem[]) {
@@ -78,6 +82,7 @@ export default function DiscoverPage() {
     toggleFollowHost,
   } = useApp();
 
+  const [regionFilter, setRegionFilter] = useState<string>("all");
   const [sportFilter, setSportFilter] = useState<"all" | SportCategory>("all");
   const [typeFilter, setTypeFilter] = useState<"all" | SessionType>("all");
   const [viewMode, setViewMode] = useState<"timeline" | "grid">("timeline");
@@ -94,6 +99,7 @@ export default function DiscoverPage() {
   const filteredSessions = useMemo(() => {
     const q = query.trim().toLowerCase();
     return openSessions
+      .filter((s) => matchesRegionGroup(s.region, s.locationName, regionFilter))
       .filter((s) => (sportFilter === "all" ? true : s.sportCategory === sportFilter))
       .filter((s) => (typeFilter === "all" ? true : s.sessionType === typeFilter))
       .filter((s) => {
@@ -107,9 +113,11 @@ export default function DiscoverPage() {
           (host?.name.toLowerCase().includes(q) ?? false)
         );
       });
-  }, [openSessions, sportFilter, typeFilter, query, getHostById]);
+  }, [openSessions, regionFilter, sportFilter, typeFilter, query, getHostById]);
 
-  const dateGroups = useMemo(() => groupByDate(filteredSessions), [filteredSessions]);
+  const previewSessions = filteredSessions.slice(0, HOME_PREVIEW_LIMIT);
+  const remainingCount = Math.max(0, filteredSessions.length - HOME_PREVIEW_LIMIT);
+  const dateGroups = useMemo(() => groupByDate(previewSessions), [previewSessions]);
 
   const categories: Array<{
     name: string;
@@ -155,11 +163,25 @@ export default function DiscoverPage() {
     },
   ];
 
+  const localRegions = REGION_GROUPS.filter((r) => r.id !== "all");
+
   const selectCategory = (cat: SportCategory) => {
     setSportFilter(cat);
-    const el = document.getElementById("discover");
-    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("discover")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+
+  const selectRegion = (regionId: string) => {
+    setRegionFilter(regionId);
+    document.getElementById("discover")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const allSessionsHref = (() => {
+    const params = new URLSearchParams();
+    if (regionFilter !== "all") params.set("region", regionFilter);
+    if (sportFilter !== "all") params.set("sport", sportFilter);
+    const qs = params.toString();
+    return qs ? `/sessions?${qs}` : "/sessions";
+  })();
 
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6 space-y-14">
@@ -190,13 +212,13 @@ export default function DiscoverPage() {
             >
               첫 세션 만들기
             </Link>
-            <a
-              href="#discover"
+            <Link
+              href="/sessions"
               className="inline-flex items-center gap-1.5 rounded-xl bg-black/[0.05] px-5 py-3 text-[14px] font-medium text-[#131517] transition hover:bg-black/[0.09]"
             >
-              세션 탐색하기
+              전체 세션 보기 ({openSessions.length})
               <ArrowRight className="h-4 w-4 text-[#696D73]" />
-            </a>
+            </Link>
           </div>
         </div>
       </section>
@@ -247,67 +269,162 @@ export default function DiscoverPage() {
       </section>
 
       {/* ============================================================ */}
-      {/* 3. EXACT LUMA DATE TIMELINE DISCOVERY FEED                   */}
+      {/* 3. EXACT LUMA — EXPLORE LOCAL EVENTS (지역별 탐색)           */}
+      {/* ============================================================ */}
+      <section className="space-y-4 border-t border-black/[0.06] pt-10">
+        <div className="flex items-end justify-between">
+          <div>
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#131517]">
+              지역별 탐색
+            </h2>
+            <p className="mt-0.5 text-[14px] text-[#696D73]">
+              내 주변이나 주말 원정 갈 지역의 세션을 빠르게 찾아보세요.
+            </p>
+          </div>
+          <Link
+            href="/sessions"
+            className="hidden sm:inline-flex items-center gap-1 text-[13px] font-medium text-[#696D73] hover:text-[#131517]"
+          >
+            전국 전체보기 <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {localRegions.map((reg) => {
+            const count = openSessions.filter((s) =>
+              matchesRegionGroup(s.region, s.locationName, reg.id)
+            ).length;
+            const active = regionFilter === reg.id;
+            return (
+              <button
+                key={reg.id}
+                type="button"
+                onClick={() => selectRegion(active ? "all" : reg.id)}
+                className={`flex flex-col items-start rounded-2xl border p-3.5 text-left transition ${
+                  active
+                    ? "border-[#131517] bg-white shadow-sm"
+                    : "border-black/[0.06] bg-white hover:border-black/[0.15] hover:shadow-[0_6px_20px_-10px_rgba(0,0,0,0.09)]"
+                }`}
+              >
+                <div className="flex w-full items-center justify-between">
+                  <span
+                    className={`flex h-8 w-8 items-center justify-center rounded-full ${reg.badgeBg} ${reg.badgeColor}`}
+                  >
+                    <MapPin className="h-4 w-4" />
+                  </span>
+                  <span className="rounded-full bg-black/[0.05] px-2 py-0.5 text-[11px] font-medium text-[#474B52]">
+                    {count}개
+                  </span>
+                </div>
+                <span className="mt-3 text-[14px] font-semibold text-[#131517]">
+                  {reg.label}
+                </span>
+                <span className="mt-0.5 line-clamp-1 text-[11px] text-[#959AA1]">
+                  {reg.sublabel}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ============================================================ */}
+      {/* 4. EXACT LUMA DATE TIMELINE PREVIEW + VIEW ALL SESSIONS      */}
       {/* ============================================================ */}
       <section id="discover" className="scroll-mt-20 space-y-5 border-t border-black/[0.06] pt-10">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-[12px] font-medium text-[#696D73]">
-              서울 · 액티브 커뮤니티 세션
+              다가오는 액티브 커뮤니티 세션
             </p>
             <h2 className="mt-0.5 text-[24px] font-semibold tracking-[-0.025em] text-[#131517]">
               세션 탐색
+              <span className="ml-2 text-[16px] font-normal text-[#959AA1]">
+                {filteredSessions.length}
+              </span>
             </h2>
           </div>
 
-          <div className="inline-flex rounded-xl bg-black/[0.05] p-1 self-start">
-            <button
-              type="button"
-              onClick={() => setViewMode("timeline")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition ${
-                viewMode === "timeline"
-                  ? "bg-white text-[#131517] shadow-sm"
-                  : "text-[#696D73] hover:text-[#131517]"
-              }`}
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <Link
+              href={allSessionsHref}
+              className="inline-flex items-center gap-1 rounded-xl border border-black/[0.08] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#131517] transition hover:border-black/20"
             >
-              <LayoutList className="h-3.5 w-3.5" /> 타임라인
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("grid")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition ${
-                viewMode === "grid"
-                  ? "bg-white text-[#131517] shadow-sm"
-                  : "text-[#696D73] hover:text-[#131517]"
-              }`}
-            >
-              <LayoutGrid className="h-3.5 w-3.5" /> 카드
-            </button>
+              전체보기 <ArrowRight className="h-3.5 w-3.5 text-[#696D73]" />
+            </Link>
+
+            <div className="inline-flex rounded-xl bg-black/[0.05] p-1">
+              <button
+                type="button"
+                onClick={() => setViewMode("timeline")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-[12px] font-medium transition ${
+                  viewMode === "timeline"
+                    ? "bg-white text-[#131517] shadow-sm"
+                    : "text-[#696D73] hover:text-[#131517]"
+                }`}
+              >
+                <LayoutList className="h-3.5 w-3.5" /> 타임라인
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("grid")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-[12px] font-medium transition ${
+                  viewMode === "grid"
+                    ? "bg-white text-[#131517] shadow-sm"
+                    : "text-[#696D73] hover:text-[#131517]"
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" /> 카드
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Clean Luma Rounded Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-          {SPORT_FILTERS.map((item) => {
-            const active = sportFilter === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setSportFilter(item.id)}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition ${
-                  active
-                    ? "bg-[#131517] text-white"
-                    : "border border-black/[0.07] bg-white text-[#696D73] hover:border-black/[0.16] hover:text-[#131517]"
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
+        {/* Region + Sport Filter Pills */}
+        <div className="space-y-2">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+            {REGION_GROUPS.map((r) => {
+              const active = regionFilter === r.id;
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => setRegionFilter(r.id)}
+                  className={`shrink-0 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[12px] font-medium transition ${
+                    active
+                      ? "bg-[#131517] text-white"
+                      : "bg-black/[0.05] text-[#474B52] hover:bg-black/[0.09]"
+                  }`}
+                >
+                  <MapPin className="h-3 w-3 opacity-70" />
+                  {r.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+            {SPORT_FILTERS.map((item) => {
+              const active = sportFilter === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSportFilter(item.id)}
+                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition ${
+                    active
+                      ? "bg-[#131517] text-white"
+                      : "border border-black/[0.07] bg-white text-[#696D73] hover:border-black/[0.16] hover:text-[#131517]"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Secondary Type Filters + Soft Search */}
+        {/* Secondary Type Filters + Search */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {TYPE_FILTERS.map((t) => (
@@ -338,19 +455,20 @@ export default function DiscoverPage() {
           </div>
         </div>
 
-        {/* Feed: Exact Luma Dotted Date Timeline vs Grid */}
-        {filteredSessions.length === 0 ? (
+        {/* Preview Feed (Up to 4 on Home + Full Directory CTA) */}
+        {previewSessions.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-black/15 bg-white/80 p-12 text-center">
             <p className="text-[15px] font-semibold text-[#131517]">
               조건에 맞는 오픈 세션이 아직 없습니다.
             </p>
             <p className="mt-1 text-[13px] text-[#696D73]">
-              필터를 초기화하거나, 이 종목의 첫 번째 세션을 직접 열어보세요.
+              필터를 초기화하거나, 이 지역의 첫 번째 세션을 직접 열어보세요.
             </p>
             <div className="mt-5 flex justify-center gap-2">
               <button
                 type="button"
                 onClick={() => {
+                  setRegionFilter("all");
                   setSportFilter("all");
                   setTypeFilter("all");
                   setQuery("");
@@ -371,7 +489,6 @@ export default function DiscoverPage() {
           <div className="space-y-8 pt-2">
             {dateGroups.map((group, idx) => (
               <div key={group.key} className="grid gap-3 md:grid-cols-12 md:gap-6">
-                {/* Left Sticky Luma Date Column */}
                 <div className="md:col-span-3">
                   <div className="md:sticky md:top-20 flex items-center gap-2.5 md:block">
                     <div className="flex items-center gap-2">
@@ -390,7 +507,6 @@ export default function DiscoverPage() {
                   </div>
                 </div>
 
-                {/* Right Horizontal Luma Session Cards with Subtle Dotted Rail */}
                 <div className="md:col-span-9 border-l border-dashed border-black/[0.12] pl-4 sm:pl-6 space-y-3.5">
                   {group.items.map((session) => {
                     const host = getHostById(session.hostId);
@@ -411,8 +527,8 @@ export default function DiscoverPage() {
             ))}
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredSessions.map((session) => {
+          <div className="grid gap-4 sm:grid-cols-2">
+            {previewSessions.map((session) => {
               const host = getHostById(session.hostId);
               const counts = getSessionCounts(session.id);
               return (
@@ -428,10 +544,25 @@ export default function DiscoverPage() {
             })}
           </div>
         )}
+
+        {/* Prominent View All Sessions CTA */}
+        {filteredSessions.length > 0 && (
+          <div className="pt-3 text-center">
+            <Link
+              href={allSessionsHref}
+              className="inline-flex items-center gap-2 rounded-full border border-black/[0.1] bg-white px-6 py-2.5 text-[13px] font-medium text-[#131517] shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition hover:border-black/25 hover:shadow-md"
+            >
+              {remainingCount > 0
+                ? `전체 ${filteredSessions.length}개 세션 모두 보기 (+${remainingCount}개 더)`
+                : `전체 세션 탐색 페이지로 이동 (${filteredSessions.length}개)`}
+              <ArrowRight className="h-3.5 w-3.5 text-[#696D73]" />
+            </Link>
+          </div>
+        )}
       </section>
 
       {/* ============================================================ */}
-      {/* 4. EXACT LUMA FEATURED CALENDARS (호스트 & 크루)              */}
+      {/* 5. EXACT LUMA FEATURED CALENDARS (호스트 & 크루)              */}
       {/* ============================================================ */}
       <section className="space-y-4 border-t border-black/[0.06] pt-10">
         <div className="flex items-end justify-between">
@@ -514,7 +645,7 @@ export default function DiscoverPage() {
       </section>
 
       {/* ============================================================ */}
-      {/* 5. SUBTLE LUMA HOST CTA FOOTER CARD                          */}
+      {/* 6. SUBTLE LUMA HOST CTA FOOTER CARD                          */}
       {/* ============================================================ */}
       <section className="rounded-[24px] border border-black/[0.06] bg-white p-6 sm:p-8 shadow-[0_1px_3px_rgba(0,0,0,0.025)]">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
@@ -526,7 +657,11 @@ export default function DiscoverPage() {
               구글폼 · 계좌확인 · 엑셀 대신 링크 하나로 운영하세요.
             </h3>
             <p className="mt-1 text-[14px] text-[#696D73]">
-              전용 링크인바이오(<code className="rounded bg-black/[0.05] px-1.5 py-0.5 text-[12px] text-[#131517]">/@내핸들</code>)와 안전 면책 동의, 입금 1클릭 확정, 대기자 자동 승격을 지금 무료로 시작할 수 있습니다.
+              전용 링크인바이오(
+              <code className="rounded bg-black/[0.05] px-1.5 py-0.5 text-[12px] text-[#131517]">
+                /@내핸들
+              </code>
+              )와 안전 면책 동의, 입금 1클릭 확정, 대기자 자동 승격을 지금 무료로 시작할 수 있습니다.
             </p>
           </div>
           <Link
