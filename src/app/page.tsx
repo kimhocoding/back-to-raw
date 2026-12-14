@@ -269,67 +269,7 @@ export default function DiscoverPage() {
       </section>
 
       {/* ============================================================ */}
-      {/* 3. EXACT LUMA — EXPLORE LOCAL EVENTS (지역별 탐색)           */}
-      {/* ============================================================ */}
-      <section className="space-y-4 border-t border-black/[0.06] pt-10">
-        <div className="flex items-end justify-between">
-          <div>
-            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#131517]">
-              지역별 탐색
-            </h2>
-            <p className="mt-0.5 text-[14px] text-[#696D73]">
-              내 주변이나 주말 원정 갈 지역의 세션을 빠르게 찾아보세요.
-            </p>
-          </div>
-          <Link
-            href="/sessions"
-            className="hidden sm:inline-flex items-center gap-1 text-[13px] font-medium text-[#696D73] hover:text-[#131517]"
-          >
-            전국 전체보기 <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {localRegions.map((reg) => {
-            const count = openSessions.filter((s) =>
-              matchesRegionGroup(s.region, s.locationName, reg.id)
-            ).length;
-            const active = regionFilter === reg.id;
-            return (
-              <button
-                key={reg.id}
-                type="button"
-                onClick={() => selectRegion(active ? "all" : reg.id)}
-                className={`flex flex-col items-start rounded-2xl border p-3.5 text-left transition ${
-                  active
-                    ? "border-[#131517] bg-white shadow-sm"
-                    : "border-black/[0.06] bg-white hover:border-black/[0.15] hover:shadow-[0_6px_20px_-10px_rgba(0,0,0,0.09)]"
-                }`}
-              >
-                <div className="flex w-full items-center justify-between">
-                  <span
-                    className={`flex h-8 w-8 items-center justify-center rounded-full ${reg.badgeBg} ${reg.badgeColor}`}
-                  >
-                    <MapPin className="h-4 w-4" />
-                  </span>
-                  <span className="rounded-full bg-black/[0.05] px-2 py-0.5 text-[11px] font-medium text-[#474B52]">
-                    {count}개
-                  </span>
-                </div>
-                <span className="mt-3 text-[14px] font-semibold text-[#131517]">
-                  {reg.label}
-                </span>
-                <span className="mt-0.5 line-clamp-1 text-[11px] text-[#959AA1]">
-                  {reg.sublabel}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* ============================================================ */}
-      {/* 4. EXACT LUMA DATE TIMELINE PREVIEW + VIEW ALL SESSIONS      */}
+      {/* 3. EXACT LUMA DATE TIMELINE PREVIEW + VIEW ALL SESSIONS      */}
       {/* ============================================================ */}
       <section id="discover" className="scroll-mt-20 space-y-5 border-t border-black/[0.06] pt-10">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -559,6 +499,66 @@ export default function DiscoverPage() {
             </Link>
           </div>
         )}
+      </section>
+
+      {/* ============================================================ */}
+      {/* 4. EXACT LUMA — EXPLORE LOCAL EVENTS (지역별 탐색)           */}
+      {/* ============================================================ */}
+      <section className="space-y-4 border-t border-black/[0.06] pt-10">
+        <div className="flex items-end justify-between">
+          <div>
+            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#131517]">
+              지역별 탐색
+            </h2>
+            <p className="mt-0.5 text-[14px] text-[#696D73]">
+              내 주변이나 주말 원정 갈 지역의 세션을 빠르게 찾아보세요.
+            </p>
+          </div>
+          <Link
+            href="/sessions"
+            className="hidden sm:inline-flex items-center gap-1 text-[13px] font-medium text-[#696D73] hover:text-[#131517]"
+          >
+            전국 전체보기 <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {localRegions.map((reg) => {
+            const count = openSessions.filter((s) =>
+              matchesRegionGroup(s.region, s.locationName, reg.id)
+            ).length;
+            const active = regionFilter === reg.id;
+            return (
+              <button
+                key={reg.id}
+                type="button"
+                onClick={() => selectRegion(active ? "all" : reg.id)}
+                className={`flex flex-col items-start rounded-2xl border p-3.5 text-left transition ${
+                  active
+                    ? "border-[#131517] bg-white shadow-sm"
+                    : "border-black/[0.06] bg-white hover:border-black/[0.15] hover:shadow-[0_6px_20px_-10px_rgba(0,0,0,0.09)]"
+                }`}
+              >
+                <div className="flex w-full items-center justify-between">
+                  <span
+                    className={`flex h-8 w-8 items-center justify-center rounded-full ${reg.badgeBg} ${reg.badgeColor}`}
+                  >
+                    <MapPin className="h-4 w-4" />
+                  </span>
+                  <span className="rounded-full bg-black/[0.05] px-2 py-0.5 text-[11px] font-medium text-[#474B52]">
+                    {count}개
+                  </span>
+                </div>
+                <span className="mt-3 text-[14px] font-semibold text-[#131517]">
+                  {reg.label}
+                </span>
+                <span className="mt-0.5 line-clamp-1 text-[11px] text-[#959AA1]">
+                  {reg.sublabel}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </section>
 
       {/* ============================================================ */}
