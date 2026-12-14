@@ -12,8 +12,6 @@ import {
   Mountain,
   Flame,
   Wind,
-  Calendar,
-  MapPin,
   Check,
   Plus,
 } from "lucide-react";
@@ -25,7 +23,6 @@ import {
   SessionType,
   SportCategory,
 } from "@/lib/types";
-import { formatPriceLabel, formatSessionDate } from "@/lib/format";
 
 const SPORT_FILTERS: Array<{ id: "all" | SportCategory; label: string }> = [
   { id: "all", label: "전체" },
@@ -114,10 +111,6 @@ export default function DiscoverPage() {
 
   const dateGroups = useMemo(() => groupByDate(filteredSessions), [filteredSessions]);
 
-  const spotlight = openSessions[0];
-  const spotlightHost = spotlight ? getHostById(spotlight.hostId) : undefined;
-  const spotlightCounts = spotlight ? getSessionCounts(spotlight.id) : null;
-
   const categories: Array<{
     name: string;
     filter: SportCategory;
@@ -171,29 +164,26 @@ export default function DiscoverPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6 space-y-14">
       {/* ============================================================ */}
-      {/* 1. EXACT LUMA.COM HERO SECTION                               */}
+      {/* 1. EXACT LUMA.COM CENTERED HERO SECTION                      */}
       {/* ============================================================ */}
-      <section className="grid items-center gap-10 pt-10 pb-2 lg:grid-cols-12 lg:pt-14">
-        {/* Left: Luma Refined Display Typography */}
-        <div className="lg:col-span-6 space-y-5">
+      <section className="mx-auto max-w-2xl pt-12 pb-4 text-center sm:pt-16">
+        <div className="space-y-5">
           <p className="text-[14px] font-medium text-[#696D73]">
             Back to Raw ✦ · Move Time Outside
           </p>
 
-          <h1 className="text-[38px] sm:text-[52px] font-semibold leading-[1.1] tracking-[-0.035em] text-[#131517]">
+          <h1 className="text-[38px] sm:text-[54px] font-semibold leading-[1.12] tracking-[-0.035em] text-[#131517]">
             원초적 에너지의
             <br />
-            <span className="luma-gradient-text">스포츠 세션이</span>
-            <br />
-            여기서 시작됩니다.
+            <span className="luma-gradient-text">스포츠 세션이</span> 여기서 시작됩니다.
           </h1>
 
-          <p className="max-w-md text-[16px] leading-[1.6] text-[#696D73]">
+          <p className="mx-auto max-w-lg text-[16px] leading-[1.65] text-[#696D73]">
             러닝·트레일·하이킹·HYROX·리커버리 세션을 발견하고 5초 만에 참여하세요.
             호스트와 크루는 평생 월 0원으로 신청·면책·출석을 한 번에 운영합니다.
           </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <Link
               href="/studio/new"
               className="inline-flex items-center gap-2 rounded-xl bg-[#131517] px-5 py-3 text-[14px] font-medium text-white shadow-sm transition hover:bg-[#2C2F33]"
@@ -209,74 +199,6 @@ export default function DiscoverPage() {
             </a>
           </div>
         </div>
-
-        {/* Right: Luma Floating Translucent Event Card Showcase */}
-        {spotlight && spotlightCounts && (
-          <div className="lg:col-span-6">
-            <div className="relative mx-auto max-w-md lg:ml-auto lg:mr-0">
-              {/* Soft Pastel Aura Behind Card */}
-              <div
-                className="pointer-events-none absolute -inset-4 rounded-[34px] opacity-70 blur-2xl"
-                style={{
-                  background:
-                    "radial-gradient(circle at 25% 25%, rgba(251,146,60,0.32), transparent 55%), radial-gradient(circle at 80% 75%, rgba(99,102,241,0.28), transparent 55%)",
-                }}
-              />
-
-              <Link
-                href={`/s/${spotlight.slug}`}
-                className="group relative block overflow-hidden rounded-[24px] border border-black/[0.08] bg-white/95 p-4 shadow-[0_24px_60px_-20px_rgba(19,21,23,0.18)] backdrop-blur-xl transition duration-300 hover:-translate-y-1"
-              >
-                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#F3F4F6]">
-                  <img
-                    src={spotlight.posterUrl}
-                    alt={spotlight.title}
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute left-3 right-3 top-3 flex items-center justify-between">
-                    <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-medium text-[#131517] backdrop-blur-md">
-                      이번 주 추천 세션
-                    </span>
-                    <span className="rounded-full bg-rose-500 px-2.5 py-1 text-[11px] font-medium text-white shadow-sm">
-                      잔여 {spotlightCounts.spotsLeft}석
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-4 space-y-2 px-1">
-                  <div className="flex items-center gap-2 text-[12px] font-medium text-[#696D73]">
-                    <Calendar className="h-3.5 w-3.5 text-[#959AA1]" />
-                    <span>{formatSessionDate(spotlight.startsAt)}</span>
-                    <span className="text-black/15">·</span>
-                    <span className="text-emerald-700">
-                      {formatPriceLabel(spotlight.pricingType, spotlight.priceKrw)}
-                    </span>
-                  </div>
-
-                  <h2 className="text-[18px] font-semibold leading-snug tracking-[-0.02em] text-[#131517]">
-                    {spotlight.title}
-                  </h2>
-
-                  <div className="flex items-center justify-between pt-2 border-t border-black/[0.05]">
-                    <div className="flex items-center gap-2 text-[12px] text-[#696D73]">
-                      <span className="inline-flex -space-x-1.5">
-                        <span className="h-5 w-5 rounded-full border-2 border-white bg-[#131517]" />
-                        <span className="h-5 w-5 rounded-full border-2 border-white bg-[#6366F1]" />
-                        <span className="h-5 w-5 rounded-full border-2 border-white bg-[#F97316]" />
-                      </span>
-                      <span>
-                        {spotlightHost?.name} · +{spotlightCounts.confirmed + spotlightCounts.pending}명
-                      </span>
-                    </div>
-                    <span className="rounded-full bg-[#131517] px-3 py-1 text-[11px] font-medium text-white group-hover:bg-[#2C2F33]">
-                      5초 신청
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            </div>
-          </div>
-        )}
       </section>
 
       {/* ============================================================ */}
