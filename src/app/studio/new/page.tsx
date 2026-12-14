@@ -167,22 +167,22 @@ export default function NewSessionPage() {
   };
 
   const inputCls =
-    "w-full rounded-xl border border-white/15 bg-[#080808] px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 outline-none focus:border-[#CCFF00]";
+    "w-full border border-[#0A0A0A] bg-[#F6F6F2] px-3.5 py-2.5 text-sm text-[#0A0A0A] placeholder:text-[#7C7F78] outline-none focus:bg-white";
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
-      <div className="mb-5 flex items-center gap-3">
+      <div className="mb-5 flex items-center gap-3 border-b border-[#0A0A0A] pb-4">
         <Link
           href="/studio"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-[#111211] text-white hover:border-white/30"
+          className="inline-flex h-9 w-9 items-center justify-center border border-[#0A0A0A] bg-white hover:bg-[#ECECE6]"
         >
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div>
-          <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#CCFF00]">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#FF4500]">
             30-SECOND SESSION STUDIO · ₩0
           </p>
-          <h1 className="text-xl font-bold tracking-tight text-white">
+          <h1 className="text-xl font-black tracking-tight text-[#0A0A0A]">
             새 액티브 세션 개설
           </h1>
         </div>
@@ -192,9 +192,9 @@ export default function NewSessionPage() {
         {/* Left Form Column */}
         <div className="lg:col-span-8 space-y-5">
           {/* 1. Sport & Type */}
-          <div className="rounded-[24px] border border-white/[0.09] bg-[#111211] p-5 space-y-4">
+          <div className="border border-[#0A0A0A] bg-white p-5 space-y-4">
             <div>
-              <label className="mb-2 block font-mono text-[10px] font-bold uppercase text-[#6C706A]">
+              <label className="mb-2 block font-mono text-[10px] font-bold uppercase text-[#52544F]">
                 1. 종목 선택 (종목별 맞춤 필드 자동 생성)
               </label>
               <div className="flex flex-wrap gap-1.5">
@@ -203,10 +203,10 @@ export default function NewSessionPage() {
                     key={key}
                     type="button"
                     onClick={() => handleSportChange(key)}
-                    className={`rounded-full px-3.5 py-2 font-mono text-[11px] font-bold transition ${
+                    className={`border border-[#0A0A0A] px-3.5 py-2 font-mono text-[11px] font-bold transition ${
                       sportCategory === key
-                        ? "bg-[#CCFF00] text-[#080808]"
-                        : "border border-white/12 bg-[#080808] text-[#A0A49E] hover:text-white"
+                        ? "bg-[#0A0A0A] text-white"
+                        : "bg-[#F6F6F2] text-[#0A0A0A] hover:bg-[#ECECE6]"
                     }`}
                   >
                     {SPORT_META_CONFIG[key].tag} · {SPORT_META_CONFIG[key].label}
@@ -216,7 +216,7 @@ export default function NewSessionPage() {
             </div>
 
             <div>
-              <label className="mb-2 block font-mono text-[10px] font-bold uppercase text-[#6C706A]">
+              <label className="mb-2 block font-mono text-[10px] font-bold uppercase text-[#52544F]">
                 세션 유형
               </label>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -232,10 +232,10 @@ export default function NewSessionPage() {
                     key={t.id}
                     type="button"
                     onClick={() => handleSessionTypeChange(t.id)}
-                    className={`rounded-xl py-2.5 text-[12px] font-bold transition ${
+                    className={`border border-[#0A0A0A] py-2.5 text-[12px] font-bold transition ${
                       sessionType === t.id
-                        ? "bg-white text-[#080808]"
-                        : "border border-white/10 bg-[#080808] text-[#A0A49E]"
+                        ? "bg-[#FF4500] text-white"
+                        : "bg-white text-[#0A0A0A]"
                     }`}
                   >
                     {t.label}
@@ -245,7 +245,7 @@ export default function NewSessionPage() {
             </div>
 
             <div>
-              <label className="mb-2 block font-mono text-[10px] font-bold uppercase text-[#6C706A]">
+              <label className="mb-2 block font-mono text-[10px] font-bold uppercase text-[#52544F]">
                 에디토리얼 포스터 선택
               </label>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -254,10 +254,10 @@ export default function NewSessionPage() {
                     key={p.url}
                     type="button"
                     onClick={() => setPosterUrl(p.url)}
-                    className={`relative aspect-[4/3] overflow-hidden rounded-xl border-2 transition ${
+                    className={`relative aspect-[4/3] overflow-hidden border-2 transition ${
                       posterUrl === p.url
-                        ? "border-[#CCFF00]"
-                        : "border-white/10 opacity-65 hover:opacity-100"
+                        ? "border-[#FF4500]"
+                        : "border-[#0A0A0A]/30 opacity-75 hover:opacity-100"
                     }`}
                   >
                     <img src={p.url} alt={p.label} className="h-full w-full object-cover" />
@@ -271,12 +271,12 @@ export default function NewSessionPage() {
           </div>
 
           {/* 2. Basic Info */}
-          <div className="rounded-[24px] border border-white/[0.09] bg-[#111211] p-5 space-y-4">
-            <p className="font-mono text-[10px] font-bold uppercase text-[#6C706A]">
+          <div className="border border-[#0A0A0A] bg-white p-5 space-y-4">
+            <p className="font-mono text-[10px] font-bold uppercase text-[#52544F]">
               2. 기본 정보 & 일시·장소
             </p>
             <div>
-              <label className="mb-1 block text-[12px] font-bold text-white">세션 제목 *</label>
+              <label className="mb-1 block text-[12px] font-black">세션 제목 *</label>
               <input
                 type="text"
                 required
@@ -287,7 +287,7 @@ export default function NewSessionPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-bold text-white">한 줄 요약</label>
+              <label className="mb-1 block text-[12px] font-black">한 줄 요약</label>
               <input
                 type="text"
                 value={subtitle}
@@ -298,7 +298,7 @@ export default function NewSessionPage() {
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-[12px] font-bold text-white">지역 태그</label>
+                <label className="mb-1 block text-[12px] font-black">지역 태그</label>
                 <input
                   type="text"
                   value={region}
@@ -307,7 +307,7 @@ export default function NewSessionPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[12px] font-bold text-white">집결지명 *</label>
+                <label className="mb-1 block text-[12px] font-black">집결지명 *</label>
                 <input
                   type="text"
                   required
@@ -318,7 +318,7 @@ export default function NewSessionPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[12px] font-bold text-white">시작 일시 *</label>
+                <label className="mb-1 block text-[12px] font-black">시작 일시 *</label>
                 <input
                   type="datetime-local"
                   required
@@ -329,7 +329,7 @@ export default function NewSessionPage() {
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="mb-1 block text-[12px] font-bold text-white">소요(분)</label>
+                  <label className="mb-1 block text-[12px] font-black">소요(분)</label>
                   <input
                     type="number"
                     min={30}
@@ -340,7 +340,7 @@ export default function NewSessionPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[12px] font-bold text-white">정원(명)</label>
+                  <label className="mb-1 block text-[12px] font-black">정원(명)</label>
                   <input
                     type="number"
                     min={2}
@@ -353,7 +353,7 @@ export default function NewSessionPage() {
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-[12px] font-bold text-white">세션 상세 안내</label>
+              <label className="mb-1 block text-[12px] font-black">세션 상세 안내</label>
               <textarea
                 rows={3}
                 value={description}
@@ -365,12 +365,12 @@ export default function NewSessionPage() {
           </div>
 
           {/* 3. Dynamic Sport Specs */}
-          <div className="rounded-[24px] border border-white/[0.09] bg-[#111211] p-5 space-y-4">
-            <p className="font-mono text-[10px] font-bold uppercase text-[#6C706A]">
+          <div className="border border-[#0A0A0A] bg-white p-5 space-y-4">
+            <p className="font-mono text-[10px] font-bold uppercase text-[#52544F]">
               3. 종목 특화 옵션 ({SPORT_META_CONFIG[sportCategory].tag})
             </p>
             <div>
-              <label className="mb-1 block text-[12px] font-bold text-white">
+              <label className="mb-1 block text-[12px] font-black">
                 참가자 선택 옵션 (쉼표로 구분 · 페이스 그룹/레벨 등)
               </label>
               <input
@@ -384,7 +384,7 @@ export default function NewSessionPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               {(sportCategory === "running" || sportCategory === "trail") && (
                 <div>
-                  <label className="mb-1 block text-[12px] font-bold text-white">목표 거리 (km)</label>
+                  <label className="mb-1 block text-[12px] font-black">목표 거리 (km)</label>
                   <input
                     type="number"
                     value={distanceKm}
@@ -396,7 +396,7 @@ export default function NewSessionPage() {
               {(sportCategory === "trail" || sportCategory === "hiking") && (
                 <>
                   <div>
-                    <label className="mb-1 block text-[12px] font-bold text-white">획득 고도 (m)</label>
+                    <label className="mb-1 block text-[12px] font-black">획득 고도 (m)</label>
                     <input
                       type="number"
                       value={elevationGainM}
@@ -405,7 +405,7 @@ export default function NewSessionPage() {
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[12px] font-bold text-white">산행 난이도</label>
+                    <label className="mb-1 block text-[12px] font-black">산행 난이도</label>
                     <select
                       value={difficulty}
                       onChange={(e) =>
@@ -423,16 +423,16 @@ export default function NewSessionPage() {
               )}
               {(sportCategory === "hyrox" || sportCategory === "wellness") && (
                 <div>
-                  <label className="mb-1 block text-[12px] font-bold text-white">운동 강도 (1~5)</label>
+                  <label className="mb-1 block text-[12px] font-black">운동 강도 (1~5)</label>
                   <input
                     type="range"
                     min={1}
                     max={5}
                     value={intensity}
                     onChange={(e) => setIntensity(Number(e.target.value) as 1 | 2 | 3 | 4 | 5)}
-                    className="w-full accent-[#CCFF00]"
+                    className="w-full accent-[#0A0A0A]"
                   />
-                  <span className="font-mono text-xs font-bold text-[#CCFF00]">
+                  <span className="font-mono text-xs font-black text-[#FF4500]">
                     강도 {intensity}/5
                   </span>
                 </div>
@@ -440,7 +440,7 @@ export default function NewSessionPage() {
               {sessionType === "brand_trial" && (
                 <>
                   <div>
-                    <label className="mb-1 block text-[12px] font-bold text-white">스폰서 브랜드명</label>
+                    <label className="mb-1 block text-[12px] font-black">스폰서 브랜드명</label>
                     <input
                       type="text"
                       value={brandName}
@@ -450,7 +450,7 @@ export default function NewSessionPage() {
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[12px] font-bold text-white">시착/체험 제품명</label>
+                    <label className="mb-1 block text-[12px] font-black">시착/체험 제품명</label>
                     <input
                       type="text"
                       value={featuredProduct}
@@ -464,7 +464,7 @@ export default function NewSessionPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-[12px] font-bold text-white">
+              <label className="mb-1 block text-[12px] font-black">
                 신청 시 추가 질문 (발 사이즈, 목표 기록 등)
               </label>
               <input
@@ -477,8 +477,8 @@ export default function NewSessionPage() {
           </div>
 
           {/* 4. Pricing & Private Info */}
-          <div className="rounded-[24px] border border-white/[0.09] bg-[#111211] p-5 space-y-4">
-            <p className="font-mono text-[10px] font-bold uppercase text-[#6C706A]">
+          <div className="border border-[#0A0A0A] bg-white p-5 space-y-4">
+            <p className="font-mono text-[10px] font-bold uppercase text-[#52544F]">
               4. 참가비 · 확정자 전용 안내 · 자동 면책
             </p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -494,10 +494,10 @@ export default function NewSessionPage() {
                   key={p.id}
                   type="button"
                   onClick={() => setPricingType(p.id)}
-                  className={`rounded-xl py-2.5 text-[12px] font-bold ${
+                  className={`border border-[#0A0A0A] py-2.5 text-[12px] font-bold ${
                     pricingType === p.id
-                      ? "bg-[#CCFF00] text-[#080808]"
-                      : "border border-white/10 bg-[#080808] text-[#A0A49E]"
+                      ? "bg-[#0A0A0A] text-white"
+                      : "bg-[#F6F6F2] text-[#0A0A0A]"
                   }`}
                 >
                   {p.label}
@@ -508,7 +508,7 @@ export default function NewSessionPage() {
             {(pricingType === "deposit" || pricingType === "paid") && (
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-[12px] font-bold text-white">금액 (원)</label>
+                  <label className="mb-1 block text-[12px] font-black">금액 (원)</label>
                   <input
                     type="number"
                     step={1000}
@@ -518,7 +518,7 @@ export default function NewSessionPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[12px] font-bold text-white">
+                  <label className="mb-1 block text-[12px] font-black">
                     직결 송금 계좌 안내 (1단계 수수료 0%)
                   </label>
                   <input
@@ -531,27 +531,27 @@ export default function NewSessionPage() {
               </div>
             )}
 
-            <div className="rounded-2xl border border-white/[0.08] bg-[#080808] p-4 space-y-3">
-              <p className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#CCFF00]">
-                <Lock className="h-3.5 w-3.5" /> 확정자에게만 자동 공개되는 비밀 영역
+            <div className="border border-[#0A0A0A] bg-[#F6F6F2] p-4 space-y-3">
+              <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-[#0A0A0A]">
+                <Lock className="h-3.5 w-3.5 text-[#FF4500]" /> 확정자에게만 자동 공개되는 비밀 영역
               </p>
               <input
                 type="url"
                 value={openchatUrl}
                 onChange={(e) => setOpenchatUrl(e.target.value)}
                 placeholder="카카오 오픈채팅 링크 (https://open.kakao.com/...)"
-                className={inputCls}
+                className="w-full border border-[#0A0A0A] bg-white px-3.5 py-2 text-sm"
               />
               <input
                 type="text"
                 value={exactMeetingNote}
                 onChange={(e) => setExactMeetingNote(e.target.value)}
                 placeholder="상세 집결 안내 (예: 서울숲역 3번 출구 CU 앞 19:15까지)"
-                className={inputCls}
+                className="w-full border border-[#0A0A0A] bg-white px-3.5 py-2 text-sm"
               />
             </div>
 
-            <div className="flex items-center gap-2 rounded-xl border border-emerald-400/25 bg-emerald-400/10 px-3.5 py-2.5 text-[12px] font-semibold text-emerald-300">
+            <div className="flex items-center gap-2 border border-emerald-700/30 bg-emerald-50 px-3.5 py-2.5 text-[12px] font-bold text-emerald-900">
               <ShieldCheck className="h-4 w-4 shrink-0" />
               Back to Raw 표준 스포츠 안전 면책 동의서(Waiver)와 대기자 자동 승격이 기본 적용됩니다.
             </div>
@@ -560,34 +560,33 @@ export default function NewSessionPage() {
 
         {/* Right Sticky Live Preview */}
         <div className="lg:col-span-4">
-          <div className="sticky top-22 space-y-4">
-            <div className="overflow-hidden rounded-[24px] border border-white/[0.12] bg-[#111211]">
-              <div className="border-b border-white/[0.08] px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#6C706A]">
-                LIVE PREVIEW // HYBRID 2
+          <div className="sticky top-20 space-y-4">
+            <div className="overflow-hidden border border-[#0A0A0A] bg-white shadow-[5px_5px_0px_#0A0A0A]">
+              <div className="border-b border-[#0A0A0A] bg-[#F6F6F2] px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#52544F]">
+                LIVE PREVIEW // HYBRID 1
               </div>
-              <div className="relative aspect-[4/3] w-full bg-[#080808]">
+              <div className="relative aspect-[4/3] w-full border-b border-[#0A0A0A] bg-[#0A0A0A]">
                 <img src={posterUrl} alt="미리보기" className="h-full w-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#111211] via-transparent to-black/30" />
                 <div className="absolute left-3 top-3 flex gap-1.5">
-                  <span className="rounded-full border border-white/15 bg-black/75 px-2.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                  <span className="bg-[#0A0A0A] px-2 py-0.5 font-mono text-[10px] font-bold text-white">
                     {SPORT_META_CONFIG[sportCategory].tag}
                   </span>
-                  <span className="rounded-full bg-[#CCFF00] px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-[#080808]">
+                  <span className="bg-[#FF4500] px-2 py-0.5 font-mono text-[10px] font-bold text-white">
                     {formatPriceLabel(pricingType, priceKrw)}
                   </span>
                 </div>
               </div>
               <div className="p-4">
-                <p className="font-mono text-[10px] font-bold text-[#A0A49E]">
+                <p className="font-mono text-[10px] font-bold text-[#52544F]">
                   {myHostProfile?.name ?? "신규 호스트"} · {region || "서울"}
                 </p>
-                <h3 className="mt-1 text-[16px] font-bold leading-snug text-white">
+                <h3 className="mt-1 text-[16px] font-black leading-snug text-[#0A0A0A]">
                   {title || "여기에 세션 제목이 표시됩니다"}
                 </h3>
-                <p className="mt-1 text-[12px] text-[#A0A49E]">
+                <p className="mt-1 text-[12px] text-[#52544F]">
                   {subtitle || "한 줄 요약이 여기에 표시됩니다"}
                 </p>
-                <div className="mt-3 flex items-center justify-between border-t border-white/[0.08] pt-3 font-mono text-[11px] text-[#6C706A]">
+                <div className="mt-3 flex items-center justify-between border-t border-[#0A0A0A]/15 pt-3 font-mono text-[11px] font-bold text-[#52544F]">
                   <span>정원 {capacity}명</span>
                   <span>{durationMin}분</span>
                 </div>
@@ -596,14 +595,14 @@ export default function NewSessionPage() {
 
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#CCFF00] py-4 text-[15px] font-extrabold text-[#080808] transition hover:bg-[#B8EB00]"
+              className="flex w-full items-center justify-center gap-2 bg-[#FF4500] py-4 font-mono text-[14px] font-bold text-white shadow-[4px_4px_0px_#0A0A0A] transition hover:bg-[#E03D00]"
             >
               <Zap className="h-4 w-4" />
-              지금 바로 세션 오픈하기
+              지금 바로 세션 오픈하기 →
             </button>
-            <p className="flex items-center justify-center gap-1 text-[11px] text-[#6C706A]">
-              <Sparkles className="h-3.5 w-3.5 text-[#CCFF00]" />
-              오픈 즉시 타임라인 + /@{myHostProfile?.handle ?? "내핸들"} 홈에 동시 게시
+            <p className="flex items-center justify-center gap-1 font-mono text-[11px] text-[#52544F]">
+              <Sparkles className="h-3.5 w-3.5 text-[#FF4500]" />
+              오픈 즉시 타임라인 + /@{myHostProfile?.handle ?? "내핸들"} 동시 게시
             </p>
           </div>
         </div>

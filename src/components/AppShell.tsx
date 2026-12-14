@@ -81,39 +81,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="btr-ambient-page min-h-screen flex flex-col text-white">
-      {/* Top Dark Glass Minimal Bar (Hybrid 2) */}
-      <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#080808]/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          {/* Left: Brand Wordmark + Live KST Pulse */}
-          <div className="flex items-center gap-3">
-            <Link href="/" className="group flex items-center gap-2 tracking-tight">
-              <span className="text-[16px] font-black tracking-[-0.04em] text-white">
+    <div className="min-h-screen flex flex-col bg-[#F6F6F2] text-[#0A0A0A]">
+      {/* Top Architectural Bar (Hybrid 1: 1px Ink Border + Safety Orange Live Dot) */}
+      <header className="sticky top-0 z-40 border-b border-[#0A0A0A] bg-[#F6F6F2]/92 backdrop-blur-md">
+        <div className="mx-auto flex h-15 max-w-6xl items-center justify-between px-4 sm:px-6">
+          {/* Left: Bold Grotesque Wordmark + Live Telemetry */}
+          <div className="flex items-center gap-4">
+            <Link href="/" className="group flex items-center gap-2">
+              <span className="text-[17px] font-black tracking-[-0.05em] text-[#0A0A0A]">
                 BACK TO RAW
               </span>
-              <span className="text-[#CCFF00] text-sm transition-transform group-hover:rotate-12">
-                ✦
-              </span>
             </Link>
-            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/[0.09] bg-white/[0.03] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#A0A49E]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#CCFF00] shadow-[0_0_8px_#CCFF00] animate-pulse" />
-              SEOUL {clock || "LIVE"}
+            <span className="hidden lg:inline-flex items-center gap-1.5 border-l border-[#0A0A0A]/25 pl-4 font-mono text-[11px] font-bold text-[#0A0A0A]/70">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#FF4500] animate-pulse" />
+              SEOUL {clock || "LIVE"} KST
             </span>
           </div>
 
-          {/* Center: Clean Minimal Navigation (Desktop) */}
-          <nav className="hidden md:flex items-center gap-1 rounded-full border border-white/[0.09] bg-[#111211]/90 p-1">
+          {/* Center: Clean Editorial Nav (Desktop) */}
+          <nav className="hidden md:flex items-center gap-6">
             {navItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-all ${
+                className={`text-[13px] font-bold transition-colors ${
                   item.active
-                    ? "bg-white text-[#080808]"
-                    : "text-[#A0A49E] hover:text-white"
+                    ? "text-[#0A0A0A] underline decoration-2 underline-offset-[6px]"
+                    : "text-[#0A0A0A]/50 hover:text-[#0A0A0A]"
                 }`}
               >
-                <item.icon className="h-3.5 w-3.5" />
                 {item.label}
               </Link>
             ))}
@@ -123,19 +119,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-2">
             <Link
               href="/studio"
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] sm:text-[13px] font-semibold transition-all ${
+              className={`inline-flex items-center gap-1.5 border border-[#0A0A0A] px-3 py-1.5 font-mono text-[11px] font-bold transition ${
                 isStudio
-                  ? "border-[#CCFF00] bg-[#CCFF00]/12 text-[#CCFF00]"
-                  : "border-white/[0.12] bg-white/[0.03] text-white/85 hover:border-white/30 hover:text-white"
+                  ? "bg-[#0A0A0A] text-white"
+                  : "bg-white text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white"
               }`}
             >
               <span className="hidden sm:inline">호스트 OS</span>
-              <span className="sm:hidden">스튜디오</span>
+              <span className="sm:hidden">OS</span>
             </Link>
 
             <Link
               href="/studio/new"
-              className="hidden sm:inline-flex items-center gap-1 rounded-full bg-[#CCFF00] px-3.5 py-1.5 text-[12px] font-extrabold text-[#080808] transition hover:bg-[#B8EB00]"
+              className="hidden sm:inline-flex items-center gap-1 bg-[#0A0A0A] px-3.5 py-1.5 font-mono text-[11px] font-bold text-white transition hover:bg-[#FF4500]"
             >
               <Plus className="h-3.5 w-3.5" />
               세션 열기
@@ -145,16 +141,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setAccountMenuOpen((v) => !v)}
-                className="flex items-center gap-2 rounded-full border border-white/[0.12] bg-[#111211] px-2 py-1.5 text-left transition hover:border-white/30"
+                className="flex items-center gap-2 border border-[#0A0A0A] bg-white px-2 py-1 text-left transition hover:bg-[#ECECE6]"
                 aria-label="계정 전환 메뉴"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/12 font-mono text-[10px] font-bold text-[#CCFF00]">
+                <span className="flex h-6 w-6 items-center justify-center bg-[#0A0A0A] font-mono text-[10px] font-black text-white">
                   {currentUser.avatarInitials}
                 </span>
-                <span className="hidden sm:inline text-[12px] font-semibold text-white">
+                <span className="hidden sm:inline text-[12px] font-bold text-[#0A0A0A]">
                   {currentUser.displayName}
                 </span>
-                <ChevronDown className="h-3.5 w-3.5 text-[#A0A49E]" />
+                <ChevronDown className="h-3.5 w-3.5 text-[#52544F]" />
               </button>
 
               {accountMenuOpen && (
@@ -163,23 +159,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     className="fixed inset-0 z-40"
                     onClick={() => setAccountMenuOpen(false)}
                   />
-                  <div className="absolute right-0 z-50 mt-2 w-72 overflow-hidden rounded-2xl border border-white/[0.12] bg-[#111211] shadow-2xl">
-                    <div className="btr-dark-grid border-b border-white/[0.08] p-3.5 text-white">
+                  <div className="absolute right-0 z-50 mt-2 w-72 overflow-hidden border border-[#0A0A0A] bg-white shadow-[6px_6px_0px_#0A0A0A]">
+                    <div className="border-b border-[#0A0A0A] bg-[#0A0A0A] p-3.5 text-white">
                       <div className="flex items-center justify-between">
-                        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#CCFF00]">
-                          ACTIVE SESSION OS
+                        <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white/80">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#FF4500]" />
+                          ACTIVE OS
                         </span>
-                        <span className="rounded-full border border-white/15 bg-white/[0.05] px-2 py-0.5 font-mono text-[10px] text-white/80">
+                        <span className="border border-white/25 px-2 py-0.5 font-mono text-[10px] text-white/90">
                           출석률 {currentUser.attendanceRate}%
                         </span>
                       </div>
-                      <p className="mt-1.5 text-sm font-bold">{currentUser.displayName}</p>
-                      <p className="text-[11px] text-[#A0A49E]">{currentUser.email}</p>
+                      <p className="mt-1.5 text-sm font-black">{currentUser.displayName}</p>
+                      <p className="font-mono text-[11px] text-white/60">{currentUser.email}</p>
                       {myHostProfile && (
                         <Link
                           href={`/@${myHostProfile.handle}`}
                           onClick={() => setAccountMenuOpen(false)}
-                          className="mt-2.5 inline-flex items-center gap-1 rounded-lg bg-[#CCFF00] px-2.5 py-1 font-mono text-[11px] font-extrabold text-[#080808]"
+                          className="mt-2.5 inline-flex items-center gap-1 bg-[#FF4500] px-2.5 py-1 font-mono text-[10px] font-bold text-white"
                         >
                           <Sparkles className="h-3 w-3" />/@{myHostProfile.handle}
                         </Link>
@@ -187,7 +184,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </div>
 
                     <div className="p-2">
-                      <p className="px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#6C706A]">
+                      <p className="px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#7C7F78]">
                         역할 빠른 전환 (호스트 ↔ 참가자)
                       </p>
                       {users.map((u) => (
@@ -198,39 +195,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             switchUser(u.id);
                             setAccountMenuOpen(false);
                           }}
-                          className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-[13px] transition ${
+                          className={`flex w-full items-center justify-between px-2.5 py-2 text-left text-[13px] transition ${
                             u.id === currentUser.id
-                              ? "bg-white/[0.08] font-bold text-white"
-                              : "text-white/80 hover:bg-white/[0.04]"
+                              ? "bg-[#F6F6F2] font-black"
+                              : "hover:bg-[#F6F6F2]/70"
                           }`}
                         >
                           <div className="flex items-center gap-2.5">
-                            <span className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-[#080808] font-mono text-[10px] font-bold text-[#CCFF00]">
+                            <span className="flex h-7 w-7 items-center justify-center bg-[#0A0A0A] font-mono text-[10px] font-black text-white">
                               {u.avatarInitials}
                             </span>
                             <div>
-                              <p className="text-[13px] leading-tight text-white">
+                              <p className="text-[13px] leading-tight text-[#0A0A0A]">
                                 {u.displayName}
                               </p>
-                              <p className="text-[11px] text-[#A0A49E]">
+                              <p className="text-[11px] text-[#52544F]">
                                 {u.ownedHostId ? "호스트 & 참가자" : "일반 참가자"}
                               </p>
                             </div>
                           </div>
                           {u.id === currentUser.id && (
-                            <Check className="h-4 w-4 text-[#CCFF00]" />
+                            <Check className="h-4 w-4 text-[#FF4500]" />
                           )}
                         </button>
                       ))}
                     </div>
 
-                    <div className="border-t border-white/[0.08] p-2 space-y-1">
+                    <div className="border-t border-[#0A0A0A]/15 p-2 space-y-1">
                       <button
                         type="button"
                         onClick={() => setSignUpOpen(true)}
-                        className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-[12px] font-semibold text-white hover:bg-white/[0.06]"
+                        className="flex w-full items-center gap-2 px-2.5 py-2 text-[12px] font-bold text-[#0A0A0A] hover:bg-[#F6F6F2]"
                       >
-                        <UserPlus className="h-3.5 w-3.5 text-[#CCFF00]" />
+                        <UserPlus className="h-3.5 w-3.5 text-[#FF4500]" />
                         5초 간편 신규 가입 / 로그인
                       </button>
                       <button
@@ -239,7 +236,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           resetDemoData();
                           setAccountMenuOpen(false);
                         }}
-                        className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-[12px] font-medium text-[#A0A49E] hover:bg-white/[0.06]"
+                        className="flex w-full items-center gap-2 px-2.5 py-2 text-[12px] font-medium text-[#52544F] hover:bg-[#F6F6F2]"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
                         초기 데이터 리셋
@@ -256,80 +253,81 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Content */}
       <main className="flex-1 pb-24 md:pb-14">{children}</main>
 
-      {/* Minimal Dark Editorial Footer (Desktop) */}
-      <footer className="hidden md:block border-t border-white/[0.07] bg-[#080808]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6 text-[12px] text-[#6C706A]">
+      {/* Editorial Footer (Desktop) */}
+      <footer className="hidden md:block border-t border-[#0A0A0A] bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5 text-[12px] text-[#52544F]">
           <div className="flex items-center gap-3">
-            <span className="font-bold tracking-tight text-white">
-              BACK TO RAW <span className="text-[#CCFF00]">✦</span>
+            <span className="font-black tracking-tighter text-[#0A0A0A]">
+              BACK TO RAW
             </span>
-            <span>Move Time Outside</span>
-            <span className="text-white/15">·</span>
+            <span className="font-mono text-[11px]">// MOVE TIME OUTSIDE</span>
+            <span>·</span>
             <span>호스트 월 0원 액티브 스포츠 OS</span>
           </div>
-          <div className="flex items-center gap-5 font-mono text-[11px]">
-            <Link href="/studio/new" className="hover:text-[#CCFF00]">
+          <div className="flex items-center gap-5 font-mono text-[11px] font-bold text-[#0A0A0A]">
+            <Link href="/studio/new" className="hover:text-[#FF4500]">
               + 세션 열기
             </Link>
-            <Link href="/@raw_run_lab" className="hover:text-white">
+            <Link href="/@raw_run_lab" className="hover:text-[#FF4500]">
               /@raw_run_lab
             </Link>
-            <Link href="/hosts" className="hover:text-white">
+            <Link href="/hosts" className="hover:text-[#FF4500]">
               HOSTS
             </Link>
           </div>
         </div>
       </footer>
 
-      {/* Mobile Floating Glass Bottom Dock */}
-      <nav className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/[0.14] bg-[#111211]/92 p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.85)] backdrop-blur-xl md:hidden">
+      {/* Mobile Floating Obsidian Pill Dock (Safety Orange Active Accent) */}
+      <nav className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-[#0A0A0A] bg-[#0A0A0A] p-1.5 shadow-2xl md:hidden">
         {navItems.map((item) => (
           <Link
             key={item.href}
             href={item.href}
             className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12px] font-bold transition-all ${
               item.active
-                ? "bg-[#CCFF00] text-[#080808]"
-                : "text-white/65 hover:text-white"
+                ? "bg-white text-[#0A0A0A]"
+                : "text-white/70 hover:text-white"
             }`}
           >
-            <item.icon className="h-3.5 w-3.5" />
+            <item.icon className={`h-3.5 w-3.5 ${item.active ? "text-[#FF4500]" : ""}`} />
             <span>{item.label}</span>
           </Link>
         ))}
         <Link
           href="/studio/new"
-          className="ml-0.5 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white text-[#080808]"
+          className="ml-0.5 flex h-9 w-9 items-center justify-center rounded-full bg-[#FF4500] text-white"
           aria-label="세션 열기"
         >
           <Plus className="h-4 w-4" />
         </Link>
       </nav>
 
-      {/* Quick 5-Second Sign-Up Modal (Dark) */}
+      {/* Quick 5-Second Sign-Up Modal */}
       {signUpOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
-          <div className="w-full max-w-md overflow-hidden rounded-3xl border border-white/[0.12] bg-[#111211] shadow-2xl">
-            <div className="btr-dark-grid flex items-center justify-between border-b border-white/[0.08] p-5 text-white">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md overflow-hidden border border-[#0A0A0A] bg-white shadow-[8px_8px_0px_#0A0A0A]">
+            <div className="flex items-center justify-between border-b border-[#0A0A0A] bg-[#0A0A0A] p-5 text-white">
               <div>
-                <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#CCFF00]">
+                <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-white/80">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#FF4500]" />
                   5-SECOND ONBOARDING
                 </p>
-                <h3 className="mt-1 text-lg font-bold tracking-tight">
+                <h3 className="mt-1 text-lg font-black tracking-tight">
                   앱 설치 없이 바로 시작하기
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setSignUpOpen(false)}
-                className="rounded-full border border-white/12 bg-white/[0.05] p-1.5 text-white hover:bg-white/15"
+                className="border border-white/25 p-1.5 text-white hover:bg-white/15"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <form onSubmit={handleQuickSignUp} className="space-y-4 p-5">
               <div>
-                <label className="mb-1.5 block text-[12px] font-semibold text-white/85">
+                <label className="mb-1.5 block text-[12px] font-bold text-[#0A0A0A]">
                   이름 (실명 권장 · 입금/출석 확인용)
                 </label>
                 <input
@@ -338,11 +336,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="예: 김민준"
-                  className="w-full rounded-xl border border-white/15 bg-[#080808] px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 outline-none focus:border-[#CCFF00]"
+                  className="w-full border border-[#0A0A0A] bg-[#F6F6F2] px-3.5 py-2.5 text-sm outline-none focus:bg-white"
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-[12px] font-semibold text-white/85">
+                <label className="mb-1.5 block text-[12px] font-bold text-[#0A0A0A]">
                   이메일
                 </label>
                 <input
@@ -351,11 +349,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
                   placeholder="runner@example.com"
-                  className="w-full rounded-xl border border-white/15 bg-[#080808] px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 outline-none focus:border-[#CCFF00]"
+                  className="w-full border border-[#0A0A0A] bg-[#F6F6F2] px-3.5 py-2.5 text-sm outline-none focus:bg-white"
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-[12px] font-semibold text-white/85">
+                <label className="mb-1.5 block text-[12px] font-bold text-[#0A0A0A]">
                   비상연락처 (안전 면책용)
                 </label>
                 <input
@@ -363,14 +361,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   value={newPhone}
                   onChange={(e) => setNewPhone(e.target.value)}
                   placeholder="010-1234-5678"
-                  className="w-full rounded-xl border border-white/15 bg-[#080808] px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 outline-none focus:border-[#CCFF00]"
+                  className="w-full border border-[#0A0A0A] bg-[#F6F6F2] px-3.5 py-2.5 text-sm outline-none focus:bg-white"
                 />
               </div>
               <button
                 type="submit"
-                className="w-full rounded-full bg-[#CCFF00] py-3 text-sm font-extrabold text-[#080808] transition hover:bg-[#B8EB00]"
+                className="w-full bg-[#0A0A0A] py-3 font-mono text-sm font-bold text-white transition hover:bg-[#FF4500]"
               >
-                5초 완료 & 시작하기
+                5초 완료 & 시작하기 →
               </button>
             </form>
           </div>
@@ -381,15 +379,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {toast && (
         <div className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 md:bottom-6 md:left-auto md:right-6 md:translate-x-0">
           <div
-            className={`flex items-center gap-2.5 rounded-2xl px-4 py-3 text-[13px] font-bold shadow-2xl border ${
+            className={`flex items-center gap-2.5 border border-[#0A0A0A] px-4 py-3 text-[13px] font-bold shadow-[4px_4px_0px_#0A0A0A] ${
               toast.tone === "volt"
-                ? "border-[#CCFF00]/40 bg-[#CCFF00] text-[#080808]"
+                ? "bg-[#0A0A0A] text-white"
                 : toast.tone === "error"
-                  ? "border-red-500/30 bg-[#FF4D2A] text-white"
-                  : "border-white/15 bg-[#171817] text-white"
+                  ? "bg-[#FF4500] text-white"
+                  : "bg-white text-[#0A0A0A]"
             }`}
           >
-            <LayoutDashboard className="h-4 w-4 shrink-0" />
+            <LayoutDashboard
+              className={`h-4 w-4 shrink-0 ${
+                toast.tone === "volt" ? "text-[#FF4500]" : ""
+              }`}
+            />
             <span>{toast.text}</span>
           </div>
         </div>

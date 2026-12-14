@@ -42,42 +42,42 @@ export default function MyActivityPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 pt-6 sm:px-6 space-y-6">
-      {/* User Trust Profile Card */}
-      <section className="btr-dark-grid overflow-hidden rounded-[26px] border border-white/[0.11] p-6 text-white">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+      {/* User Trust Profile Card (Bento Architectural Grid) */}
+      <section className="overflow-hidden border border-[#0A0A0A] bg-white shadow-[5px_5px_0px_#0A0A0A]">
+        <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
-            <span className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#CCFF00] bg-[#080808] font-mono text-xl font-black text-[#CCFF00]">
+            <span className="flex h-16 w-16 items-center justify-center bg-[#0A0A0A] font-mono text-xl font-black text-white">
               {currentUser.avatarInitials}
             </span>
             <div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#CCFF00] px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-[#080808]">
+              <span className="inline-flex items-center gap-1 bg-[#FF4500] px-2.5 py-0.5 font-mono text-[10px] font-bold text-white">
                 <ShieldCheck className="h-3 w-3" /> RAW TRUST PROFILE
               </span>
-              <h1 className="mt-1.5 text-2xl font-bold tracking-tight">
+              <h1 className="mt-1.5 text-2xl font-black tracking-tight text-[#0A0A0A]">
                 {currentUser.displayName}
               </h1>
-              <p className="text-[12px] text-[#A0A49E]">{currentUser.bio}</p>
+              <p className="text-[12px] text-[#52544F]">{currentUser.bio}</p>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5">
-            <div className="rounded-2xl border border-white/[0.08] bg-[#080808]/80 px-4 py-3 text-center">
-              <p className="font-mono text-xl font-bold text-[#CCFF00]">
+          <div className="grid grid-cols-3 border border-[#0A0A0A] bg-[#F6F6F2] font-mono">
+            <div className="border-r border-[#0A0A0A] px-4 py-3 text-center">
+              <p className="text-xl font-black text-[#FF4500]">
                 {currentUser.attendanceRate}%
               </p>
-              <p className="text-[10px] text-[#A0A49E]">출석 신뢰도</p>
+              <p className="text-[10px] font-bold text-[#52544F]">출석 신뢰도</p>
             </div>
-            <div className="rounded-2xl border border-white/[0.08] bg-[#080808]/80 px-4 py-3 text-center">
-              <p className="font-mono text-xl font-bold text-white">
+            <div className="border-r border-[#0A0A0A] px-4 py-3 text-center">
+              <p className="text-xl font-black text-[#0A0A0A]">
                 {currentUser.totalAttended}
               </p>
-              <p className="text-[10px] text-[#A0A49E]">완료 세션</p>
+              <p className="text-[10px] font-bold text-[#52544F]">완료 세션</p>
             </div>
-            <div className="rounded-2xl border border-white/[0.08] bg-[#080808]/80 px-4 py-3 text-center">
-              <p className="font-mono text-xl font-bold text-white">
+            <div className="px-4 py-3 text-center">
+              <p className="text-xl font-black text-[#0A0A0A]">
                 {currentUser.totalNoshow}
               </p>
-              <p className="text-[10px] text-[#A0A49E]">노쇼 횟수</p>
+              <p className="text-[10px] font-bold text-[#52544F]">노쇼 횟수</p>
             </div>
           </div>
         </div>
@@ -85,29 +85,29 @@ export default function MyActivityPage() {
 
       {/* My Registered Sessions */}
       <section className="space-y-3.5">
-        <div className="flex items-center justify-between">
+        <div className="flex items-end justify-between border-b border-[#0A0A0A] pb-2.5">
           <div>
-            <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#6C706A]">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#52544F]">
               MY PASSES & REGISTRATIONS
             </p>
-            <h2 className="text-lg font-bold text-white">
+            <h2 className="text-lg font-black text-[#0A0A0A]">
               신청한 세션 ({myRegs.length})
             </h2>
           </div>
           <Link
             href="/"
-            className="inline-flex items-center gap-1 font-mono text-[12px] font-bold text-[#CCFF00] hover:underline"
+            className="inline-flex items-center gap-1 font-mono text-[12px] font-bold text-[#0A0A0A] hover:text-[#FF4500]"
           >
             세션 더 찾기 <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
         {myRegs.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-white/15 bg-[#111211] p-10 text-center">
-            <p className="text-sm font-bold text-white">아직 신청한 세션이 없습니다.</p>
+          <div className="border border-dashed border-[#0A0A0A] bg-white p-10 text-center">
+            <p className="text-sm font-black text-[#0A0A0A]">아직 신청한 세션이 없습니다.</p>
             <Link
               href="/"
-              className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#CCFF00] px-5 py-2.5 text-[13px] font-extrabold text-[#080808]"
+              className="mt-4 inline-flex items-center gap-1.5 bg-[#0A0A0A] px-5 py-2.5 font-mono text-[12px] font-bold text-white hover:bg-[#FF4500]"
             >
               이번 주 세션 탐색하기
             </Link>
@@ -125,56 +125,56 @@ export default function MyActivityPage() {
               return (
                 <div
                   key={reg.id}
-                  className="flex flex-col justify-between overflow-hidden rounded-[22px] border border-white/[0.09] bg-[#111211] p-4"
+                  className="flex flex-col justify-between border border-[#0A0A0A] bg-white p-4"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold ${
+                        className={`px-2.5 py-0.5 font-mono text-[10px] font-bold ${
                           statusInfo.tone === "volt"
-                            ? "bg-[#CCFF00] text-[#080808]"
+                            ? "bg-[#0A0A0A] text-white"
                             : statusInfo.tone === "amber"
-                              ? "border border-amber-400/35 bg-amber-400/15 text-amber-200"
+                              ? "border border-amber-500 bg-amber-50 text-amber-900"
                               : statusInfo.tone === "dark"
-                                ? "border border-[#CCFF00]/40 bg-[#CCFF00]/10 text-[#CCFF00]"
-                                : "border border-white/15 bg-white/[0.05] text-[#A0A49E]"
+                                ? "bg-emerald-700 text-white"
+                                : "border border-[#0A0A0A]/25 bg-[#F6F6F2] text-[#52544F]"
                         }`}
                       >
                         {statusInfo.label}
                       </span>
-                      <span className="font-mono text-[11px] font-bold text-[#CCFF00]">
+                      <span className="font-mono text-[11px] font-black text-[#FF4500]">
                         {reg.checkinCode}
                       </span>
                     </div>
 
                     <Link
                       href={`/s/${session.slug}`}
-                      className="mt-2.5 block text-[16px] font-bold leading-snug text-white hover:text-[#CCFF00] transition-colors"
+                      className="mt-2.5 block text-[16px] font-black leading-snug text-[#0A0A0A] hover:text-[#FF4500]"
                     >
                       {session.title}
                     </Link>
 
-                    <div className="mt-2.5 space-y-1 text-[12px] text-[#A0A49E]">
+                    <div className="mt-2.5 space-y-1 text-[12px] text-[#52544F]">
                       <p className="flex items-center gap-1.5 font-mono">
-                        <Calendar className="h-3.5 w-3.5 text-[#6C706A]" />
+                        <Calendar className="h-3.5 w-3.5" />
                         {formatSessionDate(session.startsAt)}
                       </p>
                       <p className="flex items-center gap-1.5">
-                        <MapPin className="h-3.5 w-3.5 text-[#6C706A]" />
+                        <MapPin className="h-3.5 w-3.5" />
                         {session.locationName}
                       </p>
-                      <p className="font-medium text-white/85">
+                      <p className="font-bold text-[#0A0A0A]">
                         옵션: {reg.selectedOption}
                         {host ? ` · ${host.name}` : ""}
                       </p>
                     </div>
                   </div>
 
-                  <div className="mt-4 flex flex-wrap gap-2 border-t border-white/[0.08] pt-3.5">
+                  <div className="mt-4 flex flex-wrap gap-2 border-t border-[#0A0A0A]/15 pt-3.5">
                     <button
                       type="button"
                       onClick={() => setActivePass({ session, registration: reg })}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#CCFF00] px-3 py-2 text-[12px] font-extrabold text-[#080808]"
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 bg-[#0A0A0A] px-3 py-2 font-mono text-[11px] font-bold text-white hover:bg-[#FF4500]"
                     >
                       <Ticket className="h-3.5 w-3.5" /> 체크인 패스
                     </button>
@@ -183,7 +183,7 @@ export default function MyActivityPage() {
                         href={session.openchatUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-full border border-white/12 bg-white/[0.05] px-3 py-2 text-[12px] font-bold text-white hover:bg-white/10"
+                        className="inline-flex items-center gap-1 border border-[#0A0A0A] bg-[#F6F6F2] px-3 py-2 font-mono text-[11px] font-bold text-[#0A0A0A] hover:bg-[#ECECE6]"
                       >
                         오픈채팅 <ExternalLink className="h-3 w-3" />
                       </a>
@@ -191,7 +191,7 @@ export default function MyActivityPage() {
                     <button
                       type="button"
                       onClick={() => cancelMyRegistration(reg.id)}
-                      className="rounded-full border border-white/12 px-3 py-2 text-[12px] font-semibold text-[#A0A49E] hover:border-red-400 hover:text-red-400"
+                      className="border border-[#0A0A0A]/25 px-3 py-2 font-mono text-[11px] font-bold text-[#52544F] hover:border-red-500 hover:text-red-600"
                     >
                       취소
                     </button>
@@ -205,11 +205,11 @@ export default function MyActivityPage() {
 
       {/* Followed Hosts */}
       <section className="space-y-3.5">
-        <div>
-          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#6C706A]">
+        <div className="border-b border-[#0A0A0A] pb-2">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#52544F]">
             OPEN ALERTS
           </p>
-          <h2 className="text-lg font-bold text-white">
+          <h2 className="text-lg font-black text-[#0A0A0A]">
             팔로우 중인 호스트 ({followedHosts.length})
           </h2>
         </div>
@@ -218,26 +218,26 @@ export default function MyActivityPage() {
           {followedHosts.map((host) => (
             <div
               key={host.id}
-              className="flex items-center justify-between rounded-2xl border border-white/[0.09] bg-[#111211] p-4"
+              className="flex items-center justify-between border border-[#0A0A0A] bg-white p-4"
             >
               <Link href={`/@${host.handle}`} className="flex items-center gap-3 group">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-[#080808] font-mono text-xs font-bold text-[#CCFF00]">
+                <span className="flex h-10 w-10 items-center justify-center bg-[#0A0A0A] font-mono text-xs font-black text-white">
                   {host.avatarInitials}
                 </span>
                 <div>
                   <div className="flex items-center gap-1">
-                    <span className="text-[14px] font-bold text-white group-hover:text-[#CCFF00]">
+                    <span className="text-[14px] font-black group-hover:text-[#FF4500]">
                       {host.name}
                     </span>
-                    {host.isVerified && <BadgeCheck className="h-3.5 w-3.5 text-[#3B82F6]" />}
+                    {host.isVerified && <BadgeCheck className="h-3.5 w-3.5 text-[#2563EB]" />}
                   </div>
-                  <p className="font-mono text-[11px] text-[#6C706A]">/@{host.handle}</p>
+                  <p className="font-mono text-[11px] text-[#52544F]">/@{host.handle}</p>
                 </div>
               </Link>
               <button
                 type="button"
                 onClick={() => toggleFollowHost(host.id)}
-                className="inline-flex items-center gap-1 rounded-full border border-[#CCFF00]/40 bg-[#CCFF00]/10 px-3 py-1.5 text-[11px] font-bold text-[#CCFF00]"
+                className="inline-flex items-center gap-1 bg-[#FF4500] px-3 py-1.5 font-mono text-[11px] font-bold text-white"
               >
                 <BellRing className="h-3 w-3" /> 알림 ON
               </button>

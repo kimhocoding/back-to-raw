@@ -45,65 +45,67 @@ export function TimelineSessionRow({
   return (
     <Link
       href={`/s/${session.slug}${hrefSuffix}`}
-      className="group flex items-center justify-between gap-4 rounded-2xl border border-white/[0.09] bg-[#111211] p-3.5 sm:p-4 transition-all duration-200 hover:border-white/25 hover:bg-[#151715]"
+      className="group flex items-center justify-between gap-4 border border-[#0A0A0A] bg-white p-3.5 sm:p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_#0A0A0A]"
     >
       <div className="min-w-0 flex-1">
-        {/* Top Monospace Tech-Pack Meta */}
+        {/* Top Monospace Street Spec Row */}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px]">
-          <span className="font-bold text-white">{formatTimeOnly(session.startsAt)}</span>
-          <span className="text-white/20">|</span>
-          <span className="text-[#A0A49E]">{specParts.join(" · ")}</span>
+          <span className="font-black text-[#0A0A0A]">
+            {formatTimeOnly(session.startsAt)}
+          </span>
+          <span className="text-black/25">|</span>
+          <span className="text-[#52544F]">{specParts.join(" · ")}</span>
 
           {session.sessionType === "brand_trial" && (
-            <span className="rounded-full border border-[#CCFF00]/35 bg-[#CCFF00]/12 px-2 py-0.5 text-[10px] font-bold text-[#CCFF00]">
+            <span className="border border-[#0A0A0A] bg-[#F6F6F2] px-1.5 py-0.5 text-[10px] font-bold text-[#0A0A0A]">
               {sType.badge}
             </span>
           )}
 
           {isFull ? (
-            <span className="rounded-full border border-white/15 bg-white/[0.05] px-2 py-0.5 text-[10px] font-semibold text-white/75">
+            <span className="bg-[#0A0A0A] px-2 py-0.5 text-[10px] font-bold text-white">
               대기 가능
             </span>
           ) : isUrgent ? (
-            <span className="inline-flex items-center gap-0.5 rounded-full bg-[#CCFF00]/15 px-2 py-0.5 text-[10px] font-bold text-[#CCFF00]">
+            <span className="inline-flex items-center gap-0.5 bg-[#FF4500] px-2 py-0.5 text-[10px] font-bold text-white">
               <Flame className="h-3 w-3" /> 잔여 {spotsLeft}석
             </span>
           ) : null}
         </div>
 
-        {/* Bold Editorial Title */}
-        <h3 className="mt-1.5 line-clamp-2 sm:line-clamp-1 text-[15px] sm:text-[17px] font-bold leading-snug tracking-[-0.02em] text-white group-hover:text-[#CCFF00] transition-colors">
+        {/* Bold Tight Title */}
+        <h3 className="mt-1.5 line-clamp-2 sm:line-clamp-1 text-[15px] sm:text-[17px] font-black leading-snug tracking-[-0.025em] text-[#0A0A0A] group-hover:text-[#FF4500] transition-colors">
           {session.title}
         </h3>
 
-        {/* Bottom Host + Location + Attendee Avatar Stack */}
-        <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[12px] text-[#A0A49E]">
+        {/* Host + Location + Attendee Avatars */}
+        <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[12px] text-[#52544F]">
           {host && (
-            <span className="inline-flex items-center gap-1.5 font-semibold text-white/85">
-              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-white/12 font-mono text-[8px] font-bold text-[#CCFF00]">
+            <span className="inline-flex items-center gap-1.5 font-bold text-[#0A0A0A]">
+              <span className="flex h-4 w-4 items-center justify-center bg-[#0A0A0A] font-mono text-[8px] font-black text-white">
                 {host.avatarInitials}
               </span>
               {host.name}
-              {host.isVerified && <BadgeCheck className="h-3.5 w-3.5 text-[#3B82F6]" />}
+              {host.isVerified && <BadgeCheck className="h-3.5 w-3.5 text-[#2563EB]" />}
             </span>
           )}
-          <span className="inline-flex items-center gap-1 text-[#6C706A]">
-            <MapPin className="h-3 w-3" />
+          <span className="inline-flex items-center gap-1">
+            <MapPin className="h-3 w-3 text-[#7C7F78]" />
             {session.locationName}
           </span>
-          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#A0A49E]">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#0A0A0A]">
             <span className="inline-flex -space-x-1.5">
-              <span className="h-4 w-4 rounded-full border border-[#111211] bg-[#CCFF00]" />
-              <span className="h-4 w-4 rounded-full border border-[#111211] bg-white/75" />
-              <span className="h-4 w-4 rounded-full border border-[#111211] bg-white/30" />
+              <span className="h-4 w-4 rounded-full border border-white bg-[#0A0A0A]" />
+              <span className="h-4 w-4 rounded-full border border-white bg-[#FF4500]" />
+              <span className="h-4 w-4 rounded-full border border-white bg-neutral-400" />
             </span>
             +{occupied}명
           </span>
         </div>
       </div>
 
-      {/* Signature Luma 1:1 Luminous Square Thumbnail */}
-      <div className="h-[74px] w-[74px] sm:h-[92px] sm:w-[92px] shrink-0 overflow-hidden rounded-xl border border-white/[0.12] bg-[#080808]">
+      {/* Signature Luma 1:1 Square Thumbnail in 1px Black Frame */}
+      <div className="h-[74px] w-[74px] sm:h-[92px] sm:w-[92px] shrink-0 overflow-hidden border border-[#0A0A0A] bg-[#0A0A0A]">
         <img
           src={session.posterUrl}
           alt={session.title}

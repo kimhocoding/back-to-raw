@@ -17,8 +17,8 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#080808",
-  colorScheme: "dark",
+  themeColor: "#F6F6F2",
+  colorScheme: "light",
 };
 
 export const metadata: Metadata = {
@@ -44,7 +44,7 @@ export default function RootLayout({
   return (
     <html
       lang="ko"
-      className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} h-full antialiased dark`}
+      className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <head>
         <link
@@ -54,7 +54,7 @@ export default function RootLayout({
           href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
         />
       </head>
-      <body className="min-h-full bg-[#080808] text-white font-sans selection:bg-[#CCFF00] selection:text-[#080808]">
+      <body className="min-h-full bg-[#F6F6F2] text-[#0A0A0A] font-sans selection:bg-[#FF4500] selection:text-white">
         <AppProvider>
           <AppShell>{children}</AppShell>
         </AppProvider>

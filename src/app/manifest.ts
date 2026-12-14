@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Back to Raw, Move Time Outside. 러닝·트레일·하이킹·HYROX·리커버리 인플루언서와 크루의 월 0원 올인원 운영 OS.",
     start_url: "/",
     display: "standalone",
-    background_color: "#080808",
-    theme_color: "#080808",
+    background_color: "#F6F6F2",
+    theme_color: "#F6F6F2",
     lang: "ko",
   };
 }

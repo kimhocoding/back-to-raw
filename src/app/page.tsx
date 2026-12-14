@@ -170,96 +170,98 @@ export default function DiscoverPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 sm:pt-7 space-y-10">
       {/* ============================================================ */}
-      {/* 1. HYBRID 2 MAIN DASHBOARD: FLOATING DARK KINETIC HERO       */}
+      {/* 1. HYBRID 1 MAIN DASHBOARD: NYC STREET SPLIT HERO            */}
       {/* ============================================================ */}
-      <section className="relative overflow-hidden rounded-[28px] border border-white/[0.12] bg-[#111211]">
-        <img
-          src="/posters/hyrox.jpg"
-          alt="Back to Raw"
-          className="absolute inset-0 h-full w-full object-cover opacity-35"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#080808] via-[#080808]/85 to-[#080808]/40" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-transparent to-transparent" />
+      <section className="overflow-hidden border border-[#0A0A0A] bg-white shadow-[6px_6px_0px_#0A0A0A]">
+        {/* Top Micro Telemetry Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0A0A0A] bg-[#F6F6F2] px-4 py-2 font-mono text-[10px] font-bold">
+          <span className="inline-flex items-center gap-1.5 text-[#0A0A0A]">
+            <span className="h-2 w-2 rounded-full bg-[#FF4500] animate-pulse" />
+            LIVE: SEOUL // {openSessions.length} ACTIVE SESSIONS OPEN THIS WEEK
+          </span>
+          <span className="text-[#52544F]">
+            HOST FEE: <strong className="text-[#0A0A0A]">₩0/MO</strong> · 5-SEC RSVP
+          </span>
+        </div>
 
-        <div className="relative grid gap-6 p-6 sm:p-9 lg:grid-cols-12 lg:items-end">
-          <div className="lg:col-span-7 space-y-4">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#CCFF00]/30 bg-[#CCFF00]/10 px-3 py-1 backdrop-blur-md">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#CCFF00] shadow-[0_0_10px_#CCFF00]" />
-              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#CCFF00]">
-                MOVE TIME OUTSIDE · {openSessions.length} LIVE SESSIONS
-              </span>
+        <div className="grid lg:grid-cols-12">
+          {/* Left Editorial Typo Block */}
+          <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-6 lg:border-r lg:border-[#0A0A0A]">
+            <div>
+              <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#FF4500]">
+                BACK TO RAW // ACTIVE SPORTS OS
+              </p>
+              <h1 className="mt-2.5 text-[38px] sm:text-[50px] font-black leading-[0.95] tracking-[-0.045em] text-[#0A0A0A]">
+                MOVE TIME
+                <br />
+                OUTSIDE.
+              </h1>
+              <p className="mt-4 max-w-md text-[14px] leading-relaxed text-[#52544F]">
+                술·친목 대신 <strong className="text-[#0A0A0A]">원초적 에너지와 성장</strong>에 몰입하는 러닝·트레일·하이킹·HYROX·리커버리 세션.
+                설치 없이 5초 신청, 호스트와 크루는 평생 월 0원.
+              </p>
             </div>
 
-            <h1 className="text-3xl sm:text-[44px] font-black leading-[1.08] tracking-[-0.035em] text-white">
-              원초적 에너지로
-              <br />
-              돌아가는 <span className="text-[#CCFF00]">시간.</span>
-            </h1>
-
-            <p className="max-w-lg text-[14px] sm:text-[15px] leading-relaxed text-[#A0A49E]">
-              술·친목 없이 땀과 성장에 몰입하는 러닝·트레일·하이킹·HYROX·리커버리 세션.
-              참가자는 설치 없이 5초 신청, 호스트와 크루는 평생 월 0원으로 운영하세요.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
-              <a
-                href="#schedule"
-                className="inline-flex items-center gap-2 rounded-full bg-[#CCFF00] px-5 py-3 text-[13px] font-extrabold text-[#080808] transition hover:bg-[#B8EB00]"
-              >
-                이번 주 타임라인 보기
-                <ArrowRight className="h-4 w-4" />
-              </a>
-              <Link
-                href="/studio/new"
-                className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-white/[0.04] px-5 py-3 text-[13px] font-bold text-white backdrop-blur transition hover:border-white/35 hover:bg-white/10"
-              >
-                <Sparkles className="h-4 w-4 text-[#CCFF00]" />
-                호스트 페이지 0원 시작
-              </Link>
+            <div className="mt-6 space-y-4">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <a
+                  href="#schedule"
+                  className="inline-flex items-center gap-2 bg-[#0A0A0A] px-5 py-3 font-mono text-[12px] font-bold text-white transition hover:bg-[#FF4500]"
+                >
+                  이번 주 타임라인 보기
+                  <ArrowRight className="h-4 w-4" />
+                </a>
+                <Link
+                  href="/studio/new"
+                  className="inline-flex items-center gap-1.5 border border-[#0A0A0A] bg-white px-4 py-3 font-mono text-[12px] font-bold text-[#0A0A0A] transition hover:bg-[#F6F6F2]"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-[#FF4500]" />
+                  호스트 0원 시작
+                </Link>
+              </div>
+              <p className="font-mono text-[10px] font-semibold text-[#7C7F78]">
+                BACK TO RAW // COMMUNITY TRAINING PLATFORM // SEOUL
+              </p>
             </div>
           </div>
 
-          {/* Right: Next Drop Glass Card */}
+          {/* Right Candid 35mm Editorial Hero Photo + Spotlight Drop */}
           {spotlight && spotlightCounts && (
-            <div className="lg:col-span-5">
-              <Link
-                href={`/s/${spotlight.slug}`}
-                className="group block overflow-hidden rounded-2xl border border-white/[0.14] bg-black/65 backdrop-blur-xl transition hover:border-[#CCFF00]/50"
-              >
-                <div className="relative h-40 w-full overflow-hidden">
-                  <img
-                    src={spotlight.posterUrl}
-                    alt={spotlight.title}
-                    className="h-full w-full object-cover opacity-85 transition duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black via-black/25 to-transparent" />
-                  <div className="absolute left-3 right-3 top-3 flex items-center justify-between">
-                    <span className="rounded-full bg-[#CCFF00] px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-[#080808]">
-                      NEXT DROP
-                    </span>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/70 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#CCFF00]">
-                      <Flame className="h-3 w-3" /> 잔여 {spotlightCounts.spotsLeft}석
-                    </span>
-                  </div>
-                  <div className="absolute bottom-3 left-3 right-3">
-                    <p className="font-mono text-[10px] text-[#CCFF00]">
-                      {spotlightHost?.name} · {formatSessionDate(spotlight.startsAt)}
-                    </p>
-                    <h2 className="mt-0.5 line-clamp-1 text-[16px] font-bold text-white">
-                      {spotlight.title}
-                    </h2>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between border-t border-white/[0.08] px-4 py-3 font-mono text-[11px]">
-                  <span className="text-[#A0A49E]">
-                    {spotlight.locationName}
-                  </span>
-                  <span className="font-bold text-white group-hover:text-[#CCFF00]">
+            <Link
+              href={`/s/${spotlight.slug}`}
+              className="group relative flex min-h-[270px] flex-col justify-end overflow-hidden border-t border-[#0A0A0A] bg-[#0A0A0A] lg:col-span-6 lg:border-t-0"
+            >
+              <img
+                src="/posters/run-club.jpg"
+                alt={spotlight.title}
+                className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/15" />
+
+              <div className="absolute left-4 right-4 top-4 flex items-center justify-between">
+                <span className="bg-[#FF4500] px-2.5 py-1 font-mono text-[10px] font-bold text-white">
+                  NEXT FEATURED DROP
+                </span>
+                <span className="inline-flex items-center gap-1 bg-black/75 px-2.5 py-1 font-mono text-[10px] font-bold text-white">
+                  <Flame className="h-3 w-3 text-[#FF4500]" /> 잔여 {spotlightCounts.spotsLeft}석
+                </span>
+              </div>
+
+              <div className="relative p-5 text-white">
+                <p className="font-mono text-[11px] text-white/80">
+                  {spotlightHost?.name} · {formatSessionDate(spotlight.startsAt)}
+                </p>
+                <h2 className="mt-1 text-lg sm:text-xl font-black leading-snug tracking-tight group-hover:underline">
+                  {spotlight.title}
+                </h2>
+                <div className="mt-2.5 flex items-center justify-between border-t border-white/20 pt-2.5 font-mono text-[11px]">
+                  <span className="text-white/75">{spotlight.locationName}</span>
+                  <span className="font-bold text-white group-hover:text-[#FF4500]">
                     5초 신청 →
                   </span>
                 </div>
-              </Link>
-            </div>
+              </div>
+            </Link>
           )}
         </div>
       </section>
@@ -270,18 +272,18 @@ export default function DiscoverPage() {
       <section className="space-y-6">
         {/* Featured 3-Col */}
         <div className="space-y-3">
-          <div className="flex items-end justify-between">
+          <div className="flex items-end justify-between border-b border-[#0A0A0A] pb-2.5">
             <div>
-              <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#6C706A]">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#52544F]">
                 CURATED THIS WEEK
               </p>
-              <h2 className="mt-0.5 text-lg font-bold tracking-tight text-white">
+              <h2 className="text-lg font-black tracking-tight text-[#0A0A0A]">
                 지금 주목받는 추천 드롭
               </h2>
             </div>
             <a
               href="#schedule"
-              className="font-mono text-[11px] font-bold text-[#CCFF00] hover:underline"
+              className="font-mono text-[11px] font-bold text-[#0A0A0A] hover:text-[#FF4500]"
             >
               전체 타임라인 →
             </a>
@@ -295,35 +297,34 @@ export default function DiscoverPage() {
                 <Link
                   key={s.id}
                   href={`/s/${s.slug}`}
-                  className="group overflow-hidden rounded-2xl border border-white/[0.09] bg-[#111211] transition hover:border-white/25"
+                  className="group overflow-hidden border border-[#0A0A0A] bg-white transition hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_#0A0A0A]"
                 >
-                  <div className="relative h-36 overflow-hidden bg-[#080808]">
+                  <div className="relative h-36 overflow-hidden border-b border-[#0A0A0A] bg-[#0A0A0A]">
                     <img
                       src={s.posterUrl}
                       alt={s.title}
-                      className="h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-105"
+                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#111211] via-transparent to-black/30" />
-                    <div className="absolute left-3 right-3 top-3 flex items-center justify-between">
-                      <span className="rounded-full border border-white/15 bg-black/70 px-2 py-0.5 font-mono text-[9px] font-bold text-white">
+                    <div className="absolute left-2.5 right-2.5 top-2.5 flex items-center justify-between">
+                      <span className="bg-[#0A0A0A] px-2 py-0.5 font-mono text-[9px] font-bold text-white">
                         {SPORT_META_CONFIG[s.sportCategory].tag}
                       </span>
                       {counts.spotsLeft <= 4 && counts.spotsLeft > 0 && (
-                        <span className="rounded-full bg-[#CCFF00] px-2 py-0.5 font-mono text-[9px] font-extrabold text-[#080808]">
+                        <span className="bg-[#FF4500] px-2 py-0.5 font-mono text-[9px] font-bold text-white">
                           잔여 {counts.spotsLeft}석
                         </span>
                       )}
                     </div>
                   </div>
                   <div className="p-3.5">
-                    <p className="font-mono text-[10px] text-[#A0A49E]">
+                    <p className="font-mono text-[10px] font-semibold text-[#52544F]">
                       {formatSessionDate(s.startsAt)} ·{" "}
                       {formatPriceLabel(s.pricingType, s.priceKrw)}
                     </p>
-                    <h3 className="mt-1 line-clamp-1 text-[14px] font-bold text-white group-hover:text-[#CCFF00] transition-colors">
+                    <h3 className="mt-1 line-clamp-1 text-[14px] font-black tracking-tight text-[#0A0A0A] group-hover:text-[#FF4500] transition-colors">
                       {s.title}
                     </h3>
-                    <p className="mt-0.5 text-[11px] text-[#6C706A]">
+                    <p className="mt-0.5 text-[11px] text-[#52544F]">
                       {host?.name} · {s.region}
                     </p>
                   </div>
@@ -333,9 +334,9 @@ export default function DiscoverPage() {
           </div>
         </div>
 
-        {/* 4-Col Discipline Bento Grid */}
+        {/* 4-Col Architectural Discipline Bento Grid */}
         <div className="space-y-3">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#6C706A]">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#52544F]">
             EXPLORE BY DISCIPLINE
           </p>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -344,20 +345,28 @@ export default function DiscoverPage() {
                 key={d.code}
                 type="button"
                 onClick={() => selectDiscipline(d.filter)}
-                className={`group rounded-2xl border p-4 text-left transition ${
+                className={`group border border-[#0A0A0A] p-4 text-left transition hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_#0A0A0A] ${
                   sportFilter === d.filter
-                    ? "border-[#CCFF00] bg-[#CCFF00]/10"
-                    : "border-white/[0.09] bg-[#111211] hover:border-white/25 hover:bg-[#151715]"
+                    ? "bg-[#0A0A0A] text-white"
+                    : "bg-white text-[#0A0A0A]"
                 }`}
               >
                 <div className="flex items-center justify-between font-mono text-[10px]">
-                  <span className="text-[#6C706A]">{d.num}</span>
-                  <span className="font-bold text-[#CCFF00]">{d.count} OPEN</span>
+                  <span className={sportFilter === d.filter ? "text-white/55" : "text-[#7C7F78]"}>
+                    {d.num}
+                  </span>
+                  <span className="font-bold text-[#FF4500]">{d.count} OPEN</span>
                 </div>
-                <p className="mt-3 font-mono text-[10px] text-[#A0A49E]">{d.code}</p>
-                <p className="mt-0.5 flex items-center justify-between text-[15px] font-bold text-white">
+                <p
+                  className={`mt-3 font-mono text-[10px] font-bold ${
+                    sportFilter === d.filter ? "text-white/65" : "text-[#52544F]"
+                  }`}
+                >
+                  {d.code}
+                </p>
+                <p className="mt-0.5 flex items-center justify-between text-[15px] font-black tracking-tight">
                   {d.name}
-                  <ArrowUpRight className="h-4 w-4 text-[#6C706A] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#CCFF00]" />
+                  <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </p>
               </button>
             ))}
@@ -369,47 +378,44 @@ export default function DiscoverPage() {
       {/* 3. SIGNATURE LUMA DATE TIMELINE (WITH VIEW TOGGLE)           */}
       {/* ============================================================ */}
       <section id="schedule" className="scroll-mt-20 space-y-5">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-4 border-b border-[#0A0A0A] pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#6C706A]">
-              SEOUL ACTIVE TIMELINE
+            <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#52544F]">
+              SEOUL ACTIVE SCHEDULE // LUMA TIMELINE
             </p>
-            <h2 className="mt-0.5 text-2xl font-bold tracking-tight text-white">
+            <h2 className="mt-0.5 text-2xl font-black tracking-[-0.03em] text-[#0A0A0A]">
               이번 주 서울 액티브 세션
             </h2>
           </div>
 
-          {/* View Mode Toggle: Timeline (Luma) vs Poster Grid */}
-          <div className="flex items-center gap-2">
-            <div className="inline-flex rounded-full border border-white/[0.1] bg-[#111211] p-1">
-              <button
-                type="button"
-                onClick={() => setViewMode("timeline")}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold transition ${
-                  viewMode === "timeline"
-                    ? "bg-white text-[#080808]"
-                    : "text-[#A0A49E] hover:text-white"
-                }`}
-              >
-                <LayoutList className="h-3.5 w-3.5" /> 타임라인
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("grid")}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold transition ${
-                  viewMode === "grid"
-                    ? "bg-white text-[#080808]"
-                    : "text-[#A0A49E] hover:text-white"
-                }`}
-              >
-                <LayoutGrid className="h-3.5 w-3.5" /> 포스터
-              </button>
-            </div>
+          <div className="inline-flex border border-[#0A0A0A] bg-white p-0.5 self-start">
+            <button
+              type="button"
+              onClick={() => setViewMode("timeline")}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 font-mono text-[11px] font-bold transition ${
+                viewMode === "timeline"
+                  ? "bg-[#0A0A0A] text-white"
+                  : "text-[#52544F] hover:text-[#0A0A0A]"
+              }`}
+            >
+              <LayoutList className="h-3.5 w-3.5" /> 타임라인
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("grid")}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 font-mono text-[11px] font-bold transition ${
+                viewMode === "grid"
+                  ? "bg-[#0A0A0A] text-white"
+                  : "text-[#52544F] hover:text-[#0A0A0A]"
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" /> 포스터
+            </button>
           </div>
         </div>
 
-        {/* Sport Category Filter Pills (5% Volt on Active) */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+        {/* Square Architectural Sport Filter Strip */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
           {SPORT_FILTERS.map((item) => {
             const active = sportFilter === item.id;
             return (
@@ -417,10 +423,10 @@ export default function DiscoverPage() {
                 key={item.id}
                 type="button"
                 onClick={() => setSportFilter(item.id)}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 font-mono text-[12px] font-bold transition-all ${
+                className={`shrink-0 border border-[#0A0A0A] px-3.5 py-1.5 font-mono text-[11px] font-bold transition ${
                   active
-                    ? "bg-[#CCFF00] text-[#080808]"
-                    : "border border-white/[0.1] bg-[#111211] text-[#A0A49E] hover:border-white/25 hover:text-white"
+                    ? "bg-[#0A0A0A] text-white"
+                    : "bg-white text-[#0A0A0A] hover:bg-[#ECECE6]"
                 }`}
               >
                 {item.tag ? `${item.tag} · ${item.label}` : item.label}
@@ -429,7 +435,7 @@ export default function DiscoverPage() {
           })}
         </div>
 
-        {/* Type Pills + Search */}
+        {/* Secondary Type Filter + Search */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {TYPE_FILTERS.map((t) => (
@@ -437,10 +443,10 @@ export default function DiscoverPage() {
                 key={t.id}
                 type="button"
                 onClick={() => setTypeFilter(t.id)}
-                className={`shrink-0 rounded-xl px-3 py-1.5 text-[12px] font-semibold transition ${
+                className={`shrink-0 px-3 py-1.5 text-[12px] font-bold transition ${
                   typeFilter === t.id
-                    ? "border border-white/25 bg-white/12 text-white"
-                    : "bg-white/[0.03] text-[#A0A49E] hover:bg-white/[0.07] hover:text-white"
+                    ? "bg-[#FF4500] text-white"
+                    : "border border-[#0A0A0A]/20 bg-white text-[#52544F] hover:border-[#0A0A0A] hover:text-[#0A0A0A]"
                 }`}
               >
                 {t.label}
@@ -449,24 +455,24 @@ export default function DiscoverPage() {
           </div>
 
           <div className="relative w-full sm:w-72">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6C706A]" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7C7F78]" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="지역, 호스트, 종목 검색..."
-              className="w-full rounded-full border border-white/[0.1] bg-[#111211] py-2 pl-10 pr-4 text-[13px] text-white placeholder:text-[#6C706A] outline-none transition focus:border-[#CCFF00]"
+              className="w-full border border-[#0A0A0A] bg-white py-2 pl-10 pr-4 text-[13px] outline-none placeholder:text-[#7C7F78] focus:ring-1 focus:ring-[#0A0A0A]"
             />
           </div>
         </div>
 
         {/* Empty State vs Luma Date Timeline vs Poster Grid */}
         {filteredSessions.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-white/15 bg-[#111211] p-12 text-center">
-            <p className="text-base font-bold text-white">
+          <div className="border border-dashed border-[#0A0A0A] bg-white p-12 text-center">
+            <p className="text-base font-black text-[#0A0A0A]">
               조건에 맞는 오픈 세션이 아직 없습니다.
             </p>
-            <p className="mt-1 text-[13px] text-[#A0A49E]">
+            <p className="mt-1 text-[13px] text-[#52544F]">
               필터를 초기화하거나, 이 종목의 첫 번째 호스트로 세션을 열어보세요!
             </p>
             <div className="mt-5 flex justify-center gap-2">
@@ -477,49 +483,47 @@ export default function DiscoverPage() {
                   setTypeFilter("all");
                   setQuery("");
                 }}
-                className="rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-[13px] font-semibold text-white"
+                className="border border-[#0A0A0A] bg-white px-4 py-2 font-mono text-[12px] font-bold"
               >
                 필터 초기화
               </button>
               <Link
                 href="/studio/new"
-                className="rounded-full bg-[#CCFF00] px-4 py-2 text-[13px] font-extrabold text-[#080808]"
+                className="bg-[#0A0A0A] px-4 py-2 font-mono text-[12px] font-bold text-white hover:bg-[#FF4500]"
               >
                 + 첫 세션 열기
               </Link>
             </div>
           </div>
         ) : viewMode === "timeline" ? (
-          /* SIGNATURE LUMA VERTICAL DATE TIMELINE IN OBSIDIAN DARK */
+          /* SIGNATURE LUMA VERTICAL DATE TIMELINE IN HYBRID 1 STREET GRID */
           <div className="space-y-7 pt-1">
             {dateGroups.map((group, groupIdx) => (
               <div key={group.key} className="grid gap-3 md:grid-cols-12 md:gap-5">
                 {/* Left Sticky Date Rail */}
                 <div className="md:col-span-3">
-                  <div className="md:sticky md:top-24">
+                  <div className="md:sticky md:top-22">
                     <div className="flex items-center gap-2.5">
                       <span
                         className={`h-2.5 w-2.5 rounded-full ${
-                          groupIdx === 0
-                            ? "bg-[#CCFF00] shadow-[0_0_12px_#CCFF00]"
-                            : "bg-white/35"
+                          groupIdx === 0 ? "bg-[#FF4500]" : "bg-[#0A0A0A]"
                         }`}
                       />
-                      <span className="font-mono text-[14px] font-bold tracking-tight text-white">
+                      <span className="font-mono text-[14px] font-black tracking-tight text-[#0A0A0A]">
                         {group.dateEn}
                       </span>
-                      <span className="font-mono text-[11px] font-medium text-[#6C706A]">
+                      <span className="font-mono text-[11px] font-bold text-[#7C7F78]">
                         {group.dayEn}
                       </span>
                     </div>
-                    <p className="mt-0.5 pl-5 text-[12px] text-[#A0A49E]">
+                    <p className="mt-0.5 pl-5 text-[12px] font-medium text-[#52544F]">
                       {group.dateKo}
                     </p>
                   </div>
                 </div>
 
-                {/* Right Horizontal Luma Session Cards */}
-                <div className="md:col-span-9 border-l border-dashed border-white/[0.14] pl-4 sm:pl-6 space-y-3">
+                {/* Right Horizontal Luma Session Rows */}
+                <div className="md:col-span-9 border-l border-dashed border-[#0A0A0A]/35 pl-4 sm:pl-6 space-y-3">
                   {group.items.map((session) => {
                     const host = getHostById(session.hostId);
                     const counts = getSessionCounts(session.id);
@@ -539,7 +543,6 @@ export default function DiscoverPage() {
             ))}
           </div>
         ) : (
-          /* 3-Col Editorial Poster Grid */
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {filteredSessions.map((session) => {
               const host = getHostById(session.hostId);
@@ -560,21 +563,21 @@ export default function DiscoverPage() {
       </section>
 
       {/* ============================================================ */}
-      {/* 4. FEATURED HOSTS (LINK-IN-BIO DIRECTORY STRIP)              */}
+      {/* 4. FEATURED HOSTS (BENTO LINK-IN-BIO STRIP)                  */}
       {/* ============================================================ */}
       <section className="space-y-4 pt-2">
-        <div className="flex items-end justify-between">
+        <div className="flex items-end justify-between border-b border-[#0A0A0A] pb-2.5">
           <div>
-            <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#6C706A]">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#52544F]">
               LINK-IN-BIO HOSTS & CREWS
             </p>
-            <h2 className="mt-0.5 text-xl font-bold tracking-tight text-white">
+            <h2 className="mt-0.5 text-xl font-black tracking-tight text-[#0A0A0A]">
               지금 가장 뜨거운 액티브 호스트
             </h2>
           </div>
           <Link
             href="/hosts"
-            className="inline-flex items-center gap-1 font-mono text-[12px] font-bold text-[#CCFF00] hover:underline"
+            className="inline-flex items-center gap-1 font-mono text-[12px] font-bold text-[#0A0A0A] hover:text-[#FF4500]"
           >
             전체 호스트 <ArrowRight className="h-3.5 w-3.5" />
           </Link>
@@ -586,40 +589,40 @@ export default function DiscoverPage() {
             return (
               <div
                 key={host.id}
-                className="flex flex-col justify-between rounded-[22px] border border-white/[0.09] bg-[#111211] p-4 transition hover:border-white/25"
+                className="flex flex-col justify-between border border-[#0A0A0A] bg-white p-4 transition hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_#0A0A0A]"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <Link href={`/@${host.handle}`} className="flex items-center gap-2.5 group">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-[#080808] font-mono text-xs font-bold text-[#CCFF00]">
+                      <span className="flex h-10 w-10 items-center justify-center bg-[#0A0A0A] font-mono text-xs font-black text-white">
                         {host.avatarInitials}
                       </span>
                       <div>
                         <div className="flex items-center gap-1">
-                          <span className="text-[14px] font-bold text-white group-hover:text-[#CCFF00] transition-colors">
+                          <span className="text-[14px] font-black text-[#0A0A0A] group-hover:text-[#FF4500]">
                             {host.name}
                           </span>
                           {host.isVerified && (
-                            <BadgeCheck className="h-3.5 w-3.5 text-[#3B82F6]" />
+                            <BadgeCheck className="h-3.5 w-3.5 text-[#2563EB]" />
                           )}
                         </div>
-                        <p className="font-mono text-[10px] text-[#6C706A]">
+                        <p className="font-mono text-[10px] text-[#52544F]">
                           /@{host.handle}
                         </p>
                       </div>
                     </Link>
-                    <span className="rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[10px] font-semibold text-[#A0A49E]">
+                    <span className="border border-[#0A0A0A]/25 bg-[#F6F6F2] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#0A0A0A]">
                       {HOST_TYPE_LABELS[host.hostType]}
                     </span>
                   </div>
 
-                  <p className="mt-3 line-clamp-2 text-[12px] leading-relaxed text-[#A0A49E]">
+                  <p className="mt-3 line-clamp-2 text-[12px] leading-relaxed text-[#52544F]">
                     {host.tagline}
                   </p>
                 </div>
 
                 <div className="mt-4 space-y-2.5">
-                  <div className="flex items-center justify-between border-t border-white/[0.07] pt-3 font-mono text-[10px] text-[#6C706A]">
+                  <div className="flex items-center justify-between border-t border-[#0A0A0A]/15 pt-3 font-mono text-[10px] font-semibold text-[#52544F]">
                     <span>세션 {host.totalSessionsHosted}회</span>
                     <span>출석 {host.avgAttendanceRate}%</span>
                     <span>{host.followerCount.toLocaleString()}</span>
@@ -627,17 +630,17 @@ export default function DiscoverPage() {
                   <div className="flex gap-1.5">
                     <Link
                       href={`/@${host.handle}`}
-                      className="flex-1 rounded-xl border border-white/10 bg-white/[0.04] py-2 text-center text-[12px] font-bold text-white transition hover:bg-white/10"
+                      className="flex-1 border border-[#0A0A0A] bg-[#F6F6F2] py-2 text-center font-mono text-[11px] font-bold text-[#0A0A0A] hover:bg-[#ECECE6]"
                     >
                       프로필 홈
                     </Link>
                     <button
                       type="button"
                       onClick={() => toggleFollowHost(host.id)}
-                      className={`rounded-xl px-3 py-2 text-[12px] font-bold transition ${
+                      className={`px-3 py-2 font-mono text-[11px] font-bold transition ${
                         isFollowing
-                          ? "bg-[#CCFF00] text-[#080808]"
-                          : "border border-white/15 bg-transparent text-white hover:border-[#CCFF00] hover:text-[#CCFF00]"
+                          ? "bg-[#FF4500] text-white"
+                          : "bg-[#0A0A0A] text-white hover:bg-[#FF4500]"
                       }`}
                     >
                       {isFollowing ? "알림 ON" : "팔로우"}
@@ -651,37 +654,38 @@ export default function DiscoverPage() {
       </section>
 
       {/* ============================================================ */}
-      {/* 5. HOST OS 0-WON VALUE STRIP                                 */}
+      {/* 5. HOST OS 0-WON ARCHITECTURAL BANNER                        */}
       {/* ============================================================ */}
-      <section className="btr-dark-grid rounded-[26px] border border-white/[0.1] p-6 sm:p-8">
+      <section className="btr-paper-grid border border-[#0A0A0A] p-6 sm:p-8 shadow-[6px_6px_0px_#0A0A0A]">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#CCFF00]/30 bg-[#CCFF00]/10 px-3 py-1 font-mono text-[10px] font-bold text-[#CCFF00]">
+            <span className="inline-flex items-center gap-1.5 bg-[#0A0A0A] px-3 py-1 font-mono text-[10px] font-bold text-white">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#FF4500]" />
               FOR INFLUENCERS · COACHES · CREWS · ₩0/MO
             </span>
-            <h3 className="mt-3 text-xl sm:text-2xl font-bold tracking-tight text-white">
+            <h3 className="mt-3 text-xl sm:text-2xl font-black tracking-tight text-[#0A0A0A]">
               구글폼 · 계좌 대조 · 엑셀 · 카톡 수작업, 링크 1개로 끝내세요.
             </h3>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-[#A0A49E]">
+            <p className="mt-1.5 text-[13px] leading-relaxed text-[#52544F]">
               인스타그램 프로필에{" "}
-              <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-white">
+              <code className="border border-[#0A0A0A]/25 bg-white px-1.5 py-0.5 font-mono font-bold text-[#0A0A0A]">
                 /@내핸들
               </code>{" "}
               하나만 걸면 신청 수집, 안전 면책 동의, 입금 1클릭 확정, 대기자 자동 승격, 현장 출석 체크까지 평생 월 0원으로 자동화됩니다.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
-            <div className="rounded-2xl border border-white/[0.08] bg-black/50 px-4 py-3 text-center">
-              <Zap className="mx-auto h-4 w-4 text-[#CCFF00]" />
-              <p className="mt-1 font-mono text-[11px] font-bold text-white">30초 개설</p>
+            <div className="border border-[#0A0A0A] bg-white px-4 py-3 text-center">
+              <Zap className="mx-auto h-4 w-4 text-[#FF4500]" />
+              <p className="mt-1 font-mono text-[11px] font-bold">30초 개설</p>
             </div>
-            <div className="rounded-2xl border border-white/[0.08] bg-black/50 px-4 py-3 text-center">
-              <ShieldCheck className="mx-auto h-4 w-4 text-[#CCFF00]" />
-              <p className="mt-1 font-mono text-[11px] font-bold text-white">면책·노쇼방어</p>
+            <div className="border border-[#0A0A0A] bg-white px-4 py-3 text-center">
+              <ShieldCheck className="mx-auto h-4 w-4 text-[#FF4500]" />
+              <p className="mt-1 font-mono text-[11px] font-bold">면책·노쇼방어</p>
             </div>
             <Link
               href="/studio"
-              className="col-span-2 inline-flex items-center justify-center gap-2 rounded-full bg-[#CCFF00] px-6 py-3.5 text-[13px] font-extrabold text-[#080808] transition hover:bg-[#B8EB00]"
+              className="col-span-2 inline-flex items-center justify-center gap-2 bg-[#0A0A0A] px-6 py-4 font-mono text-[13px] font-bold text-white transition hover:bg-[#FF4500]"
             >
               호스트 스튜디오 열기
               <ArrowRight className="h-4 w-4" />
