@@ -4,17 +4,16 @@ import React, { useState } from "react";
 import Link from "next/link";
 import {
   BadgeCheck,
-  Bell,
-  BellRing,
-  Sparkles,
-  ArrowUpRight,
+  Check,
+  Plus,
   Copy,
+  ArrowUpRight,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { HOST_TYPE_LABELS, HostType, SPORT_META_CONFIG } from "@/lib/types";
 
 const HOST_FILTERS: Array<{ id: "all" | HostType; label: string }> = [
-  { id: "all", label: "ALL HOSTS" },
+  { id: "all", label: "전체" },
   { id: "influencer", label: "인플루언서" },
   { id: "coach", label: "전문 코치" },
   { id: "crew", label: "커뮤니티 크루" },
@@ -32,43 +31,43 @@ export default function HostsDirectoryPage() {
   const copyLink = (handle: string) => {
     const url = `${window.location.origin}/@${handle}`;
     navigator.clipboard?.writeText(url);
-    showToast(`/@${handle} 링크가 복사되었습니다.`, "volt");
+    showToast(`/@${handle} 링크가 복사되었습니다.`, "dark");
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 space-y-6">
-      <div className="flex flex-col gap-4 border-b border-[#0A0A0A] pb-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mx-auto max-w-5xl px-4 pt-8 sm:px-6 space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#52544F]">
-            VERIFIED CREATORS & CREWS
+          <p className="text-[12px] font-medium text-[#696D73]">
+            인증 크리에이터 · 크루 캘린더
           </p>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-black tracking-tight text-[#0A0A0A]">
-            호스트 & 크루 디렉토리
+          <h1 className="mt-0.5 text-[28px] font-semibold tracking-[-0.03em] text-[#131517]">
+            호스트 & 크루
           </h1>
-          <p className="mt-1 text-[13px] text-[#52544F]">
-            팔로우해 두면 인기 호스트가 새 세션을 열자마자 오픈 알림을 받을 수 있습니다.
+          <p className="mt-1 text-[14px] text-[#696D73]">
+            구독해 두면 새 세션이 열릴 때 가장 먼저 알림을 받을 수 있습니다.
           </p>
         </div>
 
         <Link
           href="/studio/new"
-          className="inline-flex items-center justify-center gap-1.5 bg-[#0A0A0A] px-5 py-2.5 font-mono text-[12px] font-bold text-white transition hover:bg-[#FF4500]"
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#131517] px-4 py-2.5 text-[13px] font-medium text-white hover:bg-[#2C2F33]"
         >
-          <Sparkles className="h-4 w-4 text-[#FF4500]" />내 호스트 홈 0원 만들기
+          <Plus className="h-4 w-4" />내 호스트 캘린더 시작
         </Link>
       </div>
 
-      {/* Filter Pills */}
+      {/* Clean Pills */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
         {HOST_FILTERS.map((f) => (
           <button
             key={f.id}
             type="button"
             onClick={() => setFilter(f.id)}
-            className={`shrink-0 border border-[#0A0A0A] px-4 py-1.5 font-mono text-[11px] font-bold transition ${
+            className={`shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition ${
               filter === f.id
-                ? "bg-[#0A0A0A] text-white"
-                : "bg-white text-[#0A0A0A] hover:bg-[#ECECE6]"
+                ? "bg-[#131517] text-white"
+                : "border border-black/[0.07] bg-white text-[#696D73] hover:text-[#131517]"
             }`}
           >
             {f.label}
@@ -77,7 +76,7 @@ export default function HostsDirectoryPage() {
       </div>
 
       {/* Host Cards Grid */}
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         {filtered.map((host) => {
           const openCount = sessions.filter(
             (s) => s.hostId === host.id && s.status === "open"
@@ -87,21 +86,20 @@ export default function HostsDirectoryPage() {
           return (
             <div
               key={host.id}
-              className="overflow-hidden border border-[#0A0A0A] bg-white transition hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_#0A0A0A]"
+              className="overflow-hidden rounded-[20px] border border-black/[0.06] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.025)] transition hover:border-black/[0.14] hover:shadow-[0_10px_28px_-12px_rgba(0,0,0,0.12)]"
             >
-              <div className="relative h-32 w-full border-b border-[#0A0A0A] bg-[#0A0A0A]">
+              <div className="relative h-28 w-full bg-[#F3F4F6]">
                 <img
                   src={host.coverUrl}
                   alt={host.name}
                   className="h-full w-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
-                <div className="absolute left-4 right-4 top-3 flex items-center justify-between">
-                  <span className="bg-[#0A0A0A] px-2.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                <div className="absolute left-3.5 right-3.5 top-3 flex items-center justify-between">
+                  <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-medium text-[#131517] backdrop-blur">
                     {HOST_TYPE_LABELS[host.hostType]}
                   </span>
                   {openCount > 0 && (
-                    <span className="bg-[#FF4500] px-2.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                    <span className="rounded-full bg-[#131517] px-2.5 py-0.5 text-[11px] font-medium text-white">
                       모집 중 {openCount}건
                     </span>
                   )}
@@ -109,40 +107,38 @@ export default function HostsDirectoryPage() {
               </div>
 
               <div className="p-5">
-                <div className="-mt-11 flex items-end justify-between gap-3 relative">
+                <div className="-mt-10 flex items-end justify-between gap-3 relative">
                   <div className="flex items-end gap-3">
-                    <span className="flex h-14 w-14 items-center justify-center border-2 border-white bg-[#0A0A0A] font-mono text-base font-black text-white shadow">
+                    <span className="flex h-14 w-14 items-center justify-center rounded-2xl border-4 border-white bg-[#131517] text-[15px] font-semibold text-white shadow-sm">
                       {host.avatarInitials}
                     </span>
                     <div className="pb-0.5">
                       <div className="flex items-center gap-1">
                         <Link
                           href={`/@${host.handle}`}
-                          className="text-[16px] font-black text-[#0A0A0A] hover:text-[#FF4500]"
+                          className="text-[16px] font-semibold text-[#131517] hover:underline"
                         >
                           {host.name}
                         </Link>
                         {host.isVerified && (
-                          <BadgeCheck className="h-4 w-4 text-[#2563EB]" />
+                          <BadgeCheck className="h-4 w-4 text-[#3B82F6]" />
                         )}
                       </div>
-                      <p className="font-mono text-[11px] text-[#52544F]">
-                        /@{host.handle} · {host.instagramHandle}
-                      </p>
+                      <p className="text-[12px] text-[#696D73]">/@{host.handle}</p>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => copyLink(host.handle)}
-                    className="border border-[#0A0A0A] bg-[#F6F6F2] p-2 text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white"
-                    title="링크인바이오 복사"
+                    className="rounded-full bg-black/[0.05] p-2 text-[#696D73] hover:bg-black/[0.1] hover:text-[#131517]"
+                    title="링크 복사"
                   >
                     <Copy className="h-3.5 w-3.5" />
                   </button>
                 </div>
 
-                <p className="mt-3 text-[13px] font-bold text-[#0A0A0A]">{host.tagline}</p>
-                <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-[#52544F]">
+                <p className="mt-3 text-[13px] font-medium text-[#131517]">{host.tagline}</p>
+                <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-[#696D73]">
                   {host.bio}
                 </p>
 
@@ -150,51 +146,45 @@ export default function HostsDirectoryPage() {
                   {host.primarySports.map((sp) => (
                     <span
                       key={sp}
-                      className="border border-[#0A0A0A]/25 bg-[#F6F6F2] px-2 py-0.5 font-mono text-[10px] font-bold text-[#0A0A0A]"
+                      className="rounded-lg bg-[#F7F8F9] px-2 py-0.5 text-[11px] font-medium text-[#474B52]"
                     >
-                      {SPORT_META_CONFIG[sp].tag}
+                      {SPORT_META_CONFIG[sp].label}
                     </span>
                   ))}
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-[#0A0A0A]/15 pt-4">
-                  <div className="flex gap-4 font-mono text-[11px] text-[#52544F]">
-                    <span>
-                      세션 <strong className="text-[#0A0A0A]">{host.totalSessionsHosted}</strong>
-                    </span>
-                    <span>
-                      출석 <strong className="text-[#0A0A0A]">{host.avgAttendanceRate}%</strong>
-                    </span>
-                    <span>
-                      팔로워 <strong className="text-[#0A0A0A]">{host.followerCount.toLocaleString()}</strong>
-                    </span>
+                <div className="mt-4 flex items-center justify-between border-t border-black/[0.05] pt-3.5">
+                  <div className="flex gap-3 text-[12px] text-[#696D73]">
+                    <span>세션 {host.totalSessionsHosted}회</span>
+                    <span>출석 {host.avgAttendanceRate}%</span>
+                    <span>구독 {host.followerCount.toLocaleString()}</span>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => toggleFollowHost(host.id)}
-                      className={`inline-flex items-center gap-1 px-3.5 py-1.5 font-mono text-[11px] font-bold transition ${
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[12px] font-medium transition ${
                         isFollowing
-                          ? "bg-[#FF4500] text-white"
-                          : "border border-[#0A0A0A] bg-white text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white"
+                          ? "bg-black/[0.06] text-[#131517]"
+                          : "bg-[#131517] text-white hover:bg-[#2C2F33]"
                       }`}
                     >
                       {isFollowing ? (
                         <>
-                          <BellRing className="h-3.5 w-3.5" /> 알림 ON
+                          <Check className="h-3 w-3" /> 구독 중
                         </>
                       ) : (
                         <>
-                          <Bell className="h-3.5 w-3.5" /> 팔로우
+                          <Plus className="h-3 w-3" /> 구독
                         </>
                       )}
                     </button>
                     <Link
                       href={`/@${host.handle}`}
-                      className="inline-flex items-center gap-1 border border-[#0A0A0A] bg-[#F6F6F2] px-3.5 py-1.5 font-mono text-[11px] font-bold text-[#0A0A0A] hover:bg-[#ECECE6]"
+                      className="inline-flex items-center gap-0.5 rounded-full bg-black/[0.05] px-3 py-1.5 text-[12px] font-medium text-[#131517] hover:bg-black/[0.1]"
                     >
-                      홈 <ArrowUpRight className="h-3.5 w-3.5" />
+                      열기 <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>
                 </div>

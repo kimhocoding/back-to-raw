@@ -24,12 +24,12 @@ export default function HostProfileSettingsPage() {
   if (!myHostProfile) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
-        <p className="font-black">먼저 세션을 개설해 호스트 프로필을 만들어 주세요.</p>
+        <p className="font-semibold">먼저 세션을 만들어 호스트 캘린더를 생성해 주세요.</p>
         <Link
           href="/studio/new"
-          className="mt-4 inline-flex bg-[#0A0A0A] px-5 py-2.5 font-mono text-sm font-bold text-white"
+          className="mt-4 inline-flex rounded-xl bg-[#131517] px-5 py-2.5 text-sm font-medium text-white"
         >
-          첫 세션 개설하기
+          첫 세션 만들기
         </Link>
       </div>
     );
@@ -53,28 +53,26 @@ export default function HostProfileSettingsPage() {
   };
 
   const inputCls =
-    "w-full border border-[#0A0A0A] bg-[#F6F6F2] px-3.5 py-2.5 text-sm text-[#0A0A0A] outline-none focus:bg-white";
+    "w-full rounded-xl border border-black/[0.09] bg-[#FAFAFA] px-3.5 py-2.5 text-[13px] text-[#131517] outline-none transition focus:border-black/25 focus:bg-white";
 
   return (
-    <div className="mx-auto max-w-2xl px-4 pt-6 sm:px-6 space-y-5">
-      <div className="flex items-center justify-between border-b border-[#0A0A0A] pb-4">
+    <div className="mx-auto max-w-2xl px-4 pt-8 sm:px-6 space-y-6">
+      <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link
             href="/studio"
-            className="inline-flex h-9 w-9 items-center justify-center border border-[#0A0A0A] bg-white"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/[0.05] text-[#131517]"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div>
-            <p className="font-mono text-[10px] font-bold uppercase text-[#FF4500]">
-              LINK-IN-BIO SETTINGS
-            </p>
-            <h1 className="text-xl font-black text-[#0A0A0A]">호스트 프로필 설정</h1>
+            <p className="text-[12px] text-[#696D73]">링크인바이오 캘린더 설정</p>
+            <h1 className="text-[20px] font-semibold text-[#131517]">호스트 프로필</h1>
           </div>
         </div>
         <Link
           href={`/@${myHostProfile.handle}`}
-          className="inline-flex items-center gap-1 border border-[#0A0A0A] bg-white px-3.5 py-2 font-mono text-[11px] font-bold text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white"
+          className="inline-flex items-center gap-1 rounded-full bg-black/[0.05] px-3.5 py-1.5 font-mono text-[12px] font-medium text-[#131517] hover:bg-black/[0.09]"
         >
           /@{myHostProfile.handle} <ExternalLink className="h-3 w-3" />
         </Link>
@@ -82,11 +80,13 @@ export default function HostProfileSettingsPage() {
 
       <form
         onSubmit={handleSave}
-        className="space-y-4 border border-[#0A0A0A] bg-white p-6 shadow-[5px_5px_0px_#0A0A0A]"
+        className="space-y-4 rounded-[22px] border border-black/[0.06] bg-white p-6 shadow-[0_1px_3px_rgba(0,0,0,0.025)]"
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-[12px] font-black">호스트/크루명</label>
+            <label className="mb-1 block text-[12px] font-medium text-[#696D73]">
+              호스트/크루명
+            </label>
             <input
               type="text"
               value={name}
@@ -95,7 +95,7 @@ export default function HostProfileSettingsPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-black">
+            <label className="mb-1 block text-[12px] font-medium text-[#696D73]">
               고유 핸들 (backtoraw.kr/@핸들)
             </label>
             <input
@@ -109,7 +109,9 @@ export default function HostProfileSettingsPage() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-[12px] font-black">호스트 유형</label>
+            <label className="mb-1 block text-[12px] font-medium text-[#696D73]">
+              호스트 유형
+            </label>
             <select
               value={hostType}
               onChange={(e) => setHostType(e.target.value as HostType)}
@@ -123,7 +125,9 @@ export default function HostProfileSettingsPage() {
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-black">인스타그램 핸들</label>
+            <label className="mb-1 block text-[12px] font-medium text-[#696D73]">
+              인스타그램 핸들
+            </label>
             <input
               type="text"
               value={instagramHandle}
@@ -135,7 +139,9 @@ export default function HostProfileSettingsPage() {
         </div>
 
         <div>
-          <label className="mb-1 block text-[12px] font-black">한 줄 슬로건</label>
+          <label className="mb-1 block text-[12px] font-medium text-[#696D73]">
+            한 줄 슬로건
+          </label>
           <input
             type="text"
             value={tagline}
@@ -145,7 +151,9 @@ export default function HostProfileSettingsPage() {
         </div>
 
         <div>
-          <label className="mb-1 block text-[12px] font-black">호스트 소개 & 경력</label>
+          <label className="mb-1 block text-[12px] font-medium text-[#696D73]">
+            호스트 소개 & 경력
+          </label>
           <textarea
             rows={4}
             value={bio}
@@ -155,8 +163,8 @@ export default function HostProfileSettingsPage() {
         </div>
 
         <div>
-          <label className="mb-1 block text-[12px] font-black">
-            기본 입금 계좌 (세션 개설 시 자동 입력)
+          <label className="mb-1 block text-[12px] font-medium text-[#696D73]">
+            기본 입금 계좌
           </label>
           <input
             type="text"
@@ -168,7 +176,7 @@ export default function HostProfileSettingsPage() {
 
         <button
           type="submit"
-          className="inline-flex w-full items-center justify-center gap-2 bg-[#0A0A0A] py-3.5 font-mono text-sm font-bold text-white hover:bg-[#FF4500]"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#131517] py-3 text-[14px] font-medium text-white hover:bg-[#2C2F33]"
         >
           <Save className="h-4 w-4" /> 변경사항 저장
         </button>

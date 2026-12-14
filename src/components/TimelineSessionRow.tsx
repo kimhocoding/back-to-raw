@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { MapPin, BadgeCheck, Flame } from "lucide-react";
+import { MapPin, BadgeCheck } from "lucide-react";
 import {
   HostProfile,
   SESSION_TYPE_CONFIG,
@@ -34,78 +34,90 @@ export function TimelineSessionRow({
   const isUrgent = spotsLeft > 0 && spotsLeft <= 4;
   const isFull = spotsLeft === 0;
 
-  const specParts = [
-    sport.tag,
-    session.sportMeta.distanceKm ? `${session.sportMeta.distanceKm}K` : null,
-    session.sportMeta.elevationGainM ? `+${session.sportMeta.elevationGainM}M` : null,
-    session.sportMeta.environment === "실내" ? "INDOOR" : null,
-    formatPriceLabel(session.pricingType, session.priceKrw),
-  ].filter(Boolean);
-
   return (
     <Link
       href={`/s/${session.slug}${hrefSuffix}`}
-      className="group flex items-center justify-between gap-4 border border-[#0A0A0A] bg-white p-3.5 sm:p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_#0A0A0A]"
+      className="group flex items-start justify-between gap-4 rounded-[18px] border border-black/[0.06] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.025)] transition-all duration-200 hover:border-black/[0.14] hover:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.12)]"
     >
-      <div className="min-w-0 flex-1">
-        {/* Top Monospace Street Spec Row */}
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px]">
-          <span className="font-black text-[#0A0A0A]">
+      <div className="min-w-0 flex-1 space-y-1.5">
+        {/* Time + subtle live dot */}
+        <div className="flex items-center gap-2 text-[13px] text-[#696D73]">
+          <span className="font-medium text-[#131517]/75">
             {formatTimeOnly(session.startsAt)}
           </span>
-          <span className="text-black/25">|</span>
-          <span className="text-[#52544F]">{specParts.join(" · ")}</span>
-
-          {session.sessionType === "brand_trial" && (
-            <span className="border border-[#0A0A0A] bg-[#F6F6F2] px-1.5 py-0.5 text-[10px] font-bold text-[#0A0A0A]">
-              {sType.badge}
-            </span>
+          <span className="text-black/15">·</span>
+          <span className="text-[12px]">{sport.label}</span>
+          {session.sportMeta.distanceKm && (
+            <>
+              <span className="text-black/15">·</span>
+              <span className="text-[12px]">{session.sportMeta.distanceKm}km</span>
+            </>
           )}
-
-          {isFull ? (
-            <span className="bg-[#0A0A0A] px-2 py-0.5 text-[10px] font-bold text-white">
-              대기 가능
-            </span>
-          ) : isUrgent ? (
-            <span className="inline-flex items-center gap-0.5 bg-[#FF4500] px-2 py-0.5 text-[10px] font-bold text-white">
-              <Flame className="h-3 w-3" /> 잔여 {spotsLeft}석
-            </span>
-          ) : null}
         </div>
 
-        {/* Bold Tight Title */}
-        <h3 className="mt-1.5 line-clamp-2 sm:line-clamp-1 text-[15px] sm:text-[17px] font-black leading-snug tracking-[-0.025em] text-[#0A0A0A] group-hover:text-[#FF4500] transition-colors">
+        {/* Clean Luma Medium-Semibold Title */}
+        <h3 className="line-clamp-2 sm:line-clamp-1 text-[16px] sm:text-[17px] font-semibold leading-snug tracking-[-0.02em] text-[#131517] group-hover:text-black">
           {session.title}
         </h3>
 
-        {/* Host + Location + Attendee Avatars */}
-        <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[12px] text-[#52544F]">
-          {host && (
-            <span className="inline-flex items-center gap-1.5 font-bold text-[#0A0A0A]">
-              <span className="flex h-4 w-4 items-center justify-center bg-[#0A0A0A] font-mono text-[8px] font-black text-white">
-                {host.avatarInitials}
-              </span>
-              {host.name}
-              {host.isVerified && <BadgeCheck className="h-3.5 w-3.5 text-[#2563EB]" />}
+        {/* Host Row */}
+        {host && (
+          <div className="flex items-center gap-1.5 text-[13px] text-[#696D73]">
+            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#131517] text-[8px] font-semibold text-white">
+              {host.avatarInitials}
             </span>
-          )}
-          <span className="inline-flex items-center gap-1">
-            <MapPin className="h-3 w-3 text-[#7C7F78]" />
-            {session.locationName}
-          </span>
-          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#0A0A0A]">
+            <span className="truncate font-medium text-[#474B52]">{host.name}</span>
+            {host.isVerified && (
+              <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#3B82F6]" />
+            )}
+          </div>
+        )}
+
+        {/* Location */}
+        <div className="flex items-center gap-1.5 text-[13px] text-[#696D73]">
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#959AA1]" />
+          <span className="truncate">{session.locationName}</span>
+        </div>
+
+        {/* Bottom Luma Social Proof Avatars + Soft Pills */}
+        <div className="flex flex-wrap items-center gap-2 pt-1.5">
+          <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#696D73]">
             <span className="inline-flex -space-x-1.5">
-              <span className="h-4 w-4 rounded-full border border-white bg-[#0A0A0A]" />
-              <span className="h-4 w-4 rounded-full border border-white bg-[#FF4500]" />
-              <span className="h-4 w-4 rounded-full border border-white bg-neutral-400" />
+              <span className="h-5 w-5 rounded-full border-2 border-white bg-[#131517]" />
+              <span className="h-5 w-5 rounded-full border-2 border-white bg-[#6366F1]" />
+              <span className="h-5 w-5 rounded-full border-2 border-white bg-[#F97316]" />
             </span>
-            +{occupied}명
+            +{occupied}명 참여
+          </span>
+
+          {isFull ? (
+            <span className="rounded-lg bg-black/[0.06] px-2 py-0.5 text-[11px] font-medium text-[#696D73]">
+              대기 가능
+            </span>
+          ) : isUrgent ? (
+            <span className="rounded-lg bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-600">
+              잔여 {spotsLeft}석
+            </span>
+          ) : null}
+
+          <span
+            className={`rounded-lg px-2 py-0.5 text-[11px] font-medium ${
+              session.pricingType === "sponsor"
+                ? "bg-emerald-50 text-emerald-700"
+                : session.pricingType === "free"
+                  ? "bg-sky-50 text-sky-700"
+                  : "bg-black/[0.05] text-[#474B52]"
+            }`}
+          >
+            {session.sessionType === "brand_trial"
+              ? `${sType.label} · 무료`
+              : formatPriceLabel(session.pricingType, session.priceKrw)}
           </span>
         </div>
       </div>
 
-      {/* Signature Luma 1:1 Square Thumbnail in 1px Black Frame */}
-      <div className="h-[74px] w-[74px] sm:h-[92px] sm:w-[92px] shrink-0 overflow-hidden border border-[#0A0A0A] bg-[#0A0A0A]">
+      {/* Exact Luma 1:1 Rounded Square Cover Thumbnail */}
+      <div className="h-[88px] w-[88px] sm:h-[112px] sm:w-[112px] shrink-0 overflow-hidden rounded-xl border border-black/[0.05] bg-[#F3F4F6]">
         <img
           src={session.posterUrl}
           alt={session.title}

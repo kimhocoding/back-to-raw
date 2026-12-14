@@ -2,12 +2,12 @@ import { ImageResponse } from "next/og";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const title = (searchParams.get("title") || "BACK TO RAW").slice(0, 60);
+  const title = (searchParams.get("title") || "Back to Raw").slice(0, 60);
   const subtitle = (
     searchParams.get("subtitle") || "Move Time Outside · Active Sports OS"
   ).slice(0, 80);
-  const badge = (searchParams.get("badge") || "LIVE SESSION").slice(0, 24);
-  const meta = (searchParams.get("meta") || "SEOUL · ₩0 HOST OS").slice(0, 50);
+  const badge = (searchParams.get("badge") || "SEOUL SESSION").slice(0, 24);
+  const meta = (searchParams.get("meta") || "backtoraw.kr · 호스트 월 0원").slice(0, 50);
 
   return new ImageResponse(
     (
@@ -18,36 +18,29 @@ export async function GET(request: Request) {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: "56px",
-          backgroundColor: "#F6F6F2",
-          color: "#0A0A0A",
+          padding: "64px",
+          backgroundColor: "#FAFAFA",
+          backgroundImage:
+            "radial-gradient(circle at 18% 0%, rgba(255,206,178,0.45) 0%, transparent 50%), radial-gradient(circle at 85% 10%, rgba(180,232,224,0.48) 0%, transparent 52%), radial-gradient(circle at 52% 0%, rgba(214,198,255,0.34) 0%, transparent 48%)",
+          color: "#131517",
           fontFamily: "sans-serif",
-          border: "16px solid #0A0A0A",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            borderBottom: "3px solid #0A0A0A",
-            paddingBottom: "24px",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-            <span style={{ fontSize: "30px", fontWeight: 900, letterSpacing: "-0.05em" }}>
-              BACK TO RAW
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <span style={{ fontSize: "26px", fontWeight: 600, letterSpacing: "-0.03em" }}>
+              Back to Raw ✦
             </span>
           </div>
 
           <div
             style={{
-              backgroundColor: "#FF4500",
-              color: "#FFFFFF",
-              padding: "10px 22px",
-              fontSize: "18px",
-              fontWeight: 800,
-              letterSpacing: "0.06em",
+              backgroundColor: "rgba(19,21,23,0.07)",
+              color: "#131517",
+              padding: "10px 20px",
+              borderRadius: "9999px",
+              fontSize: "17px",
+              fontWeight: 600,
             }}
           >
             {badge}
@@ -57,16 +50,16 @@ export async function GET(request: Request) {
         <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
           <div
             style={{
-              fontSize: "58px",
-              fontWeight: 900,
-              lineHeight: 1.1,
-              letterSpacing: "-0.04em",
-              color: "#0A0A0A",
+              fontSize: "56px",
+              fontWeight: 600,
+              lineHeight: 1.14,
+              letterSpacing: "-0.03em",
+              color: "#131517",
             }}
           >
             {title}
           </div>
-          <div style={{ fontSize: "26px", color: "#52544F", lineHeight: 1.4 }}>
+          <div style={{ fontSize: "26px", color: "#696D73", lineHeight: 1.45 }}>
             {subtitle}
           </div>
         </div>
@@ -76,15 +69,14 @@ export async function GET(request: Request) {
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            borderTop: "3px solid #0A0A0A",
+            borderTop: "1px solid rgba(19,21,23,0.09)",
             paddingTop: "24px",
             fontSize: "20px",
-            fontWeight: 700,
-            color: "#0A0A0A",
+            color: "#696D73",
           }}
         >
           <span>{meta}</span>
-          <span style={{ color: "#FF4500", fontWeight: 900 }}>backtoraw.kr</span>
+          <span style={{ color: "#131517", fontWeight: 600 }}>backtoraw.kr</span>
         </div>
       </div>
     ),

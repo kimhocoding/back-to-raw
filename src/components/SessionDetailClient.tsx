@@ -5,9 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
-  Calendar,
   MapPin,
-  Clock,
   ShieldCheck,
   Share2,
   BadgeCheck,
@@ -17,10 +15,8 @@ import {
   Ticket,
   Megaphone,
   CheckCircle2,
-  Flame,
   Mountain,
-  Zap,
-  Sparkles,
+  SlidersHorizontal,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import {
@@ -32,6 +28,7 @@ import {
   formatPriceLabel,
   formatPriceSubtext,
   formatSessionDate,
+  formatTimeOnly,
   getStatusLabel,
 } from "@/lib/format";
 import { CheckinPassModal } from "./CheckinPassModal";
@@ -95,12 +92,12 @@ export function SessionDetailClient({ slug }: { slug: string }) {
   if (!session || !counts) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center">
-        <h1 className="text-xl font-black">세션을 찾을 수 없습니다.</h1>
+        <h1 className="text-xl font-semibold">세션을 찾을 수 없습니다.</h1>
         <Link
           href="/"
-          className="mt-4 inline-flex items-center gap-1.5 bg-[#0A0A0A] px-5 py-2.5 font-mono text-sm font-bold text-white"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#131517] px-5 py-2.5 text-sm font-medium text-white"
         >
-          <ArrowLeft className="h-4 w-4" /> 타임라인으로 돌아가기
+          <ArrowLeft className="h-4 w-4" /> 탐색으로 돌아가기
         </Link>
       </div>
     );
@@ -112,16 +109,20 @@ export function SessionDetailClient({ slug }: { slug: string }) {
   const isFollowing = host ? followedHostIds.includes(host.id) : false;
   const isConfirmed =
     myReg?.status === "confirmed" || myReg?.status === "attended";
+  const occupied = counts.confirmed + counts.pending;
+
+  const startDateObj = new Date(session.startsAt);
+  const monthLabel = `${startDateObj.getMonth() + 1}월`;
+  const dayNum = startDateObj.getDate();
 
   const handleShare = () => {
-    const url = window.location.href;
-    navigator.clipboard?.writeText(url);
-    showToast("세션 링크 복사 완료! 카톡·인스타 공유 시 동적 포스터가 표시됩니다.", "volt");
+    navigator.clipboard?.writeText(window.location.href);
+    showToast("세션 링크가 복사되었습니다. 카톡·인스타 공유 시 미리보기 카드가 표시됩니다.", "dark");
   };
 
   const handleCopyAccount = () => {
     navigator.clipboard?.writeText(session.bankAccountNotice);
-    showToast("입금 계좌 정보가 복사되었습니다.", "volt");
+    showToast("계좌 정보가 복사되었습니다.", "dark");
   };
 
   const handleApply = (e: React.FormEvent) => {
@@ -140,31 +141,31 @@ export function SessionDetailClient({ slug }: { slug: string }) {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
-      {/* Top Breadcrumb */}
-      <div className="mb-4 flex items-center justify-between">
+    <div className="mx-auto max-w-5xl px-4 pt-6 sm:px-6">
+      {/* Subtle Breadcrumb */}
+      <div className="mb-5 flex items-center justify-between">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 border border-[#0A0A0A] bg-white px-3.5 py-1.5 font-mono text-[11px] font-bold text-[#0A0A0A] hover:bg-[#ECECE6]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.05] px-3 py-1.5 text-[12px] font-medium text-[#474B52] hover:bg-black/[0.09] hover:text-[#131517]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          타임라인
+          세션 탐색
         </Link>
 
         <div className="flex items-center gap-2">
           {isHostOwner && (
             <Link
               href={`/studio/sessions/${session.id}`}
-              className="inline-flex items-center gap-1.5 bg-[#FF4500] px-3.5 py-1.5 font-mono text-[11px] font-bold text-white"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#131517] px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-[#2C2F33]"
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              호스트 관리 콘솔
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              세션 관리
             </Link>
           )}
           <button
             type="button"
             onClick={handleShare}
-            className="inline-flex items-center gap-1.5 border border-[#0A0A0A] bg-white px-3.5 py-1.5 font-mono text-[11px] font-bold text-[#0A0A0A] hover:bg-[#ECECE6]"
+            className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.05] px-3 py-1.5 text-[12px] font-medium text-[#131517] hover:bg-black/[0.09]"
           >
             <Share2 className="h-3.5 w-3.5" />
             공유
@@ -172,484 +173,483 @@ export function SessionDetailClient({ slug }: { slug: string }) {
         </div>
       </div>
 
-      {/* Main 2-Col */}
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Left */}
-        <div className="lg:col-span-7 space-y-5">
-          <div className="overflow-hidden border border-[#0A0A0A] bg-white shadow-[5px_5px_0px_#0A0A0A]">
-            <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-[#0A0A0A] bg-[#0A0A0A]">
+      {/* EXACT LUMA EVENT PAGE 2-COLUMN LAYOUT (Left 5: 1:1 Poster + Host + Going | Right 7: Title + Register + About) */}
+      <div className="grid gap-8 lg:grid-cols-12">
+        {/* LEFT COLUMN (Sticky 1:1 Square Cover + Hosted By + Going) */}
+        <div className="lg:col-span-5">
+          <div className="lg:sticky lg:top-20 space-y-6">
+            {/* Signature 1:1 Square Rounded Cover */}
+            <div className="overflow-hidden rounded-[22px] border border-black/[0.06] bg-[#F3F4F6] shadow-[0_14px_38px_-16px_rgba(0,0,0,0.16)]">
               <img
                 src={session.posterUrl}
                 alt={session.title}
-                className="h-full w-full object-cover"
+                className="aspect-square w-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/30" />
-              <div className="absolute left-4 top-4 flex flex-wrap gap-1.5">
-                <span className="bg-[#0A0A0A] px-2.5 py-1 font-mono text-[10px] font-bold text-white">
-                  {sport.tag} · {sport.label}
-                </span>
-                <span className="border border-white/30 bg-black/60 px-2.5 py-1 font-mono text-[10px] font-bold text-white backdrop-blur-sm">
-                  {sType.badge}
-                </span>
-                {refParam === "host" && (
-                  <span className="bg-[#FF4500] px-2.5 py-1 font-mono text-[10px] font-bold text-white">
-                    HOST LINK DIRECT
-                  </span>
-                )}
-              </div>
-              <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between text-white">
-                <div className="flex items-center gap-2 font-mono text-[11px]">
-                  <span className="bg-black/75 px-3 py-1">
-                    {formatSessionDate(session.startsAt)}
-                  </span>
-                  <span className="bg-black/75 px-3 py-1">{session.durationMin}분</span>
+            </div>
+
+            {/* Hosted By (Luma Style) */}
+            {host && (
+              <div className="space-y-3">
+                <p className="border-b border-black/[0.07] pb-2 text-[12px] font-medium text-[#696D73]">
+                  호스트
+                </p>
+                <div className="flex items-center justify-between gap-3">
+                  <Link href={`/@${host.handle}`} className="flex items-center gap-2.5 group">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#131517] text-[11px] font-semibold text-white">
+                      {host.avatarInitials}
+                    </span>
+                    <div>
+                      <div className="flex items-center gap-1">
+                        <span className="text-[14px] font-semibold text-[#131517] group-hover:underline">
+                          {host.name}
+                        </span>
+                        {host.isVerified && (
+                          <BadgeCheck className="h-3.5 w-3.5 text-[#3B82F6]" />
+                        )}
+                      </div>
+                      <p className="text-[12px] text-[#696D73]">
+                        누적 {host.totalSessionsHosted}회 · 출석률 {host.avgAttendanceRate}%
+                      </p>
+                    </div>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => toggleFollowHost(host.id)}
+                    className={`rounded-full px-3 py-1 text-[12px] font-medium transition ${
+                      isFollowing
+                        ? "bg-black/[0.06] text-[#131517]"
+                        : "bg-[#131517] text-white hover:bg-[#2C2F33]"
+                    }`}
+                  >
+                    {isFollowing ? "구독 중" : "구독"}
+                  </button>
                 </div>
-                {counts.spotsLeft <= 4 && counts.spotsLeft > 0 && (
-                  <span className="inline-flex items-center gap-1 bg-[#FF4500] px-3 py-1 font-mono text-[11px] font-bold text-white">
-                    <Flame className="h-3.5 w-3.5" /> 잔여 {counts.spotsLeft}석
-                  </span>
-                )}
+              </div>
+            )}
+
+            {/* Going Social Proof (Luma Style) */}
+            <div className="space-y-2.5">
+              <p className="border-b border-black/[0.07] pb-2 text-[12px] font-medium text-[#696D73]">
+                {occupied}명 참여 중 (정원 {session.capacity}명)
+              </p>
+              <div className="flex items-center gap-2">
+                <div className="flex -space-x-1.5">
+                  <span className="h-7 w-7 rounded-full border-2 border-white bg-[#131517]" />
+                  <span className="h-7 w-7 rounded-full border-2 border-white bg-[#6366F1]" />
+                  <span className="h-7 w-7 rounded-full border-2 border-white bg-[#F97316]" />
+                  <span className="h-7 w-7 rounded-full border-2 border-white bg-[#10B981]" />
+                  <span className="h-7 w-7 rounded-full border-2 border-white bg-[#EC4899]" />
+                </div>
+                <span className="text-[12px] text-[#696D73]">
+                  박서연님 외 {Math.max(0, occupied - 1)}명이 함께합니다
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN (Title + Date/Location Icon Rows + Registration Card + About Event) */}
+        <div className="lg:col-span-7 space-y-6">
+          {/* Category Pills + Title */}
+          <div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="rounded-full bg-black/[0.05] px-2.5 py-0.5 text-[12px] font-medium text-[#474B52]">
+                {sport.label}
+              </span>
+              <span className="rounded-full bg-black/[0.05] px-2.5 py-0.5 text-[12px] font-medium text-[#474B52]">
+                {sType.label}
+              </span>
+              {counts.spotsLeft <= 4 && counts.spotsLeft > 0 && (
+                <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-[12px] font-medium text-rose-600">
+                  잔여 {counts.spotsLeft}석
+                </span>
+              )}
+              {refParam === "host" && (
+                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
+                  호스트 링크 직결
+                </span>
+              )}
+            </div>
+
+            <h1 className="mt-2.5 text-[28px] sm:text-[34px] font-semibold leading-[1.18] tracking-[-0.03em] text-[#131517]">
+              {session.title}
+            </h1>
+            <p className="mt-2 text-[15px] text-[#696D73]">{session.subtitle}</p>
+          </div>
+
+          {/* Exact Luma Calendar-Box + MapPin-Box Rows */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center overflow-hidden rounded-xl border border-black/[0.08] bg-white">
+                <span className="w-full bg-black/[0.05] py-0.5 text-center text-[9px] font-semibold text-[#696D73]">
+                  {monthLabel}
+                </span>
+                <span className="text-[14px] font-semibold leading-tight text-[#131517]">
+                  {dayNum}
+                </span>
+              </div>
+              <div>
+                <p className="text-[14px] font-semibold text-[#131517]">
+                  {formatSessionDate(session.startsAt)}
+                </p>
+                <p className="text-[13px] text-[#696D73]">
+                  {formatTimeOnly(session.startsAt)} 시작 · 약 {session.durationMin}분 소요
+                </p>
               </div>
             </div>
 
-            <div className="p-5 sm:p-6">
-              <h1 className="text-2xl sm:text-[28px] font-black leading-tight tracking-[-0.03em] text-[#0A0A0A]">
-                {session.title}
-              </h1>
-              <p className="mt-2 text-[14px] font-medium text-[#52544F]">
-                {session.subtitle}
-              </p>
-
-              {/* Architectural Logistics Grid */}
-              <div className="mt-5 grid border border-[#0A0A0A] sm:grid-cols-3">
-                <div className="border-b border-[#0A0A0A] bg-[#F6F6F2] p-3.5 sm:border-b-0 sm:border-r">
-                  <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-[#52544F]">
-                    <Calendar className="h-3.5 w-3.5 text-[#FF4500]" /> DATE
-                  </div>
-                  <p className="mt-1 font-mono text-[13px] font-black text-[#0A0A0A]">
-                    {formatSessionDate(session.startsAt)}
-                  </p>
-                </div>
-                <div className="border-b border-[#0A0A0A] bg-[#F6F6F2] p-3.5 sm:border-b-0 sm:border-r">
-                  <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-[#52544F]">
-                    <MapPin className="h-3.5 w-3.5 text-[#FF4500]" /> LOCATION
-                  </div>
-                  <p className="mt-1 text-[13px] font-black text-[#0A0A0A]">
-                    {session.locationName}
-                  </p>
-                </div>
-                <div className="bg-[#F6F6F2] p-3.5">
-                  <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-[#52544F]">
-                    <Clock className="h-3.5 w-3.5 text-[#FF4500]" /> ENTRY
-                  </div>
-                  <p className="mt-1 font-mono text-[13px] font-black text-[#0A0A0A]">
-                    {formatPriceLabel(session.pricingType, session.priceKrw)}
-                  </p>
-                </div>
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-black/[0.08] bg-white text-[#474B52]">
+                <MapPin className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-[14px] font-semibold text-[#131517]">
+                  {session.locationName}
+                </p>
+                <p className="text-[13px] text-[#696D73]">{session.region}</p>
               </div>
             </div>
           </div>
 
           {/* Host Live Announcement */}
           {session.hostAnnouncement && (
-            <div className="flex items-start gap-3 border border-[#0A0A0A] bg-[#FFF2EC] p-4">
-              <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-[#FF4500]" />
+            <div className="flex items-start gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/70 p-4">
+              <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
               <div>
-                <p className="font-mono text-[10px] font-bold uppercase text-[#FF4500]">
-                  HOST ANNOUNCEMENT
-                </p>
-                <p className="mt-0.5 text-[13px] font-bold text-[#0A0A0A]">
+                <p className="text-[12px] font-semibold text-amber-900">호스트 공지</p>
+                <p className="mt-0.5 text-[13px] text-amber-950">
                   {session.hostAnnouncement}
                 </p>
               </div>
             </div>
           )}
 
-          {/* Host Trust Card */}
-          {host && (
-            <div className="flex flex-col gap-4 border border-[#0A0A0A] bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
-              <Link href={`/@${host.handle}`} className="flex items-center gap-3.5 group">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center bg-[#0A0A0A] font-mono text-sm font-black text-white">
-                  {host.avatarInitials}
+          {/* EXACT LUMA REGISTRATION CARD */}
+          <div className="overflow-hidden rounded-[20px] border border-black/[0.08] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
+            <div className="flex items-center justify-between border-b border-black/[0.06] bg-[#FAFAFA] px-5 py-3">
+              <span className="text-[13px] font-semibold text-[#131517]">
+                {myReg ? "내 등록 현황" : "참여 신청"}
+              </span>
+              <span className="text-[13px] font-semibold text-[#131517]">
+                {formatPriceLabel(session.pricingType, session.priceKrw)}
+                <span className="ml-1.5 text-[11px] font-normal text-[#696D73]">
+                  · {formatPriceSubtext(session.pricingType)}
                 </span>
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[15px] font-black text-[#0A0A0A] group-hover:text-[#FF4500]">
-                      {host.name}
-                    </span>
-                    {host.isVerified && <BadgeCheck className="h-4 w-4 text-[#2563EB]" />}
-                    {host.isFoundingHost && (
-                      <span className="bg-[#0A0A0A] px-2 py-0.5 font-mono text-[9px] font-bold text-white">
-                        FOUNDING
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-0.5 font-mono text-[11px] text-[#52544F]">
-                    세션 {host.totalSessionsHosted}회 · 출석률{" "}
-                    <strong className="text-[#0A0A0A]">{host.avgAttendanceRate}%</strong> · /@
-                    {host.handle}
-                  </p>
-                </div>
-              </Link>
-              <button
-                type="button"
-                onClick={() => toggleFollowHost(host.id)}
-                className={`shrink-0 px-4 py-2 font-mono text-[11px] font-bold transition ${
-                  isFollowing
-                    ? "bg-[#FF4500] text-white"
-                    : "border border-[#0A0A0A] bg-white text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-white"
-                }`}
-              >
-                {isFollowing ? "오픈 알림 ON" : "+ 오픈 알림 팔로우"}
-              </button>
-            </div>
-          )}
-
-          {/* Brief & Specs */}
-          <div className="border border-[#0A0A0A] bg-white p-5 sm:p-6 space-y-5">
-            <div>
-              <h2 className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#52544F]">
-                SESSION BRIEF
-              </h2>
-              <p className="mt-2 whitespace-pre-line text-[14px] leading-relaxed text-[#0A0A0A]">
-                {session.description}
-              </p>
+              </span>
             </div>
 
-            <div className="border-t border-[#0A0A0A]/15 pt-5">
-              <h3 className="font-mono text-[10px] font-bold uppercase tracking-widest text-[#52544F]">
-                SPORT SPECS // {sport.tag}
-              </h3>
-              <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-                {session.sportMeta.brandName && (
-                  <div className="sm:col-span-2 border border-[#0A0A0A] bg-[#0A0A0A] p-3.5 text-white">
-                    <p className="font-mono text-[10px] font-bold text-[#FF4500]">
-                      BRAND SPONSOR TRIAL
-                    </p>
-                    <p className="mt-0.5 text-[13px] font-bold">
-                      {session.sportMeta.brandName} — {session.sportMeta.featuredProduct}
-                    </p>
-                  </div>
-                )}
-                {session.sportMeta.distanceKm && (
-                  <div className="border border-[#0A0A0A]/25 bg-[#F6F6F2] p-3">
-                    <p className="font-mono text-[10px] text-[#52544F]">DISTANCE</p>
-                    <p className="mt-0.5 font-mono text-[14px] font-black">
-                      {session.sportMeta.distanceKm} km
-                    </p>
-                  </div>
-                )}
-                {session.sportMeta.elevationGainM && (
-                  <div className="border border-[#0A0A0A]/25 bg-[#F6F6F2] p-3">
-                    <p className="font-mono text-[10px] text-[#52544F]">ELEVATION GAIN</p>
-                    <p className="mt-0.5 inline-flex items-center gap-1 font-mono text-[14px] font-black">
-                      <Mountain className="h-3.5 w-3.5 text-[#FF4500]" />+
-                      {session.sportMeta.elevationGainM} m
-                    </p>
-                  </div>
-                )}
-                {session.sportMeta.difficulty && (
-                  <div className="border border-[#0A0A0A]/25 bg-[#F6F6F2] p-3">
-                    <p className="font-mono text-[10px] text-[#52544F]">LEVEL</p>
-                    <p className="mt-0.5 text-[14px] font-black">
-                      {session.sportMeta.difficulty}
-                    </p>
-                  </div>
-                )}
-                {session.sportMeta.intensity && (
-                  <div className="border border-[#0A0A0A]/25 bg-[#F6F6F2] p-3">
-                    <p className="font-mono text-[10px] text-[#52544F]">INTENSITY</p>
-                    <div className="mt-1.5 flex items-center gap-1">
-                      {[1, 2, 3, 4, 5].map((lv) => (
-                        <span
-                          key={lv}
-                          className={`h-2 w-6 ${
-                            lv <= (session.sportMeta.intensity ?? 3)
-                              ? "bg-[#0A0A0A]"
-                              : "bg-black/15"
-                          }`}
-                        />
-                      ))}
-                      <span className="ml-1.5 font-mono text-[11px] font-black">
-                        {session.sportMeta.intensity}/5
-                      </span>
+            <div className="p-5">
+              {myReg ? (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between rounded-2xl bg-[#F7F8F9] p-4">
+                    <div>
+                      <p className="flex items-center gap-1.5 text-[15px] font-semibold text-[#131517]">
+                        <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                        {getStatusLabel(myReg.status).label}
+                      </p>
+                      <p className="mt-0.5 text-[12px] text-[#696D73]">
+                        선택 옵션: {myReg.selectedOption}
+                      </p>
                     </div>
+                    <span className="rounded-lg bg-white px-3 py-1.5 font-mono text-[12px] font-semibold text-[#131517] shadow-sm border border-black/[0.06]">
+                      {myReg.checkinCode}
+                    </span>
                   </div>
-                )}
-                {session.sportMeta.routeNote && (
-                  <div className="sm:col-span-2 border border-[#0A0A0A]/25 bg-[#F6F6F2] p-3">
-                    <p className="font-mono text-[10px] text-[#52544F]">ROUTE / PROGRAM</p>
-                    <p className="mt-0.5 text-[13px] font-semibold text-[#0A0A0A]">
-                      {session.sportMeta.routeNote}
-                    </p>
-                  </div>
-                )}
-                {session.sportMeta.equipmentNote && (
-                  <div className="sm:col-span-2 border border-[#0A0A0A]/25 bg-[#F6F6F2] p-3">
-                    <p className="font-mono text-[10px] text-[#52544F]">FACILITY & GEAR</p>
-                    <p className="mt-0.5 text-[13px] font-semibold text-[#0A0A0A]">
-                      {session.sportMeta.equipmentNote}
-                    </p>
-                  </div>
-                )}
-                {session.sportMeta.gearChecklist &&
-                  session.sportMeta.gearChecklist.length > 0 && (
-                    <div className="sm:col-span-2 border border-[#0A0A0A]/25 bg-[#F6F6F2] p-3">
-                      <p className="font-mono text-[10px] text-[#52544F]">GEAR CHECKLIST</p>
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">
-                        {session.sportMeta.gearChecklist.map((g) => (
-                          <span
-                            key={g}
-                            className="border border-[#0A0A0A]/25 bg-white px-2.5 py-1 text-[12px] font-bold text-[#0A0A0A]"
-                          >
-                            ✓ {g}
-                          </span>
-                        ))}
+
+                  {myReg.status === "pending_payment" && session.bankAccountNotice && (
+                    <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 space-y-2">
+                      <p className="text-[12px] font-semibold text-amber-900">
+                        아래 계좌로 송금하시면 호스트가 1클릭 확정해 드립니다
+                      </p>
+                      <div className="flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 font-mono text-[12px] border border-amber-200/70">
+                        <span className="truncate">{session.bankAccountNotice}</span>
+                        <button
+                          type="button"
+                          onClick={handleCopyAccount}
+                          className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-[#131517] px-2.5 py-1 text-[11px] font-medium text-white"
+                        >
+                          <Copy className="h-3 w-3" /> 복사
+                        </button>
                       </div>
                     </div>
                   )}
-              </div>
-            </div>
 
-            <div className="border-t border-[#0A0A0A]/15 pt-4 text-[12px] text-[#52544F]">
-              <strong className="text-[#0A0A0A]">취소·환불 규정:</strong>{" "}
-              {session.refundPolicy}
-            </div>
-          </div>
-        </div>
-
-        {/* Right Sticky: 5-Sec Apply Card */}
-        <div className="lg:col-span-5">
-          <div className="sticky top-20">
-            <div className="overflow-hidden border border-[#0A0A0A] bg-white shadow-[6px_6px_0px_#0A0A0A]">
-              <div className="border-b border-[#0A0A0A] bg-[#0A0A0A] p-5 text-white">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white/75">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#FF4500]" />
-                      {formatPriceSubtext(session.pricingType)}
-                    </p>
-                    <p className="mt-1 font-mono text-2xl font-black">
-                      {formatPriceLabel(session.pricingType, session.priceKrw)}
-                    </p>
-                  </div>
-                  <div className="text-right font-mono">
-                    <p className="text-[10px] text-white/60">SPOTS</p>
-                    <p className="text-sm font-black">
-                      {counts.confirmed + counts.pending} / {session.capacity}명
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-5">
-                {myReg ? (
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between border border-[#0A0A0A] bg-[#F6F6F2] p-4">
-                      <div>
-                        <p className="font-mono text-[10px] font-bold uppercase text-[#52544F]">
-                          MY REGISTRATION
-                        </p>
-                        <p className="mt-1 flex items-center gap-1.5 text-base font-black text-[#0A0A0A]">
-                          <CheckCircle2 className="h-5 w-5 text-[#16A34A]" />
-                          {getStatusLabel(myReg.status).label}
-                        </p>
-                        <p className="mt-0.5 text-[12px] text-[#52544F]">
-                          옵션: {myReg.selectedOption}
-                        </p>
-                      </div>
-                      <span className="bg-[#0A0A0A] px-3 py-1.5 font-mono text-xs font-black text-white">
-                        {myReg.checkinCode}
+                  {isConfirmed ? (
+                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-3">
+                      <p className="text-[12px] font-semibold text-emerald-800">
+                        확정자 전용 안내가 열렸습니다
+                      </p>
+                      <p className="text-[13px] leading-relaxed text-[#131517]">
+                        {session.exactMeetingNote}
+                      </p>
+                      {session.openchatUrl && (
+                        <a
+                          href={session.openchatUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#131517] py-2.5 text-[13px] font-medium text-white hover:bg-[#2C2F33]"
+                        >
+                          확정자 전용 오픈채팅 입장
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2.5 rounded-2xl bg-[#F7F8F9] p-3.5 text-[12px] text-[#696D73]">
+                      <Lock className="h-4 w-4 shrink-0 text-[#959AA1]" />
+                      <span>
+                        참여 확정 시 <strong className="text-[#131517]">오픈채팅 링크 & 상세 집결지</strong>가 자동으로 열립니다.
                       </span>
                     </div>
+                  )}
 
-                    {myReg.status === "pending_payment" && session.bankAccountNotice && (
-                      <div className="border border-[#0A0A0A] bg-amber-50 p-4 space-y-2">
-                        <p className="text-[12px] font-bold text-amber-950">
-                          송금 후 호스트가 1클릭 확정하면 오픈채팅이 열립니다
-                        </p>
-                        <div className="flex items-center justify-between gap-2 border border-[#0A0A0A] bg-white px-3 py-2 font-mono text-[11px]">
-                          <span className="truncate">{session.bankAccountNotice}</span>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setPassOpen(true)}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#131517] py-2.5 text-[13px] font-medium text-white hover:bg-[#2C2F33]"
+                    >
+                      <Ticket className="h-4 w-4" />
+                      체크인 패스
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => cancelMyRegistration(myReg.id)}
+                      className="rounded-xl bg-black/[0.05] py-2.5 text-[13px] font-medium text-[#474B52] hover:bg-rose-50 hover:text-rose-600"
+                    >
+                      신청 취소
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleApply} className="space-y-4">
+                  <p className="text-[13px] text-[#696D73]">
+                    환영합니다! 아래 항목을 선택하고 5초 만에 참여를 완료하세요.
+                  </p>
+
+                  <div>
+                    <label className="mb-2 block text-[12px] font-semibold text-[#131517]">
+                      그룹 / 옵션 선택
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {options.map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => setSelectedOption(opt)}
+                          className={`rounded-xl px-3 py-1.5 text-[12px] font-medium transition ${
+                            selectedOption === opt
+                              ? "bg-[#131517] text-white"
+                              : "bg-black/[0.05] text-[#474B52] hover:bg-black/[0.09]"
+                          }`}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {session.customQuestionLabel && (
+                    <div>
+                      <label className="mb-1.5 block text-[12px] font-semibold text-[#131517]">
+                        {session.customQuestionLabel}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={customAnswer}
+                        onChange={(e) => setCustomAnswer(e.target.value)}
+                        placeholder="예: 265mm / 슈퍼블라스트2 또는 목표 기록"
+                        className="w-full rounded-xl border border-black/[0.1] bg-[#FAFAFA] px-3.5 py-2.5 text-[13px] outline-none transition focus:border-black/30 focus:bg-white"
+                      />
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="mb-1.5 block text-[12px] font-semibold text-[#131517]">
+                      비상연락처 (안전 관리용)
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={emergencyContact}
+                      onChange={(e) => setEmergencyContact(e.target.value)}
+                      placeholder="010-0000-0000"
+                      className="w-full rounded-xl border border-black/[0.1] bg-[#FAFAFA] px-3.5 py-2.5 text-[13px] outline-none transition focus:border-black/30 focus:bg-white"
+                    />
+                  </div>
+
+                  {(session.pricingType === "deposit" ||
+                    session.pricingType === "paid") &&
+                    session.bankAccountNotice && (
+                      <div className="rounded-xl bg-[#F7F8F9] p-3 text-[12px]">
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium text-[#131517]">
+                            직결 송금 계좌 (1단계 수수료 0%)
+                          </span>
                           <button
                             type="button"
                             onClick={handleCopyAccount}
-                            className="shrink-0 inline-flex items-center gap-1 bg-[#0A0A0A] px-2.5 py-1 text-[10px] font-bold text-white"
+                            className="font-medium text-[#2563EB] hover:underline"
                           >
-                            <Copy className="h-3 w-3" /> 복사
+                            계좌 복사
                           </button>
                         </div>
+                        <p className="mt-1 font-mono text-[11px] text-[#696D73]">
+                          {session.bankAccountNotice}
+                        </p>
                       </div>
                     )}
 
-                    {isConfirmed ? (
-                      <div className="border border-[#0A0A0A] bg-[#FFF2EC] p-4 space-y-3">
-                        <p className="font-mono text-[10px] font-bold uppercase text-[#FF4500]">
-                          UNLOCKED · 확정자 전용 안내
-                        </p>
-                        <p className="text-[13px] font-semibold leading-relaxed text-[#0A0A0A]">
-                          {session.exactMeetingNote}
-                        </p>
-                        {session.openchatUrl && (
-                          <a
-                            href={session.openchatUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex w-full items-center justify-center gap-1.5 bg-[#0A0A0A] py-2.5 font-mono text-[12px] font-bold text-white hover:bg-[#FF4500]"
-                          >
-                            확정자 전용 오픈채팅 입장
-                            <ExternalLink className="h-3.5 w-3.5" />
-                          </a>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-2.5 border border-[#0A0A0A]/25 bg-[#F6F6F2] p-3.5 text-[12px] text-[#52544F]">
-                        <Lock className="h-4 w-4 shrink-0" />
-                        <span>
-                          참여 확정 시 <strong className="text-[#0A0A0A]">오픈채팅 링크 & 상세 집결지</strong>가 자동 공개됩니다.
+                  <div className="rounded-xl bg-[#F7F8F9] p-3.5">
+                    <label className="flex items-start gap-2.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={waiverChecked}
+                        onChange={(e) => setWaiverChecked(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 accent-[#131517]"
+                      />
+                      <span className="text-[12px] leading-snug text-[#131517]">
+                        <strong className="inline-flex items-center gap-1 font-medium">
+                          <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                          [필수] 스포츠 안전 면책 및 노쇼 정책 동의
+                        </strong>
+                        <button
+                          type="button"
+                          onClick={() => setShowWaiverFull((v) => !v)}
+                          className="ml-1.5 text-[11px] text-[#696D73] underline"
+                        >
+                          {showWaiverFull ? "접기" : "전문 보기"}
+                        </button>
+                      </span>
+                    </label>
+                    {showWaiverFull && (
+                      <pre className="mt-2.5 max-h-36 overflow-y-auto whitespace-pre-wrap rounded-xl border border-black/[0.06] bg-white p-2.5 font-sans text-[11px] leading-relaxed text-[#696D73]">
+                        {session.waiverText}
+                      </pre>
+                    )}
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full rounded-xl bg-[#131517] py-3 text-[14px] font-medium text-white shadow-sm transition hover:bg-[#2C2F33]"
+                  >
+                    {counts.spotsLeft === 0
+                      ? "대기자 등록하기"
+                      : "원클릭 신청 완료"}
+                  </button>
+
+                  <p className="text-center text-[11px] text-[#959AA1]">
+                    신청자: {currentUser.displayName} (출석률 {currentUser.attendanceRate}%)
+                  </p>
+                </form>
+              )}
+            </div>
+          </div>
+
+          {/* About Event Section (Exact Luma Border-Top Editorial Style) */}
+          <div className="space-y-4 pt-2">
+            <h2 className="border-b border-black/[0.07] pb-2 text-[13px] font-semibold text-[#696D73]">
+              세션 소개
+            </h2>
+            <p className="whitespace-pre-line text-[15px] leading-[1.7] text-[#131517]">
+              {session.description}
+            </p>
+
+            {/* Sport Specific Info Grid */}
+            <div className="grid gap-2.5 pt-2 sm:grid-cols-2">
+              {session.sportMeta.brandName && (
+                <div className="sm:col-span-2 rounded-2xl border border-black/[0.06] bg-white p-4">
+                  <p className="text-[11px] font-medium text-emerald-700">
+                    브랜드 시착 스폰서
+                  </p>
+                  <p className="mt-0.5 text-[14px] font-semibold text-[#131517]">
+                    {session.sportMeta.brandName} — {session.sportMeta.featuredProduct}
+                  </p>
+                </div>
+              )}
+              {session.sportMeta.distanceKm && (
+                <div className="rounded-2xl border border-black/[0.06] bg-white p-3.5">
+                  <p className="text-[11px] text-[#959AA1]">목표 거리</p>
+                  <p className="mt-0.5 text-[15px] font-semibold text-[#131517]">
+                    {session.sportMeta.distanceKm} km
+                  </p>
+                </div>
+              )}
+              {session.sportMeta.elevationGainM && (
+                <div className="rounded-2xl border border-black/[0.06] bg-white p-3.5">
+                  <p className="text-[11px] text-[#959AA1]">획득 고도</p>
+                  <p className="mt-0.5 inline-flex items-center gap-1 text-[15px] font-semibold text-[#131517]">
+                    <Mountain className="h-4 w-4 text-emerald-600" />+
+                    {session.sportMeta.elevationGainM} m
+                  </p>
+                </div>
+              )}
+              {session.sportMeta.difficulty && (
+                <div className="rounded-2xl border border-black/[0.06] bg-white p-3.5">
+                  <p className="text-[11px] text-[#959AA1]">난이도</p>
+                  <p className="mt-0.5 text-[15px] font-semibold text-[#131517]">
+                    {session.sportMeta.difficulty}
+                  </p>
+                </div>
+              )}
+              {session.sportMeta.intensity && (
+                <div className="rounded-2xl border border-black/[0.06] bg-white p-3.5">
+                  <p className="text-[11px] text-[#959AA1]">운동 강도</p>
+                  <div className="mt-1.5 flex items-center gap-1">
+                    {[1, 2, 3, 4, 5].map((lv) => (
+                      <span
+                        key={lv}
+                        className={`h-2 w-6 rounded-full ${
+                          lv <= (session.sportMeta.intensity ?? 3)
+                            ? "bg-[#131517]"
+                            : "bg-black/10"
+                        }`}
+                      />
+                    ))}
+                    <span className="ml-1.5 text-[12px] font-semibold text-[#131517]">
+                      {session.sportMeta.intensity}/5
+                    </span>
+                  </div>
+                </div>
+              )}
+              {session.sportMeta.routeNote && (
+                <div className="sm:col-span-2 rounded-2xl border border-black/[0.06] bg-white p-3.5">
+                  <p className="text-[11px] text-[#959AA1]">코스 · 진행 프로그램</p>
+                  <p className="mt-0.5 text-[13px] font-medium text-[#131517]">
+                    {session.sportMeta.routeNote}
+                  </p>
+                </div>
+              )}
+              {session.sportMeta.equipmentNote && (
+                <div className="sm:col-span-2 rounded-2xl border border-black/[0.06] bg-white p-3.5">
+                  <p className="text-[11px] text-[#959AA1]">시설 · 준비물</p>
+                  <p className="mt-0.5 text-[13px] font-medium text-[#131517]">
+                    {session.sportMeta.equipmentNote}
+                  </p>
+                </div>
+              )}
+              {session.sportMeta.gearChecklist &&
+                session.sportMeta.gearChecklist.length > 0 && (
+                  <div className="sm:col-span-2 rounded-2xl border border-black/[0.06] bg-white p-3.5">
+                    <p className="text-[11px] text-[#959AA1]">필수 준비물</p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {session.sportMeta.gearChecklist.map((g) => (
+                        <span
+                          key={g}
+                          className="rounded-lg bg-[#F7F8F9] px-2.5 py-1 text-[12px] font-medium text-[#131517]"
+                        >
+                          ✓ {g}
                         </span>
-                      </div>
-                    )}
-
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setPassOpen(true)}
-                        className="inline-flex items-center justify-center gap-1.5 bg-[#0A0A0A] py-3 font-mono text-[12px] font-bold text-white hover:bg-[#FF4500]"
-                      >
-                        <Ticket className="h-4 w-4" />
-                        체크인 패스
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => cancelMyRegistration(myReg.id)}
-                        className="border border-[#0A0A0A] bg-white py-3 font-mono text-[12px] font-bold text-[#0A0A0A] hover:bg-red-50 hover:text-red-600"
-                      >
-                        신청 취소
-                      </button>
+                      ))}
                     </div>
                   </div>
-                ) : (
-                  <form onSubmit={handleApply} className="space-y-4">
-                    <div>
-                      <label className="mb-2 block text-[12px] font-black text-[#0A0A0A]">
-                        그룹 / 옵션 선택
-                      </label>
-                      <div className="flex flex-wrap gap-1.5">
-                        {options.map((opt) => (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => setSelectedOption(opt)}
-                            className={`border border-[#0A0A0A] px-3 py-2 text-[12px] font-bold transition ${
-                              selectedOption === opt
-                                ? "bg-[#0A0A0A] text-white"
-                                : "bg-[#F6F6F2] text-[#0A0A0A] hover:bg-[#ECECE6]"
-                            }`}
-                          >
-                            {opt}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {session.customQuestionLabel && (
-                      <div>
-                        <label className="mb-1.5 block text-[12px] font-black text-[#0A0A0A]">
-                          {session.customQuestionLabel}
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={customAnswer}
-                          onChange={(e) => setCustomAnswer(e.target.value)}
-                          placeholder="예: 265mm / 슈퍼블라스트2 또는 목표 기록"
-                          className="w-full border border-[#0A0A0A] bg-[#F6F6F2] px-3.5 py-2.5 text-[13px] outline-none focus:bg-white"
-                        />
-                      </div>
-                    )}
-
-                    <div>
-                      <label className="mb-1.5 block text-[12px] font-black text-[#0A0A0A]">
-                        비상연락처 (호스트 안전 관리용)
-                      </label>
-                      <input
-                        type="tel"
-                        required
-                        value={emergencyContact}
-                        onChange={(e) => setEmergencyContact(e.target.value)}
-                        placeholder="010-0000-0000"
-                        className="w-full border border-[#0A0A0A] bg-[#F6F6F2] px-3.5 py-2.5 text-[13px] outline-none focus:bg-white"
-                      />
-                    </div>
-
-                    {(session.pricingType === "deposit" ||
-                      session.pricingType === "paid") &&
-                      session.bankAccountNotice && (
-                        <div className="border border-[#0A0A0A]/25 bg-[#F6F6F2] p-3 text-[12px]">
-                          <div className="flex items-center justify-between">
-                            <span className="font-bold text-[#0A0A0A]">
-                              1단계 무수수료 직결 송금
-                            </span>
-                            <button
-                              type="button"
-                              onClick={handleCopyAccount}
-                              className="font-mono text-[11px] font-bold text-[#FF4500] underline"
-                            >
-                              계좌 복사
-                            </button>
-                          </div>
-                          <p className="mt-1 font-mono text-[11px] text-[#52544F]">
-                            {session.bankAccountNotice}
-                          </p>
-                        </div>
-                      )}
-
-                    <div className="border border-[#0A0A0A]/30 bg-[#F6F6F2] p-3.5">
-                      <label className="flex items-start gap-2.5 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={waiverChecked}
-                          onChange={(e) => setWaiverChecked(e.target.checked)}
-                          className="mt-0.5 h-4 w-4 accent-[#0A0A0A]"
-                        />
-                        <span className="text-[12px] leading-snug text-[#0A0A0A]">
-                          <strong className="inline-flex items-center gap-1">
-                            <ShieldCheck className="h-3.5 w-3.5 text-[#16A34A]" />
-                            [필수] 스포츠 안전 면책 및 노쇼 정책 동의
-                          </strong>
-                          <button
-                            type="button"
-                            onClick={() => setShowWaiverFull((v) => !v)}
-                            className="ml-1.5 font-mono text-[11px] text-[#52544F] underline"
-                          >
-                            {showWaiverFull ? "접기" : "전문 보기"}
-                          </button>
-                        </span>
-                      </label>
-                      {showWaiverFull && (
-                        <pre className="mt-2.5 max-h-36 overflow-y-auto whitespace-pre-wrap border border-[#0A0A0A]/20 bg-white p-2.5 font-sans text-[11px] leading-relaxed text-[#52544F]">
-                          {session.waiverText}
-                        </pre>
-                      )}
-                    </div>
-
-                    <button
-                      type="submit"
-                      className="flex w-full items-center justify-center gap-2 bg-[#FF4500] py-3.5 font-mono text-[14px] font-bold text-white transition hover:bg-[#E03D00]"
-                    >
-                      <Zap className="h-4 w-4" />
-                      {counts.spotsLeft === 0
-                        ? "대기자 등록하기 (자동 승격)"
-                        : "5초 신청 완료하기 →"}
-                    </button>
-
-                    <p className="text-center font-mono text-[11px] text-[#7C7F78]">
-                      신청자: {currentUser.displayName} (출석 신뢰도 {currentUser.attendanceRate}%)
-                    </p>
-                  </form>
                 )}
-              </div>
             </div>
+
+            <p className="pt-2 text-[12px] text-[#959AA1]">
+              취소·환불 규정: {session.refundPolicy}
+            </p>
           </div>
         </div>
       </div>
