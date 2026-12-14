@@ -188,16 +188,16 @@ export default function DiscoverPage() {
       {/* ============================================================ */}
       {/* 1. EXACT LUMA.COM CENTERED HERO SECTION                      */}
       {/* ============================================================ */}
-      <section className="mx-auto max-w-2xl pt-12 pb-4 text-center sm:pt-16">
+      <section className="mx-auto max-w-3xl pt-12 pb-4 text-center sm:pt-16">
         <div className="space-y-5">
           <p className="text-[14px] font-medium text-[#696D73]">
-            Back to Raw ✦ · Move Time Outside
+            Return to Raw Energy
           </p>
 
-          <h1 className="text-[38px] sm:text-[54px] font-semibold leading-[1.12] tracking-[-0.035em] text-[#131517]">
-            원초적 에너지의
+          <h1 className="break-keep text-[34px] sm:text-[52px] font-semibold leading-[1.15] tracking-[-0.035em] text-[#131517]">
+            살아있는 에너지가 모이는 공간
             <br />
-            <span className="luma-gradient-text">스포츠 세션이</span> 여기서 시작됩니다.
+            <span className="luma-gradient-text">여기서 시작</span>
           </h1>
 
           <p className="mx-auto max-w-lg text-[16px] leading-[1.65] text-[#696D73]">
