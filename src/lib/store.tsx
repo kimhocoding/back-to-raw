@@ -37,7 +37,7 @@ import {
   SEED_USERS,
 } from "./seed";
 import { generateCheckinCode, slugifyTitle } from "./format";
-import { createClient, isSupabaseConfigured } from "./supabase/client";
+import { createClient, getSupabaseEnv, isSupabaseConfigured } from "./supabase/client";
 
 const STORAGE_KEY = "back_to_raw_os_state_v21";
 
@@ -150,6 +150,12 @@ interface AuthResult {
   ok: boolean;
   message: string;
   needsEmailConfirm?: boolean;
+  needsEmailVerify?: boolean;
+}
+
+interface EnabledOAuthProviders {
+  google: boolean;
+  kakao: boolean;
 }
 
 interface AppContextValue {
@@ -157,6 +163,7 @@ interface AppContextValue {
   loadingLive: boolean;
   isLiveMode: boolean;
   isAuthenticated: boolean;
+  enabledOAuthProviders: EnabledOAuthProviders;
   authModalOpen: boolean;
   authModalReason: string;
   openAuthModal: (reason?: string) => void;
@@ -182,9 +189,13 @@ interface AppContextValue {
     name: string,
     email: string,
     password: string,
-    emergencyContact: string
+    emergencyContact: string,
+    nextPath?: string
   ) => Promise<AuthResult>;
-  signInWithMagicLink: (email: string) => Promise<AuthResult>;
+  signInWithMagicLink: (email: string, nextPath?: string) => Promise<AuthResult>;
+  resendSignupEmail: (email: string, nextPath?: string) => Promise<AuthResult>;
+  requestPasswordReset: (email: string) => Promise<AuthResult>;
+  updatePassword: (newPassword: string) => Promise<AuthResult>;
   signInWithOAuth: (
     provider: "google" | "kakao",
     nextPath?: string
@@ -471,6 +482,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalReason, setAuthModalReason] = useState("");
+  const [enabledOAuthProviders, setEnabledOAuthProviders] =
+    useState<EnabledOAuthProviders>({ google: false, kakao: false });
   const mountedRef = useRef(true);
 
   const showToast = useCallback(
@@ -660,6 +673,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (!isLiveMode) return;
+    let active = true;
+    const { url, key } = getSupabaseEnv();
+    fetch(`${url}/auth/v1/settings`, {
+      headers: { apikey: key },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.external) return;
+        setEnabledOAuthProviders({
+          google: Boolean(data.external.google),
+          kakao: Boolean(data.external.kakao),
+        });
+      })
+      .catch(() => {
+        // Ignore network errors; keep safe default (email-first)
+      });
+    return () => {
+      active = false;
+    };
+  }, [isLiveMode]);
+
+  useEffect(() => {
     mountedRef.current = true;
     if (isLiveMode) {
       const timer = window.setTimeout(() => {
@@ -796,11 +832,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         password,
       });
       if (error) {
-        const msg = error.message.includes("Invalid login credentials")
+        const lower = error.message.toLowerCase();
+        if (lower.includes("email not confirmed")) {
+          return {
+            ok: false,
+            needsEmailVerify: true,
+            message:
+              "이메일 인증이 아직 완료되지 않았습니다. 메일함의 확인 링크를 누르거나 아래 버튼으로 인증 메일을 다시 받아주세요.",
+          };
+        }
+        if (lower.includes("rate limit") || lower.includes("too many")) {
+          return {
+            ok: false,
+            message: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+          };
+        }
+        const msg = lower.includes("invalid login credentials")
           ? "이메일 또는 비밀번호가 올바르지 않습니다."
-          : error.message.includes("Email not confirmed")
-            ? "이메일 인증이 필요합니다. 받은편지함의 인증 링크를 클릭해 주세요."
-            : error.message;
+          : error.message;
         return { ok: false, message: msg };
       }
       await refreshData();
@@ -816,16 +865,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       name: string,
       email: string,
       password: string,
-      emergencyContact: string
+      emergencyContact: string,
+      nextPath = "/"
     ): Promise<AuthResult> => {
       const supabase = createClient();
       if (!supabase) return { ok: false, message: "Supabase가 설정되지 않았습니다." };
       const origin = window.location.origin;
+      const safeNext =
+        nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/";
       const { data, error } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(),
         password,
         options: {
-          emailRedirectTo: `${origin}/auth/callback`,
+          emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}`,
           data: {
             display_name: name.trim(),
             emergency_contact: emergencyContact.trim(),
@@ -833,10 +885,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         },
       });
       if (error) {
-        const msg = error.message.includes("already registered")
-          ? "이미 가입된 이메일입니다. 로그인 탭에서 로그인해 주세요."
-          : error.message;
-        return { ok: false, message: msg };
+        const lower = error.message.toLowerCase();
+        if (lower.includes("already registered")) {
+          return {
+            ok: false,
+            message: "이미 가입된 이메일입니다. 로그인 탭에서 로그인해 주세요.",
+          };
+        }
+        if (lower.includes("rate limit") || lower.includes("too many")) {
+          return {
+            ok: false,
+            message: "이메일 발송 한도에 도달했습니다. 1분 후 다시 시도해 주세요.",
+          };
+        }
+        return { ok: false, message: error.message };
+      }
+      // Supabase returns empty identities array when email already exists under enumeration protection
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        return {
+          ok: false,
+          message: "이미 가입된 이메일입니다. 로그인 탭에서 로그인하거나 비밀번호 재설정을 이용해 주세요.",
+        };
       }
       if (data.session) {
         await refreshData();
@@ -847,27 +916,113 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return {
         ok: true,
         needsEmailConfirm: true,
-        message: "인증 메일을 보냈습니다! 이메일의 확인 링크를 누르면 바로 로그인됩니다.",
+        message: "인증 메일을 보냈습니다! 메일함(스팸함 포함)의 확인 링크를 누르면 바로 로그인됩니다.",
       };
     },
     [refreshData, closeAuthModal, showToast]
   );
 
-  const signInWithMagicLink = useCallback(async (email: string): Promise<AuthResult> => {
+  const signInWithMagicLink = useCallback(
+    async (email: string, nextPath = "/"): Promise<AuthResult> => {
+      const supabase = createClient();
+      if (!supabase) return { ok: false, message: "Supabase가 설정되지 않았습니다." };
+      const origin = window.location.origin;
+      const safeNext =
+        nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/";
+      const { error } = await supabase.auth.signInWithOtp({
+        email: email.trim().toLowerCase(),
+        options: {
+          emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}`,
+        },
+      });
+      if (error) {
+        const lower = error.message.toLowerCase();
+        if (lower.includes("rate limit") || lower.includes("too many")) {
+          return {
+            ok: false,
+            message: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+          };
+        }
+        return { ok: false, message: error.message };
+      }
+      return {
+        ok: true,
+        needsEmailConfirm: true,
+        message: "1회용 로그인 링크를 이메일로 보냈습니다. 메일함에서 링크를 클릭해 주세요!",
+      };
+    },
+    []
+  );
+
+  const resendSignupEmail = useCallback(
+    async (email: string, nextPath = "/"): Promise<AuthResult> => {
+      const supabase = createClient();
+      if (!supabase) return { ok: false, message: "Supabase가 설정되지 않았습니다." };
+      const origin = window.location.origin;
+      const safeNext =
+        nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/";
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: email.trim().toLowerCase(),
+        options: {
+          emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}`,
+        },
+      });
+      if (error) {
+        return {
+          ok: false,
+          message: error.message.toLowerCase().includes("rate")
+            ? "잠시 후(1분 뒤) 다시 요청해 주세요."
+            : error.message,
+        };
+      }
+      return {
+        ok: true,
+        message: "인증 메일을 다시 발송했습니다! 메일함을 확인해 주세요.",
+      };
+    },
+    []
+  );
+
+  const requestPasswordReset = useCallback(async (email: string): Promise<AuthResult> => {
     const supabase = createClient();
     if (!supabase) return { ok: false, message: "Supabase가 설정되지 않았습니다." };
     const origin = window.location.origin;
-    const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim().toLowerCase(),
-      options: { emailRedirectTo: `${origin}/auth/callback` },
-    });
-    if (error) return { ok: false, message: error.message };
+    const { error } = await supabase.auth.resetPasswordForEmail(
+      email.trim().toLowerCase(),
+      {
+        redirectTo: `${origin}/auth/callback?next=/auth/reset-password`,
+      }
+    );
+    if (error) {
+      return {
+        ok: false,
+        message: error.message.toLowerCase().includes("rate")
+          ? "요청이 너무 많습니다. 1분 후 다시 시도해 주세요."
+          : error.message,
+      };
+    }
     return {
       ok: true,
       needsEmailConfirm: true,
-      message: "로그인 링크를 이메일로 보냈습니다. 메일함에서 링크를 클릭해 주세요!",
+      message: "비밀번호 재설정 링크를 이메일로 보냈습니다. 메일함을 확인해 주세요.",
     };
   }, []);
+
+  const updatePassword = useCallback(
+    async (newPassword: string): Promise<AuthResult> => {
+      const supabase = createClient();
+      if (!supabase) return { ok: false, message: "Supabase가 설정되지 않았습니다." };
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) {
+        return { ok: false, message: error.message };
+      }
+      await refreshData();
+      showToast("비밀번호가 성공적으로 변경되었습니다!", "volt");
+      return { ok: true, message: "비밀번호 변경 완료" };
+    },
+    [refreshData, showToast]
+  );
 
   const signInWithOAuth = useCallback(
     async (provider: "google" | "kakao", nextPath = "/"): Promise<AuthResult> => {
@@ -1753,6 +1908,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         loadingLive,
         isLiveMode,
         isAuthenticated,
+        enabledOAuthProviders,
         authModalOpen,
         authModalReason,
         openAuthModal,
@@ -1776,6 +1932,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         signInWithPassword,
         signUpWithPassword,
         signInWithMagicLink,
+        resendSignupEmail,
+        requestPasswordReset,
+        updatePassword,
         signInWithOAuth,
         updateMyProfile,
         signOut,

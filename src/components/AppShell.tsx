@@ -355,10 +355,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-[24px] border border-black/[0.08] bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-black/[0.06] px-6 py-5">
               <div>
-                <p className="text-[12px] font-medium text-[#696D73]">
-                  Back to Raw ✦ · Return to Raw Energy
-                </p>
-                <h3 className="mt-0.5 text-[18px] font-semibold tracking-tight text-[#131517]">
+                <div className="inline-flex items-center gap-1.5 font-display text-[12px] font-extrabold text-[#111315]">
+                  <span>Back to Raw</span>
+                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#C8FF00] text-[9px]">
+                    ✦
+                  </span>
+                </div>
+                <h3 className="mt-1 font-display text-[19px] font-extrabold tracking-[-0.03em] text-[#111315]">
                   로그인 / 5초 시작하기
                 </h3>
               </div>
