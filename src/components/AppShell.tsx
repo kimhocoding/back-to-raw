@@ -1,8 +1,8 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   Compass,
   Users,
@@ -14,113 +14,11 @@ import {
   UserPlus,
   X,
   RotateCcw,
-  ArrowUpRight,
   Calendar,
   LogOut,
-  Zap,
-  GraduationCap,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { AuthForm } from "./AuthForm";
-
-function DesktopNavLinks({ pathname }: { pathname: string }) {
-  const searchParams = useSearchParams();
-  const pillar = searchParams.get("pillar");
-  const isSessions = pathname.startsWith("/sessions");
-
-  const desktopNavItems = [
-    { href: "/", label: "홈", icon: Compass, active: pathname === "/" },
-    {
-      href: "/sessions?pillar=event",
-      label: "이벤트",
-      icon: Zap,
-      active: isSessions && pillar === "event",
-    },
-    {
-      href: "/sessions?pillar=class",
-      label: "클래스",
-      icon: GraduationCap,
-      active: isSessions && pillar === "class",
-    },
-    {
-      href: "/sessions?pillar=crew",
-      label: "크루",
-      icon: Users,
-      active:
-        (isSessions && pillar === "crew") ||
-        pathname.startsWith("/hosts") ||
-        pathname.startsWith("/host/") ||
-        pathname.startsWith("/@"),
-    },
-    { href: "/my", label: "내 일정", icon: Ticket, active: pathname.startsWith("/my") },
-  ];
-
-  return (
-    <nav className="hidden md:flex items-center gap-1">
-      {desktopNavItems.map((item) => (
-        <Link
-          key={item.href}
-          href={item.href}
-          className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium transition ${
-            item.active
-              ? "bg-black/[0.07] text-[#131517] font-semibold"
-              : "text-[#696D73] hover:bg-black/[0.04] hover:text-[#131517]"
-          }`}
-        >
-          <item.icon className="h-3.5 w-3.5" />
-          {item.label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
-function MobileDockLinks({ pathname }: { pathname: string }) {
-  const searchParams = useSearchParams();
-  const pillar = searchParams.get("pillar");
-  const isSessions = pathname.startsWith("/sessions");
-  const isCrew =
-    (isSessions && pillar === "crew") ||
-    pathname.startsWith("/hosts") ||
-    pathname.startsWith("/host/") ||
-    pathname.startsWith("/@");
-
-  const mobileNavItems = [
-    { href: "/", label: "홈", icon: Compass, active: pathname === "/" },
-    {
-      href: "/sessions",
-      label: "탐색",
-      icon: Calendar,
-      active: (isSessions && pillar !== "crew") || pathname.startsWith("/s/"),
-    },
-    {
-      href: "/sessions?pillar=crew",
-      label: "크루",
-      icon: Users,
-      active: isCrew,
-    },
-    { href: "/my", label: "내 일정", icon: Ticket, active: pathname.startsWith("/my") },
-  ];
-
-  return (
-    <>
-      {mobileNavItems.map((item) => (
-        <Link
-          key={item.href}
-          href={item.href}
-          className={`flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-2 text-[11px] font-medium transition-all ${
-            item.active
-              ? "bg-[#131517] text-white"
-              : "text-[#696D73] hover:text-[#131517]"
-          }`}
-        >
-          <item.icon className="h-3.5 w-3.5 shrink-0" />
-          <span>{item.label}</span>
-        </Link>
-      ))}
-    </>
-  );
-}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -140,71 +38,74 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     resetDemoData,
   } = useApp();
 
-  const [clock, setClock] = useState("");
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
 
-  useEffect(() => {
-    const tick = () => {
-      const now = new Date();
-      setClock(
-        now.toLocaleTimeString("ko-KR", {
-          hour: "numeric",
-          minute: "2-digit",
-          hour12: true,
-        })
-      );
-    };
-    tick();
-    const id = setInterval(tick, 15000);
-    return () => clearInterval(id);
-  }, []);
-
+  const isExplore =
+    pathname === "/" ||
+    pathname.startsWith("/sessions") ||
+    pathname.startsWith("/s/");
+  const isHosts =
+    pathname.startsWith("/hosts") ||
+    pathname.startsWith("/host/") ||
+    pathname.startsWith("/@");
+  const isMy = pathname.startsWith("/my");
   const isStudio = pathname.startsWith("/studio");
+
+  const desktopNavItems = [
+    { href: "/sessions", label: "탐색", active: isExplore },
+    { href: "/hosts", label: "크루 · 호스트", active: isHosts },
+    { href: "/my", label: "내 일정", active: isMy },
+  ];
+
+  const mobileNavItems = [
+    { href: "/", label: "탐색", icon: Compass, active: isExplore },
+    { href: "/hosts", label: "크루", icon: Users, active: isHosts },
+    { href: "/my", label: "내 일정", icon: Ticket, active: isMy },
+  ];
 
   return (
     <div className="luma-page-bg min-h-screen flex flex-col text-[#131517]">
-      {/* Exact Luma Ultra-Minimal Top Navigation */}
-      <header className="sticky top-0 z-40 border-b border-black/[0.05] bg-white/75 backdrop-blur-xl">
+      {/* Ultra-Clean 5-Element Top Navigation */}
+      <header className="sticky top-0 z-40 border-b border-black/[0.06] bg-white/80 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
-          {/* Left: Refined Luma-style Wordmark + Clean Nav */}
-          <div className="flex items-center gap-6">
+          {/* Left: Wordmark + 3 Core Links */}
+          <div className="flex items-center gap-7">
             <Link
               href="/"
               className="flex items-center gap-1.5 text-[15px] font-semibold tracking-[-0.025em] text-[#131517] transition opacity-90 hover:opacity-100"
             >
               <span>Back to Raw</span>
-              <span className="text-[13px] text-[#696D73]">✦</span>
+              <span className="text-[12px] text-[#C85A32]">✦</span>
             </Link>
 
-            <Suspense fallback={null}>
-              <DesktopNavLinks pathname={pathname} />
-            </Suspense>
+            <nav className="hidden md:flex items-center gap-1">
+              {desktopNavItems.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`rounded-full px-3.5 py-1.5 text-[13px] transition ${
+                    item.active
+                      ? "bg-black/[0.06] font-semibold text-[#131517]"
+                      : "font-medium text-[#696D73] hover:text-[#131517]"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
           </div>
 
-          {/* Right: Luma Clock + Host Studio + Create Event + Auth/Account */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            <span className="hidden lg:inline text-[12px] font-medium text-[#959AA1]">
-              {clock ? `${clock} GMT+9` : "SEOUL GMT+9"}
-            </span>
-
+          {/* Right: Single Host Action + Auth/Account */}
+          <div className="flex items-center gap-2 sm:gap-2.5">
             <Link
               href="/studio"
-              className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[13px] font-medium transition ${
+              className={`inline-flex items-center rounded-full px-3.5 py-1.5 text-[13px] font-medium transition ${
                 isStudio
-                  ? "bg-[#131517] text-white"
+                  ? "bg-black/[0.08] font-semibold text-[#131517]"
                   : "text-[#696D73] hover:bg-black/[0.05] hover:text-[#131517]"
               }`}
             >
-              <span className="hidden sm:inline">호스트 OS</span>
-              <span className="sm:hidden">스튜디오</span>
-              <ArrowUpRight className="h-3.5 w-3.5 opacity-60" />
-            </Link>
-
-            <Link
-              href="/studio/new"
-              className="hidden sm:inline-flex items-center gap-1 rounded-full bg-black/[0.06] px-3.5 py-1.5 text-[13px] font-medium text-[#131517] transition hover:bg-black/[0.11]"
-            >
-              세션 만들기
+              {myHostProfile ? "스튜디오" : "호스트 시작"}
             </Link>
 
             {/* Auth Button (Live Logged-Out) OR Account Menu */}
@@ -392,8 +293,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="flex-1 pb-24 md:pb-16">{children}</main>
+      {/* Main Content (generous bottom clearance for mobile floating dock) */}
+      <main className="flex-1 pb-28 md:pb-16">{children}</main>
 
       {/* Subtle Luma Footer (Desktop) */}
       <footer className="hidden md:block border-t border-black/[0.06] bg-white/70">
@@ -421,14 +322,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </footer>
 
-      {/* Mobile Floating Light Glass Dock (4+1 compact) */}
-      <nav className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-black/[0.08] bg-white/92 p-1.5 shadow-[0_12px_36px_-8px_rgba(0,0,0,0.16)] backdrop-blur-xl md:hidden">
-        <Suspense fallback={null}>
-          <MobileDockLinks pathname={pathname} />
-        </Suspense>
+      {/* Mobile Floating Light Glass Dock (4 generous buttons) */}
+      <nav className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/92 px-2 py-1.5 shadow-[0_12px_36px_-8px_rgba(0,0,0,0.16)] backdrop-blur-xl md:hidden">
+        {mobileNavItems.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-[12px] font-medium transition-all ${
+              item.active
+                ? "bg-[#131517] text-white"
+                : "text-[#696D73] hover:text-[#131517]"
+            }`}
+          >
+            <item.icon className="h-3.5 w-3.5 shrink-0" />
+            <span>{item.label}</span>
+          </Link>
+        ))}
         <Link
           href="/studio/new"
-          className="ml-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/[0.07] text-[#131517] hover:bg-black/[0.12]"
+          className="ml-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/[0.07] text-[#131517] hover:bg-black/[0.12]"
           aria-label="세션 만들기"
         >
           <Plus className="h-4 w-4" />
