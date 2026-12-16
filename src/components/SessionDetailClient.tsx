@@ -615,7 +615,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
               <span className="text-[13px] font-semibold text-[#131517]">
                 {formatPriceLabel(session.pricingType, session.priceKrw)}
                 <span className="ml-1.5 text-[11px] font-normal text-[#696D73]">
-                  · {formatPriceSubtext(session.pricingType)}
+                  · {formatPriceSubtext(session.pricingType, session.feePayer)}
                 </span>
               </span>
             </div>

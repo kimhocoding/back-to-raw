@@ -38,10 +38,14 @@ export function formatPriceLabel(pricingType: PricingType, priceKrw: number): st
   return `${priceKrw.toLocaleString("ko-KR")}원`;
 }
 
-export function formatPriceSubtext(pricingType: PricingType): string {
+export function formatPriceSubtext(
+  pricingType: PricingType,
+  feePayer: FeePayer = "guest"
+): string {
   if (pricingType === "free") return "무료 오픈 세션";
   if (pricingType === "sponsor") return "브랜드 스폰서 · 무료 시착";
   if (pricingType === "deposit") return "참가비 0원 · 출석 시 100% 자동 환급";
+  if (feePayer === "host") return "표시가 그대로 결제 · 수수료 호스트 부담";
   return "호스트 전액 정산 · 투명 간편결제";
 }
 

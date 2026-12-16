@@ -18,7 +18,7 @@ export default function DiscoverHomePage() {
   );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 space-y-10 sm:space-y-12">
+    <div className="mx-auto max-w-[1160px] px-4 sm:px-6 space-y-10 sm:space-y-12">
       {/* ============================================================ */}
       {/* 1. SLIM HIP EDITORIAL HEADER                                 */}
       {/* ============================================================ */}

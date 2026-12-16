@@ -35,7 +35,7 @@ function AllSessionsContent() {
   const filterKey = `${initialPillar}|${initialSchedule}|${initialRegion}|${initialSport}`;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 space-y-5">
+    <div className="mx-auto max-w-[1160px] px-4 pt-6 sm:px-6 space-y-5">
       <div>
         <h1 className="font-display text-[24px] sm:text-[28px] font-extrabold tracking-[-0.03em] text-[#111315]">
           {activePillarCfg ? activePillarCfg.fullLabel : "세션 탐색"}
@@ -60,7 +60,7 @@ export default function AllSessionsPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-7xl px-4 pt-12 sm:px-6">
+        <div className="mx-auto max-w-[1160px] px-4 pt-12 sm:px-6">
           <div className="h-14 animate-pulse rounded-2xl bg-black/[0.04]" />
         </div>
       }

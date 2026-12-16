@@ -1,17 +1,43 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
-import L from "leaflet";
-import {
-  ESRI_TOPO_ATTRIBUTION,
-  ESRI_TOPO_TILE_URL,
-  HOST_PIN_PRESETS,
-} from "@/lib/geo";
+import React, { useEffect, useRef, useState } from "react";
+import type * as MapLibreTypes from "maplibre-gl";
+import { MapPin } from "lucide-react";
+import { HOST_PIN_PRESETS, OPENFREEMAP_BRIGHT_STYLE } from "@/lib/geo";
+import { getMapLibre } from "@/lib/maplibre";
 
 export interface PinPickerMapProps {
   lat: number;
   lng: number;
   onChange: (lat: number, lng: number, presetRegion?: string) => void;
+}
+
+function createPickerBeaconElement(): HTMLDivElement {
+  const root = document.createElement("div");
+  root.className = "raw-beacon-root is-active always-tooltip";
+
+  const pulse = document.createElement("div");
+  pulse.className = "raw-beacon-pulse";
+
+  const dot = document.createElement("div");
+  dot.className = "raw-beacon-dot";
+  const core = document.createElement("div");
+  core.className = "raw-beacon-core";
+  dot.appendChild(core);
+
+  const tooltip = document.createElement("div");
+  tooltip.className = "raw-beacon-tooltip";
+  const tDot = document.createElement("span");
+  tDot.className = "raw-beacon-tooltip-dot";
+  const tText = document.createElement("span");
+  tText.textContent = "집결지 핀";
+  tooltip.appendChild(tDot);
+  tooltip.appendChild(tText);
+
+  root.appendChild(pulse);
+  root.appendChild(dot);
+  root.appendChild(tooltip);
+  return root;
 }
 
 export default function PinPickerMapInner({
@@ -20,9 +46,10 @@ export default function PinPickerMapInner({
   onChange,
 }: PinPickerMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const markerRef = useRef<L.Marker | null>(null);
+  const mapRef = useRef<MapLibreTypes.Map | null>(null);
+  const markerRef = useRef<MapLibreTypes.Marker | null>(null);
   const onChangeRef = useRef(onChange);
+  const [mapError, setMapError] = useState(false);
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -32,44 +59,66 @@ export default function PinPickerMapInner({
     const el = containerRef.current;
     if (!el || mapRef.current) return;
 
-    const map = L.map(el, {
-      center: [lat, lng],
-      zoom: 13,
-      zoomControl: true,
-      scrollWheelZoom: false,
-      attributionControl: false,
-    });
+    const maplibregl = getMapLibre();
+    let map: MapLibreTypes.Map | null = null;
+    try {
+      map = new maplibregl.Map({
+        container: el,
+        style: OPENFREEMAP_BRIGHT_STYLE,
+        center: [lng, lat],
+        zoom: 13,
+        maxZoom: 18,
+        scrollZoom: false,
+        attributionControl: false,
+      });
 
-    L.tileLayer(ESRI_TOPO_TILE_URL, {
-      attribution: ESRI_TOPO_ATTRIBUTION,
-      maxZoom: 18,
-    }).addTo(map);
+      map.addControl(
+        new maplibregl.AttributionControl({ compact: true }),
+        "bottom-left"
+      );
+      map.addControl(
+        new maplibregl.NavigationControl({ showCompass: false }),
+        "top-right"
+      );
 
-    const icon = L.divIcon({
-      className: "raw-pin-wrapper",
-      html: `<div class="raw-pin-pill is-active">📍 집결지 핀</div>`,
-      iconSize: [0, 0],
-      iconAnchor: [48, 16],
-    });
+      const markerEl = createPickerBeaconElement();
+      markerRef.current = new maplibregl.Marker({
+        element: markerEl,
+        anchor: "center",
+      })
+        .setLngLat([lng, lat])
+        .addTo(map);
 
-    markerRef.current = L.marker([lat, lng], { icon }).addTo(map);
+      map.on("click", (e) => {
+        const nextLat = Number(e.lngLat.lat.toFixed(5));
+        const nextLng = Number(e.lngLat.lng.toFixed(5));
+        onChangeRef.current(nextLat, nextLng);
+      });
 
-    map.on("click", (e: L.LeafletMouseEvent) => {
-      const nextLat = Number(e.latlng.lat.toFixed(5));
-      const nextLng = Number(e.latlng.lng.toFixed(5));
-      onChangeRef.current(nextLat, nextLng);
-    });
+      mapRef.current = map;
 
-    mapRef.current = map;
+      const timer = window.setTimeout(() => {
+        try {
+          map?.resize();
+        } catch {
+          // ignore
+        }
+      }, 150);
 
-    const timer = window.setTimeout(() => map.invalidateSize(), 120);
-
-    return () => {
-      window.clearTimeout(timer);
-      map.remove();
-      mapRef.current = null;
-      markerRef.current = null;
-    };
+      return () => {
+        window.clearTimeout(timer);
+        try {
+          map?.remove();
+        } catch {
+          // ignore
+        }
+        mapRef.current = null;
+        markerRef.current = null;
+      };
+    } catch {
+      queueMicrotask(() => setMapError(true));
+      return;
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -77,8 +126,12 @@ export default function PinPickerMapInner({
     const map = mapRef.current;
     const marker = markerRef.current;
     if (!map || !marker) return;
-    marker.setLatLng([lat, lng]);
-    map.panTo([lat, lng], { animate: true });
+    marker.setLngLat([lng, lat]);
+    try {
+      map.easeTo({ center: [lng, lat], duration: 350 });
+    } catch {
+      // ignore
+    }
   }, [lat, lng]);
 
   return (
@@ -96,10 +149,18 @@ export default function PinPickerMapInner({
         ))}
       </div>
 
-      <div
-        ref={containerRef}
-        className="h-[210px] w-full overflow-hidden rounded-2xl border border-black/[0.09] bg-[#EFF1EC]"
-      />
+      {mapError ? (
+        <div className="flex h-[210px] w-full items-center justify-center gap-2 rounded-2xl border border-black/[0.09] bg-[#F2F2ED] text-[12px] font-semibold text-[#5C6066]">
+          <MapPin className="h-4 w-4 text-[#111315]" />
+          <span>위 거점 칩으로 집결지 좌표를 선택할 수 있습니다.</span>
+        </div>
+      ) : (
+        <div
+          ref={containerRef}
+          className="h-[210px] w-full overflow-hidden rounded-2xl border border-black/[0.09] bg-[#F2F2ED]"
+        />
+      )}
+
       <p className="flex items-center justify-between text-[11px] text-[#5C6066]">
         <span>지도를 클릭하거나 위 거점 칩을 눌러 5초 만에 집결지 핀을 찍으세요.</span>
         <span className="font-mono text-[#111315]">

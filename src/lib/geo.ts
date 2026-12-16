@@ -10,9 +10,8 @@ export const DEFAULT_MAP_CENTER: GeoCoords = {
   lng: 127.005,
 };
 
-export const ESRI_TOPO_TILE_URL =
-  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}";
-export const ESRI_TOPO_ATTRIBUTION = "Tiles &copy; Esri";
+export const OPENFREEMAP_BRIGHT_STYLE =
+  "https://tiles.openfreemap.org/styles/bright";
 
 export const MAP_JUMP_HUBS: Array<{
   id: string;
@@ -21,10 +20,10 @@ export const MAP_JUMP_HUBS: Array<{
   lng: number;
   zoom: number;
 }> = [
-  { id: "all", label: "서울 전체", lat: 37.542, lng: 127.005, zoom: 11 },
-  { id: "hangang", label: "한강·여의도·잠실", lat: 37.518, lng: 127.002, zoom: 12 },
-  { id: "seongsu", label: "성수·한남·남산", lat: 37.545, lng: 127.028, zoom: 13 },
-  { id: "mountain", label: "북한산·인왕산·청계산", lat: 37.565, lng: 127.002, zoom: 11 },
+  { id: "all", label: "서울 전체", lat: 37.542, lng: 127.005, zoom: 10.7 },
+  { id: "hangang", label: "한강", lat: 37.518, lng: 127.002, zoom: 12 },
+  { id: "seongsu", label: "성수·남산", lat: 37.545, lng: 127.028, zoom: 12.6 },
+  { id: "mountain", label: "북한산·청계산", lat: 37.565, lng: 127.002, zoom: 10.5 },
 ];
 
 export const HOST_PIN_PRESETS: Array<{
@@ -113,12 +112,11 @@ const SPORT_EMOJI: Record<SportCategory, string> = {
   climbing: "🧗",
 };
 
-export function formatPinLabel(
-  session: Pick<SessionItem, "sportCategory" | "pricingType" | "priceKrw" | "isSponsored">
+export function formatShortPrice(
+  session: Pick<SessionItem, "pricingType" | "priceKrw">
 ): string {
-  const emoji = session.isSponsored ? "⚡" : SPORT_EMOJI[session.sportCategory] ?? "⚡";
-  if (session.pricingType === "free") return `${emoji} FREE`;
-  if (session.pricingType === "sponsor") return `⚡ FREE`;
+  if (session.pricingType === "free") return "FREE";
+  if (session.pricingType === "sponsor") return "FREE";
   if (session.pricingType === "deposit") {
     const shortWon =
       session.priceKrw >= 10000
@@ -126,9 +124,46 @@ export function formatPinLabel(
           ? `${session.priceKrw / 10000}만`
           : `${(session.priceKrw / 10000).toFixed(1)}만`
         : `${Math.round(session.priceKrw / 1000)}천`;
-    return `${emoji} 보증금 ${shortWon}`;
+    return `보증금 ${shortWon}`;
   }
-  return `${emoji} ${session.priceKrw.toLocaleString("ko-KR")}원`;
+  return `${session.priceKrw.toLocaleString("ko-KR")}원`;
+}
+
+export function getShortSpotName(
+  session: Pick<SessionItem, "locationName" | "region">
+): string {
+  const loc = session.locationName.trim();
+  const knownSpots = [
+    "여의나루",
+    "반포 한강",
+    "잠실",
+    "북한산",
+    "인왕산",
+    "서울숲",
+    "성수",
+    "한강진",
+    "청계산",
+    "남산",
+  ];
+  for (const spot of knownSpots) {
+    if (loc.includes(spot)) return spot;
+  }
+  const firstToken = loc.split(/\s+/)[0];
+  if (firstToken && firstToken.length <= 8) return firstToken;
+  return session.region.split("·").pop() || "서울";
+}
+
+export function formatBeaconTooltip(
+  session: Pick<SessionItem, "locationName" | "region" | "pricingType" | "priceKrw">
+): string {
+  return `${getShortSpotName(session)} · ${formatShortPrice(session)}`;
+}
+
+export function formatPinLabel(
+  session: Pick<SessionItem, "sportCategory" | "pricingType" | "priceKrw" | "isSponsored">
+): string {
+  const emoji = session.isSponsored ? "⚡" : SPORT_EMOJI[session.sportCategory] ?? "⚡";
+  return `${emoji} ${formatShortPrice(session)}`;
 }
 
 export function getSessionSpecStamp(session: SessionItem): string {

@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
+  ArrowRight,
+  BadgeCheck,
   Clock,
   List,
   Loader2,
@@ -15,9 +17,9 @@ import {
   X,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
-import { SessionCard } from "./SessionCard";
 import { UnifiedMapPane } from "./UnifiedMapPane";
 import {
+  PILLAR_CONFIG,
   PricingType,
   REGION_GROUPS,
   ScheduleType,
@@ -27,11 +29,16 @@ import {
   TimeSlotFilter,
   matchesRegionGroup,
 } from "@/lib/types";
-import { matchesTimeSlot } from "@/lib/format";
+import {
+  formatPriceLabel,
+  formatTimeOnly,
+  matchesTimeSlot,
+} from "@/lib/format";
 import {
   GeoCoords,
   formatDistanceKm,
   getSessionCoords,
+  getSessionSpecStamp,
   haversineKm,
 } from "@/lib/geo";
 
@@ -75,15 +82,31 @@ const PRICE_FILTERS: Array<{ id: "all" | PricingType; label: string }> = [
   { id: "sponsor", label: "브랜드 시착" },
 ];
 
-const WEEKDAYS_LONG = [
-  "일요일",
-  "월요일",
-  "화요일",
-  "수요일",
-  "목요일",
-  "금요일",
-  "토요일",
-];
+const WEEKDAYS_EN = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+
+function subscribeDesktopMedia(onStoreChange: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const mq = window.matchMedia("(min-width: 1024px)");
+  mq.addEventListener("change", onStoreChange);
+  return () => mq.removeEventListener("change", onStoreChange);
+}
+
+function getDesktopSnapshot(): boolean | null {
+  if (typeof window === "undefined") return null;
+  return window.matchMedia("(min-width: 1024px)").matches;
+}
+
+function getDesktopServerSnapshot(): boolean | null {
+  return null;
+}
+
+function useIsDesktop(): boolean | null {
+  return useSyncExternalStore(
+    subscribeDesktopMedia,
+    getDesktopSnapshot,
+    getDesktopServerSnapshot
+  );
+}
 
 function effectiveDate(s: SessionItem): string {
   return s.nextOccurrenceAt || s.startsAt;
@@ -110,30 +133,28 @@ function groupByDate<T extends { session: SessionItem }>(entries: T[]) {
     {
       key: string;
       datePrimary: string;
-      daySecondary: string;
+      dateCode: string;
       items: T[];
     }
   >();
 
   for (const entry of entries) {
     const d = new Date(effectiveDate(entry.session));
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
-      d.getDate()
-    ).padStart(2, "0")}`;
-    const dKey = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    const m = d.getMonth() + 1;
+    const day = d.getDate();
+    const key = `${d.getFullYear()}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const dKey = `${d.getFullYear()}-${d.getMonth()}-${day}`;
 
-    let datePrimary = `${d.getMonth() + 1}월 ${d.getDate()}일`;
-    let daySecondary = WEEKDAYS_LONG[d.getDay()];
+    const dateCode = `${String(m).padStart(2, "0")}.${String(day).padStart(2, "0")} ${WEEKDAYS_EN[d.getDay()]}`;
+    let datePrimary = `${m}월 ${day}일`;
     if (dKey === todayKey) {
       datePrimary = "오늘";
-      daySecondary = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEKDAYS_LONG[d.getDay()]}`;
     } else if (dKey === tomorrowKey) {
       datePrimary = "내일";
-      daySecondary = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEKDAYS_LONG[d.getDay()]}`;
     }
 
     if (!map.has(key)) {
-      map.set(key, { key, datePrimary, daySecondary, items: [] });
+      map.set(key, { key, datePrimary, dateCode, items: [] });
     }
     map.get(key)!.items.push(entry);
   }
@@ -162,6 +183,8 @@ export function UnifiedSessionExplorer({
     showToast,
   } = useApp();
 
+  const isDesktop = useIsDesktop();
+
   const [areaTab, setAreaTab] = useState<CoreAreaTab>(
     sportToCoreAreaTab(initialSport)
   );
@@ -181,6 +204,7 @@ export function UnifiedSessionExplorer({
   const [locating, setLocating] = useState(false);
   const [activeHub, setActiveHub] = useState<string>("all");
   const [mobileMode, setMobileMode] = useState<"list" | "map">("list");
+  const [mapExpanded, setMapExpanded] = useState(false);
 
   const openSessions = useMemo(
     () =>
@@ -296,9 +320,9 @@ export function UnifiedSessionExplorer({
 
   const handleSelectPin = (sessionId: string | null) => {
     setSelectedId(sessionId);
-    if (sessionId && typeof window !== "undefined" && window.innerWidth >= 1024) {
-      const cardEl = document.getElementById(`session-card-${sessionId}`);
-      cardEl?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (sessionId && isDesktop) {
+      const rowEl = document.getElementById(`session-row-${sessionId}`);
+      rowEl?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
   };
 
@@ -383,7 +407,7 @@ export function UnifiedSessionExplorer({
   return (
     <section id="discover" className="scroll-mt-20 space-y-5">
       {/* ============================================================ */}
-      {/* 1. UNIFIED 1-LINE CONTROL BAR (Zero 3-Way View Toggle)       */}
+      {/* 1. UNIFIED 1-LINE CONTROL BAR                                */}
       {/* ============================================================ */}
       <div className="space-y-3 border-b border-black/[0.07] pb-3.5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -616,15 +640,15 @@ export function UnifiedSessionExplorer({
       </div>
 
       {/* ============================================================ */}
-      {/* 2. UNIFIED SPLIT EXPERIENCE (Desktop 7:5 / Mobile Toggle)    */}
+      {/* 2. MOBILE-ONLY MAP VIEW (Single Mount — Zero Duplicate Pins) */}
       {/* ============================================================ */}
-      {/* Mobile-only Map Mode */}
-      {mobileMode === "map" && (
+      {isDesktop === false && mobileMode === "map" && (
         <div className="lg:hidden">
           <UnifiedMapPane
             items={enrichedFiltered}
             hoveredId={hoveredId}
             selectedId={selectedId}
+            onHoverPin={setHoveredId}
             onSelectPin={handleSelectPin}
             userPos={userPos}
             locating={locating}
@@ -636,21 +660,26 @@ export function UnifiedSessionExplorer({
         </div>
       )}
 
-      {/* Main Split Grid (Desktop always shows both 7:5; Mobile shows list when mobileMode === "list") */}
+      {/* ============================================================ */}
+      {/* 3. ATHLETIC EDITORIAL FEED (7 Cols) + STICKY RADAR MAP (5)   */}
+      {/* ============================================================ */}
       <div
-        className={`grid grid-cols-1 lg:grid-cols-12 lg:gap-7 ${
-          mobileMode === "map" ? "hidden lg:grid" : ""
+        className={`grid grid-cols-1 lg:grid-cols-12 lg:gap-8 ${
+          isDesktop === false && mobileMode === "map" ? "hidden" : ""
         }`}
       >
-        {/* LEFT 7 COLS: Unified Date-Grouped Photo Card Feed (Cards + Timeline merged) */}
-        <div className="min-w-0 lg:col-span-7 space-y-8">
+        {/* LEFT 7 COLS: Back to Raw Race-Sheet Date Groups + 4:3 Editorial Photo Rows */}
+        <div className="min-w-0 lg:col-span-7 space-y-7">
           {loadingLive && enrichedFiltered.length === 0 ? (
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="space-y-4">
               {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="space-y-3">
-                  <div className="aspect-[4/3] animate-pulse rounded-2xl bg-black/[0.05]" />
-                  <div className="h-4 w-2/3 animate-pulse rounded bg-black/[0.05]" />
-                  <div className="h-3 w-1/2 animate-pulse rounded bg-black/[0.04]" />
+                <div key={i} className="flex items-center gap-4 py-3">
+                  <div className="h-[84px] w-[112px] sm:h-[98px] sm:w-[134px] shrink-0 animate-pulse rounded-xl bg-black/[0.06]" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-3 w-1/3 animate-pulse rounded bg-black/[0.05]" />
+                    <div className="h-4 w-3/4 animate-pulse rounded bg-black/[0.06]" />
+                    <div className="h-3 w-1/2 animate-pulse rounded bg-black/[0.04]" />
+                  </div>
                 </div>
               ))}
             </div>
@@ -680,46 +709,174 @@ export function UnifiedSessionExplorer({
             </div>
           ) : (
             dateGroups.map((group, idx) => (
-              <div key={group.key} className="space-y-4">
-                {/* Date Group Header with Volt Lime Dot on First Group */}
-                <div className="flex items-baseline gap-2.5 border-b border-black/[0.06] pb-2">
+              <div key={group.key} className="space-y-1.5">
+                {/* Sports Timetable Date Anchor Header (No Luma dashed rail) */}
+                <div className="flex items-center gap-2.5 pb-1.5">
                   <span
-                    className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-                      idx === 0
-                        ? "bg-[#C8FF00] ring-2 ring-[#111315]/80"
-                        : "bg-black/20"
+                    className={`h-4 w-1.5 shrink-0 rounded-full ${
+                      idx === 0 ? "bg-[#C8FF00]" : "bg-[#111315]/20"
                     }`}
                   />
-                  <h2 className="font-display text-[17px] font-extrabold tracking-[-0.025em] text-[#111315]">
+                  <h2 className="font-display text-[16px] font-extrabold tracking-[-0.025em] text-[#111315]">
                     {group.datePrimary}
                   </h2>
-                  <span className="text-[13px] font-medium text-[#8B9098]">
-                    {group.daySecondary}
-                  </span>
-                  <span className="ml-auto font-grotesk text-[11px] font-semibold text-[#8B9098]">
-                    {group.items.length}개
+                  <span className="font-grotesk text-[12px] font-semibold uppercase tracking-wider text-[#8B9098]">
+                    {group.dateCode}
                   </span>
                 </div>
 
-                {/* 2-Col Editorial Photo Cards (1-Col on Mobile) */}
-                <div className="grid grid-cols-1 gap-x-5 gap-y-6 sm:grid-cols-2">
+                {/* Editorial Rows on Canvas (Float to White on Hover) */}
+                <div className="divide-y divide-black/[0.06]">
                   {group.items.map(({ session, distKm }) => {
                     const host = getHostById(session.hostId);
                     const counts = getSessionCounts(session.id);
+                    const occupied = counts.confirmed + counts.pending;
+                    const spotsLeft = counts.spotsLeft;
+                    const specStamp = getSessionSpecStamp(session);
+                    const isSelected = selectedId === session.id;
+                    const isSponsored =
+                      session.isSponsored || session.pricingType === "sponsor";
+                    const microTag = isSponsored
+                      ? "BRAND SPONSOR"
+                      : PILLAR_CONFIG[session.pillar].label;
+                    const timeText =
+                      session.recurrenceLabel ||
+                      formatTimeOnly(effectiveDate(session));
+
                     return (
-                      <SessionCard
-                        key={session.id}
-                        session={session}
-                        host={host}
-                        confirmedCount={counts.confirmed}
-                        pendingCount={counts.pending}
-                        spotsLeft={counts.spotsLeft}
-                        distanceLabel={
-                          distKm !== null ? formatDistanceKm(distKm) : undefined
-                        }
-                        highlighted={selectedId === session.id}
-                        onHover={setHoveredId}
-                      />
+                      <div key={session.id} id={`session-row-${session.id}`}>
+                        <Link
+                          href={`/s/${session.slug}`}
+                          data-testid="editorial-session-row"
+                          onMouseEnter={() => setHoveredId(session.id)}
+                          onMouseLeave={() =>
+                            setHoveredId((prev) =>
+                              prev === session.id ? null : prev
+                            )
+                          }
+                          onFocus={() => setHoveredId(session.id)}
+                          onBlur={() =>
+                            setHoveredId((prev) =>
+                              prev === session.id ? null : prev
+                            )
+                          }
+                          className={`group -mx-2.5 flex items-center gap-3 sm:gap-4 rounded-2xl px-2.5 py-3.5 transition ${
+                            isSelected
+                              ? "bg-white ring-1 ring-[#111315] shadow-[0_8px_28px_-14px_rgba(17,19,21,0.16)]"
+                              : "hover:bg-white hover:shadow-[0_8px_28px_-14px_rgba(17,19,21,0.14)]"
+                          }`}
+                        >
+                          {/* Left: 4:3 Wide Athletic Photo + Bottom-Left Spec Stamp */}
+                          <div className="relative h-[72px] w-[96px] sm:h-[98px] sm:w-[134px] shrink-0 overflow-hidden rounded-xl bg-[#EAEAE4]">
+                            <img
+                              src={session.posterUrl}
+                              alt={session.title}
+                              className="h-full w-full object-cover transition duration-500 ease-out group-hover:scale-[1.05]"
+                            />
+                            {specStamp && (
+                              <span className="pointer-events-none absolute bottom-1.5 left-1.5 max-w-[90%] truncate rounded-md bg-[#111315]/78 px-1.5 py-0.5 font-grotesk text-[9.5px] sm:text-[10px] font-bold tracking-[0.02em] text-white backdrop-blur-sm">
+                                {specStamp}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Center: Kinetic Info Stack */}
+                          <div className="min-w-0 flex-1 space-y-1">
+                            {/* Line 1: Time + Micro Tag + Urgency (+ Mobile Inline Price Pill) */}
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11.5px] sm:text-[12px]">
+                                <span className="font-grotesk font-bold text-[#111315]">
+                                  {timeText}
+                                </span>
+                                <span className="text-black/20">·</span>
+                                <span
+                                  className={`font-semibold ${
+                                    isSponsored
+                                      ? "font-grotesk text-[11px] font-bold tracking-tight text-[#111315]"
+                                      : "text-[#5C6066]"
+                                  }`}
+                                >
+                                  {microTag}
+                                </span>
+                                {spotsLeft > 0 && spotsLeft <= 4 && (
+                                  <>
+                                    <span className="text-black/20">·</span>
+                                    <span className="font-bold text-[#FF4D2A]">
+                                      잔여 {spotsLeft}석
+                                    </span>
+                                  </>
+                                )}
+                              </div>
+                              <span
+                                className={`sm:hidden shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 font-display text-[10.5px] font-extrabold text-[#111315] ${
+                                  isSelected ? "bg-[#C8FF00]" : "bg-black/[0.06]"
+                                }`}
+                              >
+                                {formatPriceLabel(
+                                  session.pricingType,
+                                  session.priceKrw
+                                )}
+                              </span>
+                            </div>
+
+                            {/* Line 2: Title (Full width on mobile for crisp 2-line readability) */}
+                            <h3 className="font-display text-[14.5px] sm:text-[17px] font-extrabold leading-snug tracking-[-0.025em] text-[#111315] line-clamp-2">
+                              {session.title}
+                            </h3>
+
+                            {/* Line 3: Host + Venue + GPS Distance */}
+                            <div className="flex items-center gap-1 min-w-0 text-[11.5px] sm:text-[12px] text-[#5C6066]">
+                              <span className="inline-flex shrink-0 max-w-[108px] sm:max-w-[140px] items-center gap-0.5 font-medium text-[#3F4349]">
+                                <span className="truncate">
+                                  {host?.name ?? "호스트"}
+                                </span>
+                                {host?.isVerified && (
+                                  <BadgeCheck className="h-3 w-3 shrink-0 text-[#3B82F6]" />
+                                )}
+                              </span>
+                              <span className="shrink-0 text-black/25">·</span>
+                              <span className="truncate">
+                                {session.locationName}
+                              </span>
+                              {distKm !== null && (
+                                <>
+                                  <span className="shrink-0 text-black/25">·</span>
+                                  <span className="shrink-0 font-grotesk font-semibold text-[#111315]">
+                                    {formatDistanceKm(distKm)}
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Right: Desktop Price Pill + Status & Hover Arrow */}
+                          <div className="hidden sm:flex shrink-0 flex-col items-end justify-between self-stretch py-0.5">
+                            <span
+                              className={`whitespace-nowrap rounded-full px-2.5 py-1 font-display text-[12px] font-extrabold text-[#111315] transition ${
+                                isSelected
+                                  ? "bg-[#C8FF00]"
+                                  : "bg-black/[0.05] group-hover:bg-[#C8FF00]"
+                              }`}
+                            >
+                              {formatPriceLabel(
+                                session.pricingType,
+                                session.priceKrw
+                              )}
+                            </span>
+
+                            <div className="flex items-center gap-1 text-[11px] font-medium text-[#8B9098]">
+                              <span className="whitespace-nowrap">
+                                {spotsLeft === 0
+                                  ? "대기 가능"
+                                  : occupied > 0
+                                    ? `${occupied}명 참여`
+                                    : "모집 중"}
+                              </span>
+                              <ArrowRight className="h-3 w-3 -translate-x-1 text-[#111315] opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100" />
+                            </div>
+                          </div>
+                        </Link>
+                      </div>
                     );
                   })}
                 </div>
@@ -728,27 +885,63 @@ export function UnifiedSessionExplorer({
           )}
         </div>
 
-        {/* RIGHT 5 COLS: Sticky Interactive Esri Topo Map (Desktop lg+) */}
-        <div className="hidden lg:block lg:col-span-5">
-          <div className="lg:sticky lg:top-[76px]">
+        {/* RIGHT 5 COLS: Sticky Live Vector Radar Map (Desktop ONLY — Single Mount!) */}
+        {isDesktop === true && !mapExpanded && (
+          <div className="lg:col-span-5">
+            <div className="lg:sticky lg:top-[80px]">
+              <UnifiedMapPane
+                items={enrichedFiltered}
+                hoveredId={hoveredId}
+                selectedId={selectedId}
+                onHoverPin={setHoveredId}
+                onSelectPin={handleSelectPin}
+                userPos={userPos}
+                locating={locating}
+                onLocateMe={handleLocateMe}
+                activeHub={activeHub}
+                onHubJump={handleHubJump}
+                isExpanded={false}
+                onToggleExpand={() => setMapExpanded(true)}
+                heightClassName="h-[calc(100vh-116px)] min-h-[480px]"
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ============================================================ */}
+      {/* 4. EXPANDED WIDE MODAL RADAR MAP (Desktop Maximize2 Button)  */}
+      {/* ============================================================ */}
+      {mapExpanded && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 sm:p-6 backdrop-blur-sm"
+          onClick={() => setMapExpanded(false)}
+        >
+          <div
+            className="w-full max-w-6xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <UnifiedMapPane
               items={enrichedFiltered}
               hoveredId={hoveredId}
               selectedId={selectedId}
+              onHoverPin={setHoveredId}
               onSelectPin={handleSelectPin}
               userPos={userPos}
               locating={locating}
               onLocateMe={handleLocateMe}
               activeHub={activeHub}
               onHubJump={handleHubJump}
-              heightClassName="h-[calc(100vh-100px)] min-h-[520px]"
+              isExpanded
+              onToggleExpand={() => setMapExpanded(false)}
+              heightClassName="h-[84vh] min-h-[540px]"
             />
           </div>
         </div>
-      </div>
+      )}
 
       {/* ============================================================ */}
-      {/* 3. MOBILE AIRBNB-STYLE SINGLE FLOATING MAP/LIST TOGGLE PILL  */}
+      {/* 5. MOBILE AIRBNB-STYLE SINGLE FLOATING MAP/LIST TOGGLE PILL  */}
       {/* ============================================================ */}
       <button
         type="button"
