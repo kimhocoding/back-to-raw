@@ -50,6 +50,8 @@ import {
 } from "@/lib/format";
 import { CheckinPassModal } from "./CheckinPassModal";
 import { FlashEventModal } from "./FlashEventModal";
+import { MiniPinMap } from "./MiniPinMap";
+import { getSessionCoords } from "@/lib/geo";
 
 const PAYMENT_OPTIONS: Array<{ id: PaymentMethod; label: string; sub: string }> = [
   { id: "tosspay", label: "토스페이", sub: "1초 간편결제" },
@@ -278,9 +280,9 @@ export function SessionDetailClient({ slug }: { slug: string }) {
   };
 
   const secondaryBadge = session.isSponsored
-    ? { label: "BRAND SPONSOR", cls: "bg-[#131517] text-white" }
+    ? { label: "BRAND SPONSOR", cls: "bg-[#111315] text-[#C8FF00]" }
     : counts.spotsLeft <= 4 && counts.spotsLeft > 0
-      ? { label: `잔여 ${counts.spotsLeft}석`, cls: "bg-[#C85A32]/12 text-[#C85A32]" }
+      ? { label: `잔여 ${counts.spotsLeft}석`, cls: "bg-[#FF4D2A] text-white" }
       : session.visibility === "members_only"
         ? { label: "멤버 전용", cls: "bg-amber-50 text-amber-800" }
         : session.approvalRequired
@@ -288,6 +290,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
           : session.scheduleType === "regular"
             ? { label: schedule.badge, cls: "bg-black/[0.05] text-[#474B52]" }
             : null;
+  const sessionCoords = getSessionCoords(session);
 
   const badgeRow = (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -356,7 +359,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
       {/* MOBILE FIRST-SCREEN HEADER (Compact title + 16:10 cover + CTA, zero duplicate date/location) */}
       <div className="mb-5 space-y-3 lg:hidden">
         {badgeRow}
-        <h1 className="break-keep text-[26px] font-semibold leading-[1.2] tracking-[-0.03em] text-[#131517]">
+        <h1 className="font-display text-[26px] font-extrabold leading-[1.2] tracking-[-0.03em] text-[#111315]">
           {session.title}
         </h1>
         <p className="break-keep text-[14px] text-[#696D73]">{session.subtitle}</p>
@@ -473,7 +476,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
           {/* Desktop Category Pills + Title */}
           <div className="hidden lg:block">
             {badgeRow}
-            <h1 className="mt-2.5 break-keep text-[34px] font-semibold leading-[1.18] tracking-[-0.03em] text-[#131517]">
+            <h1 className="mt-2.5 font-display text-[34px] font-extrabold leading-[1.16] tracking-[-0.035em] text-[#111315]">
               {session.title}
             </h1>
             <p className="mt-2 break-keep text-[15px] text-[#696D73]">{session.subtitle}</p>
@@ -481,8 +484,8 @@ export function SessionDetailClient({ slug }: { slug: string }) {
 
           {/* Restrained Inline Barrier-Relief Meta Line (Zero Box) */}
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-y border-black/[0.06] py-2.5 text-[12px] text-[#696D73]">
-            <span className="inline-flex items-center gap-1 font-medium text-[#131517]">
-              <Sparkles className="h-3.5 w-3.5 text-[#C85A32]" />
+            <span className="inline-flex items-center gap-1 font-semibold text-[#111315]">
+              <Sparkles className="h-3.5 w-3.5 text-[#FF4D2A]" />
               혼자 참여 환영
             </span>
             {isBeginnerFriendly && (
@@ -565,24 +568,33 @@ export function SessionDetailClient({ slug }: { slug: string }) {
               </div>
 
               {(isConfirmed || isStaff) && session.exactMeetingNote ? (
-                <p className="pl-14 text-[12px] text-[#131517]">
+                <p className="pl-14 text-[12px] text-[#111315]">
                   <span className="font-semibold">상세 집결 안내: </span>
                   {session.exactMeetingNote}
                 </p>
               ) : (
-                <p className="pl-14 text-[11px] text-[#959AA1]">
+                <p className="pl-14 text-[11px] text-[#8B9098]">
                   세부 집결지와 오픈채팅 링크는 참여 확정 즉시 안전하게 공개됩니다.
                 </p>
               )}
+
+              {/* Compact 180px Interactive Mini Pin Map */}
+              <div className="pt-1">
+                <MiniPinMap
+                  lat={sessionCoords.lat}
+                  lng={sessionCoords.lng}
+                  label={session.locationName}
+                />
+              </div>
             </div>
 
             {/* Row 3: Host Announcement (clean inline accent bar, zero floating box) */}
             {session.hostAnnouncement && (
               <div className="pt-4">
-                <div className="flex items-start gap-2.5 border-l-2 border-[#C85A32] pl-3">
-                  <Megaphone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C85A32]" />
+                <div className="flex items-start gap-2.5 border-l-2 border-[#FF4D2A] pl-3">
+                  <Megaphone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FF4D2A]" />
                   <div className="text-[13px]">
-                    <span className="font-semibold text-[#131517]">호스트 공지 · </span>
+                    <span className="font-semibold text-[#111315]">호스트 공지 · </span>
                     <span className="text-[#474B52]">{session.hostAnnouncement}</span>
                   </div>
                 </div>

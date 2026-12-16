@@ -104,6 +104,8 @@ export interface CreateSessionInput {
   refundPolicy: string;
   region: string;
   locationName: string;
+  lat?: number | null;
+  lng?: number | null;
   startsAt: string;
   durationMin: number;
   capacity: number;
@@ -341,6 +343,8 @@ function mapSessionRow(
     refundPolicy: row.refund_policy ?? "",
     region: row.region,
     locationName: row.location_name,
+    lat: row.lat !== null && row.lat !== undefined ? Number(row.lat) : null,
+    lng: row.lng !== null && row.lng !== undefined ? Number(row.lng) : null,
     startsAt: row.starts_at,
     durationMin: Number(row.duration_min ?? 90),
     capacity: Number(row.capacity ?? 20),
@@ -1399,6 +1403,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             refund_policy: input.refundPolicy,
             region: input.region,
             location_name: input.locationName,
+            lat: input.lat ?? null,
+            lng: input.lng ?? null,
             starts_at: input.startsAt,
             duration_min: input.durationMin,
             capacity: input.capacity,
@@ -1489,6 +1495,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         refundPolicy: origin.refundPolicy,
         region: origin.region,
         locationName: origin.locationName,
+        lat: origin.lat ?? null,
+        lng: origin.lng ?? null,
         startsAt: nextDate.toISOString(),
         durationMin: origin.durationMin,
         capacity: origin.capacity,

@@ -65,7 +65,7 @@ export function TimelineSessionRow({
         </div>
 
         {/* Line 2: Clean Title */}
-        <h3 className="line-clamp-2 sm:line-clamp-1 text-[15px] sm:text-[16px] font-semibold leading-snug tracking-[-0.02em] text-[#131517] group-hover:text-black">
+        <h3 className="line-clamp-2 sm:line-clamp-1 font-display text-[15px] sm:text-[16px] font-bold leading-snug tracking-[-0.025em] text-[#111315]">
           {session.title}
         </h3>
 
@@ -96,13 +96,13 @@ export function TimelineSessionRow({
                 · 대기 가능
               </span>
             ) : isUrgent ? (
-              <span className="shrink-0 text-[11px] font-semibold text-[#C85A32]">
+              <span className="shrink-0 font-display text-[11px] font-bold text-[#FF4D2A]">
                 · 잔여 {spotsLeft}석
               </span>
             ) : null}
           </div>
 
-          <span className="shrink-0 font-semibold text-[#131517]">
+          <span className="shrink-0 font-display font-bold text-[#111315]">
             {formatPriceLabel(session.pricingType, session.priceKrw)}
           </span>
         </div>

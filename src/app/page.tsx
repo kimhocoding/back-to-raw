@@ -8,6 +8,7 @@ import {
   Check,
   LayoutGrid,
   LayoutList,
+  Map as MapIcon,
   Plus,
   Search,
 } from "lucide-react";
@@ -15,6 +16,7 @@ import { useApp } from "@/lib/store";
 import { SessionItem } from "@/lib/types";
 import { TimelineSessionRow } from "@/components/TimelineSessionRow";
 import { SessionCard } from "@/components/SessionCard";
+import { SessionMapExplorer } from "@/components/SessionMapExplorer";
 
 type HomeSportTab = "all" | "running" | "outdoor" | "hyrox" | "wellness";
 
@@ -94,11 +96,12 @@ export default function DiscoverHomePage() {
     getHostById,
     getSessionCounts,
     toggleFollowHost,
+    showToast,
   } = useApp();
 
   const [sportTab, setSportTab] = useState<HomeSportTab>("all");
   const [query, setQuery] = useState("");
-  const [viewMode, setViewMode] = useState<"grid" | "timeline">("grid");
+  const [viewMode, setViewMode] = useState<"grid" | "timeline" | "map">("grid");
 
   const openSessions = useMemo(
     () =>
@@ -146,51 +149,67 @@ export default function DiscoverHomePage() {
     return qs ? `/sessions?${qs}` : "/sessions";
   }, [sportTab]);
 
+  const openMapView = () => {
+    setViewMode("map");
+    document.getElementById("discover")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6 space-y-10 sm:space-y-12">
       {/* ============================================================ */}
-      {/* 1. ULTRA-SLIM EDITORIAL HEADER (Top ~20% — Feed visible immediately) */}
+      {/* 1. ATHLETIC EDITORIAL SLIM HEADER                            */}
       {/* ============================================================ */}
       <section className="pt-5 sm:pt-7 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div className="space-y-1.5">
-          <p className="text-[11px] font-medium tracking-[0.06em] text-[#959AA1] uppercase">
-            Return to Raw Energy
-          </p>
-          <h1 className="text-[26px] sm:text-[34px] font-semibold leading-[1.18] tracking-[-0.03em] text-[#131517]">
+        <div className="space-y-2">
+          {/* Live Pulsing Status Chip */}
+          <div className="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white/90 px-3 py-1 text-[11px] font-semibold text-[#111315] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <span className="h-2 w-2 rounded-full bg-[#B8F200] animate-pulse ring-2 ring-[#C8FF00]/50" />
+            <span>
+              지금 <strong className="font-grotesk">{openSessions.length}개</strong> 세션 모집 중 · 서울·부산·제주
+            </span>
+          </div>
+
+          <h1 className="font-display text-[26px] sm:text-[36px] font-extrabold leading-[1.16] tracking-[-0.035em] text-[#111315]">
             함께 움직일 때,{" "}
-            <span className="luma-gradient-text">가장 살아있는 에너지</span>
+            <span className="volt-highlight">가장 살아있는 에너지</span>
           </h1>
-          <p className="text-[14px] text-[#696D73]">
-            러닝·트레일·HYROX·리커버리 세션을 발견하고 5초 만에 참여하세요.
+
+          <p className="text-[14px] text-[#5C6066]">
+            러닝·트레일·HYROX·리커버리 세션을 지도와 피드로 발견하고 5초 만에 참여하세요.
           </p>
         </div>
 
-        {/* Minimal Quick Search */}
+        {/* Minimal Search + Hip Map Trigger */}
         <div className="flex items-center gap-2 w-full md:w-auto">
-          <div className="relative flex-1 md:w-64">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#959AA1]" />
+          <div className="relative flex-1 md:w-56">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8B9098]" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="지역, 종목, 호스트 검색..."
-              className="w-full rounded-full border border-black/[0.09] bg-white py-2 pl-9.5 pr-4 text-[13px] text-[#131517] outline-none placeholder:text-[#959AA1] transition focus:border-black/25"
+              className="w-full rounded-full border border-black/[0.09] bg-white py-2 pl-9.5 pr-4 text-[13px] text-[#111315] outline-none placeholder:text-[#8B9098] transition focus:border-[#111315]"
             />
           </div>
-          <Link
-            href="/studio/new"
-            className="hidden sm:inline-flex shrink-0 items-center rounded-full bg-[#131517] px-4 py-2 text-[13px] font-medium text-white transition hover:bg-[#2C2F33]"
+          <button
+            type="button"
+            onClick={openMapView}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-bold transition ${
+              viewMode === "map"
+                ? "bg-[#C8FF00] text-[#111315] ring-1 ring-[#111315]/15"
+                : "bg-[#111315] text-white hover:text-[#C8FF00] hover:ring-2 hover:ring-[#C8FF00]/50"
+            }`}
           >
-            세션 열기
-          </Link>
+            <MapIcon className="h-3.5 w-3.5" />
+            지도에서 찾기
+          </button>
         </div>
       </section>
 
       {/* ============================================================ */}
-      {/* 2. SINGLE-LINE SIMPLE FILTER + PHOTO-FIRST EDITORIAL FEED    */}
+      {/* 2. SINGLE-LINE FILTER + PHOTO / TIMELINE / MAP FEED          */}
       {/* ============================================================ */}
       <section id="discover" className="scroll-mt-20 space-y-6">
-        {/* Clean 1-Line Filter Bar (5 Sport Underline Tabs + Detail Link + View Toggle) */}
         <div className="flex flex-col gap-3 border-b border-black/[0.07] pb-0 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-5 overflow-x-auto no-scrollbar scroll-fade-x">
             {HOME_SPORT_TABS.map((tab) => {
@@ -202,13 +221,13 @@ export default function DiscoverHomePage() {
                   onClick={() => setSportTab(tab.id)}
                   className={`relative shrink-0 pb-3 text-[14px] transition ${
                     active
-                      ? "font-semibold text-[#131517]"
-                      : "font-medium text-[#696D73] hover:text-[#131517]"
+                      ? "font-bold text-[#111315]"
+                      : "font-medium text-[#5C6066] hover:text-[#111315]"
                   }`}
                 >
                   {tab.label}
                   {active && (
-                    <span className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full bg-[#131517]" />
+                    <span className="absolute bottom-0 left-0 right-0 h-[2.5px] rounded-full bg-[#111315]" />
                   )}
                 </button>
               );
@@ -218,43 +237,56 @@ export default function DiscoverHomePage() {
           <div className="flex items-center justify-between sm:justify-end gap-3 pb-2.5 sm:pb-3">
             <Link
               href={allSessionsHref}
-              className="inline-flex items-center gap-1 text-[13px] font-medium text-[#696D73] transition hover:text-[#131517]"
+              className="inline-flex items-center gap-1 text-[13px] font-medium text-[#5C6066] transition hover:text-[#111315]"
             >
-              상세 필터로 찾기 <ArrowRight className="h-3.5 w-3.5" />
+              상세 필터 <ArrowRight className="h-3.5 w-3.5" />
             </Link>
 
-            <div className="inline-flex rounded-full bg-black/[0.05] p-0.5">
+            <div className="inline-flex rounded-full bg-black/[0.06] p-0.5">
               <button
                 type="button"
                 onClick={() => setViewMode("grid")}
                 aria-label="카드 보기"
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium transition ${
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold transition ${
                   viewMode === "grid"
-                    ? "bg-white text-[#131517] shadow-sm"
-                    : "text-[#696D73] hover:text-[#131517]"
+                    ? "bg-white text-[#111315] shadow-sm"
+                    : "text-[#5C6066] hover:text-[#111315]"
                 }`}
               >
                 <LayoutGrid className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">카드</span>
+                <span>카드</span>
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode("timeline")}
-                aria-label="타임라인 보기"
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium transition ${
+                aria-label="일정 보기"
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold transition ${
                   viewMode === "timeline"
-                    ? "bg-white text-[#131517] shadow-sm"
-                    : "text-[#696D73] hover:text-[#131517]"
+                    ? "bg-white text-[#111315] shadow-sm"
+                    : "text-[#5C6066] hover:text-[#111315]"
                 }`}
               >
                 <LayoutList className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">일정</span>
+                <span>일정</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("map")}
+                aria-label="지도 보기"
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold transition ${
+                  viewMode === "map"
+                    ? "bg-[#111315] text-[#C8FF00] shadow-sm"
+                    : "text-[#5C6066] hover:text-[#111315]"
+                }`}
+              >
+                <MapIcon className="h-3.5 w-3.5" />
+                <span>지도</span>
               </button>
             </div>
           </div>
         </div>
 
-        {/* Photo-First Editorial Feed */}
+        {/* Feed Body */}
         {loadingLive && previewSessions.length === 0 ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {[0, 1, 2].map((i) => (
@@ -265,12 +297,12 @@ export default function DiscoverHomePage() {
               </div>
             ))}
           </div>
-        ) : previewSessions.length === 0 ? (
+        ) : filteredSessions.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-black/15 bg-white/80 p-12 text-center">
-            <p className="text-[15px] font-semibold text-[#131517]">
+            <p className="text-[15px] font-bold text-[#111315]">
               조건에 맞는 오픈 세션이 없습니다.
             </p>
-            <p className="mt-1 text-[13px] text-[#696D73]">
+            <p className="mt-1 text-[13px] text-[#5C6066]">
               검색어를 지우거나 전체 세션에서 원하는 모임을 찾아보세요.
             </p>
             <div className="mt-5 flex justify-center gap-2">
@@ -280,18 +312,25 @@ export default function DiscoverHomePage() {
                   setSportTab("all");
                   setQuery("");
                 }}
-                className="rounded-full bg-black/[0.06] px-4 py-2 text-[13px] font-medium text-[#131517]"
+                className="rounded-full bg-black/[0.06] px-4 py-2 text-[13px] font-semibold text-[#111315]"
               >
                 초기화
               </button>
               <Link
                 href="/sessions"
-                className="rounded-full bg-[#131517] px-4 py-2 text-[13px] font-medium text-white"
+                className="rounded-full bg-[#111315] px-4 py-2 text-[13px] font-semibold text-white"
               >
                 전체 세션 보기
               </Link>
             </div>
           </div>
+        ) : viewMode === "map" ? (
+          <SessionMapExplorer
+            sessions={filteredSessions}
+            getHostById={getHostById}
+            getSessionCounts={getSessionCounts}
+            onNotify={showToast}
+          />
         ) : viewMode === "grid" ? (
           <div className="grid grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
             {previewSessions.map((session) => {
@@ -321,14 +360,14 @@ export default function DiscoverHomePage() {
                     <div className="flex items-center gap-2">
                       <span
                         className={`h-2 w-2 rounded-full ${
-                          idx === 0 ? "bg-[#131517]" : "bg-black/25"
+                          idx === 0 ? "bg-[#111315]" : "bg-black/25"
                         }`}
                       />
-                      <span className="text-[15px] font-semibold text-[#131517]">
+                      <span className="font-display text-[15px] font-bold text-[#111315]">
                         {group.datePrimary}
                       </span>
                     </div>
-                    <p className="text-[13px] text-[#959AA1] md:pl-4 md:mt-0.5">
+                    <p className="text-[13px] text-[#8B9098] md:pl-4 md:mt-0.5">
                       {group.daySecondary}
                     </p>
                   </div>
@@ -356,16 +395,16 @@ export default function DiscoverHomePage() {
         )}
 
         {/* View All Sessions Link */}
-        {filteredSessions.length > 0 && (
+        {filteredSessions.length > 0 && viewMode !== "map" && (
           <div className="pt-2 text-center">
             <Link
               href={allSessionsHref}
-              className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.1] bg-white px-5 py-2.5 text-[13px] font-medium text-[#131517] transition hover:border-black/25"
+              className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.12] bg-white px-5 py-2.5 text-[13px] font-semibold text-[#111315] transition hover:border-[#111315]"
             >
               {remainingCount > 0
                 ? `전체 ${filteredSessions.length}개 세션 모두 보기 (+${remainingCount}개 더)`
                 : `상세 필터로 전체 ${filteredSessions.length}개 탐색`}
-              <ArrowRight className="h-3.5 w-3.5 text-[#696D73]" />
+              <ArrowRight className="h-3.5 w-3.5 text-[#5C6066]" />
             </Link>
           </div>
         )}
@@ -376,12 +415,12 @@ export default function DiscoverHomePage() {
       {/* ============================================================ */}
       <section className="space-y-4 border-t border-black/[0.06] pt-8">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-[#131517]">
+          <h2 className="font-display text-[19px] font-extrabold tracking-[-0.03em] text-[#111315]">
             추천 호스트 & 크루
           </h2>
           <Link
             href="/hosts"
-            className="inline-flex items-center gap-1 text-[13px] font-medium text-[#696D73] hover:text-[#131517]"
+            className="inline-flex items-center gap-1 text-[13px] font-medium text-[#5C6066] hover:text-[#111315]"
           >
             전체 보기 <ArrowRight className="h-3.5 w-3.5" />
           </Link>
@@ -393,23 +432,23 @@ export default function DiscoverHomePage() {
             return (
               <div
                 key={host.id}
-                className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-4 transition hover:border-black/[0.15]"
+                className="flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-4 transition hover:border-black/[0.16]"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <Link
                       href={`/@${host.handle}`}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#131517] text-[12px] font-semibold text-white"
+                      className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#111315] font-display text-[12px] font-bold text-[#C8FF00]"
                     >
                       {host.avatarInitials}
                     </Link>
                     <button
                       type="button"
                       onClick={() => toggleFollowHost(host.id)}
-                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-medium transition ${
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                         isFollowing
-                          ? "bg-black/[0.06] text-[#131517]"
-                          : "bg-[#131517] text-white hover:bg-[#2C2F33]"
+                          ? "bg-black/[0.06] text-[#111315]"
+                          : "bg-[#111315] text-white hover:text-[#C8FF00]"
                       }`}
                     >
                       {isFollowing ? (
@@ -426,20 +465,20 @@ export default function DiscoverHomePage() {
 
                   <Link href={`/@${host.handle}`} className="mt-3 block group">
                     <div className="flex items-center gap-1">
-                      <span className="truncate text-[14px] font-semibold text-[#131517] group-hover:underline">
+                      <span className="truncate font-display text-[14px] font-bold text-[#111315] group-hover:underline">
                         {host.name}
                       </span>
                       {host.isVerified && (
                         <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#3B82F6]" />
                       )}
                     </div>
-                    <p className="mt-0.5 line-clamp-1 text-[12px] text-[#696D73]">
+                    <p className="mt-0.5 line-clamp-1 text-[12px] text-[#5C6066]">
                       {host.tagline}
                     </p>
                   </Link>
                 </div>
 
-                <p className="mt-3 pt-2.5 border-t border-black/[0.05] text-[11px] text-[#959AA1]">
+                <p className="mt-3 pt-2.5 border-t border-black/[0.05] font-grotesk text-[11px] text-[#8B9098]">
                   누적 {host.totalSessionsHosted}회 · 출석률 {host.avgAttendanceRate}%
                 </p>
               </div>
@@ -451,14 +490,14 @@ export default function DiscoverHomePage() {
       {/* Clean 1-Line Host ₩0 Banner */}
       <section className="flex flex-col gap-3 border-t border-black/[0.06] py-6 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-[14px] text-[#474B52]">
-          <strong className="font-semibold text-[#131517]">
+          <strong className="font-display font-bold text-[#111315]">
             호스트 · 크루 평생 월 0원
           </strong>{" "}
           — 구글폼·계좌확인·엑셀 대신 링크 하나로 세션을 운영하세요.
         </p>
         <Link
           href="/studio"
-          className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-[#131517] hover:underline"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#C8FF00] px-4 py-1.5 text-[13px] font-bold text-[#111315] transition hover:brightness-95"
         >
           호스트 스튜디오 시작하기 <ArrowRight className="h-3.5 w-3.5" />
         </Link>

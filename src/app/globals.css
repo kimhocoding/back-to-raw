@@ -1,23 +1,31 @@
 @import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
 
 :root {
-  --bg-canvas: #f7f8f9;
+  --bg-canvas: #f8f8f5;
   --bg-surface: #ffffff;
-  --bg-subtle: rgba(19, 21, 23, 0.05);
-  --bg-subtle-hover: rgba(19, 21, 23, 0.09);
-  --ink-primary: #131517;
-  --ink-secondary: #696d73;
-  --ink-muted: #959aa1;
-  --border-hairline: rgba(19, 21, 23, 0.07);
-  --border-hover: rgba(19, 21, 23, 0.14);
+  --bg-subtle: rgba(17, 19, 21, 0.05);
+  --bg-subtle-hover: rgba(17, 19, 21, 0.09);
+  --ink-primary: #111315;
+  --ink-secondary: #5c6066;
+  --ink-muted: #8b9098;
+  --volt: #c8ff00;
+  --volt-soft: #d8ff33;
+  --coral: #ff4d2a;
+  --border-hairline: rgba(17, 19, 21, 0.07);
+  --border-hover: rgba(17, 19, 21, 0.16);
 }
 
 @theme inline {
   --color-canvas: var(--bg-canvas);
   --color-surface: var(--bg-surface);
   --color-ink: var(--ink-primary);
-  --font-sans: var(--font-inter), "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
-  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  --color-volt: var(--volt);
+  --color-coral: var(--coral);
+  --font-sans: "SUIT Variable", var(--font-grotesk-face), -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  --font-display: var(--font-display-face), "SUIT Variable", var(--font-grotesk-face), sans-serif;
+  --font-grotesk: var(--font-grotesk-face), "SUIT Variable", sans-serif;
+  --font-mono: var(--font-mono-face), ui-monospace, SFMono-Regular, monospace;
 }
 
 * {
@@ -26,7 +34,7 @@
 
 html,
 body {
-  background-color: #ffffff;
+  background-color: #f8f8f5;
   color: var(--ink-primary);
   color-scheme: light;
   word-break: keep-all;
@@ -35,21 +43,43 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Back to Raw editorial warm off-white & stone single-family ambient wash */
+/* Athletic Editorial Light Canvas — Subtle Sunrise Volt & Coral Top Ambient */
 .luma-page-bg {
-  background-color: #fafafa;
-  background-image: radial-gradient(
-    ellipse 70% 280px at 50% 0%,
-    rgba(218, 204, 188, 0.22) 0%,
-    rgba(245, 240, 234, 0.08) 55%,
-    transparent 82%
-  );
+  background-color: #f8f8f5;
+  background-image:
+    radial-gradient(ellipse 52% 240px at 18% 0%, rgba(200, 255, 0, 0.15) 0%, transparent 72%),
+    radial-gradient(ellipse 48% 220px at 84% 0%, rgba(255, 77, 42, 0.10) 0%, transparent 72%);
   background-repeat: no-repeat;
 }
 
-/* Back to Raw restrained terracotta editorial accent */
+/* Hip Volt Lime Highlighter Marker (high-contrast #111315 ink over bottom 36% volt bar) */
+.volt-highlight {
+  color: #111315;
+  background: linear-gradient(
+    to bottom,
+    transparent 58%,
+    #d8ff33 58%,
+    #d8ff33 93%,
+    transparent 93%
+  );
+  padding: 0 0.12em;
+  border-radius: 3px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* Keep legacy class mapped safely to volt-highlight */
 .luma-gradient-text {
-  color: #c85a32;
+  color: #111315;
+  background: linear-gradient(
+    to bottom,
+    transparent 58%,
+    #d8ff33 58%,
+    #d8ff33 93%,
+    transparent 93%
+  );
+  padding: 0 0.12em;
+  border-radius: 3px;
 }
 
 /* Soft ticket stub notches */
@@ -87,4 +117,88 @@ body {
   -webkit-mask-image: linear-gradient(to right, black 88%, transparent 100%);
   mask-image: linear-gradient(to right, black 88%, transparent 100%);
   padding-right: 1.25rem;
+}
+
+/* ============================================================ */
+/* LEAFLET ATHLETIC CAPSULE PINS & CLEAN LIGHT OVERRIDES        */
+/* ============================================================ */
+.leaflet-container {
+  font-family: "SUIT Variable", var(--font-grotesk-face), sans-serif;
+  background: #eff1ec;
+  z-index: 1;
+}
+
+.raw-pin-wrapper {
+  background: transparent !important;
+  border: none !important;
+}
+
+.raw-pin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  border-radius: 9999px;
+  padding: 5px 11px;
+  font-family: var(--font-display-face), "SUIT Variable", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  background: #ffffff;
+  color: #111315;
+  border: 1.5px solid rgba(17, 19, 21, 0.16);
+  box-shadow: 0 4px 14px -4px rgba(17, 19, 21, 0.24);
+  transition: transform 0.16s ease, background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  cursor: pointer;
+}
+
+.raw-pin-pill:hover {
+  transform: scale(1.07);
+  border-color: #111315;
+}
+
+.raw-pin-pill.is-active {
+  background: #111315;
+  color: #c8ff00;
+  border-color: #111315;
+  transform: scale(1.12);
+  box-shadow: 0 10px 26px -6px rgba(17, 19, 21, 0.45), 0 0 0 3px rgba(200, 255, 0, 0.55);
+}
+
+.raw-user-dot {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #2563eb;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.55);
+}
+
+.raw-user-dot::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 9999px;
+  background: rgba(37, 99, 235, 0.25);
+  animation: rawPulse 1.8s ease-out infinite;
+}
+
+@keyframes rawPulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+.leaflet-control-attribution {
+  font-size: 9px !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(4px);
+  border-radius: 8px 0 0 0;
 }

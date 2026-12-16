@@ -122,6 +122,8 @@ export interface SessionItem {
   refundPolicy: string;
   region: string;
   locationName: string;
+  lat?: number | null;
+  lng?: number | null;
   startsAt: string; // ISO string
   durationMin: number;
   capacity: number;

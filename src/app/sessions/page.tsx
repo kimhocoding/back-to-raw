@@ -7,6 +7,7 @@ import {
   Search,
   LayoutList,
   LayoutGrid,
+  Map as MapIcon,
   MapPin,
   SlidersHorizontal,
   ChevronDown,
@@ -19,6 +20,7 @@ import {
 import { useApp } from "@/lib/store";
 import { SessionCard } from "@/components/SessionCard";
 import { TimelineSessionRow } from "@/components/TimelineSessionRow";
+import { SessionMapExplorer } from "@/components/SessionMapExplorer";
 import {
   PILLAR_CONFIG,
   PricingType,
@@ -140,7 +142,7 @@ function AllSessionsInner({
   const [showDetailFilters, setShowDetailFilters] = useState(false);
   const [locating, setLocating] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>("soonest");
-  const [viewMode, setViewMode] = useState<"timeline" | "grid">("timeline");
+  const [viewMode, setViewMode] = useState<"timeline" | "grid" | "map">("timeline");
   const [query, setQuery] = useState("");
   const [visibleLimit, setVisibleLimit] = useState(12);
 
@@ -293,9 +295,9 @@ function AllSessionsInner({
       {/* Compact Header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[24px] sm:text-[28px] font-semibold tracking-[-0.03em] text-[#131517]">
+          <h1 className="font-display text-[24px] sm:text-[28px] font-extrabold tracking-[-0.03em] text-[#111315]">
             {activePillarCfg ? activePillarCfg.fullLabel : "세션 탐색"}
-            <span className="ml-2 text-[16px] font-normal text-[#959AA1]">
+            <span className="ml-2 font-grotesk text-[16px] font-semibold text-[#8B9098]">
               {filteredSessions.length}
             </span>
           </h1>
@@ -305,7 +307,7 @@ function AllSessionsInner({
           <select
             value={sortMode}
             onChange={(e) => setSortMode(e.target.value as SortMode)}
-            className="rounded-full border border-black/[0.08] bg-white px-3 py-1.5 text-[12px] font-medium text-[#131517] outline-none"
+            className="rounded-full border border-black/[0.08] bg-white px-3 py-1.5 text-[12px] font-medium text-[#111315] outline-none"
             aria-label="정렬 기준"
           >
             <option value="soonest">빠른 일정순</option>
@@ -313,15 +315,15 @@ function AllSessionsInner({
             <option value="popular">참여 인기순</option>
           </select>
 
-          <div className="inline-flex rounded-full bg-black/[0.05] p-0.5">
+          <div className="inline-flex rounded-full bg-black/[0.06] p-0.5">
             <button
               type="button"
               onClick={() => setViewMode("timeline")}
-              aria-label="타임라인 보기"
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium transition ${
+              aria-label="일정 보기"
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold transition ${
                 viewMode === "timeline"
-                  ? "bg-white text-[#131517] shadow-sm"
-                  : "text-[#696D73] hover:text-[#131517]"
+                  ? "bg-white text-[#111315] shadow-sm"
+                  : "text-[#5C6066] hover:text-[#111315]"
               }`}
             >
               <LayoutList className="h-3.5 w-3.5" />
@@ -331,14 +333,27 @@ function AllSessionsInner({
               type="button"
               onClick={() => setViewMode("grid")}
               aria-label="카드 보기"
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium transition ${
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold transition ${
                 viewMode === "grid"
-                  ? "bg-white text-[#131517] shadow-sm"
-                  : "text-[#696D73] hover:text-[#131517]"
+                  ? "bg-white text-[#111315] shadow-sm"
+                  : "text-[#5C6066] hover:text-[#111315]"
               }`}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">카드</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("map")}
+              aria-label="지도 보기"
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold transition ${
+                viewMode === "map"
+                  ? "bg-[#111315] text-[#C8FF00] shadow-sm"
+                  : "text-[#5C6066] hover:text-[#111315]"
+              }`}
+            >
+              <MapIcon className="h-3.5 w-3.5" />
+              <span>지도</span>
             </button>
           </div>
         </div>
@@ -592,6 +607,13 @@ function AllSessionsInner({
             </Link>
           </div>
         </div>
+      ) : viewMode === "map" ? (
+        <SessionMapExplorer
+          sessions={filteredSessions}
+          getHostById={getHostById}
+          getSessionCounts={getSessionCounts}
+          onNotify={showToast}
+        />
       ) : viewMode === "timeline" ? (
         <div className="space-y-8 pt-1">
           {dateGroups.map((group, idx) => (
@@ -656,7 +678,7 @@ function AllSessionsInner({
       )}
 
       {/* Load More Pagination */}
-      {hasMore && (
+      {hasMore && viewMode !== "map" && (
         <div className="pt-4 text-center">
           <button
             type="button"

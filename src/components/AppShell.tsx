@@ -72,10 +72,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-7">
             <Link
               href="/"
-              className="flex items-center gap-1.5 text-[15px] font-semibold tracking-[-0.025em] text-[#131517] transition opacity-90 hover:opacity-100"
+              className="group flex items-center gap-2 font-display text-[17px] font-extrabold tracking-[-0.04em] text-[#111315] transition"
             >
               <span>Back to Raw</span>
-              <span className="text-[12px] text-[#C85A32]">✦</span>
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#C8FF00] text-[11px] font-bold text-[#111315] transition-transform duration-200 group-hover:rotate-45">
+                ✦
+              </span>
             </Link>
 
             <nav className="hidden md:flex items-center gap-1">
@@ -113,7 +115,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => openAuthModal()}
-                className="rounded-full bg-[#131517] px-4 py-1.5 text-[13px] font-medium text-white transition hover:bg-[#2C2F33]"
+                className="rounded-full bg-[#111315] px-4 py-1.5 text-[13px] font-semibold text-white transition hover:text-[#C8FF00] hover:ring-2 hover:ring-[#C8FF00]/60"
               >
                 로그인
               </button>
@@ -328,10 +330,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link
             key={item.href}
             href={item.href}
-            className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-[12px] font-medium transition-all ${
+            className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-[12px] font-semibold transition-all ${
               item.active
-                ? "bg-[#131517] text-white"
-                : "text-[#696D73] hover:text-[#131517]"
+                ? "bg-[#111315] text-[#C8FF00]"
+                : "text-[#5C6066] hover:text-[#111315]"
             }`}
           >
             <item.icon className="h-3.5 w-3.5 shrink-0" />

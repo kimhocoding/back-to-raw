@@ -13,6 +13,7 @@ import {
   Repeat,
   Plus,
   Trash2,
+  MapPin,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import {
@@ -25,6 +26,7 @@ import {
   SessionType,
   SportCategory,
 } from "@/lib/types";
+import { PinPickerMap } from "@/components/PinPickerMap";
 import { formatPriceLabel } from "@/lib/format";
 
 const POSTER_PRESETS: Array<{ label: string; url: string; sport: SportCategory }> = [
@@ -82,6 +84,9 @@ export default function NewSessionPage() {
   const [description, setDescription] = useState("");
   const [region, setRegion] = useState("서울·한강");
   const [locationName, setLocationName] = useState("");
+  const [lat, setLat] = useState<number>(37.5444);
+  const [lng, setLng] = useState<number>(127.0374);
+  const [showPinPicker, setShowPinPicker] = useState(false);
   const [startsAtLocal, setStartsAtLocal] = useState(defaultStart);
   const [durationMin, setDurationMin] = useState(90);
   const [capacity, setCapacity] = useState(16);
@@ -140,6 +145,10 @@ export default function NewSessionPage() {
     setPriceKrw(past.priceKrw);
     setRegion(past.region);
     setLocationName(past.locationName);
+    if (typeof past.lat === "number" && typeof past.lng === "number") {
+      setLat(past.lat);
+      setLng(past.lng);
+    }
     setDurationMin(past.durationMin);
     setCapacity(past.capacity);
     if (past.sportMeta.paceGroups?.length) {
@@ -257,6 +266,8 @@ export default function NewSessionPage() {
               : "언제든 취소 가능",
         region: region.trim() || "서울",
         locationName: locationName.trim(),
+        lat,
+        lng,
         startsAt: new Date(startsAtLocal).toISOString(),
         durationMin,
         capacity,
@@ -350,9 +361,9 @@ export default function NewSessionPage() {
       </div>
 
       {/* EXACT LUMA CREATE EVENT 2-COL (Left 5: 1:1 Poster Picker | Right 7: Borderless Title + Soft Option Cards) */}
-      <form onSubmit={handleSubmit} className="grid gap-8 lg:grid-cols-12">
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Left Sticky 1:1 Cover Picker */}
-        <div className="lg:col-span-5">
+        <div className="min-w-0 lg:col-span-5">
           <div className="lg:sticky lg:top-20 space-y-4">
             <div className="overflow-hidden rounded-[22px] border border-black/[0.07] bg-white shadow-[0_12px_32px_-16px_rgba(0,0,0,0.16)]">
               <div className="relative aspect-square w-full bg-[#F3F4F6]">
@@ -410,7 +421,7 @@ export default function NewSessionPage() {
         </div>
 
         {/* Right Luma Clean Event Builder */}
-        <div className="lg:col-span-7 space-y-5">
+        <div className="min-w-0 lg:col-span-7 space-y-5">
           {/* 3-Pillar + Short/Regular Primary Selector */}
           <div className="rounded-2xl border border-black/[0.06] bg-white p-5 space-y-4">
             <div>
@@ -580,6 +591,37 @@ export default function NewSessionPage() {
                   className={inputCls}
                 />
               </div>
+            </div>
+
+            {/* 5-Second Map Pin Picker */}
+            <div className="border-t border-black/[0.06] pt-3">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowPinPicker((v) => !v)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.05] px-3 py-1.5 text-[12px] font-semibold text-[#111315] transition hover:bg-[#111315] hover:text-[#C8FF00]"
+                >
+                  <MapPin className="h-3.5 w-3.5" />
+                  {showPinPicker ? "지도 핀 접기" : "지도에서 집결지 핀 찍기"}
+                </button>
+                <span className="font-mono text-[11px] text-[#8B9098]">
+                  좌표 {lat.toFixed(4)}, {lng.toFixed(4)}
+                </span>
+              </div>
+
+              {showPinPicker && (
+                <div className="mt-3">
+                  <PinPickerMap
+                    lat={lat}
+                    lng={lng}
+                    onChange={(nextLat, nextLng, presetRegion) => {
+                      setLat(nextLat);
+                      setLng(nextLng);
+                      if (presetRegion) setRegion(presetRegion);
+                    }}
+                  />
+                </div>
+              )}
             </div>
 
             <div>

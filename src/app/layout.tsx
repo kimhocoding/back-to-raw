@@ -1,23 +1,33 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import {
+  Bricolage_Grotesque,
+  Space_Grotesk,
+  JetBrains_Mono,
+} from "next/font/google";
 import "./globals.css";
 import { AppProvider } from "@/lib/store";
 import { AppShell } from "@/components/AppShell";
 
-const inter = Inter({
+const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-inter",
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-display-face",
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-grotesk-face",
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
-  variable: "--font-mono",
+  variable: "--font-mono-face",
 });
 
 export const viewport: Viewport = {
-  themeColor: "#FAFAFA",
+  themeColor: "#F8F8F5",
   colorScheme: "light",
 };
 
@@ -27,7 +37,7 @@ export const metadata: Metadata = {
   ),
   title: "Back to Raw — Return to Raw Energy",
   description:
-    "살아있는 에너지가 모이는 공간. 러닝·트레일·하이킹·HYROX·리커버리 세션을 발견하고 호스트는 월 0원으로 운영하세요.",
+    "살아있는 에너지가 모이는 공간. 러닝·트레일·하이킹·HYROX·리커버리 세션을 지도와 피드로 발견하고 호스트는 월 0원으로 운영하세요.",
   openGraph: {
     title: "Back to Raw — Return to Raw Energy",
     description:
@@ -45,17 +55,16 @@ export default function RootLayout({
   return (
     <html
       lang="ko"
-      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${bricolage.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <head>
         <link
           rel="stylesheet"
-          as="style"
           crossOrigin="anonymous"
-          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+          href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css"
         />
       </head>
-      <body className="min-h-full bg-[#FAFAFA] text-[#131517] font-sans selection:bg-[#131517] selection:text-white">
+      <body className="min-h-full bg-[#F8F8F5] text-[#111315] font-sans selection:bg-[#C8FF00] selection:text-[#111315]">
         <AppProvider>
           <AppShell>{children}</AppShell>
         </AppProvider>
