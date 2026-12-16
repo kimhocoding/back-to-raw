@@ -277,7 +277,7 @@ export const SESSION_TYPE_CONFIG: Record<
 };
 
 export const HOST_TYPE_LABELS: Record<HostType, string> = {
-  influencer: "인플루언서",
+  influencer: "개인 · 크리에이터",
   coach: "전문 코치",
   crew: "커뮤니티 크루",
   brand: "스포츠 브랜드",

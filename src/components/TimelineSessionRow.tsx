@@ -108,8 +108,8 @@ export function TimelineSessionRow({
         </div>
       </div>
 
-      {/* Crisp 1:1 Rounded Square Cover Thumbnail */}
-      <div className="h-[84px] w-[84px] sm:h-[104px] sm:w-[104px] shrink-0 overflow-hidden rounded-xl bg-[#F3F4F6]">
+      {/* Crisp 4:3 Athletic Cover Thumbnail */}
+      <div className="h-[72px] w-[96px] sm:h-[84px] sm:w-[112px] shrink-0 overflow-hidden rounded-xl bg-[#F3F4F6]">
         <img
           src={session.posterUrl}
           alt={session.title}

@@ -357,7 +357,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
         </div>
       </div>
 
-      {/* MOBILE FIRST-SCREEN HEADER (Compact title + 16:10 cover + CTA, zero duplicate date/location) */}
+      {/* MOBILE FIRST-SCREEN HEADER (Compact title + 4:3 cover + CTA, zero duplicate date/location) */}
       <div className="mb-5 space-y-3 lg:hidden">
         {badgeRow}
         <h1 className="font-display text-[26px] font-extrabold leading-[1.2] tracking-[-0.03em] text-[#111315]">
@@ -365,7 +365,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
         </h1>
         <p className="break-keep text-[14px] text-[#696D73]">{session.subtitle}</p>
         <div className="overflow-hidden rounded-[20px] border border-black/[0.07] bg-white shadow-sm">
-          <div className="aspect-[16/10] w-full bg-[#F3F4F6]">
+          <div className="aspect-[4/3] w-full bg-[#F3F4F6]">
             <img
               src={session.posterUrl}
               alt={session.title}
@@ -389,9 +389,9 @@ export function SessionDetailClient({ slug }: { slug: string }) {
         {/* LEFT STICKY COLUMN (Desktop Poster + Hosted By + Going) */}
         <div className="min-w-0 order-2 lg:order-1 lg:col-span-5">
           <div className="lg:sticky lg:top-20 space-y-5">
-            {/* 1:1 Crisp Square Poster (Desktop) */}
+            {/* 4:3 Crisp Athletic Poster (Desktop) */}
             <div className="hidden lg:block overflow-hidden rounded-[22px] border border-black/[0.07] bg-white shadow-[0_14px_34px_-16px_rgba(0,0,0,0.18)]">
-              <div className="aspect-square w-full bg-[#F3F4F6]">
+              <div className="aspect-[4/3] w-full bg-[#F3F4F6]">
                 <img
                   src={session.posterUrl}
                   alt={session.title}

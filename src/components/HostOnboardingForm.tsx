@@ -25,10 +25,10 @@ import {
   SPORT_META_CONFIG,
   SportCategory,
 } from "@/lib/types";
+import { ImageFramingModal } from "./ImageFramingModal";
 
 const COVER_PRESETS: Array<{ label: string; url: string }> = [
   { label: "한강 러닝", url: "/posters/run-club.jpg" },
-  { label: "카본 시착", url: "/posters/shoe-trial.jpg" },
   { label: "트레일 능선", url: "/posters/trail-run.jpg" },
   { label: "하이킹 숲길", url: "/posters/hiking.jpg" },
   { label: "HYROX", url: "/posters/hyrox.jpg" },
@@ -41,6 +41,11 @@ const HOST_TYPE_CARDS: Array<{
   desc: string;
 }> = [
   {
+    id: "influencer",
+    label: "개인 · 크리에이터",
+    desc: "일반 러너·아웃도어 리더·인플루언서 누구나",
+  },
+  {
     id: "crew",
     label: "커뮤니티 크루",
     desc: "정기 러닝·트레일·아웃도어 크루 운영",
@@ -51,14 +56,9 @@ const HOST_TYPE_CARDS: Array<{
     desc: "러닝·HYROX·요가 클래스 및 트레이닝",
   },
   {
-    id: "influencer",
-    label: "인플루언서",
-    desc: "팔로워와 함께하는 오프라인 밋업·세션",
-  },
-  {
     id: "brand",
     label: "스포츠 브랜드",
-    desc: "신제품 시착회·팝업 커뮤니티 이벤트",
+    desc: "팝업 커뮤니티·브랜드 이벤트 운영",
   },
 ];
 
@@ -78,7 +78,7 @@ export function HostOnboardingForm({
   const [name, setName] = useState(initialProfile?.name ?? "");
   const [handle, setHandle] = useState(initialProfile?.handle ?? "");
   const [hostType, setHostType] = useState<HostType>(
-    initialProfile?.hostType ?? "crew"
+    initialProfile?.hostType ?? "influencer"
   );
   const [primarySports, setPrimarySports] = useState<SportCategory[]>(
     initialProfile?.primarySports?.length
@@ -94,6 +94,7 @@ export function HostOnboardingForm({
     (initialProfile?.instagramHandle ?? "").replace(/^@+/, "")
   );
   const [bankInfo, setBankInfo] = useState(initialProfile?.bankInfo ?? "");
+  const [pendingCoverFile, setPendingCoverFile] = useState<File | null>(null);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -146,14 +147,22 @@ export function HostOnboardingForm({
     });
   };
 
-  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCoverUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setUploadingCover(true);
-    const url = await uploadPoster(file);
-    if (url) setCoverUrl(url);
-    setUploadingCover(false);
+    setPendingCoverFile(file);
     e.target.value = "";
+  };
+
+  const handleConfirmFramedCover = async (framedFile: File) => {
+    setUploadingCover(true);
+    try {
+      const url = await uploadPoster(framedFile);
+      if (url) setCoverUrl(url);
+    } finally {
+      setUploadingCover(false);
+      setPendingCoverFile(null);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -261,7 +270,7 @@ export function HostOnboardingForm({
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="예: 성수 나이트 러너스, 코치 민수 · HYROX LAB"
+            placeholder="예: 한강 주말 러너 민수, 성수 나이트 러너스, 코치 지훈"
             className={inputCls}
           />
         </div>
@@ -389,7 +398,7 @@ export function HostOnboardingForm({
               />
             </label>
           </div>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
             {COVER_PRESETS.map((preset) => {
               const active = coverUrl === preset.url;
               return (
@@ -510,7 +519,7 @@ export function HostOnboardingForm({
         </p>
 
         <div className="overflow-hidden rounded-[24px] border border-black/[0.08] bg-white shadow-[0_14px_38px_-16px_rgba(17,19,21,0.18)]">
-          <div className="relative h-36 w-full bg-[#EAEAE4]">
+          <div className="relative aspect-[3/1] w-full bg-[#EAEAE4]">
             <img
               src={coverUrl}
               alt="커버 미리보기"
@@ -560,6 +569,16 @@ export function HostOnboardingForm({
           </div>
         </div>
       </aside>
+
+      <ImageFramingModal
+        file={pendingCoverFile}
+        aspectRatio={3 / 1}
+        outputWidth={1440}
+        outputHeight={480}
+        title="호스트 커버 배너 비율 맞추기 (3:1)"
+        onCancel={() => setPendingCoverFile(null)}
+        onConfirm={handleConfirmFramedCover}
+      />
     </div>
   );
 }

@@ -84,7 +84,7 @@ export function HostLinkInBioClient({ handle }: { handle: string }) {
     <div className="mx-auto max-w-4xl px-4 pt-6 sm:px-6 space-y-8">
       {/* EXACT LUMA CALENDAR / HOST PAGE HEADER */}
       <section className="overflow-hidden rounded-[24px] border border-black/[0.07] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
-        <div className="relative h-44 sm:h-56 w-full bg-[#F3F4F6]">
+        <div className="relative aspect-[3/1] min-h-[144px] max-h-[260px] w-full bg-[#F3F4F6]">
           <img
             src={host.coverUrl}
             alt={host.name}

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
   ShieldCheck,
   Lock,
   Image as ImageIcon,
@@ -31,11 +32,11 @@ import {
   SportCategory,
 } from "@/lib/types";
 import { PinPickerMap } from "@/components/PinPickerMap";
+import { ImageFramingModal } from "@/components/ImageFramingModal";
 import { calculateGuestFee, formatPriceLabel } from "@/lib/format";
 
 const POSTER_PRESETS: Array<{ label: string; url: string; sport: SportCategory }> = [
   { label: "한강 러닝", url: "/posters/run-club.jpg", sport: "running" },
-  { label: "카본 시착", url: "/posters/shoe-trial.jpg", sport: "running" },
   { label: "트레일 능선", url: "/posters/trail-run.jpg", sport: "trail" },
   { label: "하이킹 숲길", url: "/posters/hiking.jpg", sport: "hiking" },
   { label: "HYROX", url: "/posters/hyrox.jpg", sport: "hyrox" },
@@ -55,6 +56,7 @@ export default function NewSessionPage() {
     showToast,
   } = useApp();
   const [submitting, setSubmitting] = useState(false);
+  const [pendingPosterFile, setPendingPosterFile] = useState<File | null>(null);
   const [uploadingPoster, setUploadingPoster] = useState(false);
 
   const myPastSessions = myHostProfile
@@ -76,10 +78,8 @@ export default function NewSessionPage() {
   const [scheduleType, setScheduleType] = useState<ScheduleType>("short");
   const [recurrenceLabel, setRecurrenceLabel] = useState("총 4주 · 매주 목 19:30");
   const [approvalRequired, setApprovalRequired] = useState(false);
-  const [isSponsored, setIsSponsored] = useState(false);
   const [inviteCode, setInviteCode] = useState("");
   const [cancelDeadlineHours, setCancelDeadlineHours] = useState(24);
-  const [sessionType, setSessionType] = useState<SessionType>("influencer");
   const [pricingType, setPricingType] = useState<PricingType>("free");
   const [feePayer, setFeePayer] = useState<FeePayer>("guest");
   const [priceKrw, setPriceKrw] = useState(0);
@@ -106,8 +106,6 @@ export default function NewSessionPage() {
   const [elevationGainM, setElevationGainM] = useState("500");
   const [difficulty, setDifficulty] = useState<"입문" | "초중급" | "중급" | "상급">("초중급");
   const [intensity, setIntensity] = useState<1 | 2 | 3 | 4 | 5>(4);
-  const [brandName, setBrandName] = useState("");
-  const [featuredProduct, setFeaturedProduct] = useState("");
   const [customQuestionLabel, setCustomQuestionLabel] = useState(
     "목표 페이스 또는 운동 경험을 간단히 적어주세요"
   );
@@ -144,11 +142,9 @@ export default function NewSessionPage() {
     setScheduleType(past.scheduleType);
     setRecurrenceLabel(past.recurrenceLabel || "총 4주 · 매주 목 19:30");
     setApprovalRequired(past.approvalRequired);
-    setIsSponsored(past.isSponsored);
-    setSessionType(past.sessionType);
-    setPricingType(past.pricingType);
+    setPricingType(past.pricingType === "sponsor" ? "free" : past.pricingType);
     setFeePayer(past.feePayer ?? "guest");
-    setPriceKrw(past.priceKrw);
+    setPriceKrw(past.pricingType === "sponsor" ? 0 : past.priceKrw);
     setRegion(past.region);
     setLocationName(past.locationName);
     if (typeof past.lat === "number" && typeof past.lng === "number") {
@@ -163,8 +159,6 @@ export default function NewSessionPage() {
     if (past.sportMeta.distanceKm) setDistanceKm(String(past.sportMeta.distanceKm));
     if (past.sportMeta.elevationGainM)
       setElevationGainM(String(past.sportMeta.elevationGainM));
-    if (past.sportMeta.brandName) setBrandName(past.sportMeta.brandName);
-    if (past.sportMeta.featuredProduct) setFeaturedProduct(past.sportMeta.featuredProduct);
     if (past.customQuestionLabel) setCustomQuestionLabel(past.customQuestionLabel);
     if (past.bankAccountNotice) setBankAccountNotice(past.bankAccountNotice);
     if (past.openchatUrl) setOpenchatUrl(past.openchatUrl);
@@ -178,34 +172,36 @@ export default function NewSessionPage() {
     setPillar(next);
     if (next === "event") {
       setScheduleType("short");
-      setSessionType("influencer");
       setPricingType("free");
       setPriceKrw(0);
     } else if (next === "class") {
-      setSessionType("paid_class");
       setPricingType("paid");
       setPriceKrw(35000);
     } else {
       setScheduleType("regular");
-      setSessionType("crew_regular");
       setPricingType("deposit");
       setPriceKrw(5000);
-      setRecurrenceLabel("매주 목 20:00 · 상시 운영");
+      setRecurrenceLabel("매주 목 20:00");
     }
   };
 
-  const handlePosterFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePosterFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setPendingPosterFile(file);
+    e.target.value = "";
+  };
+
+  const handleConfirmFramedPoster = async (framedFile: File) => {
     setUploadingPoster(true);
     try {
-      const uploadedUrl = await uploadPoster(file);
+      const uploadedUrl = await uploadPoster(framedFile);
       if (uploadedUrl) {
         setPosterUrl(uploadedUrl);
       }
     } finally {
       setUploadingPoster(false);
-      e.target.value = "";
+      setPendingPosterFile(null);
     }
   };
 
@@ -238,6 +234,13 @@ export default function NewSessionPage() {
             })
           : [];
 
+      const mappedSessionType: SessionType =
+        pillar === "class"
+          ? "paid_class"
+          : pillar === "crew"
+            ? "crew_regular"
+            : "influencer";
+
       const created = await createSession({
         title: title.trim(),
         subtitle:
@@ -248,22 +251,19 @@ export default function NewSessionPage() {
           "Back to Raw와 함께 원초적 에너지를 되찾는 실전 세션입니다.",
         posterUrl,
         sportCategory,
-        sessionType: isSponsored ? "brand_trial" : sessionType,
+        sessionType: mappedSessionType,
         pillar,
         scheduleType,
         visibility: "public",
         approvalRequired,
-        isSponsored: isSponsored || sessionType === "brand_trial" || pricingType === "sponsor",
+        isSponsored: false,
         inviteCode: inviteCode.trim(),
         cancelDeadlineHours,
         recurrenceLabel: scheduleType === "regular" ? recurrenceLabel.trim() : "",
         occurrences: builtOccurrences,
-        pricingType: isSponsored ? "sponsor" : pricingType,
+        pricingType,
         feePayer: pricingType === "paid" ? feePayer : "guest",
-        priceKrw:
-          isSponsored || pricingType === "free" || pricingType === "sponsor"
-            ? 0
-            : priceKrw,
+        priceKrw: pricingType === "free" ? 0 : priceKrw,
         bankAccountNotice,
         refundPolicy:
           pricingType === "deposit"
@@ -300,16 +300,6 @@ export default function NewSessionPage() {
             sportCategory === "hyrox" || sportCategory === "wellness"
               ? intensity
               : undefined,
-          brandName:
-            isSponsored || sessionType === "brand_trial" || pricingType === "sponsor"
-              ? brandName.trim() || "BRAND PARTNER"
-              : undefined,
-          featuredProduct:
-            isSponsored || sessionType === "brand_trial" || pricingType === "sponsor"
-              ? featuredProduct.trim() || "신상 기어 시착"
-              : undefined,
-          collectShoeSize:
-            isSponsored || sessionType === "brand_trial" || pricingType === "sponsor",
         },
         customQuestionLabel: customQuestionLabel.trim() || undefined,
         openchatUrl: openchatUrl.trim(),
@@ -432,13 +422,13 @@ export default function NewSessionPage() {
         )}
       </div>
 
-      {/* EXACT LUMA CREATE EVENT 2-COL (Left 5: 1:1 Poster Picker | Right 7: Borderless Title + Soft Option Cards) */}
+      {/* 2-COL EVENT BUILDER (Left 5: 4:3 Poster Picker | Right 7: Borderless Title + Soft Option Cards) */}
       <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        {/* Left Sticky 1:1 Cover Picker */}
+        {/* Left Sticky 4:3 Cover Picker */}
         <div className="min-w-0 lg:col-span-5">
           <div className="lg:sticky lg:top-20 space-y-4">
             <div className="overflow-hidden rounded-[22px] border border-black/[0.07] bg-white shadow-[0_12px_32px_-16px_rgba(0,0,0,0.16)]">
-              <div className="relative aspect-square w-full bg-[#F3F4F6]">
+              <div className="relative aspect-[4/3] w-full bg-[#F3F4F6]">
                 <img src={posterUrl} alt="세션 커버" className="h-full w-full object-cover" />
                 <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
                   <span className="rounded-full bg-white/92 px-3 py-1 text-[11px] font-medium text-[#131517] backdrop-blur">
@@ -452,9 +442,9 @@ export default function NewSessionPage() {
             <div className="rounded-2xl border border-black/[0.06] bg-white p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <p className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#696D73]">
-                  <ImageIcon className="h-3.5 w-3.5" /> 커버 이미지 선택
+                  <ImageIcon className="h-3.5 w-3.5" /> 커버 이미지 선택 (4:3)
                 </p>
-                <label className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-black/[0.05] px-2.5 py-1 text-[11px] font-medium text-[#131517] transition hover:bg-black/[0.1]">
+                <label className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#111315] px-3 py-1 text-[11px] font-bold text-[#C8FF00] transition hover:brightness-110">
                   {uploadingPoster ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
                   ) : (
@@ -469,20 +459,20 @@ export default function NewSessionPage() {
                   />
                 </label>
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                 {POSTER_PRESETS.map((p) => (
                   <button
                     key={p.url}
                     type="button"
                     onClick={() => setPosterUrl(p.url)}
-                    className={`relative aspect-square overflow-hidden rounded-xl border-2 transition ${
+                    className={`relative aspect-[4/3] overflow-hidden rounded-xl border-2 transition ${
                       posterUrl === p.url
-                        ? "border-[#131517]"
+                        ? "border-[#111315] ring-2 ring-[#C8FF00]"
                         : "border-transparent opacity-75 hover:opacity-100"
                     }`}
                   >
                     <img src={p.url} alt={p.label} className="h-full w-full object-cover" />
-                    <span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-[10px] font-medium text-white">
+                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent py-0.5 text-[9.5px] font-semibold text-white">
                       {p.label}
                     </span>
                   </button>
@@ -788,78 +778,97 @@ export default function NewSessionPage() {
             </div>
           )}
 
-          {/* Event Options (Approval + Sponsor + Pricing) */}
+          {/* Event Options (2-Choice Approval + 3-Choice Pricing) */}
           <div className="rounded-2xl border border-black/[0.06] bg-white p-5 space-y-4">
-            <p className="text-[13px] font-semibold text-[#131517]">모집 · 참가비 설정</p>
+            <p className="text-[13px] font-bold text-[#111315]">모집 방식 · 참가비 설정</p>
 
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-black/[0.07] bg-[#FAFAFA] px-3.5 py-2.5">
-                <div>
-                  <p className="text-[12px] font-semibold text-[#131517]">호스트 승인 후 확정</p>
-                  <p className="text-[11px] text-[#696D73]">크루 신규 모집·레벨 확인 시 권장</p>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={approvalRequired}
-                  onChange={(e) => setApprovalRequired(e.target.checked)}
-                  className="h-4 w-4 accent-[#131517]"
-                />
-              </label>
-
-              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-black/[0.07] bg-[#FAFAFA] px-3.5 py-2.5">
-                <div>
-                  <p className="text-[12px] font-semibold text-[#131517]">BRAND SPONSOR</p>
-                  <p className="text-[11px] text-[#696D73]">브랜드 시착·협찬 배지 & 사이즈 수집</p>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={isSponsored}
-                  onChange={(e) => {
-                    const checked = e.target.checked;
-                    setIsSponsored(checked);
-                    if (checked) {
-                      setSessionType("brand_trial");
-                      setPricingType("sponsor");
-                      setPriceKrw(0);
-                      setCustomQuestionLabel("발 사이즈(mm) & 평소 주력 러닝화를 적어주세요");
-                    } else if (sessionType === "brand_trial") {
-                      setSessionType(
-                        pillar === "class"
-                          ? "paid_class"
-                          : pillar === "crew"
-                            ? "crew_regular"
-                            : "influencer"
-                      );
-                      setPricingType(pillar === "class" ? "paid" : "free");
-                    }
-                  }}
-                  className="h-4 w-4 accent-[#131517]"
-                />
-              </label>
-            </div>
-
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-              {(
-                [
-                  { id: "free", label: "무료" },
-                  { id: "deposit", label: "보증금" },
-                  { id: "paid", label: "유료" },
-                  { id: "sponsor", label: "브랜드 무료" },
-                ] as Array<{ id: PricingType; label: string }>
-              ).map((p) => (
+            {/* Clear 2-Choice Approval Mode Cards */}
+            <div className="space-y-2">
+              <p className="text-[12px] font-medium text-[#5C6066]">신청 확정 방식</p>
+              <div className="grid gap-2.5 sm:grid-cols-2">
                 <button
-                  key={p.id}
                   type="button"
-                  onClick={() => setPricingType(p.id)}
-                  className={`rounded-xl py-2 text-[12px] font-medium transition ${
-                    pricingType === p.id
-                      ? "bg-[#131517] text-white"
-                      : "bg-black/[0.04] text-[#474B52]"
+                  data-testid="approval-mode-fcfs"
+                  onClick={() => setApprovalRequired(false)}
+                  className={`rounded-2xl border p-3.5 text-left transition ${
+                    !approvalRequired
+                      ? "border-[#111315] bg-[#F8F8F5] ring-1 ring-[#111315]/10"
+                      : "border-black/[0.08] bg-white hover:border-black/20"
                   }`}
                 >
-                  {p.label}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[13px] font-extrabold text-[#111315]">
+                      선착순 즉시 확정
+                    </span>
+                    {!approvalRequired && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#C8FF00] px-2 py-0.5 text-[10px] font-extrabold text-[#111315]">
+                        <Check className="h-3 w-3" /> 선택됨
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#5C6066]">
+                    신청(유료·보증금은 결제) 즉시 자리가 확정되며, 정원 마감 시 자동으로 대기 접수됩니다.
+                  </p>
                 </button>
-              ))}
+
+                <button
+                  type="button"
+                  data-testid="approval-mode-host"
+                  onClick={() => setApprovalRequired(true)}
+                  className={`rounded-2xl border p-3.5 text-left transition ${
+                    approvalRequired
+                      ? "border-[#111315] bg-[#F8F8F5] ring-1 ring-[#111315]/10"
+                      : "border-black/[0.08] bg-white hover:border-black/20"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[13px] font-extrabold text-[#111315]">
+                      호스트 승인 후 확정
+                    </span>
+                    {approvalRequired && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#111315] px-2 py-0.5 text-[10px] font-bold text-[#C8FF00]">
+                        <Check className="h-3 w-3" /> 선택됨
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#5C6066]">
+                    신청자의 프로필·출석률·답변을 확인한 뒤 호스트가 직접 승인하여 참여를 확정합니다.
+                  </p>
+                </button>
+              </div>
+            </div>
+
+            {/* Simplified 3-Choice Pricing (Free / Deposit / Paid) */}
+            <div className="space-y-1.5">
+              <p className="text-[12px] font-medium text-[#5C6066]">참가비 유형</p>
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    { id: "free", label: "무료" },
+                    { id: "deposit", label: "보증금" },
+                    { id: "paid", label: "유료" },
+                  ] as Array<{ id: PricingType; label: string }>
+                ).map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    data-testid={`pricing-btn-${p.id}`}
+                    onClick={() => {
+                      setPricingType(p.id);
+                      if (p.id === "free") setPriceKrw(0);
+                      else if (p.id === "deposit" && priceKrw === 0) setPriceKrw(5000);
+                      else if (p.id === "paid" && priceKrw === 0) setPriceKrw(30000);
+                    }}
+                    className={`rounded-xl py-2.5 text-[12.5px] font-bold transition ${
+                      pricingType === p.id
+                        ? "bg-[#111315] text-[#C8FF00]"
+                        : "bg-black/[0.04] text-[#474B52] hover:bg-black/[0.08]"
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {(pricingType === "deposit" || pricingType === "paid") && (
@@ -976,7 +985,7 @@ export default function NewSessionPage() {
               </div>
             )}
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-4">
               <div>
                 <label className="mb-1 block text-[12px] font-medium text-[#696D73]">
                   취소 마감 기한
@@ -992,17 +1001,31 @@ export default function NewSessionPage() {
                   <option value={0}>마감 제한 없음</option>
                 </select>
               </div>
-              <div>
-                <label className="mb-1 block text-[12px] font-medium text-[#696D73]">
-                  프라이빗 초대 코드 (선택)
+
+              <div className="rounded-xl border border-black/[0.07] bg-[#F8F8F5] p-3.5 space-y-2">
+                <label className="block text-[12.5px] font-bold text-[#111315]">
+                  프라이빗 초대 코드 (지인 · 기존 멤버 전용 모집 시 선택)
                 </label>
+                <p className="text-[11.5px] leading-relaxed text-[#5C6066]">
+                  설정한 코드(예: RAW2026)를 아는 사람만 신청할 수 있는 비공개 입장 잠금 기능입니다.
+                  <br />
+                  누구나 자유롭게 신청받는 공개 세션이라면 비워 두세요.
+                </p>
                 <input
                   type="text"
                   value={inviteCode}
                   onChange={(e) => setInviteCode(e.target.value)}
-                  placeholder="비워두면 누구나 신청 가능"
-                  className={inputCls}
+                  placeholder="비워두면 누구나 신청 가능 (예: RAW2026)"
+                  className="w-full rounded-xl border border-black/[0.1] bg-white px-3.5 py-2 text-[13px] font-mono text-[#111315] placeholder:font-sans placeholder:text-[#8B9098] outline-none transition focus:border-[#111315]"
                 />
+                {inviteCode.trim().length > 0 && (
+                  <span
+                    data-testid="invite-code-active-badge"
+                    className="inline-flex items-center gap-1 rounded-full bg-[#111315] px-2.5 py-1 text-[11px] font-bold text-[#C8FF00]"
+                  >
+                    🔒 비공개 초대 코드 활성화 · 코드 입력자만 신청 가능
+                  </span>
+                )}
               </div>
             </div>
 
@@ -1079,34 +1102,6 @@ export default function NewSessionPage() {
                   />
                 </div>
               )}
-              {(isSponsored || sessionType === "brand_trial" || pricingType === "sponsor") && (
-                <>
-                  <div>
-                    <label className="mb-1 block text-[12px] font-medium text-[#696D73]">
-                      스폰서 브랜드명
-                    </label>
-                    <input
-                      type="text"
-                      value={brandName}
-                      onChange={(e) => setBrandName(e.target.value)}
-                      placeholder="예: ASICS / ON"
-                      className={inputCls}
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-[12px] font-medium text-[#696D73]">
-                      시착 제품명
-                    </label>
-                    <input
-                      type="text"
-                      value={featuredProduct}
-                      onChange={(e) => setFeaturedProduct(e.target.value)}
-                      placeholder="예: Superblast 3"
-                      className={inputCls}
-                    />
-                  </div>
-                </>
-              )}
             </div>
 
             <div>
@@ -1150,13 +1145,23 @@ export default function NewSessionPage() {
           <button
             type="submit"
             disabled={submitting || uploadingPoster}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#131517] py-3.5 text-[15px] font-medium text-white shadow-sm transition hover:bg-[#2C2F33] disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#111315] py-3.5 text-[15px] font-extrabold text-[#C8FF00] shadow-sm transition hover:brightness-110 disabled:opacity-60"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             {submitting ? "세션 오픈 중..." : "세션 만들기"}
           </button>
         </div>
       </form>
+
+      <ImageFramingModal
+        file={pendingPosterFile}
+        aspectRatio={4 / 3}
+        outputWidth={1200}
+        outputHeight={900}
+        title="세션 커버 사진 비율 맞추기 (4:3)"
+        onCancel={() => setPendingPosterFile(null)}
+        onConfirm={handleConfirmFramedPoster}
+      />
     </div>
   );
 }

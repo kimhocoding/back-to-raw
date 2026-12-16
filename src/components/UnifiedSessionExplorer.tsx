@@ -79,7 +79,6 @@ const PRICE_FILTERS: Array<{ id: "all" | PricingType; label: string }> = [
   { id: "free", label: "무료" },
   { id: "deposit", label: "보증금" },
   { id: "paid", label: "유료" },
-  { id: "sponsor", label: "브랜드 시착" },
 ];
 
 const WEEKDAYS_EN = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
@@ -773,7 +772,7 @@ export function UnifiedSessionExplorer({
                           }`}
                         >
                           {/* Left: 4:3 Wide Athletic Photo + Bottom-Left Spec Stamp */}
-                          <div className="relative h-[72px] w-[96px] sm:h-[98px] sm:w-[134px] shrink-0 overflow-hidden rounded-xl bg-[#EAEAE4]">
+                          <div className="relative h-[72px] w-[96px] sm:h-[96px] sm:w-[128px] shrink-0 overflow-hidden rounded-xl bg-[#EAEAE4]">
                             <img
                               src={session.posterUrl}
                               alt={session.title}

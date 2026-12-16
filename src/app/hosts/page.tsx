@@ -14,7 +14,7 @@ import { HOST_TYPE_LABELS, HostType, SPORT_META_CONFIG } from "@/lib/types";
 
 const HOST_FILTERS: Array<{ id: "all" | HostType; label: string }> = [
   { id: "all", label: "전체" },
-  { id: "influencer", label: "인플루언서" },
+  { id: "influencer", label: "개인 · 크리에이터" },
   { id: "coach", label: "전문 코치" },
   { id: "crew", label: "커뮤니티 크루" },
   { id: "brand", label: "스포츠 브랜드" },

@@ -87,7 +87,7 @@ export default function HostStudioPage() {
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#111315] px-3 py-1 text-[11px] font-bold text-[#C8FF00]">
               <Sparkles className="h-3 w-3" />
-              Back to Raw 호스트 OS · 크루장 & 코치 전용
+              Back to Raw 호스트 OS · 누구나 30초 무료 시작
             </span>
 
             <h1 className="mt-4 font-display text-[28px] sm:text-[38px] font-extrabold leading-[1.16] tracking-[-0.035em] text-[#111315]">
@@ -341,7 +341,7 @@ export default function HostStudioPage() {
                     <img
                       src={session.posterUrl}
                       alt={session.title}
-                      className="h-20 w-24 shrink-0 rounded-xl border border-black/[0.05] object-cover bg-[#F3F4F6]"
+                      className="h-[66px] w-[88px] shrink-0 rounded-xl border border-black/[0.05] object-cover bg-[#F3F4F6]"
                     />
                     <div>
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -440,7 +440,7 @@ export default function HostStudioPage() {
                     <img
                       src={session.posterUrl}
                       alt={session.title}
-                      className="h-18 w-22 shrink-0 rounded-xl border border-black/[0.05] object-cover"
+                      className="h-[66px] w-[88px] shrink-0 rounded-xl border border-black/[0.05] object-cover"
                     />
                     <div>
                       <div className="flex flex-wrap items-center gap-1.5">
