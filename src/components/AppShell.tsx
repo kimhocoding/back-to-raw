@@ -17,6 +17,8 @@ import {
   ArrowUpRight,
   Calendar,
   LogOut,
+  Zap,
+  GraduationCap,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { AuthForm } from "./AuthForm";
@@ -60,22 +62,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isStudio = pathname.startsWith("/studio");
 
-  const navItems = [
+  const desktopNavItems = [
+    { href: "/", label: "홈", icon: Compass, active: pathname === "/" },
+    {
+      href: "/sessions?pillar=event",
+      label: "이벤트",
+      icon: Zap,
+      active: false,
+    },
+    {
+      href: "/sessions?pillar=class",
+      label: "클래스",
+      icon: GraduationCap,
+      active: false,
+    },
+    {
+      href: "/sessions?pillar=crew",
+      label: "크루",
+      icon: Users,
+      active: pathname.startsWith("/hosts") || pathname.startsWith("/host/") || pathname.startsWith("/@"),
+    },
+    { href: "/my", label: "내 일정", icon: Ticket, active: pathname.startsWith("/my") },
+  ];
+
+  const mobileNavItems = [
     { href: "/", label: "홈", icon: Compass, active: pathname === "/" },
     {
       href: "/sessions",
-      label: "전체 세션",
+      label: "탐색",
       icon: Calendar,
       active: pathname.startsWith("/sessions") || pathname.startsWith("/s/"),
     },
     {
-      href: "/hosts",
-      label: "호스트",
+      href: "/sessions?pillar=crew",
+      label: "크루",
       icon: Users,
-      active:
-        pathname.startsWith("/hosts") ||
-        pathname.startsWith("/host/") ||
-        pathname.startsWith("/@"),
+      active: pathname.startsWith("/hosts") || pathname.startsWith("/host/") || pathname.startsWith("/@"),
     },
     { href: "/my", label: "내 일정", icon: Ticket, active: pathname.startsWith("/my") },
   ];
@@ -96,7 +118,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Link>
 
             <nav className="hidden md:flex items-center gap-1">
-              {navItems.map((item) => (
+              {desktopNavItems.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
@@ -353,9 +375,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </footer>
 
-      {/* Mobile Floating Light Glass Dock */}
+      {/* Mobile Floating Light Glass Dock (4+1 compact) */}
       <nav className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-black/[0.08] bg-white/92 p-1.5 shadow-[0_12px_36px_-8px_rgba(0,0,0,0.16)] backdrop-blur-xl md:hidden">
-        {navItems.map((item) => (
+        {mobileNavItems.map((item) => (
           <Link
             key={item.href}
             href={item.href}

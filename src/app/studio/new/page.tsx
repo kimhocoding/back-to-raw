@@ -3,12 +3,25 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ShieldCheck, Lock, Image as ImageIcon, Upload, Loader2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ShieldCheck,
+  Lock,
+  Image as ImageIcon,
+  Upload,
+  Loader2,
+  Repeat,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { useApp } from "@/lib/store";
 import {
   DEFAULT_WAIVER_TEXT,
+  PILLAR_CONFIG,
   PricingType,
   SPORT_META_CONFIG,
+  ScheduleType,
+  SessionPillar,
   SessionType,
   SportCategory,
 } from "@/lib/types";
@@ -47,6 +60,11 @@ export default function NewSessionPage() {
   };
 
   const [sportCategory, setSportCategory] = useState<SportCategory>("running");
+  const [pillar, setPillar] = useState<SessionPillar>("event");
+  const [scheduleType, setScheduleType] = useState<ScheduleType>("short");
+  const [recurrenceLabel, setRecurrenceLabel] = useState("총 4주 · 매주 목 19:30");
+  const [approvalRequired, setApprovalRequired] = useState(false);
+  const [isSponsored, setIsSponsored] = useState(false);
   const [sessionType, setSessionType] = useState<SessionType>("influencer");
   const [pricingType, setPricingType] = useState<PricingType>("deposit");
   const [priceKrw, setPriceKrw] = useState(10000);
@@ -59,6 +77,12 @@ export default function NewSessionPage() {
   const [startsAtLocal, setStartsAtLocal] = useState(defaultStart);
   const [durationMin, setDurationMin] = useState(90);
   const [capacity, setCapacity] = useState(16);
+  const [curriculum, setCurriculum] = useState<Array<{ title: string; offsetDays: number }>>([
+    { title: "1주차 · 오리엔테이션 & 기본 폼 체크", offsetDays: 0 },
+    { title: "2주차 · 페이스 감각 & 템포 훈련", offsetDays: 7 },
+    { title: "3주차 · 인터벌 · 강도 업그레이드", offsetDays: 14 },
+    { title: "4주차 · 실전 테스트 & 리커버리 피드백", offsetDays: 21 },
+  ]);
   const [paceGroupsText, setPaceGroupsText] = useState("4:30/km, 5:00/km, 5:30/km");
   const [distanceKm, setDistanceKm] = useState("8");
   const [elevationGainM, setElevationGainM] = useState("500");
@@ -90,18 +114,23 @@ export default function NewSessionPage() {
     }
   };
 
-  const handleSessionTypeChange = (next: SessionType) => {
-    setSessionType(next);
-    if (next === "brand_trial") {
-      setPricingType("sponsor");
-      setPosterUrl("/posters/shoe-trial.jpg");
-      setCustomQuestionLabel("발 사이즈(mm) & 평소 주력 러닝화를 적어주세요");
-    } else if (next === "paid_class") {
+  const handlePillarChange = (next: SessionPillar) => {
+    setPillar(next);
+    if (next === "event") {
+      setScheduleType("short");
+      setSessionType("influencer");
+      setPricingType("free");
+      setPriceKrw(0);
+    } else if (next === "class") {
+      setSessionType("paid_class");
       setPricingType("paid");
       setPriceKrw(35000);
-    } else if (next === "crew_regular") {
+    } else {
+      setScheduleType("regular");
+      setSessionType("crew_regular");
       setPricingType("deposit");
       setPriceKrw(5000);
+      setRecurrenceLabel("매주 목 20:00 · 상시 운영");
     }
   };
 
@@ -135,19 +164,43 @@ export default function NewSessionPage() {
 
     setSubmitting(true);
     try {
+      const baseStart = new Date(startsAtLocal);
+      const builtOccurrences =
+        scheduleType === "regular"
+          ? curriculum.map((item) => {
+              const d = new Date(baseStart);
+              d.setDate(d.getDate() + item.offsetDays);
+              return {
+                title: item.title,
+                startsAt: d.toISOString(),
+                locationNote: locationName.trim(),
+              };
+            })
+          : [];
+
       const created = await createSession({
         title: title.trim(),
         subtitle:
           subtitle.trim() ||
-          `${SPORT_META_CONFIG[sportCategory].label} · ${region} 액티브 세션`,
+          `${PILLAR_CONFIG[pillar].label} · ${SPORT_META_CONFIG[sportCategory].label} · ${region}`,
         description:
           description.trim() ||
           "Back to Raw와 함께 원초적 에너지를 되찾는 실전 세션입니다.",
         posterUrl,
         sportCategory,
-        sessionType,
-        pricingType,
-        priceKrw: pricingType === "free" || pricingType === "sponsor" ? 0 : priceKrw,
+        sessionType: isSponsored ? "brand_trial" : sessionType,
+        pillar,
+        scheduleType,
+        visibility: "public",
+        approvalRequired,
+        isSponsored,
+        recurrenceLabel: scheduleType === "regular" ? recurrenceLabel.trim() : "",
+        occurrences: builtOccurrences,
+        pricingType: isSponsored ? "sponsor" : pricingType,
+        priceKrw:
+          isSponsored || pricingType === "free" || pricingType === "sponsor"
+            ? 0
+            : priceKrw,
         bankAccountNotice,
         refundPolicy:
           pricingType === "deposit"
@@ -283,7 +336,72 @@ export default function NewSessionPage() {
 
         {/* Right Luma Clean Event Builder */}
         <div className="lg:col-span-7 space-y-5">
-          {/* Sport & Session Type Pills */}
+          {/* 3-Pillar + Short/Regular Primary Selector */}
+          <div className="rounded-2xl border border-black/[0.06] bg-white p-5 space-y-4">
+            <div>
+              <p className="text-[12px] font-semibold text-[#696D73]">1. 유형 선택 (삼원화)</p>
+              <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                {(["event", "class", "crew"] as SessionPillar[]).map((pid) => {
+                  const cfg = PILLAR_CONFIG[pid];
+                  const active = pillar === pid;
+                  return (
+                    <button
+                      key={pid}
+                      type="button"
+                      onClick={() => handlePillarChange(pid)}
+                      className={`flex flex-col items-start rounded-2xl border p-3.5 text-left transition ${
+                        active
+                          ? "border-[#131517] bg-[#FAFAFA] shadow-sm"
+                          : "border-black/[0.07] bg-white hover:border-black/20"
+                      }`}
+                    >
+                      <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${cfg.pillClass}`}>
+                        {cfg.fullLabel}
+                      </span>
+                      <span className="mt-1.5 text-[11px] leading-snug text-[#696D73]">
+                        {cfg.description}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-3 border-t border-black/[0.05] pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-[12px] font-semibold text-[#131517]">2. 단기 / 정기 코스 구분</p>
+                <p className="text-[11px] text-[#696D73]">
+                  정기 선택 시 주차별 커리큘럼 · 회차별 출석부 · 번개 모임 개설이 활성화됩니다.
+                </p>
+              </div>
+              <div className="inline-flex rounded-xl bg-black/[0.05] p-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setScheduleType("short")}
+                  className={`rounded-lg px-3.5 py-1.5 text-[12px] font-semibold transition ${
+                    scheduleType === "short"
+                      ? "bg-white text-[#131517] shadow-sm"
+                      : "text-[#696D73]"
+                  }`}
+                >
+                  단기 (1회)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setScheduleType("regular")}
+                  className={`inline-flex items-center gap-1 rounded-lg px-3.5 py-1.5 text-[12px] font-semibold transition ${
+                    scheduleType === "regular"
+                      ? "bg-[#131517] text-white shadow-sm"
+                      : "text-[#696D73]"
+                  }`}
+                >
+                  <Repeat className="h-3.5 w-3.5" /> 정기 코스
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Sport Pills */}
           <div className="flex flex-wrap gap-1.5">
             {(Object.keys(SPORT_META_CONFIG) as SportCategory[]).map((key) => (
               <button
@@ -403,32 +521,122 @@ export default function NewSessionPage() {
             </div>
           </div>
 
-          {/* Event Options (Luma Style) */}
-          <div className="rounded-2xl border border-black/[0.06] bg-white p-5 space-y-4">
-            <p className="text-[13px] font-semibold text-[#131517]">세션 옵션</p>
-
-            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-              {(
-                [
-                  { id: "influencer", label: "인플루언서" },
-                  { id: "crew_regular", label: "크루 정기" },
-                  { id: "paid_class", label: "유료 클래스" },
-                  { id: "brand_trial", label: "브랜드 시착" },
-                ] as Array<{ id: SessionType; label: string }>
-              ).map((t) => (
+          {/* Regular Course Weekly Curriculum Builder */}
+          {scheduleType === "regular" && (
+            <div className="rounded-2xl border border-black/[0.08] bg-white p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#131517]">
+                    <Repeat className="h-4 w-4" /> 정기 코스 주차별 커리큘럼 & 일정
+                  </p>
+                  <p className="text-[11px] text-[#696D73]">
+                    개설 후 관리 콘솔에서 회차별 출석 체크와 번개 모임 추가가 가능합니다.
+                  </p>
+                </div>
                 <button
-                  key={t.id}
                   type="button"
-                  onClick={() => handleSessionTypeChange(t.id)}
-                  className={`rounded-xl py-2 text-[12px] font-medium transition ${
-                    sessionType === t.id
-                      ? "bg-[#131517] text-white"
-                      : "bg-black/[0.04] text-[#474B52] hover:bg-black/[0.08]"
-                  }`}
+                  onClick={() =>
+                    setCurriculum((prev) => [
+                      ...prev,
+                      {
+                        title: `${prev.length + 1}주차 · 정기 세션`,
+                        offsetDays: prev.length * 7,
+                      },
+                    ])
+                  }
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-black/[0.06] px-3 py-1 text-[11px] font-semibold text-[#131517] hover:bg-black/[0.11]"
                 >
-                  {t.label}
+                  <Plus className="h-3 w-3" /> 회차 추가
                 </button>
-              ))}
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-[#696D73]">
+                  정기 일정 요약 라벨
+                </label>
+                <input
+                  type="text"
+                  value={recurrenceLabel}
+                  onChange={(e) => setRecurrenceLabel(e.target.value)}
+                  placeholder="예: 총 4주 · 매주 토 10:00 / 매주 목 20:00 상시 운영"
+                  className={inputCls}
+                />
+              </div>
+
+              <div className="space-y-2">
+                {curriculum.map((row, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#131517] text-[11px] font-semibold text-white">
+                      W{idx + 1}
+                    </span>
+                    <input
+                      type="text"
+                      value={row.title}
+                      onChange={(e) =>
+                        setCurriculum((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, title: e.target.value } : item
+                          )
+                        )
+                      }
+                      className="flex-1 rounded-xl border border-black/[0.08] bg-[#FAFAFA] px-3 py-2 text-[12px] outline-none focus:border-black/25 focus:bg-white"
+                    />
+                    {curriculum.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCurriculum((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                        className="rounded-lg p-1.5 text-[#959AA1] hover:bg-rose-50 hover:text-rose-600"
+                        aria-label="회차 삭제"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Event Options (Approval + Sponsor + Pricing) */}
+          <div className="rounded-2xl border border-black/[0.06] bg-white p-5 space-y-4">
+            <p className="text-[13px] font-semibold text-[#131517]">모집 · 참가비 설정</p>
+
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-black/[0.07] bg-[#FAFAFA] px-3.5 py-2.5">
+                <div>
+                  <p className="text-[12px] font-semibold text-[#131517]">호스트 승인 후 확정</p>
+                  <p className="text-[11px] text-[#696D73]">크루 신규 모집·레벨 확인 시 권장</p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={approvalRequired}
+                  onChange={(e) => setApprovalRequired(e.target.checked)}
+                  className="h-4 w-4 accent-[#131517]"
+                />
+              </label>
+
+              <label className="flex cursor-pointer items-center justify-between rounded-xl border border-black/[0.07] bg-[#FAFAFA] px-3.5 py-2.5">
+                <div>
+                  <p className="text-[12px] font-semibold text-[#131517]">BRAND SPONSOR</p>
+                  <p className="text-[11px] text-[#696D73]">브랜드 시착·협찬 배지 & 사이즈 수집</p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={isSponsored}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setIsSponsored(checked);
+                    if (checked) {
+                      setPricingType("sponsor");
+                      setPriceKrw(0);
+                      setCustomQuestionLabel("발 사이즈(mm) & 평소 주력 러닝화를 적어주세요");
+                    }
+                  }}
+                  className="h-4 w-4 accent-[#131517]"
+                />
+              </label>
             </div>
 
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">

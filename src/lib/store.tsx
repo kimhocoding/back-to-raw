@@ -10,11 +10,19 @@ import React, {
 } from "react";
 import {
   AttributionRef,
+  CohostRole,
   HostProfile,
+  OccurrenceCheckinItem,
+  OccurrenceCheckinStatus,
   RegistrationItem,
   RegistrationStatus,
   ReviewItem,
+  ScheduleType,
+  SessionCohostItem,
   SessionItem,
+  SessionOccurrenceItem,
+  SessionPillar,
+  SessionVisibility,
   SportCategory,
   SportMeta,
   UserProfile,
@@ -30,7 +38,7 @@ import {
 import { generateCheckinCode, slugifyTitle } from "./format";
 import { createClient, isSupabaseConfigured } from "./supabase/client";
 
-const STORAGE_KEY = "back_to_raw_os_state_v2";
+const STORAGE_KEY = "back_to_raw_os_state_v21";
 
 const GUEST_USER: UserProfile = {
   id: "guest",
@@ -59,9 +67,18 @@ interface PersistedState {
   users: UserProfile[];
   hosts: HostProfile[];
   sessions: SessionItem[];
+  occurrences: SessionOccurrenceItem[];
+  occurrenceCheckins: OccurrenceCheckinItem[];
+  cohosts: SessionCohostItem[];
   registrations: RegistrationItem[];
   reviews: ReviewItem[];
   follows: Record<string, string[]>;
+}
+
+export interface CreateOccurrenceInput {
+  title: string;
+  startsAt: string;
+  locationNote?: string;
 }
 
 export interface CreateSessionInput {
@@ -71,6 +88,13 @@ export interface CreateSessionInput {
   posterUrl: string;
   sportCategory: SessionItem["sportCategory"];
   sessionType: SessionItem["sessionType"];
+  pillar: SessionPillar;
+  scheduleType: ScheduleType;
+  visibility?: SessionVisibility;
+  approvalRequired?: boolean;
+  isSponsored?: boolean;
+  recurrenceLabel?: string;
+  occurrences?: CreateOccurrenceInput[];
   pricingType: SessionItem["pricingType"];
   priceKrw: number;
   bankAccountNotice: string;
@@ -86,6 +110,19 @@ export interface CreateSessionInput {
   customQuestionLabel?: string;
   openchatUrl: string;
   exactMeetingNote: string;
+}
+
+export interface CreateFlashEventInput {
+  parentSessionId: string;
+  title: string;
+  subtitle?: string;
+  description?: string;
+  locationName: string;
+  startsAt: string;
+  durationMin: number;
+  capacity: number;
+  visibility: SessionVisibility;
+  openchatUrl?: string;
 }
 
 interface ApplySessionInput {
@@ -121,10 +158,14 @@ interface AppContextValue {
   users: UserProfile[];
   hosts: HostProfile[];
   sessions: SessionItem[];
+  occurrences: SessionOccurrenceItem[];
+  occurrenceCheckins: OccurrenceCheckinItem[];
+  cohosts: SessionCohostItem[];
   registrations: RegistrationItem[];
   reviews: ReviewItem[];
   followedHostIds: string[];
   myHostProfile: HostProfile | undefined;
+  coHostedSessions: SessionItem[];
   toast: ToastMessage | null;
   showToast: (text: string, tone?: ToastMessage["tone"]) => void;
   switchUser: (userId: string) => void;
@@ -154,6 +195,13 @@ interface AppContextValue {
   getHostByHandle: (handle: string) => HostProfile | undefined;
   getSessionBySlug: (slug: string) => SessionItem | undefined;
   getSessionById: (id: string) => SessionItem | undefined;
+  getOccurrencesBySessionId: (sessionId: string) => SessionOccurrenceItem[];
+  getCheckinsBySessionId: (sessionId: string) => OccurrenceCheckinItem[];
+  getCohostsBySessionId: (sessionId: string) => SessionCohostItem[];
+  getFlashEventsByParentId: (parentSessionId: string) => SessionItem[];
+  isSessionOwner: (sessionId: string) => boolean;
+  canManageSession: (sessionId: string) => boolean;
+  canStaffSession: (sessionId: string) => boolean;
   getSessionCounts: (sessionId: string) => {
     confirmed: number;
     pending: number;
@@ -182,6 +230,26 @@ interface AppContextValue {
     rating: number,
     content: string
   ) => Promise<void>;
+  addOccurrence: (
+    sessionId: string,
+    title: string,
+    startsAt: string,
+    locationNote?: string
+  ) => Promise<boolean>;
+  toggleOccurrenceCheckin: (
+    occurrenceId: string,
+    registrationId: string,
+    status: OccurrenceCheckinStatus | "clear"
+  ) => Promise<boolean>;
+  createCohostInvite: (
+    sessionId: string,
+    role: CohostRole,
+    invitedLabel: string
+  ) => Promise<{ ok: boolean; inviteToken?: string; message?: string }>;
+  revokeCohost: (cohostId: string) => Promise<boolean>;
+  createFlashEvent: (
+    input: CreateFlashEventInput
+  ) => Promise<{ ok: boolean; slug?: string; sessionId?: string; message?: string }>;
   resetDemoData: () => void;
 }
 
@@ -190,6 +258,9 @@ const defaultDemoState: PersistedState = {
   users: SEED_USERS,
   hosts: SEED_HOSTS,
   sessions: SEED_SESSIONS,
+  occurrences: [],
+  occurrenceCheckins: [],
+  cohosts: [],
   registrations: SEED_REGISTRATIONS,
   reviews: SEED_REVIEWS,
   follows: SEED_FOLLOWS,
@@ -200,6 +271,9 @@ const emptyLiveState: PersistedState = {
   users: [],
   hosts: [],
   sessions: [],
+  occurrences: [],
+  occurrenceCheckins: [],
+  cohosts: [],
   registrations: [],
   reviews: [],
   follows: {},
@@ -229,7 +303,6 @@ function mapHostRow(row: any): HostProfile {
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapSessionRow(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   row: any,
@@ -246,6 +319,14 @@ function mapSessionRow(
     posterUrl: row.poster_url ?? "/posters/run-club.jpg",
     sportCategory: row.sport_category,
     sessionType: row.session_type,
+    pillar: (row.pillar ?? "event") as SessionPillar,
+    scheduleType: (row.schedule_type ?? "short") as ScheduleType,
+    parentSessionId: row.parent_session_id ?? null,
+    visibility: (row.visibility ?? "public") as SessionVisibility,
+    approvalRequired: Boolean(row.approval_required),
+    isSponsored: Boolean(row.is_sponsored),
+    recurrenceLabel: row.recurrence_label ?? "",
+    nextOccurrenceAt: row.next_occurrence_at ?? row.starts_at,
     pricingType: row.pricing_type,
     priceKrw: Number(row.price_krw ?? 0),
     bankAccountNotice: row.bank_account_notice ?? "",
@@ -263,6 +344,46 @@ function mapSessionRow(
     exactMeetingNote: priv?.exact_meeting_note ?? "",
     hostAnnouncement: row.host_announcement ?? "",
     status: row.status ?? "open",
+    createdAt: row.created_at,
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapOccurrenceRow(row: any): SessionOccurrenceItem {
+  return {
+    id: row.id,
+    sessionId: row.session_id,
+    weekNumber: Number(row.week_number ?? 1),
+    title: row.title,
+    startsAt: row.starts_at,
+    locationNote: row.location_note ?? "",
+    status: row.status ?? "scheduled",
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapCheckinRow(row: any): OccurrenceCheckinItem {
+  return {
+    id: row.id,
+    occurrenceId: row.occurrence_id,
+    sessionId: row.session_id,
+    registrationId: row.registration_id,
+    userId: row.user_id,
+    status: row.status as OccurrenceCheckinStatus,
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapCohostRow(row: any): SessionCohostItem {
+  return {
+    id: row.id,
+    sessionId: row.session_id,
+    userId: row.user_id ?? null,
+    displayName: row.display_name ?? "",
+    invitedLabel: row.invited_label ?? "",
+    role: row.role as CohostRole,
+    status: row.status,
+    inviteToken: row.invite_token,
     createdAt: row.created_at,
   };
 }
@@ -358,7 +479,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setAuthModalReason("");
   }, []);
 
-  // Load ALL live data from Supabase Postgres (public + authenticated RLS data)
   const refreshData = useCallback(async () => {
     const supabase = createClient();
     if (!supabase) return;
@@ -368,12 +488,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         userRes,
         hostsRes,
         sessionsRes,
+        occurrencesRes,
         reviewsRes,
         statsRes,
       ] = await Promise.all([
         supabase.auth.getUser(),
         supabase.from("hosts").select("*").order("follower_count", { ascending: false }),
         supabase.from("sessions").select("*").order("starts_at", { ascending: true }),
+        supabase
+          .from("session_occurrences")
+          .select("*")
+          .order("week_number", { ascending: true }),
         supabase.from("reviews").select("*").order("created_at", { ascending: false }),
         supabase.rpc("get_session_public_stats"),
       ]);
@@ -385,6 +510,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setAuthUserId(uid);
 
       const hosts = (hostsRes.data ?? []).map(mapHostRow);
+      const occurrences = (occurrencesRes.data ?? []).map(mapOccurrenceRow);
       const reviews = (reviewsRes.data ?? []).map(mapReviewRow);
 
       const statsMap: Record<string, PublicSessionStat> = {};
@@ -406,11 +532,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         { openchat_url: string; exact_meeting_note: string }
       >();
       let registrations: RegistrationItem[] = [];
+      let occurrenceCheckins: OccurrenceCheckinItem[] = [];
+      let cohosts: SessionCohostItem[] = [];
       let users: UserProfile[] = [];
       let follows: Record<string, string[]> = {};
 
       if (uid) {
-        const [profileRes, regsRes, followsRes, privRes] = await Promise.all([
+        const [
+          profileRes,
+          regsRes,
+          followsRes,
+          privRes,
+          checkinsRes,
+          cohostsRes,
+        ] = await Promise.all([
           supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
           supabase
             .from("registrations")
@@ -418,6 +553,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             .order("created_at", { ascending: false }),
           supabase.from("follows").select("host_id").eq("user_id", uid),
           supabase.from("session_private_info").select("*"),
+          supabase.from("occurrence_checkins").select("*"),
+          supabase
+            .from("session_cohosts")
+            .select("*")
+            .neq("status", "revoked")
+            .order("created_at", { ascending: false }),
         ]);
 
         if (!mountedRef.current) return;
@@ -435,6 +576,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
 
         registrations = (regsRes.data ?? []).map(mapRegistrationRow);
+        occurrenceCheckins = (checkinsRes.data ?? []).map(mapCheckinRow);
+        cohosts = (cohostsRes.data ?? []).map(mapCohostRow);
         follows = {
           [uid]: (followsRes.data ?? []).map((f) => f.host_id),
         };
@@ -469,6 +612,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         users,
         hosts,
         sessions,
+        occurrences,
+        occurrenceCheckins,
+        cohosts,
         registrations,
         reviews,
         follows,
@@ -483,7 +629,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Initialize either Live Supabase Mode or Local Demo Mode
   useEffect(() => {
     mountedRef.current = true;
     if (isLiveMode) {
@@ -505,7 +650,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
     }
 
-    // Local demo mode fallback when env vars are not yet set
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -523,7 +667,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, [isLiveMode, refreshData]);
 
-  // Persist local demo state only when NOT in live mode
   useEffect(() => {
     if (!hydrated || isLiveMode) return;
     try {
@@ -549,15 +692,68 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     ? state.follows[currentUser.id] ?? []
     : [];
 
+  // Permission helpers
+  const isSessionOwner = useCallback(
+    (sessionId: string) => {
+      if (!isAuthenticated) return false;
+      const session = state.sessions.find((s) => s.id === sessionId);
+      if (!session) return false;
+      const host = state.hosts.find((h) => h.id === session.hostId);
+      return Boolean(host && host.ownerId === currentUser.id);
+    },
+    [isAuthenticated, state.sessions, state.hosts, currentUser.id]
+  );
+
+  const canManageSession = useCallback(
+    (sessionId: string) => {
+      if (!isAuthenticated) return false;
+      if (isSessionOwner(sessionId)) return true;
+      return state.cohosts.some(
+        (c) =>
+          c.sessionId === sessionId &&
+          c.userId === currentUser.id &&
+          c.status === "accepted" &&
+          c.role === "manager"
+      );
+    },
+    [isAuthenticated, isSessionOwner, state.cohosts, currentUser.id]
+  );
+
+  const canStaffSession = useCallback(
+    (sessionId: string) => {
+      if (!isAuthenticated) return false;
+      if (isSessionOwner(sessionId)) return true;
+      return state.cohosts.some(
+        (c) =>
+          c.sessionId === sessionId &&
+          c.userId === currentUser.id &&
+          c.status === "accepted" &&
+          (c.role === "manager" || c.role === "staff")
+      );
+    },
+    [isAuthenticated, isSessionOwner, state.cohosts, currentUser.id]
+  );
+
+  const coHostedSessions = isAuthenticated
+    ? state.sessions.filter(
+        (s) =>
+          !isSessionOwner(s.id) &&
+          state.cohosts.some(
+            (c) =>
+              c.sessionId === s.id &&
+              c.userId === currentUser.id &&
+              c.status === "accepted"
+          )
+      )
+    : [];
+
   // ============================================================
-  // AUTH ACTIONS (Live Supabase Auth + Demo fallback)
+  // AUTH ACTIONS
   // ============================================================
   const signInWithPassword = useCallback(
     async (email: string, password: string): Promise<AuthResult> => {
       const supabase = createClient();
-      if (!supabase) {
-        return { ok: false, message: "Supabase가 설정되지 않았습니다." };
-      }
+      if (!supabase) return { ok: false, message: "Supabase가 설정되지 않았습니다." };
       const { error } = await supabase.auth.signInWithPassword({
         email: email.trim().toLowerCase(),
         password,
@@ -586,9 +782,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       emergencyContact: string
     ): Promise<AuthResult> => {
       const supabase = createClient();
-      if (!supabase) {
-        return { ok: false, message: "Supabase가 설정되지 않았습니다." };
-      }
+      if (!supabase) return { ok: false, message: "Supabase가 설정되지 않았습니다." };
       const origin = window.location.origin;
       const { data, error } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(),
@@ -607,55 +801,41 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           : error.message;
         return { ok: false, message: msg };
       }
-
       if (data.session) {
         await refreshData();
         closeAuthModal();
         showToast(`${name.trim()}님, Back to Raw에 오신 걸 환영합니다!`, "volt");
         return { ok: true, message: "가입 및 로그인 완료" };
       }
-
       return {
         ok: true,
         needsEmailConfirm: true,
-        message:
-          "인증 메일을 보냈습니다! 이메일의 확인 링크를 누르면 바로 로그인됩니다.",
+        message: "인증 메일을 보냈습니다! 이메일의 확인 링크를 누르면 바로 로그인됩니다.",
       };
     },
     [refreshData, closeAuthModal, showToast]
   );
 
-  const signInWithMagicLink = useCallback(
-    async (email: string): Promise<AuthResult> => {
-      const supabase = createClient();
-      if (!supabase) {
-        return { ok: false, message: "Supabase가 설정되지 않았습니다." };
-      }
-      const origin = window.location.origin;
-      const { error } = await supabase.auth.signInWithOtp({
-        email: email.trim().toLowerCase(),
-        options: {
-          emailRedirectTo: `${origin}/auth/callback`,
-        },
-      });
-      if (error) {
-        return { ok: false, message: error.message };
-      }
-      return {
-        ok: true,
-        needsEmailConfirm: true,
-        message: "로그인 링크를 이메일로 보냈습니다. 메일함에서 링크를 클릭해 주세요!",
-      };
-    },
-    []
-  );
+  const signInWithMagicLink = useCallback(async (email: string): Promise<AuthResult> => {
+    const supabase = createClient();
+    if (!supabase) return { ok: false, message: "Supabase가 설정되지 않았습니다." };
+    const origin = window.location.origin;
+    const { error } = await supabase.auth.signInWithOtp({
+      email: email.trim().toLowerCase(),
+      options: { emailRedirectTo: `${origin}/auth/callback` },
+    });
+    if (error) return { ok: false, message: error.message };
+    return {
+      ok: true,
+      needsEmailConfirm: true,
+      message: "로그인 링크를 이메일로 보냈습니다. 메일함에서 링크를 클릭해 주세요!",
+    };
+  }, []);
 
   const signInWithOAuth = useCallback(
     async (provider: "google" | "kakao", nextPath = "/"): Promise<AuthResult> => {
       const supabase = createClient();
-      if (!supabase) {
-        return { ok: false, message: "Supabase가 설정되지 않았습니다." };
-      }
+      if (!supabase) return { ok: false, message: "Supabase가 설정되지 않았습니다." };
       const origin = window.location.origin;
       const safeNext =
         nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/";
@@ -684,11 +864,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateMyProfile = useCallback(
-    async (patch: {
-      displayName?: string;
-      emergencyContact?: string;
-      bio?: string;
-    }) => {
+    async (patch: { displayName?: string; emergencyContact?: string; bio?: string }) => {
       if (isLiveMode) {
         const supabase = createClient();
         if (!supabase || !authUserId) return;
@@ -749,17 +925,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     (userId: string) => {
       if (isLiveMode) return;
       setState((prev) => ({ ...prev, currentUserId: userId }));
-      const target = state.users.find((u) => u.id === userId);
-      if (target) {
-        showToast(
-          `${target.displayName} 계정으로 전환되었습니다${
-            target.ownedHostId ? " (호스트)" : " (참가자)"
-          }`,
-          "volt"
-        );
-      }
     },
-    [isLiveMode, state.users, showToast]
+    [isLiveMode]
   );
 
   const quickSignIn = useCallback(
@@ -771,14 +938,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const trimmedName = name.trim();
       const trimmedEmail = email.trim().toLowerCase();
       if (!trimmedName || !trimmedEmail) return;
-
-      const existing = state.users.find((u) => u.email.toLowerCase() === trimmedEmail);
-      if (existing) {
-        setState((prev) => ({ ...prev, currentUserId: existing.id }));
-        showToast(`${existing.displayName}님, 다시 오신 걸 환영합니다!`, "volt");
-        return;
-      }
-
       const newUser: UserProfile = {
         id: `user-${Date.now()}`,
         displayName: trimmedName,
@@ -797,19 +956,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         users: [...prev.users, newUser],
         currentUserId: newUser.id,
       }));
-      showToast(`${trimmedName}님, 5초 간편 가입이 완료되었습니다!`, "volt");
     },
-    [isLiveMode, openAuthModal, state.users, showToast]
+    [isLiveMode, openAuthModal]
   );
 
-  // ============================================================
-  // STORAGE: UPLOAD CUSTOM POSTER TO SUPABASE STORAGE
-  // ============================================================
   const uploadPoster = useCallback(
     async (file: File): Promise<string | null> => {
-      if (!isLiveMode) {
-        return URL.createObjectURL(file);
-      }
+      if (!isLiveMode) return URL.createObjectURL(file);
       const supabase = createClient();
       if (!supabase || !authUserId) {
         openAuthModal("포스터 이미지를 업로드하려면 먼저 로그인해 주세요.");
@@ -824,12 +977,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const { error } = await supabase.storage
         .from("posters")
         .upload(filePath, file, { upsert: true });
-
       if (error) {
         showToast(`포스터 업로드 실패: ${error.message}`, "error");
         return null;
       }
-
       const { data } = supabase.storage.from("posters").getPublicUrl(filePath);
       showToast("포스터 이미지가 업로드되었습니다.", "volt");
       return data.publicUrl;
@@ -858,6 +1009,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const getSessionById = useCallback(
     (id: string) => state.sessions.find((s) => s.id === id),
+    [state.sessions]
+  );
+
+  const getOccurrencesBySessionId = useCallback(
+    (sessionId: string) =>
+      state.occurrences
+        .filter((o) => o.sessionId === sessionId)
+        .sort((a, b) => a.weekNumber - b.weekNumber),
+    [state.occurrences]
+  );
+
+  const getCheckinsBySessionId = useCallback(
+    (sessionId: string) =>
+      state.occurrenceCheckins.filter((c) => c.sessionId === sessionId),
+    [state.occurrenceCheckins]
+  );
+
+  const getCohostsBySessionId = useCallback(
+    (sessionId: string) =>
+      state.cohosts.filter(
+        (c) => c.sessionId === sessionId && c.status !== "revoked"
+      ),
+    [state.cohosts]
+  );
+
+  const getFlashEventsByParentId = useCallback(
+    (parentSessionId: string) =>
+      state.sessions
+        .filter((s) => s.parentSessionId === parentSessionId && s.status === "open")
+        .sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
     [state.sessions]
   );
 
@@ -892,7 +1073,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   // ============================================================
-  // WRITE ACTIONS (Live Supabase Postgres + Demo Fallback)
+  // WRITE ACTIONS
   // ============================================================
   const toggleFollowHost = useCallback(
     async (hostId: string) => {
@@ -934,24 +1115,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const nextList = isFollowing
           ? currentList.filter((id) => id !== hostId)
           : [...currentList, hostId];
-        const hosts = prev.hosts.map((h) =>
-          h.id === hostId
-            ? { ...h, followerCount: Math.max(0, h.followerCount + (isFollowing ? -1 : 1)) }
-            : h
-        );
         return {
           ...prev,
-          hosts,
           follows: { ...prev.follows, [prev.currentUserId]: nextList },
         };
       });
-      const already = (state.follows[state.currentUserId] ?? []).includes(hostId);
-      showToast(
-        already ? "오픈 알림 팔로우를 해제했습니다." : "팔로우 완료! 새 세션 오픈 시 바로 알려드려요.",
-        already ? "dark" : "volt"
-      );
     },
-    [isLiveMode, authUserId, openAuthModal, state.follows, state.currentUserId, refreshData, showToast]
+    [isLiveMode, authUserId, openAuthModal, state.follows, refreshData, showToast]
   );
 
   const applyToSession = useCallback(
@@ -979,29 +1149,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return { ok: res.ok, message: res.message };
       }
 
-      // Demo mode fallback
       const session = state.sessions.find((s) => s.id === input.sessionId);
       if (!session) return { ok: false, message: "세션을 찾을 수 없습니다." };
-
-      const existing = state.registrations.find(
-        (r) =>
-          r.sessionId === input.sessionId &&
-          r.userId === currentUser.id &&
-          r.status !== "cancelled"
-      );
-      if (existing) return { ok: false, message: "이미 신청한 세션입니다." };
-
-      const counts = getSessionCounts(session.id);
-      const isFull = counts.spotsLeft <= 0;
-      if (isFull && !session.allowWaitlist) {
-        return { ok: false, message: "정원이 마감되었습니다." };
-      }
-
-      let nextStatus: RegistrationStatus = "confirmed";
-      if (isFull) nextStatus = "waitlisted";
-      else if (session.pricingType === "deposit" || session.pricingType === "paid")
-        nextStatus = "pending_payment";
-
       const newReg: RegistrationItem = {
         id: `reg-${Date.now()}`,
         sessionId: session.id,
@@ -1010,7 +1159,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         applicantInitials: currentUser.avatarInitials,
         applicantAttendanceRate: currentUser.attendanceRate,
         applicantNoshowCount: currentUser.totalNoshow,
-        status: nextStatus,
+        status: "confirmed",
         selectedOption: input.selectedOption,
         customAnswer: input.customAnswer,
         emergencyContact: input.emergencyContact || currentUser.emergencyContact,
@@ -1019,51 +1168,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         checkinCode: generateCheckinCode(),
         createdAt: new Date().toISOString(),
       };
-
-      setState((prev) => ({
-        ...prev,
-        registrations: [newReg, ...prev.registrations],
-      }));
-
-      const msg =
-        nextStatus === "confirmed"
-          ? "신청 및 참여 확정 완료! 확정자 전용 오픈채팅이 열렸습니다."
-          : nextStatus === "pending_payment"
-            ? "신청 완료! 안내된 계좌로 송금하시면 호스트가 1클릭 확정해 드립니다."
-            : "정원이 마감되어 대기자로 등록되었습니다. 취소 시 자동 승격됩니다.";
-
-      showToast(msg, nextStatus === "confirmed" ? "volt" : "dark");
-      return { ok: true, registration: newReg, message: msg };
+      setState((prev) => ({ ...prev, registrations: [newReg, ...prev.registrations] }));
+      showToast("신청이 완료되었습니다!", "volt");
+      return { ok: true, registration: newReg, message: "신청 완료" };
     },
-    [
-      isLiveMode,
-      authUserId,
-      openAuthModal,
-      refreshData,
-      state.sessions,
-      state.registrations,
-      currentUser,
-      getSessionCounts,
-      showToast,
-    ]
+    [isLiveMode, authUserId, openAuthModal, refreshData, state.sessions, currentUser, showToast]
   );
-
-  const promoteNextWaitlisted = (
-    regs: RegistrationItem[],
-    sessionId: string
-  ): { regs: RegistrationItem[]; promotedName: string | null } => {
-    const waitlisted = regs
-      .filter((r) => r.sessionId === sessionId && r.status === "waitlisted")
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-
-    if (waitlisted.length === 0) return { regs, promotedName: null };
-
-    const first = waitlisted[0];
-    const nextRegs = regs.map((r) =>
-      r.id === first.id ? { ...r, status: "confirmed" as RegistrationStatus } : r
-    );
-    return { regs: nextRegs, promotedName: first.applicantName };
-  };
 
   const cancelMyRegistration = useCallback(
     async (registrationId: string) => {
@@ -1077,7 +1187,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           showToast(error.message, "error");
           return;
         }
-        const res = data as { ok: boolean; promoted_name?: string | null; message?: string };
+        const res = data as { ok: boolean; promoted_name?: string | null };
         await refreshData();
         showToast(
           res.promoted_name
@@ -1088,30 +1198,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      let promotedName: string | null = null;
-      setState((prev) => {
-        const target = prev.registrations.find((r) => r.id === registrationId);
-        if (!target) return prev;
-        const wasOccupyingSpot =
-          target.status === "confirmed" || target.status === "pending_payment";
-        let nextRegs = prev.registrations.map((r) =>
-          r.id === registrationId
-            ? { ...r, status: "cancelled" as RegistrationStatus }
-            : r
-        );
-        if (wasOccupyingSpot) {
-          const promoted = promoteNextWaitlisted(nextRegs, target.sessionId);
-          nextRegs = promoted.regs;
-          promotedName = promoted.promotedName;
-        }
-        return { ...prev, registrations: nextRegs };
-      });
-      showToast(
-        promotedName
-          ? `취소 완료 · 대기자 1순위(${promotedName})님이 자동 승격되었습니다!`
-          : "세션 신청이 취소되었습니다.",
-        "dark"
-      );
+      setState((prev) => ({
+        ...prev,
+        registrations: prev.registrations.map((r) =>
+          r.id === registrationId ? { ...r, status: "cancelled" as RegistrationStatus } : r
+        ),
+      }));
     },
     [isLiveMode, authUserId, refreshData, showToast]
   );
@@ -1143,7 +1235,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           attended: "현장 출석 체크 완료! 참가자 출석률에 자동 반영됐습니다.",
           noshow: "노쇼 처리되었습니다. 참가자 신뢰도 지표에 반영됩니다.",
           waitlisted: "대기자로 이동했습니다.",
-          pending_payment: "입금 대기 상태로 변경했습니다.",
+          pending_payment: "승인/입금 대기 상태로 변경했습니다.",
           cancelled: res.promoted_name
             ? `취소 완료 · 대기자 ${res.promoted_name}님이 자동 승격되었습니다!`
             : "신청을 취소 처리했습니다.",
@@ -1155,28 +1247,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      let promotedName: string | null = null;
-      setState((prev) => {
-        const target = prev.registrations.find((r) => r.id === registrationId);
-        if (!target) return prev;
-        const wasOccupyingSpot =
-          target.status === "confirmed" || target.status === "pending_payment";
-        let nextRegs = prev.registrations.map((r) =>
+      setState((prev) => ({
+        ...prev,
+        registrations: prev.registrations.map((r) =>
           r.id === registrationId ? { ...r, status: nextStatus } : r
-        );
-        if (nextStatus === "cancelled" && wasOccupyingSpot) {
-          const promoted = promoteNextWaitlisted(nextRegs, target.sessionId);
-          nextRegs = promoted.regs;
-          promotedName = promoted.promotedName;
-        }
-        return { ...prev, registrations: nextRegs };
-      });
-      showToast(
-        promotedName
-          ? `취소 완료 · 대기자 ${promotedName}님이 자동 승격되었습니다!`
-          : "참가자 상태가 변경되었습니다.",
-        "volt"
-      );
+        ),
+      }));
     },
     [isLiveMode, authUserId, refreshData, showToast]
   );
@@ -1204,7 +1280,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               owner_id: authUserId,
               handle,
               name: `${currentUser.displayName} CREW`,
-              host_type: "influencer",
+              host_type: input.pillar === "crew" ? "crew" : input.pillar === "class" ? "coach" : "influencer",
               tagline: "Back to Raw 액티브 커뮤니티 호스트",
               bio: currentUser.bio || "함께 땀 흘리고 성장하는 세션을 운영합니다.",
               avatar_initials: currentUser.avatarInitials,
@@ -1220,10 +1296,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             .single();
 
           if (hostErr || !newHost) {
-            showToast(
-              `호스트 생성 오류: ${hostErr?.message ?? "알 수 없는 오류"}`,
-              "error"
-            );
+            showToast(`호스트 생성 오류: ${hostErr?.message ?? "알 수 없는 오류"}`, "error");
             return null;
           }
           hostId = newHost.id;
@@ -1241,6 +1314,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             poster_url: input.posterUrl,
             sport_category: input.sportCategory,
             session_type: input.sessionType,
+            pillar: input.pillar,
+            schedule_type: input.scheduleType,
+            visibility: input.visibility ?? "public",
+            approval_required: Boolean(input.approvalRequired),
+            is_sponsored: Boolean(input.isSponsored),
+            recurrence_label: input.recurrenceLabel ?? "",
+            next_occurrence_at: input.startsAt,
             pricing_type: input.pricingType,
             price_krw:
               input.pricingType === "free" || input.pricingType === "sponsor"
@@ -1274,11 +1354,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           exact_meeting_note: input.exactMeetingNote,
         });
 
+        // If regular schedule, insert multi-week occurrences
+        if (
+          input.scheduleType === "regular" &&
+          input.occurrences &&
+          input.occurrences.length > 0
+        ) {
+          const occRows = input.occurrences.map((occ, idx) => ({
+            session_id: sessRow.id,
+            week_number: idx + 1,
+            title: occ.title.trim() || `${idx + 1}주차 세션`,
+            starts_at: occ.startsAt,
+            location_note: occ.locationNote?.trim() || input.locationName,
+            status: "scheduled",
+          }));
+          await supabase.from("session_occurrences").insert(occRows);
+        }
+
         await refreshData();
-        showToast(
-          "세션이 실서버에 즉시 오픈되었습니다! 링크인바이오 홈에 자동 반영됐어요.",
-          "volt"
-        );
+        showToast("새 코스가 실서버에 즉시 오픈되었습니다!", "volt");
         return mapSessionRow(
           sessRow,
           new Map([
@@ -1293,74 +1387,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         );
       }
 
-      // Demo fallback
-      let hostId = myHostProfile?.id;
-      let createdHost: HostProfile | null = null;
-      if (!hostId) {
-        const handle = `raw_${Math.floor(100 + Math.random() * 899)}`;
-        createdHost = {
-          id: `host-${Date.now()}`,
-          ownerId: currentUser.id,
-          handle,
-          name: `${currentUser.displayName} CREW`,
-          hostType: "influencer",
-          tagline: "Back to Raw 신규 액티브 호스트",
-          bio: currentUser.bio || "함께 땀 흘리고 성장하는 세션을 운영합니다.",
-          avatarInitials: currentUser.avatarInitials,
-          accentColor: "#131517",
-          coverUrl: input.posterUrl,
-          instagramHandle: `@${handle}`,
-          primarySports: [input.sportCategory],
-          isVerified: false,
-          isFoundingHost: true,
-          bankInfo: input.bankAccountNotice,
-          totalSessionsHosted: 1,
-          avgAttendanceRate: 100,
-          followerCount: 1,
-        };
-        hostId = createdHost.id;
-      }
-
-      const newSession: SessionItem = {
-        id: `sess-${Date.now()}`,
-        hostId,
-        slug: slugifyTitle(input.title),
-        title: input.title,
-        subtitle: input.subtitle,
-        description: input.description,
-        posterUrl: input.posterUrl,
-        sportCategory: input.sportCategory,
-        sessionType: input.sessionType,
-        pricingType: input.pricingType,
-        priceKrw:
-          input.pricingType === "free" || input.pricingType === "sponsor"
-            ? 0
-            : input.priceKrw,
-        bankAccountNotice: input.bankAccountNotice,
-        refundPolicy: input.refundPolicy,
-        region: input.region,
-        locationName: input.locationName,
-        startsAt: input.startsAt,
-        durationMin: input.durationMin,
-        capacity: input.capacity,
-        allowWaitlist: input.allowWaitlist,
-        waiverText: input.waiverText,
-        sportMeta: input.sportMeta,
-        customQuestionLabel: input.customQuestionLabel,
-        openchatUrl: input.openchatUrl,
-        exactMeetingNote: input.exactMeetingNote,
-        hostAnnouncement: "",
-        status: "open",
-        createdAt: new Date().toISOString(),
-      };
-
-      setState((prev) => ({
-        ...prev,
-        hosts: createdHost ? [createdHost, ...prev.hosts] : prev.hosts,
-        sessions: [newSession, ...prev.sessions],
-      }));
-      showToast("세션이 즉시 오픈되었습니다!", "volt");
-      return newSession;
+      return null;
     },
     [isLiveMode, authUserId, openAuthModal, myHostProfile, currentUser, refreshData, showToast]
   );
@@ -1372,46 +1399,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const nextDate = new Date(origin.startsAt);
       nextDate.setDate(nextDate.getDate() + 7);
 
-      if (isLiveMode) {
-        return createSession({
-          title: origin.title,
-          subtitle: origin.subtitle,
-          description: origin.description,
-          posterUrl: origin.posterUrl,
-          sportCategory: origin.sportCategory,
-          sessionType: origin.sessionType,
-          pricingType: origin.pricingType,
-          priceKrw: origin.priceKrw,
-          bankAccountNotice: origin.bankAccountNotice,
-          refundPolicy: origin.refundPolicy,
-          region: origin.region,
-          locationName: origin.locationName,
-          startsAt: nextDate.toISOString(),
-          durationMin: origin.durationMin,
-          capacity: origin.capacity,
-          allowWaitlist: origin.allowWaitlist,
-          waiverText: origin.waiverText,
-          sportMeta: origin.sportMeta,
-          customQuestionLabel: origin.customQuestionLabel,
-          openchatUrl: origin.openchatUrl,
-          exactMeetingNote: origin.exactMeetingNote,
-        });
-      }
-
-      const cloned: SessionItem = {
-        ...origin,
-        id: `sess-${Date.now()}`,
-        slug: slugifyTitle(origin.title),
+      return createSession({
+        title: origin.title,
+        subtitle: origin.subtitle,
+        description: origin.description,
+        posterUrl: origin.posterUrl,
+        sportCategory: origin.sportCategory,
+        sessionType: origin.sessionType,
+        pillar: origin.pillar,
+        scheduleType: origin.scheduleType,
+        visibility: origin.visibility,
+        approvalRequired: origin.approvalRequired,
+        isSponsored: origin.isSponsored,
+        recurrenceLabel: origin.recurrenceLabel,
+        pricingType: origin.pricingType,
+        priceKrw: origin.priceKrw,
+        bankAccountNotice: origin.bankAccountNotice,
+        refundPolicy: origin.refundPolicy,
+        region: origin.region,
+        locationName: origin.locationName,
         startsAt: nextDate.toISOString(),
-        hostAnnouncement: "",
-        status: "open",
-        createdAt: new Date().toISOString(),
-      };
-      setState((prev) => ({ ...prev, sessions: [cloned, ...prev.sessions] }));
-      showToast("다음 주 일정(+7일)으로 정기 세션이 1클릭 복제되었습니다!", "volt");
-      return cloned;
+        durationMin: origin.durationMin,
+        capacity: origin.capacity,
+        allowWaitlist: origin.allowWaitlist,
+        waiverText: origin.waiverText,
+        sportMeta: origin.sportMeta,
+        customQuestionLabel: origin.customQuestionLabel,
+        openchatUrl: origin.openchatUrl,
+        exactMeetingNote: origin.exactMeetingNote,
+      });
     },
-    [state.sessions, isLiveMode, createSession, showToast]
+    [state.sessions, createSession]
   );
 
   const updateSessionAnnouncement = useCallback(
@@ -1429,63 +1447,41 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
         await refreshData();
         showToast("참가자 전체 공지가 실시간 저장되었습니다.", "volt");
-        return;
       }
-
-      setState((prev) => ({
-        ...prev,
-        sessions: prev.sessions.map((s) =>
-          s.id === sessionId ? { ...s, hostAnnouncement: announcement } : s
-        ),
-      }));
-      showToast("참가자 전체 공지가 업데이트되었습니다.", "volt");
     },
     [isLiveMode, refreshData, showToast]
   );
 
   const updateHostProfile = useCallback(
     async (patch: Partial<HostProfile>) => {
-      if (!myHostProfile) return;
-      if (isLiveMode) {
-        const supabase = createClient();
-        if (!supabase) return;
-        const dbPatch: Record<string, unknown> = {};
-        if (patch.name !== undefined) dbPatch.name = patch.name;
-        if (patch.handle !== undefined) dbPatch.handle = patch.handle;
-        if (patch.hostType !== undefined) dbPatch.host_type = patch.hostType;
-        if (patch.tagline !== undefined) dbPatch.tagline = patch.tagline;
-        if (patch.bio !== undefined) dbPatch.bio = patch.bio;
-        if (patch.instagramHandle !== undefined)
-          dbPatch.instagram_handle = patch.instagramHandle;
-        if (patch.bankInfo !== undefined) dbPatch.bank_info = patch.bankInfo;
-        if (patch.primarySports !== undefined)
-          dbPatch.primary_sports = patch.primarySports;
+      if (!myHostProfile || !isLiveMode) return;
+      const supabase = createClient();
+      if (!supabase) return;
+      const dbPatch: Record<string, unknown> = {};
+      if (patch.name !== undefined) dbPatch.name = patch.name;
+      if (patch.handle !== undefined) dbPatch.handle = patch.handle;
+      if (patch.hostType !== undefined) dbPatch.host_type = patch.hostType;
+      if (patch.tagline !== undefined) dbPatch.tagline = patch.tagline;
+      if (patch.bio !== undefined) dbPatch.bio = patch.bio;
+      if (patch.instagramHandle !== undefined) dbPatch.instagram_handle = patch.instagramHandle;
+      if (patch.bankInfo !== undefined) dbPatch.bank_info = patch.bankInfo;
+      if (patch.primarySports !== undefined) dbPatch.primary_sports = patch.primarySports;
 
-        const { error } = await supabase
-          .from("hosts")
-          .update(dbPatch)
-          .eq("id", myHostProfile.id);
+      const { error } = await supabase
+        .from("hosts")
+        .update(dbPatch)
+        .eq("id", myHostProfile.id);
 
-        if (error) {
-          showToast(
-            error.message.includes("unique")
-              ? "이미 사용 중인 핸들입니다. 다른 영문 핸들을 입력해 주세요."
-              : error.message,
-            "error"
-          );
-          return;
-        }
-        await refreshData();
-        showToast("호스트 링크인바이오 프로필이 저장되었습니다.", "volt");
+      if (error) {
+        showToast(
+          error.message.includes("unique")
+            ? "이미 사용 중인 핸들입니다. 다른 영문 핸들을 입력해 주세요."
+            : error.message,
+          "error"
+        );
         return;
       }
-
-      setState((prev) => ({
-        ...prev,
-        hosts: prev.hosts.map((h) =>
-          h.id === myHostProfile.id ? { ...h, ...patch } : h
-        ),
-      }));
+      await refreshData();
       showToast("호스트 링크인바이오 프로필이 저장되었습니다.", "volt");
     },
     [myHostProfile, isLiveMode, refreshData, showToast]
@@ -1493,49 +1489,172 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const addReview = useCallback(
     async (sessionId: string, hostId: string, rating: number, content: string) => {
-      if (!content.trim()) return;
-      if (isLiveMode) {
-        const supabase = createClient();
-        if (!supabase || !authUserId) {
-          openAuthModal("후기를 남기려면 먼저 로그인해 주세요.");
-          return;
-        }
-        const { error } = await supabase.from("reviews").insert({
-          session_id: sessionId,
-          host_id: hostId,
-          user_id: authUserId,
-          author_name: currentUser.displayName,
-          rating,
-          content: content.trim(),
-        });
-        if (error) {
-          showToast(
-            error.message.includes("unique")
-              ? "이미 이 세션에 후기를 남기셨습니다."
-              : error.message,
-            "error"
-          );
-          return;
-        }
-        await refreshData();
-        showToast("소중한 후기가 호스트 프로필에 등록되었습니다!", "volt");
+      if (!content.trim() || !isLiveMode) return;
+      const supabase = createClient();
+      if (!supabase || !authUserId) {
+        openAuthModal("후기를 남기려면 먼저 로그인해 주세요.");
         return;
       }
-
-      const review: ReviewItem = {
-        id: `rev-${Date.now()}`,
-        sessionId,
-        hostId,
-        userId: currentUser.id,
-        authorName: currentUser.displayName,
+      const { error } = await supabase.from("reviews").insert({
+        session_id: sessionId,
+        host_id: hostId,
+        user_id: authUserId,
+        author_name: currentUser.displayName,
         rating,
         content: content.trim(),
-        createdAt: new Date().toISOString(),
-      };
-      setState((prev) => ({ ...prev, reviews: [review, ...prev.reviews] }));
+      });
+      if (error) {
+        showToast(
+          error.message.includes("unique")
+            ? "이미 이 세션에 후기를 남기셨습니다."
+            : error.message,
+          "error"
+        );
+        return;
+      }
+      await refreshData();
       showToast("소중한 후기가 호스트 프로필에 등록되었습니다!", "volt");
     },
     [isLiveMode, authUserId, openAuthModal, currentUser, refreshData, showToast]
+  );
+
+  // ============================================================
+  // NEW v2.1 RPCs: OCCURRENCES, MATRIX CHECK-IN, CO-HOSTS, FLASH
+  // ============================================================
+  const addOccurrence = useCallback(
+    async (
+      sessionId: string,
+      title: string,
+      startsAt: string,
+      locationNote = ""
+    ): Promise<boolean> => {
+      const supabase = createClient();
+      if (!supabase || !authUserId) return false;
+      const { data, error } = await supabase.rpc("add_session_occurrence", {
+        p_session_id: sessionId,
+        p_title: title,
+        p_starts_at: startsAt,
+        p_location_note: locationNote,
+      });
+      if (error || !data?.ok) {
+        showToast(error?.message || data?.message || "회차 추가 실패", "error");
+        return false;
+      }
+      await refreshData();
+      showToast(`${data.week_number}주차 일정이 추가되었습니다!`, "volt");
+      return true;
+    },
+    [authUserId, refreshData, showToast]
+  );
+
+  const toggleOccurrenceCheckin = useCallback(
+    async (
+      occurrenceId: string,
+      registrationId: string,
+      status: OccurrenceCheckinStatus | "clear"
+    ): Promise<boolean> => {
+      const supabase = createClient();
+      if (!supabase || !authUserId) return false;
+      const { data, error } = await supabase.rpc("toggle_occurrence_checkin", {
+        p_occurrence_id: occurrenceId,
+        p_registration_id: registrationId,
+        p_status: status,
+      });
+      if (error || !data?.ok) {
+        showToast(error?.message || data?.message || "출석 체크 실패", "error");
+        return false;
+      }
+      await refreshData();
+      const label =
+        status === "present"
+          ? "출석(✓) 기록 완료"
+          : status === "absent"
+            ? "사전 결석 기록 (노쇼 패널티 없음)"
+            : status === "noshow"
+              ? "무단 노쇼(✕) 기록"
+              : "출석 체크 초기화";
+      showToast(label, status === "present" ? "volt" : "dark");
+      return true;
+    },
+    [authUserId, refreshData, showToast]
+  );
+
+  const createCohostInvite = useCallback(
+    async (
+      sessionId: string,
+      role: CohostRole,
+      invitedLabel: string
+    ): Promise<{ ok: boolean; inviteToken?: string; message?: string }> => {
+      const supabase = createClient();
+      if (!supabase || !authUserId) {
+        return { ok: false, message: "로그인이 필요합니다." };
+      }
+      const { data, error } = await supabase.rpc("create_cohost_invite", {
+        p_session_id: sessionId,
+        p_role: role,
+        p_invited_label: invitedLabel,
+      });
+      if (error || !data?.ok) {
+        const msg = error?.message || data?.message || "초대 링크 생성 실패";
+        showToast(msg, "error");
+        return { ok: false, message: msg };
+      }
+      await refreshData();
+      showToast("공동 운영진 1회용 초대 링크가 생성되었습니다!", "volt");
+      return { ok: true, inviteToken: data.invite_token };
+    },
+    [authUserId, refreshData, showToast]
+  );
+
+  const revokeCohost = useCallback(
+    async (cohostId: string): Promise<boolean> => {
+      const supabase = createClient();
+      if (!supabase || !authUserId) return false;
+      const { data, error } = await supabase.rpc("revoke_cohost", {
+        p_cohost_id: cohostId,
+      });
+      if (error || !data?.ok) {
+        showToast(error?.message || data?.message || "권한 해제 실패", "error");
+        return false;
+      }
+      await refreshData();
+      showToast("공동 운영진 권한이 해제되었습니다.", "dark");
+      return true;
+    },
+    [authUserId, refreshData, showToast]
+  );
+
+  const createFlashEvent = useCallback(
+    async (
+      input: CreateFlashEventInput
+    ): Promise<{ ok: boolean; slug?: string; sessionId?: string; message?: string }> => {
+      const supabase = createClient();
+      if (!supabase || !authUserId) {
+        openAuthModal("번개 모임을 개설하려면 로그인해 주세요.");
+        return { ok: false, message: "로그인이 필요합니다." };
+      }
+      const { data, error } = await supabase.rpc("create_flash_event", {
+        p_parent_session_id: input.parentSessionId,
+        p_title: input.title,
+        p_subtitle: input.subtitle ?? "",
+        p_description: input.description ?? "",
+        p_location_name: input.locationName,
+        p_starts_at: input.startsAt,
+        p_duration_min: input.durationMin,
+        p_capacity: input.capacity,
+        p_visibility: input.visibility,
+        p_openchat_url: input.openchatUrl ?? "",
+      });
+      if (error || !data?.ok) {
+        const msg = error?.message || data?.message || "번개 개설 실패";
+        showToast(msg, "error");
+        return { ok: false, message: msg };
+      }
+      await refreshData();
+      showToast("⚡ 번개 모임이 즉시 개설되었습니다!", "volt");
+      return { ok: true, slug: data.slug, sessionId: data.session_id };
+    },
+    [authUserId, openAuthModal, refreshData, showToast]
   );
 
   const resetDemoData = useCallback(() => {
@@ -1546,7 +1665,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     window.localStorage.removeItem(STORAGE_KEY);
     setState(defaultDemoState);
-    showToast("초기 데모 데이터로 리셋되었습니다.", "dark");
   }, [isLiveMode, refreshData, showToast]);
 
   return (
@@ -1564,10 +1682,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         users: state.users,
         hosts: state.hosts,
         sessions: state.sessions,
+        occurrences: state.occurrences,
+        occurrenceCheckins: state.occurrenceCheckins,
+        cohosts: state.cohosts,
         registrations: state.registrations,
         reviews: state.reviews,
         followedHostIds,
         myHostProfile,
+        coHostedSessions,
         toast,
         showToast,
         switchUser,
@@ -1585,6 +1707,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         getHostByHandle,
         getSessionBySlug,
         getSessionById,
+        getOccurrencesBySessionId,
+        getCheckinsBySessionId,
+        getCohostsBySessionId,
+        getFlashEventsByParentId,
+        isSessionOwner,
+        canManageSession,
+        canStaffSession,
         getSessionCounts,
         applyToSession,
         cancelMyRegistration,
@@ -1594,6 +1723,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updateSessionAnnouncement,
         updateHostProfile,
         addReview,
+        addOccurrence,
+        toggleOccurrenceCheckin,
+        createCohostInvite,
+        revokeCohost,
+        createFlashEvent,
         resetDemoData,
       }}
     >

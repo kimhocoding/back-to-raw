@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { formatPriceLabel, formatSessionDate } from "@/lib/format";
-import { SPORT_META_CONFIG } from "@/lib/types";
+import { PILLAR_CONFIG, SCHEDULE_TYPE_CONFIG, SPORT_META_CONFIG } from "@/lib/types";
 
 export default function HostStudioPage() {
   const {
@@ -25,6 +25,7 @@ export default function HostStudioPage() {
     openAuthModal,
     currentUser,
     myHostProfile,
+    coHostedSessions,
     sessions,
     registrations,
     getSessionCounts,
@@ -188,6 +189,8 @@ export default function HostStudioPage() {
             {mySessions.map((session) => {
               const counts = getSessionCounts(session.id);
               const sport = SPORT_META_CONFIG[session.sportCategory];
+              const pillar = PILLAR_CONFIG[session.pillar ?? "event"];
+              const schedule = SCHEDULE_TYPE_CONFIG[session.scheduleType ?? "short"];
 
               return (
                 <div
@@ -202,6 +205,12 @@ export default function HostStudioPage() {
                     />
                     <div>
                       <div className="flex flex-wrap items-center gap-1.5">
+                        <span className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold ${pillar.pillClass}`}>
+                          {pillar.label}
+                        </span>
+                        <span className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold ${schedule.badgeClass}`}>
+                          {schedule.badge}
+                        </span>
                         <span className="rounded-lg bg-black/[0.05] px-2 py-0.5 text-[11px] font-medium text-[#474B52]">
                           {sport.label}
                         </span>
@@ -210,7 +219,7 @@ export default function HostStudioPage() {
                         </span>
                         {counts.pending > 0 && (
                           <span className="rounded-lg bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
-                            입금대기 {counts.pending}명
+                            대기·확인 {counts.pending}명
                           </span>
                         )}
                       </div>
@@ -247,20 +256,75 @@ export default function HostStudioPage() {
                     >
                       <CopyPlus className="h-3.5 w-3.5" /> +7일 복제
                     </button>
+                      <Link
+                        href={`/studio/sessions/${session.id}`}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#131517] px-4 py-2 text-[12px] font-medium text-white hover:bg-[#2C2F33]"
+                      >
+                        콘솔 관리
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Co-Hosted Sessions Section */}
+        {coHostedSessions.length > 0 && (
+          <section className="space-y-4">
+            <h2 className="text-[19px] font-semibold text-[#131517]">
+              함께 운영하는 세션 · 공동 운영진 ({coHostedSessions.length})
+            </h2>
+            <div className="space-y-3">
+              {coHostedSessions.map((session) => {
+                const counts = getSessionCounts(session.id);
+                const pillar = PILLAR_CONFIG[session.pillar ?? "event"];
+                const schedule = SCHEDULE_TYPE_CONFIG[session.scheduleType ?? "short"];
+                return (
+                  <div
+                    key={session.id}
+                    className="flex flex-col gap-4 rounded-[20px] border border-black/[0.06] bg-white p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
+                  >
+                    <div className="flex items-start gap-4">
+                      <img
+                        src={session.posterUrl}
+                        alt={session.title}
+                        className="h-18 w-18 shrink-0 rounded-xl border border-black/[0.05] object-cover"
+                      />
+                      <div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold ${pillar.pillClass}`}>
+                            {pillar.label}
+                          </span>
+                          <span className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold ${schedule.badgeClass}`}>
+                            {schedule.badge}
+                          </span>
+                          <span className="rounded-lg bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-700">
+                            공동 운영진
+                          </span>
+                        </div>
+                        <h3 className="mt-1 text-[16px] font-semibold text-[#131517]">
+                          {session.title}
+                        </h3>
+                        <p className="mt-0.5 text-[12px] text-[#696D73]">
+                          확정 {counts.confirmed}/{session.capacity} · {session.locationName}
+                        </p>
+                      </div>
+                    </div>
                     <Link
                       href={`/studio/sessions/${session.id}`}
                       className="inline-flex items-center gap-1.5 rounded-xl bg-[#131517] px-4 py-2 text-[12px] font-medium text-white hover:bg-[#2C2F33]"
                     >
-                      참여자 관리
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      운영 콘솔 열기 <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-    </div>
-  );
-}
+                );
+              })}
+            </div>
+          </section>
+        )}
+      </div>
+    );
+  }

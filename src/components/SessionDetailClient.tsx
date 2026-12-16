@@ -17,11 +17,18 @@ import {
   CheckCircle2,
   Mountain,
   SlidersHorizontal,
+  Repeat,
+  Zap,
+  Plus,
+  Calendar,
+  ArrowRight,
+  Globe,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import {
   AttributionRef,
-  SESSION_TYPE_CONFIG,
+  PILLAR_CONFIG,
+  SCHEDULE_TYPE_CONFIG,
   SPORT_META_CONFIG,
 } from "@/lib/types";
 import {
@@ -32,6 +39,7 @@ import {
   getStatusLabel,
 } from "@/lib/format";
 import { CheckinPassModal } from "./CheckinPassModal";
+import { FlashEventModal } from "./FlashEventModal";
 
 export function SessionDetailClient({ slug }: { slug: string }) {
   const searchParams = useSearchParams();
@@ -47,7 +55,13 @@ export function SessionDetailClient({ slug }: { slug: string }) {
     registrations,
     followedHostIds,
     getSessionBySlug,
+    getSessionById,
     getHostById,
+    getOccurrencesBySessionId,
+    getCheckinsBySessionId,
+    getFlashEventsByParentId,
+    canManageSession,
+    canStaffSession,
     getSessionCounts,
     toggleFollowHost,
     applyToSession,
@@ -58,6 +72,12 @@ export function SessionDetailClient({ slug }: { slug: string }) {
   const session = getSessionBySlug(slug);
   const host = session ? getHostById(session.hostId) : undefined;
   const counts = session ? getSessionCounts(session.id) : null;
+  const occurrences = session ? getOccurrencesBySessionId(session.id) : [];
+  const sessionCheckins = session ? getCheckinsBySessionId(session.id) : [];
+  const flashEvents = session ? getFlashEventsByParentId(session.id) : [];
+  const parentSession = session?.parentSessionId
+    ? getSessionById(session.parentSessionId)
+    : undefined;
 
   const myReg = session
     ? registrations.find(
@@ -81,6 +101,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
   const [waiverChecked, setWaiverChecked] = useState(false);
   const [showWaiverFull, setShowWaiverFull] = useState(false);
   const [passOpen, setPassOpen] = useState(false);
+  const [flashModalOpen, setFlashModalOpen] = useState(false);
   const [applying, setApplying] = useState(false);
 
   useEffect(() => {
@@ -108,12 +129,35 @@ export function SessionDetailClient({ slug }: { slug: string }) {
   }
 
   const sport = SPORT_META_CONFIG[session.sportCategory];
-  const sType = SESSION_TYPE_CONFIG[session.sessionType];
-  const isHostOwner = host?.ownerId === currentUser.id;
+  const pillar = PILLAR_CONFIG[session.pillar ?? "event"];
+  const schedule = SCHEDULE_TYPE_CONFIG[session.scheduleType ?? "short"];
+  const isStaff = canStaffSession(session.id);
+  const isManager = canManageSession(session.id);
   const isFollowing = host ? followedHostIds.includes(host.id) : false;
   const isConfirmed =
     myReg?.status === "confirmed" || myReg?.status === "attended";
   const occupied = counts.confirmed + counts.pending;
+
+  const isParentMember = Boolean(
+    parentSession &&
+      (canStaffSession(parentSession.id) ||
+        registrations.some(
+          (r) =>
+            r.sessionId === parentSession.id &&
+            r.userId === currentUser.id &&
+            (r.status === "confirmed" || r.status === "attended")
+        ))
+  );
+
+  // Mid-course join attendance calculation: count only occurrences >= registration date
+  const myEligibleOccurrences = myReg
+    ? occurrences.filter((o) => o.startsAt >= myReg.createdAt)
+    : occurrences;
+  const myPresentCount = myReg
+    ? sessionCheckins.filter(
+        (c) => c.registrationId === myReg.id && c.status === "present"
+      ).length
+    : 0;
 
   const startDateObj = new Date(session.startsAt);
   const monthLabel = `${startDateObj.getMonth() + 1}월`;
@@ -153,8 +197,48 @@ export function SessionDetailClient({ slug }: { slug: string }) {
     }
   };
 
+  const handleOneTapMemberFlash = async () => {
+    if (isLiveMode && !isAuthenticated) {
+      openAuthModal("멤버 전용 번개에 참석하려면 로그인해 주세요.");
+      return;
+    }
+    setApplying(true);
+    try {
+      await applyToSession({
+        sessionId: session.id,
+        selectedOption: options[0] ?? "멤버 참석",
+        customAnswer: "정기 코스 멤버 1초 원탭 참석",
+        emergencyContact: currentUser.emergencyContact,
+        refType: "direct",
+      });
+    } finally {
+      setApplying(false);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-5xl px-4 pt-6 sm:px-6">
+      {/* Parent Course Banner for Linked Flash Sub-Events */}
+      {parentSession && (
+        <Link
+          href={`/s/${parentSession.slug}`}
+          className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/75 px-4 py-3 transition hover:bg-amber-50"
+        >
+          <div className="flex items-center gap-2 text-[13px]">
+            <Zap className="h-4 w-4 shrink-0 text-amber-600" />
+            <span className="font-semibold text-amber-950">
+              {parentSession.title}
+            </span>
+            <span className="hidden sm:inline text-amber-800">
+              에서 열린 {session.visibility === "members_only" ? "멤버 전용 " : ""}번개 모임
+            </span>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-semibold text-amber-900">
+            본 코스 보기 <ArrowRight className="h-3.5 w-3.5" />
+          </span>
+        </Link>
+      )}
+
       {/* Subtle Breadcrumb */}
       <div className="mb-5 flex items-center justify-between">
         <Link
@@ -166,7 +250,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
         </Link>
 
         <div className="flex items-center gap-2">
-          {isHostOwner && (
+          {isStaff && (
             <Link
               href={`/studio/sessions/${session.id}`}
               className="inline-flex items-center gap-1.5 rounded-full bg-[#131517] px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-[#2C2F33]"
@@ -266,20 +350,31 @@ export function SessionDetailClient({ slug }: { slug: string }) {
           {/* Category Pills + Title */}
           <div>
             <div className="flex flex-wrap items-center gap-1.5">
+              <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${pillar.pillClass}`}>
+                {pillar.fullLabel}
+              </span>
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${schedule.badgeClass}`}
+              >
+                {session.scheduleType === "regular" && <Repeat className="h-3 w-3" />}
+                {schedule.badge}
+              </span>
               <span className="rounded-full bg-black/[0.05] px-2.5 py-0.5 text-[12px] font-medium text-[#474B52]">
                 {sport.label}
               </span>
-              <span className="rounded-full bg-black/[0.05] px-2.5 py-0.5 text-[12px] font-medium text-[#474B52]">
-                {sType.label}
-              </span>
+              {session.visibility === "members_only" && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[12px] font-semibold text-amber-800 border border-amber-200/70">
+                  <Lock className="h-3 w-3" /> 멤버 전용
+                </span>
+              )}
+              {session.isSponsored && (
+                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[12px] font-semibold text-emerald-700">
+                  BRAND SPONSOR
+                </span>
+              )}
               {counts.spotsLeft <= 4 && counts.spotsLeft > 0 && (
                 <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-[12px] font-medium text-rose-600">
                   잔여 {counts.spotsLeft}석
-                </span>
-              )}
-              {refParam === "host" && (
-                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
-                  호스트 링크 직결
                 </span>
               )}
             </div>
@@ -567,6 +662,222 @@ export function SessionDetailClient({ slug }: { slug: string }) {
             </div>
           </div>
 
+          {/* 1-Tap Member Fast RSVP Banner for Members-Only Flash Events */}
+          {!myReg && session.visibility === "members_only" && parentSession && (
+            <div className="rounded-2xl border border-black/[0.08] bg-white p-4">
+              {isParentMember ? (
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#131517]">
+                      <Zap className="h-4 w-4 text-amber-500" /> 정기 코스 확정 멤버 확인 완료
+                    </p>
+                    <p className="mt-0.5 text-[12px] text-[#696D73]">
+                      기존 면책 동의·비상연락처를 그대로 이어받아 1초 만에 바로 참석할 수 있어요.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={applying}
+                    onClick={handleOneTapMemberFlash}
+                    className="shrink-0 rounded-xl bg-[#131517] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#2C2F33] disabled:opacity-60"
+                  >
+                    {applying ? "처리 중..." : "⚡ 1초 원탭 참석"}
+                  </button>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#131517]">
+                      <Lock className="h-4 w-4 text-[#696D73]" /> 본 정기 코스/크루 멤버 전용 번개입니다
+                    </p>
+                    <p className="mt-0.5 text-[12px] text-[#696D73]">
+                      먼저 상위 정기 코스({parentSession.title})에 참여 확정되면 1초 만에 참석할 수 있습니다.
+                    </p>
+                  </div>
+                  <Link
+                    href={`/s/${parentSession.slug}`}
+                    className="shrink-0 rounded-xl bg-black/[0.06] px-4 py-2 text-[12px] font-semibold text-[#131517] hover:bg-black/[0.1]"
+                  >
+                    본 코스 가입하기
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* REGULAR COURSE BOX: WEEKLY CURRICULUM & SCHEDULE + FLASH SUB-EVENTS */}
+          {session.scheduleType === "regular" && (
+            <div className="space-y-4">
+              {/* Weekly Curriculum & Occurrence Timeline Box */}
+              <div className="overflow-hidden rounded-[22px] border border-black/[0.08] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] bg-[#FAFAFA] px-5 py-3.5">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#131517]">
+                      <Repeat className="h-3.5 w-3.5" /> 정기 코스 커리큘럼 & 회차별 일정
+                    </span>
+                    {session.recurrenceLabel && (
+                      <p className="mt-0.5 text-[11px] text-[#696D73]">
+                        {session.recurrenceLabel} · 총 {occurrences.length}회차
+                      </p>
+                    )}
+                  </div>
+                  {myReg && myEligibleOccurrences.length > 0 && (
+                    <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                      내 출석 {myPresentCount}/{myEligibleOccurrences.length}회
+                    </span>
+                  )}
+                </div>
+
+                <div className="divide-y divide-black/[0.05] p-2">
+                  {occurrences.length === 0 ? (
+                    <p className="p-4 text-center text-[13px] text-[#696D73]">
+                      호스트가 주차별 세부 커리큘럼을 곧 등록할 예정입니다.
+                    </p>
+                  ) : (
+                    occurrences.map((occ) => {
+                      const myCheckin = myReg
+                        ? sessionCheckins.find(
+                            (c) =>
+                              c.occurrenceId === occ.id && c.registrationId === myReg.id
+                          )
+                        : undefined;
+                      return (
+                        <div
+                          key={occ.id}
+                          className="flex flex-col gap-2 rounded-xl px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between hover:bg-[#FAFAFA]"
+                        >
+                          <div className="flex items-start gap-3">
+                            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#131517] text-[11px] font-semibold text-white">
+                              W{occ.weekNumber}
+                            </span>
+                            <div>
+                              <p className="text-[13px] font-semibold text-[#131517]">
+                                {occ.title}
+                              </p>
+                              <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[#696D73]">
+                                <span className="inline-flex items-center gap-1">
+                                  <Calendar className="h-3 w-3 text-[#959AA1]" />
+                                  {formatSessionDate(occ.startsAt)} {formatTimeOnly(occ.startsAt)}
+                                </span>
+                                {occ.locationNote && (
+                                  <>
+                                    <span>·</span>
+                                    <span>{occ.locationNote}</span>
+                                  </>
+                                )}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="pl-10 sm:pl-0 shrink-0">
+                            {myCheckin ? (
+                              <span
+                                className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                  myCheckin.status === "present"
+                                    ? "bg-emerald-50 text-emerald-700"
+                                    : myCheckin.status === "absent"
+                                      ? "bg-black/[0.06] text-[#474B52]"
+                                      : "bg-rose-50 text-rose-700"
+                                }`}
+                              >
+                                {myCheckin.status === "present"
+                                  ? "✓ 출석 완료"
+                                  : myCheckin.status === "absent"
+                                    ? "사전 결석"
+                                    : "✕ 노쇼"}
+                              </span>
+                            ) : (
+                              <span className="rounded-full bg-black/[0.04] px-2.5 py-0.5 text-[11px] font-medium text-[#696D73]">
+                                예정
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+
+              {/* Linked Flash Sub-Events (번개 모임) Box */}
+              <div className="overflow-hidden rounded-[22px] border border-black/[0.08] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+                <div className="flex items-center justify-between gap-2 border-b border-black/[0.06] bg-[#FAFAFA] px-5 py-3.5">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#131517]">
+                      <Zap className="h-3.5 w-3.5 text-amber-500" /> 이 코스의 번개 모임 ({flashEvents.length})
+                    </span>
+                    <p className="mt-0.5 text-[11px] text-[#696D73]">
+                      정규 일정 외에 추가로 열리는 주말 번개·회복 조깅·커피런
+                    </p>
+                  </div>
+
+                  {isManager && (
+                    <button
+                      type="button"
+                      onClick={() => setFlashModalOpen(true)}
+                      className="inline-flex items-center gap-1 rounded-full bg-[#131517] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#2C2F33]"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> 번개 열기
+                    </button>
+                  )}
+                </div>
+
+                <div className="p-3 space-y-2">
+                  {flashEvents.length === 0 ? (
+                    <p className="py-4 text-center text-[12px] text-[#696D73]">
+                      아직 예정된 번개 모임이 없습니다.
+                      {isManager ? " 우측 상단 '번개 열기'로 첫 번개를 만들어 보세요!" : ""}
+                    </p>
+                  ) : (
+                    flashEvents.map((fe) => {
+                      const fCounts = getSessionCounts(fe.id);
+                      const isLocked = fe.visibility === "members_only";
+                      return (
+                        <Link
+                          key={fe.id}
+                          href={`/s/${fe.slug}`}
+                          className="flex items-center justify-between gap-3 rounded-xl border border-black/[0.06] bg-[#FAFAFA] p-3.5 transition hover:border-black/20 hover:bg-white"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+                                  isLocked
+                                    ? "bg-amber-50 text-amber-800 border border-amber-200/70"
+                                    : "bg-sky-50 text-sky-700"
+                                }`}
+                              >
+                                {isLocked ? (
+                                  <>
+                                    <Lock className="h-2.5 w-2.5" /> 멤버 전용 번개
+                                  </>
+                                ) : (
+                                  <>
+                                    <Globe className="h-2.5 w-2.5" /> 외부 오픈 번개
+                                  </>
+                                )}
+                              </span>
+                              <span className="text-[11px] text-[#696D73]">
+                                {formatSessionDate(fe.startsAt)} {formatTimeOnly(fe.startsAt)}
+                              </span>
+                            </div>
+                            <p className="mt-1 truncate text-[14px] font-semibold text-[#131517]">
+                              {fe.title}
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-[#696D73]">
+                              {fe.locationName} · 참여 {fCounts.confirmed + fCounts.pending}/{fe.capacity}명
+                            </p>
+                          </div>
+                          <ArrowRight className="h-4 w-4 shrink-0 text-[#959AA1]" />
+                        </Link>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* About Event Section (Exact Luma Border-Top Editorial Style) */}
           <div className="space-y-4 pt-2">
             <h2 className="border-b border-black/[0.07] pb-2 text-[13px] font-semibold text-[#696D73]">
@@ -680,6 +991,13 @@ export function SessionDetailClient({ slug }: { slug: string }) {
           host={host}
           registration={myReg}
           onClose={() => setPassOpen(false)}
+        />
+      )}
+
+      {flashModalOpen && (
+        <FlashEventModal
+          parentSession={session}
+          onClose={() => setFlashModalOpen(false)}
         />
       )}
     </div>

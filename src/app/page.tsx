@@ -15,17 +15,32 @@ import {
   MapPin,
   Check,
   Plus,
+  Repeat,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { SessionCard } from "@/components/SessionCard";
 import { TimelineSessionRow } from "@/components/TimelineSessionRow";
 import {
   REGION_GROUPS,
+  ScheduleType,
   SessionItem,
-  SessionType,
+  SessionPillar,
   SportCategory,
   matchesRegionGroup,
 } from "@/lib/types";
+
+const PILLAR_TABS: Array<{ id: "all" | SessionPillar; label: string; sub?: string }> = [
+  { id: "all", label: "전체" },
+  { id: "event", label: "이벤트", sub: "함께하기" },
+  { id: "class", label: "클래스", sub: "배우기" },
+  { id: "crew", label: "크루", sub: "하나되기" },
+];
+
+const SCHEDULE_FILTERS: Array<{ id: "all" | ScheduleType; label: string }> = [
+  { id: "all", label: "전체 기간" },
+  { id: "short", label: "단기" },
+  { id: "regular", label: "정기 코스" },
+];
 
 const SPORT_FILTERS: Array<{ id: "all" | SportCategory; label: string }> = [
   { id: "all", label: "전체" },
@@ -38,15 +53,7 @@ const SPORT_FILTERS: Array<{ id: "all" | SportCategory; label: string }> = [
   { id: "climbing", label: "클라이밍" },
 ];
 
-const TYPE_FILTERS: Array<{ id: "all" | SessionType; label: string }> = [
-  { id: "all", label: "전체 유형" },
-  { id: "influencer", label: "인플루언서" },
-  { id: "crew_regular", label: "크루 정기" },
-  { id: "paid_class", label: "유료 클래스" },
-  { id: "brand_trial", label: "브랜드 시착" },
-];
-
-const HOME_PREVIEW_LIMIT = 4;
+const HOME_PREVIEW_LIMIT = 6;
 const DAYS_KO = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
 
 function groupByDate(list: SessionItem[]) {
@@ -55,7 +62,7 @@ function groupByDate(list: SessionItem[]) {
     { key: string; datePrimary: string; daySecondary: string; items: SessionItem[] }
   >();
   for (const s of list) {
-    const d = new Date(s.startsAt);
+    const d = new Date(s.nextOccurrenceAt || s.startsAt);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
       d.getDate()
     ).padStart(2, "0")}`;
@@ -83,26 +90,30 @@ export default function DiscoverPage() {
     toggleFollowHost,
   } = useApp();
 
+  const [pillarFilter, setPillarFilter] = useState<"all" | SessionPillar>("all");
+  const [scheduleFilter, setScheduleFilter] = useState<"all" | ScheduleType>("all");
   const [regionFilter, setRegionFilter] = useState<string>("all");
   const [sportFilter, setSportFilter] = useState<"all" | SportCategory>("all");
-  const [typeFilter, setTypeFilter] = useState<"all" | SessionType>("all");
   const [viewMode, setViewMode] = useState<"timeline" | "grid">("timeline");
   const [query, setQuery] = useState("");
 
   const openSessions = useMemo(
     () =>
       sessions
-        .filter((s) => s.status === "open")
-        .sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
+        .filter((s) => s.status === "open" && s.visibility !== "members_only")
+        .sort((a, b) =>
+          (a.nextOccurrenceAt || a.startsAt).localeCompare(b.nextOccurrenceAt || b.startsAt)
+        ),
     [sessions]
   );
 
   const filteredSessions = useMemo(() => {
     const q = query.trim().toLowerCase();
     return openSessions
+      .filter((s) => (pillarFilter === "all" ? true : s.pillar === pillarFilter))
+      .filter((s) => (scheduleFilter === "all" ? true : s.scheduleType === scheduleFilter))
       .filter((s) => matchesRegionGroup(s.region, s.locationName, regionFilter))
       .filter((s) => (sportFilter === "all" ? true : s.sportCategory === sportFilter))
-      .filter((s) => (typeFilter === "all" ? true : s.sessionType === typeFilter))
       .filter((s) => {
         if (!q) return true;
         const host = getHostById(s.hostId);
@@ -114,7 +125,7 @@ export default function DiscoverPage() {
           (host?.name.toLowerCase().includes(q) ?? false)
         );
       });
-  }, [openSessions, regionFilter, sportFilter, typeFilter, query, getHostById]);
+  }, [openSessions, pillarFilter, scheduleFilter, regionFilter, sportFilter, query, getHostById]);
 
   const previewSessions = filteredSessions.slice(0, HOME_PREVIEW_LIMIT);
   const remainingCount = Math.max(0, filteredSessions.length - HOME_PREVIEW_LIMIT);
@@ -178,6 +189,8 @@ export default function DiscoverPage() {
 
   const allSessionsHref = (() => {
     const params = new URLSearchParams();
+    if (pillarFilter !== "all") params.set("pillar", pillarFilter);
+    if (scheduleFilter !== "all") params.set("schedule", scheduleFilter);
     if (regionFilter !== "all") params.set("region", regionFilter);
     if (sportFilter !== "all") params.set("sport", sportFilter);
     const qs = params.toString();
@@ -321,6 +334,68 @@ export default function DiscoverPage() {
           </div>
         </div>
 
+        {/* 3-Pillar Segment + Short/Regular Schedule Filter */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="grid grid-cols-4 gap-1 rounded-xl bg-black/[0.05] p-1">
+            {PILLAR_TABS.map((tab) => {
+              const active = pillarFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setPillarFilter(tab.id)}
+                  className={`rounded-lg px-3 py-1.5 text-[12px] sm:text-[13px] font-semibold transition ${
+                    active
+                      ? "bg-white text-[#131517] shadow-sm"
+                      : "text-[#696D73] hover:text-[#131517]"
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  {tab.sub && (
+                    <span className="hidden md:inline ml-1 text-[11px] font-normal text-[#959AA1]">
+                      {tab.sub}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-1 rounded-xl border border-black/[0.07] bg-white p-1">
+              {SCHEDULE_FILTERS.map((sf) => {
+                const active = scheduleFilter === sf.id;
+                return (
+                  <button
+                    key={sf.id}
+                    type="button"
+                    onClick={() => setScheduleFilter(sf.id)}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[12px] font-medium transition ${
+                      active
+                        ? "bg-[#131517] text-white"
+                        : "text-[#696D73] hover:text-[#131517]"
+                    }`}
+                  >
+                    {sf.id === "regular" && <Repeat className="h-3 w-3" />}
+                    {sf.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="relative w-full sm:w-52">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#959AA1]" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="지역, 호스트, 코스 검색..."
+                className="w-full rounded-xl border border-black/[0.08] bg-white py-1.5 pl-8.5 pr-3 text-[13px] outline-none placeholder:text-[#959AA1] transition focus:border-black/25"
+              />
+            </div>
+          </div>
+        </div>
+
         {/* Region + Sport Filter Pills */}
         <div className="space-y-2">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
@@ -365,37 +440,6 @@ export default function DiscoverPage() {
           </div>
         </div>
 
-        {/* Secondary Type Filters + Search */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            {TYPE_FILTERS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTypeFilter(t.id)}
-                className={`shrink-0 rounded-lg px-2.5 py-1 text-[12px] font-medium transition ${
-                  typeFilter === t.id
-                    ? "bg-black/[0.08] text-[#131517]"
-                    : "text-[#696D73] hover:bg-black/[0.04] hover:text-[#131517]"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#959AA1]" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="지역, 호스트, 세션 검색..."
-              className="w-full rounded-xl border border-black/[0.08] bg-white py-1.5 pl-8.5 pr-3 text-[13px] outline-none placeholder:text-[#959AA1] transition focus:border-black/25"
-            />
-          </div>
-        </div>
-
         {/* Preview Feed (Up to 4 on Home + Full Directory CTA) */}
         {loadingLive && previewSessions.length === 0 ? (
           <div className="space-y-3 pt-2">
@@ -418,9 +462,10 @@ export default function DiscoverPage() {
               <button
                 type="button"
                 onClick={() => {
+                  setPillarFilter("all");
+                  setScheduleFilter("all");
                   setRegionFilter("all");
                   setSportFilter("all");
-                  setTypeFilter("all");
                   setQuery("");
                 }}
                 className="rounded-xl bg-black/[0.06] px-4 py-2 text-[13px] font-medium text-[#131517]"

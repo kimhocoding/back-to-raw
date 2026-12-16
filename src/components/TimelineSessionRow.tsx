@@ -2,10 +2,11 @@
 
 import React from "react";
 import Link from "next/link";
-import { MapPin, BadgeCheck } from "lucide-react";
+import { MapPin, BadgeCheck, Repeat, Zap } from "lucide-react";
 import {
   HostProfile,
-  SESSION_TYPE_CONFIG,
+  PILLAR_CONFIG,
+  SCHEDULE_TYPE_CONFIG,
   SPORT_META_CONFIG,
   SessionItem,
 } from "@/lib/types";
@@ -29,10 +30,12 @@ export function TimelineSessionRow({
   hrefSuffix = "",
 }: TimelineSessionRowProps) {
   const sport = SPORT_META_CONFIG[session.sportCategory];
-  const sType = SESSION_TYPE_CONFIG[session.sessionType];
+  const pillar = PILLAR_CONFIG[session.pillar ?? "event"];
+  const schedule = SCHEDULE_TYPE_CONFIG[session.scheduleType ?? "short"];
   const occupied = confirmedCount + pendingCount;
   const isUrgent = spotsLeft > 0 && spotsLeft <= 4;
   const isFull = spotsLeft === 0;
+  const isFlash = Boolean(session.parentSessionId);
 
   return (
     <Link
@@ -40,10 +43,35 @@ export function TimelineSessionRow({
       className="group flex items-start justify-between gap-4 rounded-[18px] border border-black/[0.06] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.025)] transition-all duration-200 hover:border-black/[0.14] hover:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.12)]"
     >
       <div className="min-w-0 flex-1 space-y-1.5">
-        {/* Time + subtle live dot */}
-        <div className="flex items-center gap-2 text-[13px] text-[#696D73]">
-          <span className="font-medium text-[#131517]/75">
-            {formatTimeOnly(session.startsAt)}
+        {/* Top Badges: 3-Pillar + Short/Regular + Optional Flash/Sponsor */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${pillar.pillClass}`}>
+            {pillar.label}
+          </span>
+          <span
+            className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold ${schedule.badgeClass}`}
+          >
+            {session.scheduleType === "regular" && <Repeat className="h-3 w-3" />}
+            {schedule.badge}
+          </span>
+          {isFlash && (
+            <span className="inline-flex items-center gap-0.5 rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 border border-amber-200/70">
+              <Zap className="h-3 w-3" /> 번개
+            </span>
+          )}
+          {session.isSponsored && (
+            <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+              BRAND SPONSOR
+            </span>
+          )}
+        </div>
+
+        {/* Time + Sport */}
+        <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#696D73]">
+          <span className="font-medium text-[#131517]/80">
+            {session.scheduleType === "regular" && session.recurrenceLabel
+              ? session.recurrenceLabel
+              : formatTimeOnly(session.startsAt)}
           </span>
           <span className="text-black/15">·</span>
           <span className="text-[12px]">{sport.label}</span>
@@ -79,7 +107,7 @@ export function TimelineSessionRow({
           <span className="truncate">{session.locationName}</span>
         </div>
 
-        {/* Bottom Luma Social Proof Avatars + Soft Pills */}
+        {/* Bottom Social Proof + Capacity + Price */}
         <div className="flex flex-wrap items-center gap-2 pt-1.5">
           <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#696D73]">
             <span className="inline-flex -space-x-1.5">
@@ -87,7 +115,7 @@ export function TimelineSessionRow({
               <span className="h-5 w-5 rounded-full border-2 border-white bg-[#6366F1]" />
               <span className="h-5 w-5 rounded-full border-2 border-white bg-[#F97316]" />
             </span>
-            +{occupied}명 참여
+            {occupied}명 참여
           </span>
 
           {isFull ? (
@@ -109,9 +137,7 @@ export function TimelineSessionRow({
                   : "bg-black/[0.05] text-[#474B52]"
             }`}
           >
-            {session.sessionType === "brand_trial"
-              ? `${sType.label} · 무료`
-              : formatPriceLabel(session.pricingType, session.priceKrw)}
+            {formatPriceLabel(session.pricingType, session.priceKrw)}
           </span>
         </div>
       </div>

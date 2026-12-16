@@ -13,6 +13,14 @@ export type SessionType =
   | "paid_class"
   | "brand_trial";
 
+export type SessionPillar = "event" | "class" | "crew";
+export type ScheduleType = "short" | "regular";
+export type SessionVisibility = "public" | "members_only";
+export type OccurrenceStatus = "scheduled" | "completed" | "cancelled";
+export type OccurrenceCheckinStatus = "present" | "absent" | "noshow";
+export type CohostRole = "manager" | "staff";
+export type CohostStatus = "pending" | "accepted" | "revoked";
+
 export type PricingType = "free" | "deposit" | "paid" | "sponsor";
 
 export type HostType = "influencer" | "coach" | "crew" | "brand";
@@ -96,6 +104,14 @@ export interface SessionItem {
   posterUrl: string;
   sportCategory: SportCategory;
   sessionType: SessionType;
+  pillar: SessionPillar;
+  scheduleType: ScheduleType;
+  parentSessionId?: string | null;
+  visibility: SessionVisibility;
+  approvalRequired: boolean;
+  isSponsored: boolean;
+  recurrenceLabel: string;
+  nextOccurrenceAt?: string | null;
   pricingType: PricingType;
   priceKrw: number;
   bankAccountNotice: string;
@@ -113,6 +129,37 @@ export interface SessionItem {
   exactMeetingNote: string;
   hostAnnouncement: string;
   status: "open" | "closed" | "completed" | "cancelled";
+  createdAt: string;
+}
+
+export interface SessionOccurrenceItem {
+  id: string;
+  sessionId: string;
+  weekNumber: number;
+  title: string;
+  startsAt: string;
+  locationNote: string;
+  status: OccurrenceStatus;
+}
+
+export interface OccurrenceCheckinItem {
+  id: string;
+  occurrenceId: string;
+  sessionId: string;
+  registrationId: string;
+  userId: string;
+  status: OccurrenceCheckinStatus;
+}
+
+export interface SessionCohostItem {
+  id: string;
+  sessionId: string;
+  userId?: string | null;
+  displayName: string;
+  invitedLabel: string;
+  role: CohostRole;
+  status: CohostStatus;
+  inviteToken: string;
   createdAt: string;
 }
 
@@ -156,6 +203,55 @@ export const SPORT_META_CONFIG: Record<
   wellness: { label: "요가·리커버리", shortLabel: "웰니스", tag: "FLOW", emoji: "🌊" },
   cycling: { label: "사이클", shortLabel: "사이클", tag: "RIDE", emoji: "🚴" },
   climbing: { label: "클라이밍", shortLabel: "클라이밍", tag: "CLIMB", emoji: "🧗" },
+};
+
+export const PILLAR_CONFIG: Record<
+  SessionPillar,
+  {
+    label: string;
+    verb: string;
+    fullLabel: string;
+    description: string;
+    pillClass: string;
+  }
+> = {
+  event: {
+    label: "이벤트",
+    verb: "함께하기",
+    fullLabel: "이벤트 · 함께하기",
+    description: "팝업런 · 주말 산행 · 브랜드 시착회 · 번개 모임",
+    pillClass: "bg-orange-50 text-orange-700 border border-orange-200/70",
+  },
+  class: {
+    label: "클래스",
+    verb: "배우기",
+    fullLabel: "클래스 · 배우기",
+    description: "원데이 클리닉 · 4~8주 정규반 · HYROX · 모빌리티",
+    pillClass: "bg-violet-50 text-violet-700 border border-violet-200/70",
+  },
+  crew: {
+    label: "크루",
+    verb: "하나되기",
+    fullLabel: "크루 · 하나되기",
+    description: "매주 정기런 · 정기 산행 · 신규 크루원 상시 모집",
+    pillClass: "bg-emerald-50 text-emerald-700 border border-emerald-200/70",
+  },
+};
+
+export const SCHEDULE_TYPE_CONFIG: Record<
+  ScheduleType,
+  { label: string; badge: string; badgeClass: string }
+> = {
+  short: {
+    label: "단기",
+    badge: "단기",
+    badgeClass: "bg-black/[0.06] text-[#474B52]",
+  },
+  regular: {
+    label: "정기",
+    badge: "정기 코스",
+    badgeClass: "bg-[#131517] text-white",
+  },
 };
 
 export const SESSION_TYPE_CONFIG: Record<

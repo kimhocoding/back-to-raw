@@ -2,9 +2,11 @@
 
 import React from "react";
 import Link from "next/link";
-import { MapPin, Calendar, BadgeCheck } from "lucide-react";
+import { MapPin, Calendar, BadgeCheck, Repeat, Zap } from "lucide-react";
 import {
   HostProfile,
+  PILLAR_CONFIG,
+  SCHEDULE_TYPE_CONFIG,
   SPORT_META_CONFIG,
   SessionItem,
 } from "@/lib/types";
@@ -28,9 +30,12 @@ export function SessionCard({
   hrefSuffix = "",
 }: SessionCardProps) {
   const sport = SPORT_META_CONFIG[session.sportCategory];
+  const pillar = PILLAR_CONFIG[session.pillar ?? "event"];
+  const schedule = SCHEDULE_TYPE_CONFIG[session.scheduleType ?? "short"];
   const occupied = confirmedCount + pendingCount;
   const isUrgent = spotsLeft > 0 && spotsLeft <= 4;
   const isFull = spotsLeft === 0;
+  const isFlash = Boolean(session.parentSessionId);
 
   return (
     <Link
@@ -45,9 +50,21 @@ export function SessionCard({
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
         <div className="absolute left-3 right-3 top-3 flex items-center justify-between gap-2">
-          <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-medium text-[#131517] backdrop-blur-md">
-            {sport.label}
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="rounded-full bg-white/92 px-2.5 py-0.5 text-[11px] font-semibold text-[#131517] backdrop-blur-md">
+              {pillar.label}
+            </span>
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur-md ${
+                session.scheduleType === "regular"
+                  ? "bg-[#131517]/90 text-white"
+                  : "bg-white/85 text-[#474B52]"
+              }`}
+            >
+              {session.scheduleType === "regular" && <Repeat className="h-3 w-3" />}
+              {schedule.badge}
+            </span>
+          </div>
 
           {isFull ? (
             <span className="rounded-full bg-black/70 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-md">
@@ -59,14 +76,34 @@ export function SessionCard({
             </span>
           ) : null}
         </div>
+
+        {(isFlash || session.isSponsored) && (
+          <div className="absolute bottom-3 left-3 flex items-center gap-1.5">
+            {isFlash && (
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400/95 px-2.5 py-0.5 text-[10px] font-bold text-[#131517]">
+                <Zap className="h-3 w-3" /> 번개 모임
+              </span>
+            )}
+            {session.isSponsored && (
+              <span className="rounded-full bg-emerald-600/95 px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                BRAND SPONSOR
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Clean Content Body */}
       <div className="flex flex-1 flex-col p-4">
-        <p className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#696D73]">
-          <Calendar className="h-3.5 w-3.5 text-[#959AA1]" />
-          {formatSessionDate(session.startsAt)}
-        </p>
+        <div className="flex items-center justify-between gap-2 text-[12px] font-medium text-[#696D73]">
+          <span className="inline-flex items-center gap-1.5 truncate">
+            <Calendar className="h-3.5 w-3.5 shrink-0 text-[#959AA1]" />
+            {session.scheduleType === "regular" && session.recurrenceLabel
+              ? session.recurrenceLabel
+              : formatSessionDate(session.startsAt)}
+          </span>
+          <span className="shrink-0 text-[11px] text-[#959AA1]">{sport.label}</span>
+        </div>
 
         <h3 className="mt-1.5 line-clamp-2 text-[16px] font-semibold leading-snug tracking-[-0.02em] text-[#131517]">
           {session.title}
@@ -96,7 +133,7 @@ export function SessionCard({
               <span className="h-4 w-4 rounded-full border border-white bg-[#6366F1]" />
               <span className="h-4 w-4 rounded-full border border-white bg-[#F97316]" />
             </span>
-            +{occupied}명
+            {occupied}명
           </span>
           <span className="rounded-lg bg-black/[0.05] px-2.5 py-1 text-[11px] font-medium text-[#131517]">
             {formatPriceLabel(session.pricingType, session.priceKrw)}
