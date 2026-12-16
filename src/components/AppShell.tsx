@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   Compass,
   Users,
@@ -22,6 +22,105 @@ import {
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { AuthForm } from "./AuthForm";
+
+function DesktopNavLinks({ pathname }: { pathname: string }) {
+  const searchParams = useSearchParams();
+  const pillar = searchParams.get("pillar");
+  const isSessions = pathname.startsWith("/sessions");
+
+  const desktopNavItems = [
+    { href: "/", label: "홈", icon: Compass, active: pathname === "/" },
+    {
+      href: "/sessions?pillar=event",
+      label: "이벤트",
+      icon: Zap,
+      active: isSessions && pillar === "event",
+    },
+    {
+      href: "/sessions?pillar=class",
+      label: "클래스",
+      icon: GraduationCap,
+      active: isSessions && pillar === "class",
+    },
+    {
+      href: "/sessions?pillar=crew",
+      label: "크루",
+      icon: Users,
+      active:
+        (isSessions && pillar === "crew") ||
+        pathname.startsWith("/hosts") ||
+        pathname.startsWith("/host/") ||
+        pathname.startsWith("/@"),
+    },
+    { href: "/my", label: "내 일정", icon: Ticket, active: pathname.startsWith("/my") },
+  ];
+
+  return (
+    <nav className="hidden md:flex items-center gap-1">
+      {desktopNavItems.map((item) => (
+        <Link
+          key={item.href}
+          href={item.href}
+          className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium transition ${
+            item.active
+              ? "bg-black/[0.07] text-[#131517] font-semibold"
+              : "text-[#696D73] hover:bg-black/[0.04] hover:text-[#131517]"
+          }`}
+        >
+          <item.icon className="h-3.5 w-3.5" />
+          {item.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function MobileDockLinks({ pathname }: { pathname: string }) {
+  const searchParams = useSearchParams();
+  const pillar = searchParams.get("pillar");
+  const isSessions = pathname.startsWith("/sessions");
+  const isCrew =
+    (isSessions && pillar === "crew") ||
+    pathname.startsWith("/hosts") ||
+    pathname.startsWith("/host/") ||
+    pathname.startsWith("/@");
+
+  const mobileNavItems = [
+    { href: "/", label: "홈", icon: Compass, active: pathname === "/" },
+    {
+      href: "/sessions",
+      label: "탐색",
+      icon: Calendar,
+      active: (isSessions && pillar !== "crew") || pathname.startsWith("/s/"),
+    },
+    {
+      href: "/sessions?pillar=crew",
+      label: "크루",
+      icon: Users,
+      active: isCrew,
+    },
+    { href: "/my", label: "내 일정", icon: Ticket, active: pathname.startsWith("/my") },
+  ];
+
+  return (
+    <>
+      {mobileNavItems.map((item) => (
+        <Link
+          key={item.href}
+          href={item.href}
+          className={`flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-2 text-[11px] font-medium transition-all ${
+            item.active
+              ? "bg-[#131517] text-white"
+              : "text-[#696D73] hover:text-[#131517]"
+          }`}
+        >
+          <item.icon className="h-3.5 w-3.5 shrink-0" />
+          <span>{item.label}</span>
+        </Link>
+      ))}
+    </>
+  );
+}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -62,46 +161,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isStudio = pathname.startsWith("/studio");
 
-  const desktopNavItems = [
-    { href: "/", label: "홈", icon: Compass, active: pathname === "/" },
-    {
-      href: "/sessions?pillar=event",
-      label: "이벤트",
-      icon: Zap,
-      active: false,
-    },
-    {
-      href: "/sessions?pillar=class",
-      label: "클래스",
-      icon: GraduationCap,
-      active: false,
-    },
-    {
-      href: "/sessions?pillar=crew",
-      label: "크루",
-      icon: Users,
-      active: pathname.startsWith("/hosts") || pathname.startsWith("/host/") || pathname.startsWith("/@"),
-    },
-    { href: "/my", label: "내 일정", icon: Ticket, active: pathname.startsWith("/my") },
-  ];
-
-  const mobileNavItems = [
-    { href: "/", label: "홈", icon: Compass, active: pathname === "/" },
-    {
-      href: "/sessions",
-      label: "탐색",
-      icon: Calendar,
-      active: pathname.startsWith("/sessions") || pathname.startsWith("/s/"),
-    },
-    {
-      href: "/sessions?pillar=crew",
-      label: "크루",
-      icon: Users,
-      active: pathname.startsWith("/hosts") || pathname.startsWith("/host/") || pathname.startsWith("/@"),
-    },
-    { href: "/my", label: "내 일정", icon: Ticket, active: pathname.startsWith("/my") },
-  ];
-
   return (
     <div className="luma-page-bg min-h-screen flex flex-col text-[#131517]">
       {/* Exact Luma Ultra-Minimal Top Navigation */}
@@ -117,22 +176,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="text-[13px] text-[#696D73]">✦</span>
             </Link>
 
-            <nav className="hidden md:flex items-center gap-1">
-              {desktopNavItems.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium transition ${
-                    item.active
-                      ? "bg-black/[0.06] text-[#131517]"
-                      : "text-[#696D73] hover:bg-black/[0.04] hover:text-[#131517]"
-                  }`}
-                >
-                  <item.icon className="h-3.5 w-3.5" />
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
+            <Suspense fallback={null}>
+              <DesktopNavLinks pathname={pathname} />
+            </Suspense>
           </div>
 
           {/* Right: Luma Clock + Host Studio + Create Event + Auth/Account */}
@@ -377,20 +423,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Floating Light Glass Dock (4+1 compact) */}
       <nav className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-black/[0.08] bg-white/92 p-1.5 shadow-[0_12px_36px_-8px_rgba(0,0,0,0.16)] backdrop-blur-xl md:hidden">
-        {mobileNavItems.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={`flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-2 text-[11px] font-medium transition-all ${
-              item.active
-                ? "bg-[#131517] text-white"
-                : "text-[#696D73] hover:text-[#131517]"
-            }`}
-          >
-            <item.icon className="h-3.5 w-3.5 shrink-0" />
-            <span>{item.label}</span>
-          </Link>
-        ))}
+        <Suspense fallback={null}>
+          <MobileDockLinks pathname={pathname} />
+        </Suspense>
         <Link
           href="/studio/new"
           className="ml-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/[0.07] text-[#131517] hover:bg-black/[0.12]"

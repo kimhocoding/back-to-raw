@@ -105,7 +105,7 @@ export function SessionCard({
           <span className="shrink-0 text-[11px] text-[#959AA1]">{sport.label}</span>
         </div>
 
-        <h3 className="mt-1.5 line-clamp-2 text-[16px] font-semibold leading-snug tracking-[-0.02em] text-[#131517]">
+        <h3 className="mt-1.5 line-clamp-2 break-keep text-[16px] font-semibold leading-snug tracking-[-0.02em] text-[#131517]">
           {session.title}
         </h3>
 
@@ -127,14 +127,26 @@ export function SessionCard({
         </p>
 
         <div className="mt-auto flex items-center justify-between border-t border-black/[0.05] pt-3 mt-4">
-          <span className="inline-flex items-center gap-1.5 text-[12px] text-[#696D73]">
-            <span className="inline-flex -space-x-1.5">
-              <span className="h-4 w-4 rounded-full border border-white bg-[#131517]" />
-              <span className="h-4 w-4 rounded-full border border-white bg-[#6366F1]" />
-              <span className="h-4 w-4 rounded-full border border-white bg-[#F97316]" />
+          {occupied === 0 ? (
+            <span className="text-[12px] font-medium text-[#696D73]">
+              모집 중 · 정원 {session.capacity}명
             </span>
-            {occupied}명
-          </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-[12px] text-[#696D73]">
+              <span className="inline-flex -space-x-1.5">
+                {["#131517", "#6366F1", "#F97316"]
+                  .slice(0, Math.min(occupied, 3))
+                  .map((bg) => (
+                    <span
+                      key={bg}
+                      className="h-4 w-4 rounded-full border border-white"
+                      style={{ backgroundColor: bg }}
+                    />
+                  ))}
+              </span>
+              {occupied}명 참여
+            </span>
+          )}
           <span className="rounded-lg bg-black/[0.05] px-2.5 py-1 text-[11px] font-medium text-[#131517]">
             {formatPriceLabel(session.pricingType, session.priceKrw)}
           </span>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -24,9 +24,14 @@ import {
   MessageSquare,
   Users,
   Calendar,
+  Download,
+  Upload,
+  Send,
+  Wallet,
+  TrendingUp,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
-import { formatSessionDate, formatTimeOnly, getStatusLabel } from "@/lib/format";
+import { formatSessionDate, getStatusLabel } from "@/lib/format";
 import {
   CohostRole,
   OccurrenceCheckinStatus,
@@ -38,6 +43,15 @@ import { FlashEventModal } from "@/components/FlashEventModal";
 
 type ConsoleTab = "roster" | "matrix" | "flash" | "cohosts";
 type StatusFilter = "all" | "pending_payment" | "confirmed" | "waitlisted" | "attended";
+type NoticeAudience = "all" | "confirmed" | "waitlisted";
+
+interface ImportedGuestRow {
+  id: string;
+  name: string;
+  option: string;
+  contact: string;
+  note: string;
+}
 
 export default function HostSessionConsolePage() {
   const params = useParams<{ id: string }>();
@@ -53,6 +67,7 @@ export default function HostSessionConsolePage() {
     isSessionOwner,
     canManageSession,
     canStaffSession,
+    getWaitlistPosition,
     getSessionCounts,
     updateRegistrationStatus,
     updateSessionAnnouncement,
@@ -64,12 +79,18 @@ export default function HostSessionConsolePage() {
   } = useApp();
 
   const session = getSessionById(sessionId);
+
+  // ALL React Hooks MUST execute unconditionally before any early return (fixes React Error #310)
   const [activeTab, setActiveTab] = useState<ConsoleTab>("roster");
   const [filter, setFilter] = useState<StatusFilter>("all");
   const [groupByOption, setGroupByOption] = useState(false);
-  const [announcementDraft, setAnnouncementDraft] = useState(
-    session?.hostAnnouncement ?? ""
-  );
+  const [announcementDraft, setAnnouncementDraft] = useState<string | null>(null);
+  const [noticeAudience, setNoticeAudience] = useState<NoticeAudience>("all");
+  const [showNoticePreview, setShowNoticePreview] = useState(false);
+
+  // Imported CSV guests (migrated from Google Forms / Excel without breaking auth.users FK)
+  const [importedGuests, setImportedGuests] = useState<ImportedGuestRow[]>([]);
+  const csvInputRef = useRef<HTMLInputElement | null>(null);
 
   // Add occurrence form state
   const [newOccTitle, setNewOccTitle] = useState("");
@@ -100,6 +121,38 @@ export default function HostSessionConsolePage() {
     [registrations, sessionId]
   );
 
+  // Count how many sessions each user has participated in (for NEW vs N회차 단골 badge)
+  const userVisitCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const r of registrations) {
+      if (r.status === "cancelled") continue;
+      map.set(r.userId, (map.get(r.userId) ?? 0) + 1);
+    }
+    return map;
+  }, [registrations]);
+
+  const filtered = useMemo(
+    () =>
+      sessionRegs.filter((r) => {
+        if (filter === "all") return true;
+        if (filter === "confirmed") {
+          return r.status === "confirmed" || r.status === "attended";
+        }
+        return r.status === filter;
+      }),
+    [sessionRegs, filter]
+  );
+
+  const groupedByOption = useMemo(() => {
+    const map = new Map<string, typeof filtered>();
+    for (const r of filtered) {
+      const key = r.selectedOption || "일반 참여";
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(r);
+    }
+    return Array.from(map.entries());
+  }, [filtered]);
+
   if (!session) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center">
@@ -114,6 +167,7 @@ export default function HostSessionConsolePage() {
     );
   }
 
+  const effectiveAnnouncement = announcementDraft ?? session.hostAnnouncement ?? "";
   const owner = isSessionOwner(session.id);
   const manager = canManageSession(session.id);
   const staff = canStaffSession(session.id);
@@ -130,25 +184,17 @@ export default function HostSessionConsolePage() {
   const confirmedRegs = sessionRegs.filter(
     (r) => r.status === "confirmed" || r.status === "attended"
   );
+  const hostLinkCount = sessionRegs.filter((r) => r.refType === "host_link").length;
+  const discoverCount = sessionRegs.filter((r) => r.refType !== "host_link").length;
+  const expectedHostPayout =
+    session.pricingType === "paid" ? confirmedRegs.length * session.priceKrw : 0;
 
-  const filtered = sessionRegs.filter((r) => {
-    if (filter === "all") return true;
-    if (filter === "confirmed") {
-      return r.status === "confirmed" || r.status === "attended";
-    }
-    return r.status === filter;
-  });
-
-  // Group confirmed members by pace/option for crew/group view
-  const groupedByOption = useMemo(() => {
-    const map = new Map<string, typeof filtered>();
-    for (const r of filtered) {
-      const key = r.selectedOption || "일반 참여";
-      if (!map.has(key)) map.set(key, []);
-      map.get(key)!.push(r);
-    }
-    return Array.from(map.entries());
-  }, [filtered]);
+  const audienceCount =
+    noticeAudience === "all"
+      ? sessionRegs.length
+      : noticeAudience === "confirmed"
+        ? confirmedRegs.length
+        : counts.waitlisted;
 
   const copyKakaoNotice = () => {
     const url = `${window.location.origin}/s/${session.slug}?ref=host`;
@@ -157,9 +203,9 @@ export default function HostSessionConsolePage() {
       `📅 일시: ${session.recurrenceLabel || formatSessionDate(session.startsAt)}`,
       `📍 장소: ${session.locationName} (${session.region})`,
       `👥 정원: ${counts.confirmed}/${session.capacity}명`,
-      ...(session.hostAnnouncement ? [`📢 공지: ${session.hostAnnouncement}`] : []),
+      ...(effectiveAnnouncement ? [`📢 공지: ${effectiveAnnouncement}`] : []),
       "",
-      `👉 5초 신청 링크: ${url}`,
+      `👉 공유 링크 우대 신청: ${url}`,
     ];
     navigator.clipboard?.writeText(lines.join("\n"));
     showToast("카톡 단톡방 공지 양식이 복사되었습니다!", "volt");
@@ -173,7 +219,7 @@ export default function HostSessionConsolePage() {
       groupMap.get(k)!.push(r);
     }
     const lines = [
-      `📋 [${session.title}] 확정 조 편성표 (총 ${confirmedRegs.length}명)`,
+      `📋 [${session.title}] 확정 조 편성표 (총 ${confirmedRegs.length + importedGuests.length}명)`,
       `일시: ${formatSessionDate(session.startsAt)}`,
       "──────────────────",
     ];
@@ -183,13 +229,123 @@ export default function HostSessionConsolePage() {
         lines.push(`  ${i + 1}. ${m.applicantName} [${m.checkinCode}]`);
       });
     }
+    if (importedGuests.length > 0) {
+      lines.push(`\n▶ 이관 명단 (${importedGuests.length}명)`);
+      importedGuests.forEach((g, i) => {
+        lines.push(`  ${i + 1}. ${g.name} (${g.option || "일반"})`);
+      });
+    }
     navigator.clipboard?.writeText(lines.join("\n"));
     showToast("페이스/그룹별 조 편성표가 카톡 공유용으로 복사되었습니다!", "dark");
   };
 
+  const handleExportCsv = () => {
+    const headers = [
+      "이름",
+      "상태",
+      "그룹/옵션",
+      "유입경로",
+      "비상연락처",
+      "체크인코드",
+      "출석률",
+      "응답",
+    ];
+    const rows = sessionRegs.map((r) => [
+      r.applicantName,
+      getStatusLabel(r.status, session, getWaitlistPosition(r.id)).label,
+      r.selectedOption,
+      r.refType === "host_link" ? "공유링크(5%)" : "플랫폼탐색(9%)",
+      r.emergencyContact,
+      r.checkinCode,
+      `${r.applicantAttendanceRate}%`,
+      r.customAnswer ?? "",
+    ]);
+    importedGuests.forEach((g) => {
+      rows.push([g.name, "CSV 이관", g.option, "기존이관", g.contact, "-", "-", g.note]);
+    });
+    const csvContent =
+      "\uFEFF" +
+      [headers, ...rows]
+        .map((cols) =>
+          cols.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")
+        )
+        .join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${session.slug}-roster.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("참가자 명단이 CSV 파일로 다운로드되었습니다.", "volt");
+  };
+
+  const handleImportCsv = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const lines = text
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      if (lines.length === 0) return;
+      const startIdx = lines[0].includes("이름") || lines[0].toLowerCase().includes("name") ? 1 : 0;
+      const parsed: ImportedGuestRow[] = [];
+      for (let i = startIdx; i < lines.length; i++) {
+        const cols = lines[i].split(",").map((c) => c.replace(/^"|"$/g, "").trim());
+        if (!cols[0]) continue;
+        parsed.push({
+          id: `csv-${Date.now()}-${i}`,
+          name: cols[0],
+          option: cols[1] || "일반 참여",
+          contact: cols[2] || "",
+          note: cols[3] || "",
+        });
+      }
+      if (parsed.length === 0) {
+        showToast("가져올 유효한 명단 행을 찾지 못했습니다. (형식: 이름,옵션,연락처)", "error");
+        return;
+      }
+      setImportedGuests((prev) => [...parsed, ...prev]);
+      showToast(`기존 명단 ${parsed.length}명을 무마찰 이관했습니다!`, "volt");
+    } finally {
+      e.target.value = "";
+    }
+  };
+
+  const handleCopyReinvite = () => {
+    const url = `${window.location.origin}/s/${session.slug}?ref=host`;
+    const names = confirmedRegs.map((r) => `${r.applicantName}님`).slice(0, 5).join(", ");
+    const msg = `[Back to Raw] 지난 세션 함께해 주셔서 감사했습니다! 🙌\n다음 회차도 공유 링크 우대(5%)로 바로 합류하세요.\n${session.title}\n👉 ${url}${
+      names ? `\n(대상: ${names}${confirmedRegs.length > 5 ? ` 외 ${confirmedRegs.length - 5}명` : ""})` : ""
+    }`;
+    navigator.clipboard?.writeText(msg);
+    showToast("기존 참여자 1클릭 재초대 메시지가 복사되었습니다!", "volt");
+  };
+
+  const handleCancelParticipant = (
+    regId: string,
+    applicantName: string,
+    regStatus: RegistrationStatus
+  ) => {
+    if (
+      (session.pricingType === "paid" || session.pricingType === "deposit") &&
+      (regStatus === "confirmed" || regStatus === "attended")
+    ) {
+      const ok = window.confirm(
+        `${applicantName}님의 참여를 취소하고 ${
+          session.pricingType === "deposit" ? "보증금" : "참가비"
+        } 환불 처리로 전환할까요?\n(대기자가 있으면 1순위가 결제·승인 대기로 자동 승격됩니다.)`
+      );
+      if (!ok) return;
+    }
+    void updateRegistrationStatus(regId, "cancelled");
+  };
+
   const handleSaveAnnouncement = (e: React.FormEvent) => {
     e.preventDefault();
-    void updateSessionAnnouncement(session.id, announcementDraft);
+    void updateSessionAnnouncement(session.id, effectiveAnnouncement);
   };
 
   const handleAddOccurrence = async (e: React.FormEvent) => {
@@ -257,7 +413,7 @@ export default function HostSessionConsolePage() {
                 </span>
               )}
             </div>
-            <h1 className="mt-1 text-[20px] font-semibold tracking-tight text-[#131517]">
+            <h1 className="mt-1 break-keep text-[20px] font-semibold tracking-tight text-[#131517]">
               {session.title}
             </h1>
           </div>
@@ -269,7 +425,7 @@ export default function HostSessionConsolePage() {
             onClick={copyKakaoNotice}
             className="inline-flex items-center gap-1.5 rounded-xl bg-black/[0.05] px-3 py-2 text-[12px] font-medium text-[#131517] hover:bg-black/[0.09]"
           >
-            <MessageSquare className="h-3.5 w-3.5" /> 카톡 공지 복사
+            <MessageSquare className="h-3.5 w-3.5" /> 카톡 공지
           </button>
           <button
             type="button"
@@ -287,8 +443,8 @@ export default function HostSessionConsolePage() {
         </div>
       </div>
 
-      {/* KPI Row */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      {/* KPI Row: Confirmed / Pending / Waitlist / Attribution / Expected Host Payout (Host Fee 0%) */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <div className="rounded-2xl border border-black/[0.06] bg-white p-4">
           <p className="text-[12px] text-[#696D73]">확정</p>
           <p className="mt-1 text-[22px] font-semibold text-[#131517]">
@@ -297,25 +453,36 @@ export default function HostSessionConsolePage() {
           </p>
         </div>
         <div className="rounded-2xl border border-amber-200/80 bg-amber-50/70 p-4">
-          <p className="text-[12px] text-amber-800">승인·입금 대기</p>
+          <p className="text-[12px] text-amber-800">
+            {session.approvalRequired && (session.pricingType === "free" || session.pricingType === "sponsor")
+              ? "승인 대기"
+              : "입금·승인 대기"}
+          </p>
           <p className="mt-1 text-[22px] font-semibold text-amber-900">{counts.pending}</p>
         </div>
         <div className="rounded-2xl border border-black/[0.06] bg-white p-4">
           <p className="text-[12px] text-[#696D73]">대기자</p>
           <p className="mt-1 text-[22px] font-semibold text-sky-600">{counts.waitlisted}</p>
         </div>
-        <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/70 p-4">
-          <p className="text-[12px] text-emerald-800">출석 기록</p>
-          <p className="mt-1 text-[22px] font-semibold text-emerald-900">
-            {isRegular
-              ? checkins.filter((c) => c.status === "present").length
-              : counts.attended}
+        <div className="rounded-2xl border border-black/[0.06] bg-white p-4">
+          <p className="inline-flex items-center gap-1 text-[12px] text-[#696D73]">
+            <TrendingUp className="h-3.5 w-3.5" /> 유입 출처
+          </p>
+          <p className="mt-1.5 text-[13px] font-semibold text-[#131517]">
+            공유 {hostLinkCount} · 탐색{" "}
+            <span className="text-emerald-700">+{discoverCount}</span>
           </p>
         </div>
-        <div className="col-span-2 sm:col-span-1 rounded-2xl border border-black/[0.06] bg-white p-4">
-          <p className="text-[12px] text-[#696D73]">공동 운영진</p>
-          <p className="mt-1 text-[22px] font-semibold text-[#131517]">
-            {cohosts.filter((c) => c.status === "accepted").length}명
+        <div className="col-span-2 sm:col-span-1 rounded-2xl border border-emerald-200/70 bg-emerald-50/50 p-4">
+          <p className="inline-flex items-center gap-1 text-[12px] text-emerald-800">
+            <Wallet className="h-3.5 w-3.5" /> 예상 정산 (0%)
+          </p>
+          <p className="mt-1 text-[18px] font-semibold text-emerald-950">
+            {session.pricingType === "paid"
+              ? `${expectedHostPayout.toLocaleString("ko-KR")}원`
+              : session.pricingType === "deposit"
+                ? "보증금 환급형"
+                : "무료 운영"}
           </p>
         </div>
       </div>
@@ -331,7 +498,7 @@ export default function HostSessionConsolePage() {
               : "bg-black/[0.04] text-[#696D73] hover:text-[#131517]"
           }`}
         >
-          <Users className="h-4 w-4" /> 참여자 관리 ({sessionRegs.length})
+          <Users className="h-4 w-4" /> 참여자 관리 ({sessionRegs.length + importedGuests.length})
         </button>
 
         {isRegular && (
@@ -376,36 +543,89 @@ export default function HostSessionConsolePage() {
       </div>
 
       {/* ============================================================ */}
-      {/* TAB 1: ROSTER & PAYMENT / APPROVAL MANAGEMENT                */}
+      {/* TAB 1: ROSTER, CSV MIGRATION, TARGETED NOTICE, RE-INVITE     */}
       {/* ============================================================ */}
       {activeTab === "roster" && (
         <div className="space-y-4">
+          {/* Targeted Bulk Announcement + Alimtalk/Push Preview */}
           {manager && (
             <form
               onSubmit={handleSaveAnnouncement}
-              className="flex flex-col gap-2.5 rounded-2xl border border-black/[0.06] bg-white p-4 sm:flex-row sm:items-center"
+              className="rounded-2xl border border-black/[0.06] bg-white p-4 space-y-3"
             >
-              <div className="flex items-center gap-2 shrink-0 text-[13px] font-medium text-[#131517]">
-                <Megaphone className="h-4 w-4 text-[#696D73]" />
-                전체 공지
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-[13px] font-semibold text-[#131517]">
+                  <Megaphone className="h-4 w-4 text-[#696D73]" />
+                  일괄 공지 · 알림톡/푸시 발송
+                </div>
+                <div className="inline-flex items-center gap-1 rounded-lg bg-black/[0.04] p-0.5 text-[11px] font-medium">
+                  {(
+                    [
+                      { id: "all", label: "전체" },
+                      { id: "confirmed", label: "확정자만" },
+                      { id: "waitlisted", label: "대기자만" },
+                    ] as Array<{ id: NoticeAudience; label: string }>
+                  ).map((aud) => (
+                    <button
+                      key={aud.id}
+                      type="button"
+                      onClick={() => setNoticeAudience(aud.id)}
+                      className={`rounded-md px-2.5 py-1 transition ${
+                        noticeAudience === aud.id
+                          ? "bg-white text-[#131517] shadow-sm"
+                          : "text-[#696D73]"
+                      }`}
+                    >
+                      {aud.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <input
-                type="text"
-                value={announcementDraft}
-                onChange={(e) => setAnnouncementDraft(e.target.value)}
-                placeholder="참가자들에게 띄울 현장 공지를 입력하세요..."
-                className="flex-1 rounded-xl border border-black/[0.08] bg-[#FAFAFA] px-3.5 py-2 text-[13px] outline-none focus:border-black/25 focus:bg-white"
-              />
-              <button
-                type="submit"
-                className="shrink-0 rounded-xl bg-[#131517] px-4 py-2 text-[12px] font-medium text-white hover:bg-[#2C2F33]"
-              >
-                공지 반영
-              </button>
+
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  type="text"
+                  value={effectiveAnnouncement}
+                  onChange={(e) => setAnnouncementDraft(e.target.value)}
+                  placeholder="참가자들에게 띄울 현장 공지(우천 여부, 집결 팁 등)를 입력하세요..."
+                  className="flex-1 rounded-xl border border-black/[0.08] bg-[#FAFAFA] px-3.5 py-2 text-[13px] outline-none focus:border-black/25 focus:bg-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNoticePreview((v) => !v)}
+                  className="shrink-0 rounded-xl border border-black/[0.08] bg-white px-3 py-2 text-[12px] font-medium text-[#474B52] hover:text-[#131517]"
+                >
+                  미리보기
+                </button>
+                <button
+                  type="submit"
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#131517] px-4 py-2 text-[12px] font-medium text-white hover:bg-[#2C2F33]"
+                >
+                  <Send className="h-3.5 w-3.5" /> 공지 반영 ({audienceCount}명)
+                </button>
+              </div>
+
+              {showNoticePreview && (
+                <div className="rounded-xl border border-amber-200/80 bg-amber-50/50 p-3.5 text-[12px] text-[#131517] space-y-1">
+                  <p className="text-[11px] font-semibold text-amber-900">
+                    알림톡 · 웹 푸시 발송 미리보기 (대상:{" "}
+                    {noticeAudience === "all"
+                      ? "전체 신청자"
+                      : noticeAudience === "confirmed"
+                        ? "확정자"
+                        : "대기자"}{" "}
+                    {audienceCount}명)
+                  </p>
+                  <p className="font-semibold">[Back to Raw] {session.title}</p>
+                  <p className="text-[#474B52]">
+                    {effectiveAnnouncement || "공지 내용을 입력하면 여기에 발송 문구가 표시됩니다."}
+                  </p>
+                </div>
+              )}
             </form>
           )}
 
-          {/* Filter Pills + Group-by-Pace Toggle */}
+          {/* Filter Pills + CSV Import/Export + Re-invite + Group Toggle */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               {(
@@ -432,18 +652,80 @@ export default function HostSessionConsolePage() {
               ))}
             </div>
 
-            <button
-              type="button"
-              onClick={() => setGroupByOption((v) => !v)}
-              className={`rounded-full px-3.5 py-1.5 text-[12px] font-medium transition ${
-                groupByOption
-                  ? "bg-emerald-600 text-white"
-                  : "border border-black/[0.08] bg-white text-[#474B52] hover:border-black/20"
-              }`}
-            >
-              {groupByOption ? "✓ 페이스·조별 묶어보기 ON" : "페이스·조별 묶어보기"}
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <input
+                ref={csvInputRef}
+                type="file"
+                accept=".csv,text/csv"
+                onChange={handleImportCsv}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => csvInputRef.current?.click()}
+                className="inline-flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-3 py-1.5 text-[12px] font-medium text-[#474B52] hover:border-black/20 hover:text-[#131517]"
+              >
+                <Upload className="h-3 w-3" /> CSV 가져오기
+              </button>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-3 py-1.5 text-[12px] font-medium text-[#474B52] hover:border-black/20 hover:text-[#131517]"
+              >
+                <Download className="h-3 w-3" /> CSV 내보내기
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyReinvite}
+                className="inline-flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-3 py-1.5 text-[12px] font-medium text-[#474B52] hover:border-black/20 hover:text-[#131517]"
+              >
+                <UserPlus className="h-3 w-3" /> 1클릭 재초대
+              </button>
+              <button
+                type="button"
+                onClick={() => setGroupByOption((v) => !v)}
+                className={`rounded-full px-3 py-1.5 text-[12px] font-medium transition ${
+                  groupByOption
+                    ? "bg-emerald-600 text-white"
+                    : "border border-black/[0.08] bg-white text-[#474B52] hover:border-black/20"
+                }`}
+              >
+                {groupByOption ? "✓ 조별 보기" : "조별 보기"}
+              </button>
+            </div>
           </div>
+
+          {/* Imported CSV Guests List (if host imported from Google Forms/Excel) */}
+          {importedGuests.length > 0 && (
+            <div className="rounded-2xl border border-sky-200/80 bg-sky-50/40 p-4 space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="text-[12px] font-semibold text-sky-900">
+                  구글폼·엑셀 CSV 이관 명단 ({importedGuests.length}명)
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setImportedGuests([])}
+                  className="text-[11px] font-medium text-sky-700 hover:underline"
+                >
+                  목록 비우기
+                </button>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {importedGuests.map((g) => (
+                  <div
+                    key={g.id}
+                    className="flex items-center justify-between rounded-xl bg-white px-3 py-2 text-[12px] border border-sky-100"
+                  >
+                    <div>
+                      <span className="font-semibold text-[#131517]">{g.name}</span>
+                      <span className="ml-2 text-[#696D73]">{g.option}</span>
+                    </div>
+                    <span className="font-mono text-[11px] text-[#959AA1]">{g.contact}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {filtered.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-black/15 bg-white p-10 text-center text-sm text-[#696D73]">
@@ -466,7 +748,11 @@ export default function HostSessionConsolePage() {
                   </div>
                   <div className="divide-y divide-black/[0.05]">
                     {items.map((reg) => {
-                      const st = getStatusLabel(reg.status);
+                      const st = getStatusLabel(
+                        reg.status,
+                        session,
+                        getWaitlistPosition(reg.id)
+                      );
                       return (
                         <div
                           key={reg.id}
@@ -518,9 +804,11 @@ export default function HostSessionConsolePage() {
           ) : (
             <div className="space-y-3">
               {filtered.map((reg) => {
-                const st = getStatusLabel(reg.status);
+                const st = getStatusLabel(reg.status, session, getWaitlistPosition(reg.id));
                 const setStatus = (next: RegistrationStatus) =>
                   void updateRegistrationStatus(reg.id, next);
+                const visitCount = userVisitCounts.get(reg.userId) ?? 1;
+                const isHostLink = reg.refType === "host_link";
 
                 return (
                   <div
@@ -528,7 +816,7 @@ export default function HostSessionConsolePage() {
                     className="flex flex-col gap-4 rounded-[20px] border border-black/[0.06] bg-white p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
                   >
                     <div className="space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#131517] text-[11px] font-semibold text-white">
                           {reg.applicantInitials}
                         </span>
@@ -552,6 +840,24 @@ export default function HostSessionConsolePage() {
                         >
                           {st.label}
                         </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            isHostLink
+                              ? "bg-emerald-50 text-emerald-700"
+                              : "bg-black/[0.05] text-[#474B52]"
+                          }`}
+                        >
+                          {isHostLink ? "내 공유 링크 5%" : "플랫폼 탐색 9%"}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            visitCount <= 1
+                              ? "bg-sky-50 text-sky-700"
+                              : "bg-violet-50 text-violet-700"
+                          }`}
+                        >
+                          {visitCount <= 1 ? "첫 참여 NEW" : `${visitCount}회차 단골`}
+                        </span>
                         <span className="rounded-full bg-emerald-50/70 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
                           출석 {reg.applicantAttendanceRate}% · 노쇼 {reg.applicantNoshowCount}
                         </span>
@@ -559,11 +865,17 @@ export default function HostSessionConsolePage() {
 
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-10 text-[12px] text-[#696D73]">
                         <span>
-                          옵션: <strong className="font-medium text-[#131517]">{reg.selectedOption}</strong>
+                          옵션:{" "}
+                          <strong className="font-medium text-[#131517]">
+                            {reg.selectedOption}
+                          </strong>
                         </span>
                         {reg.customAnswer && (
                           <span>
-                            응답: <strong className="font-medium text-[#131517]">{reg.customAnswer}</strong>
+                            응답:{" "}
+                            <strong className="font-medium text-[#131517]">
+                              {reg.customAnswer}
+                            </strong>
                           </span>
                         )}
                         <span className="font-mono">비상: {reg.emergencyContact}</span>
@@ -614,10 +926,14 @@ export default function HostSessionConsolePage() {
                       {manager && (
                         <button
                           type="button"
-                          onClick={() => setStatus("cancelled")}
+                          onClick={() =>
+                            handleCancelParticipant(reg.id, reg.applicantName, reg.status)
+                          }
                           className="rounded-xl px-3 py-2 text-[12px] font-medium text-[#959AA1] hover:bg-rose-50 hover:text-rose-600"
                         >
-                          제외
+                          {session.pricingType === "paid" || session.pricingType === "deposit"
+                            ? "취소·환불"
+                            : "제외"}
                         </button>
                       )}
                     </div>
@@ -635,17 +951,15 @@ export default function HostSessionConsolePage() {
       {activeTab === "matrix" && isRegular && (
         <div className="space-y-5">
           <div className="rounded-2xl border border-black/[0.06] bg-white p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-[16px] font-semibold text-[#131517]">
-                  회차별 출석 체크 매트릭스
-                </h2>
-                <p className="mt-0.5 text-[12px] text-[#696D73]">
-                  각 셀을 클릭해 전환: <strong className="text-emerald-700">✓ 출석</strong> →{" "}
-                  <strong className="text-[#474B52]">결석 (사전결석 · 노쇼 패널티 없음)</strong> →{" "}
-                  <strong className="text-rose-600">✕ 노쇼</strong> → 미체크
-                </p>
-              </div>
+            <div>
+              <h2 className="text-[16px] font-semibold text-[#131517]">
+                회차별 출석 체크 매트릭스
+              </h2>
+              <p className="mt-0.5 text-[12px] text-[#696D73]">
+                각 셀을 클릭해 전환: <strong className="text-emerald-700">✓ 출석</strong> →{" "}
+                <strong className="text-[#474B52]">결석 (사전결석 · 노쇼 패널티 없음)</strong> →{" "}
+                <strong className="text-rose-600">✕ 노쇼</strong> → 미체크
+              </p>
             </div>
 
             {occurrences.length === 0 ? (
@@ -752,7 +1066,6 @@ export default function HostSessionConsolePage() {
             )}
           </div>
 
-          {/* Append Next Week Occurrence */}
           {manager && (
             <form
               onSubmit={handleAddOccurrence}
@@ -857,7 +1170,7 @@ export default function HostSessionConsolePage() {
                           )}
                         </span>
                         <span className="text-[12px] text-[#696D73]">
-                          {formatSessionDate(fe.startsAt)} {formatTimeOnly(fe.startsAt)}
+                          {formatSessionDate(fe.startsAt)}
                         </span>
                       </div>
                       <p className="mt-1 text-[15px] font-semibold text-[#131517]">
@@ -968,7 +1281,6 @@ export default function HostSessionConsolePage() {
             </div>
           )}
 
-          {/* Co-hosts list */}
           <div className="rounded-2xl border border-black/[0.06] bg-white overflow-hidden">
             <div className="border-b border-black/[0.05] bg-[#FAFAFA] px-5 py-3 text-[13px] font-semibold text-[#131517]">
               등록된 공동 운영진 & 대기 중인 초대 ({cohosts.length})

@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
-import { formatSessionDate, getStatusLabel } from "@/lib/format";
+import { formatSessionDate, getStatusLabel, buildGoogleCalendarUrl } from "@/lib/format";
 import { CheckinPassModal } from "@/components/CheckinPassModal";
 import { RegistrationItem, SessionItem } from "@/lib/types";
 
@@ -31,10 +31,13 @@ export default function MyActivityPage() {
     followedHostIds,
     getSessionById,
     getHostById,
+    getWaitlistPosition,
     cancelMyRegistration,
     toggleFollowHost,
     updateMyProfile,
   } = useApp();
+
+  const [statusTab, setStatusTab] = useState<"all" | "confirmed" | "pending" | "waitlisted">("all");
 
   const [editingProfile, setEditingProfile] = useState(false);
   const [editName, setEditName] = useState("");
@@ -91,6 +94,21 @@ export default function MyActivityPage() {
   const myRegs = registrations
     .filter((r) => r.userId === currentUser.id && r.status !== "cancelled")
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  const confirmedCount = myRegs.filter(
+    (r) => r.status === "confirmed" || r.status === "attended"
+  ).length;
+  const pendingCount = myRegs.filter((r) => r.status === "pending_payment").length;
+  const waitlistedCount = myRegs.filter((r) => r.status === "waitlisted").length;
+
+  const filteredMyRegs = myRegs.filter((r) => {
+    if (statusTab === "all") return true;
+    if (statusTab === "confirmed") {
+      return r.status === "confirmed" || r.status === "attended";
+    }
+    if (statusTab === "pending") return r.status === "pending_payment";
+    return r.status === "waitlisted";
+  });
 
   const followedHosts = hosts.filter((h) => followedHostIds.includes(h.id));
 
@@ -211,7 +229,7 @@ export default function MyActivityPage() {
 
       {/* My Registered Sessions */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[19px] font-semibold text-[#131517]">
             내 예정 일정 ({myRegs.length})
           </h2>
@@ -223,10 +241,37 @@ export default function MyActivityPage() {
           </Link>
         </div>
 
-        {myRegs.length === 0 ? (
+        {/* Status Tabs */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          {(
+            [
+              { id: "all", label: `전체 (${myRegs.length})` },
+              { id: "confirmed", label: `다가오는 확정 (${confirmedCount})` },
+              { id: "pending", label: `입금·승인 대기 (${pendingCount})` },
+              { id: "waitlisted", label: `대기열 (${waitlistedCount})` },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setStatusTab(t.id)}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-medium transition ${
+                statusTab === t.id
+                  ? "bg-[#131517] text-white"
+                  : "border border-black/[0.07] bg-white text-[#696D73] hover:text-[#131517]"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {filteredMyRegs.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-black/15 bg-white p-10 text-center">
             <p className="text-[14px] font-semibold text-[#131517]">
-              아직 신청한 세션이 없습니다.
+              {myRegs.length === 0
+                ? "아직 신청한 세션이 없습니다."
+                : "선택한 상태의 일정이 없습니다."}
             </p>
             <Link
               href="/"
@@ -237,11 +282,15 @@ export default function MyActivityPage() {
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
-            {myRegs.map((reg) => {
+            {filteredMyRegs.map((reg) => {
               const session = getSessionById(reg.sessionId);
               if (!session) return null;
               const host = getHostById(session.hostId);
-              const statusInfo = getStatusLabel(reg.status);
+              const statusInfo = getStatusLabel(
+                reg.status,
+                session,
+                getWaitlistPosition(reg.id)
+              );
               const isConfirmed =
                 reg.status === "confirmed" || reg.status === "attended";
 
@@ -311,9 +360,17 @@ export default function MyActivityPage() {
                         오픈채팅 <ExternalLink className="h-3 w-3" />
                       </a>
                     )}
+                    <a
+                      href={buildGoogleCalendarUrl(session)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-xl border border-black/[0.08] bg-white px-3 py-2 text-[12px] font-medium text-[#474B52] hover:border-black/20 hover:text-[#131517]"
+                    >
+                      <Calendar className="h-3.5 w-3.5" /> 구글 캘린더
+                    </a>
                     <button
                       type="button"
-                      onClick={() => cancelMyRegistration(reg.id)}
+                      onClick={() => void cancelMyRegistration(reg.id)}
                       className="rounded-xl px-3 py-2 text-[12px] font-medium text-[#696D73] hover:bg-rose-50 hover:text-rose-600"
                     >
                       취소

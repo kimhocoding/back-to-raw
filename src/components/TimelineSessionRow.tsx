@@ -84,7 +84,7 @@ export function TimelineSessionRow({
         </div>
 
         {/* Clean Luma Medium-Semibold Title */}
-        <h3 className="line-clamp-2 sm:line-clamp-1 text-[16px] sm:text-[17px] font-semibold leading-snug tracking-[-0.02em] text-[#131517] group-hover:text-black">
+        <h3 className="line-clamp-2 sm:line-clamp-1 break-keep text-[16px] sm:text-[17px] font-semibold leading-snug tracking-[-0.02em] text-[#131517] group-hover:text-black">
           {session.title}
         </h3>
 
@@ -109,14 +109,26 @@ export function TimelineSessionRow({
 
         {/* Bottom Social Proof + Capacity + Price */}
         <div className="flex flex-wrap items-center gap-2 pt-1.5">
-          <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#696D73]">
-            <span className="inline-flex -space-x-1.5">
-              <span className="h-5 w-5 rounded-full border-2 border-white bg-[#131517]" />
-              <span className="h-5 w-5 rounded-full border-2 border-white bg-[#6366F1]" />
-              <span className="h-5 w-5 rounded-full border-2 border-white bg-[#F97316]" />
+          {occupied === 0 ? (
+            <span className="text-[12px] font-medium text-[#696D73]">
+              모집 중 · 정원 {session.capacity}명
             </span>
-            {occupied}명 참여
-          </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#696D73]">
+              <span className="inline-flex -space-x-1.5">
+                {["#131517", "#6366F1", "#F97316"]
+                  .slice(0, Math.min(occupied, 3))
+                  .map((bg) => (
+                    <span
+                      key={bg}
+                      className="h-5 w-5 rounded-full border-2 border-white"
+                      style={{ backgroundColor: bg }}
+                    />
+                  ))}
+              </span>
+              {occupied}명 참여
+            </span>
+          )}
 
           {isFull ? (
             <span className="rounded-lg bg-black/[0.06] px-2 py-0.5 text-[11px] font-medium text-[#696D73]">

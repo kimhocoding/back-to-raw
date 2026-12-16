@@ -43,11 +43,17 @@ export default function NewSessionPage() {
     isAuthenticated,
     openAuthModal,
     myHostProfile,
+    sessions,
     createSession,
     uploadPoster,
+    showToast,
   } = useApp();
   const [submitting, setSubmitting] = useState(false);
   const [uploadingPoster, setUploadingPoster] = useState(false);
+
+  const myPastSessions = myHostProfile
+    ? sessions.filter((s) => s.hostId === myHostProfile.id)
+    : [];
 
   const defaultStart = () => {
     const d = new Date();
@@ -65,6 +71,8 @@ export default function NewSessionPage() {
   const [recurrenceLabel, setRecurrenceLabel] = useState("총 4주 · 매주 목 19:30");
   const [approvalRequired, setApprovalRequired] = useState(false);
   const [isSponsored, setIsSponsored] = useState(false);
+  const [inviteCode, setInviteCode] = useState("");
+  const [cancelDeadlineHours, setCancelDeadlineHours] = useState(24);
   const [sessionType, setSessionType] = useState<SessionType>("influencer");
   const [pricingType, setPricingType] = useState<PricingType>("deposit");
   const [priceKrw, setPriceKrw] = useState(10000);
@@ -112,6 +120,43 @@ export default function NewSessionPage() {
     } else {
       setPaceGroupsText("4:30/km, 5:00/km, 5:30/km, 6:00/km");
     }
+  };
+
+  const handleLoadFromPastSession = (pastId: string) => {
+    const past = myPastSessions.find((s) => s.id === pastId);
+    if (!past) return;
+    setTitle(past.title);
+    setSubtitle(past.subtitle);
+    setDescription(past.description);
+    setPosterUrl(past.posterUrl);
+    setSportCategory(past.sportCategory);
+    setPillar(past.pillar);
+    setScheduleType(past.scheduleType);
+    setRecurrenceLabel(past.recurrenceLabel || "총 4주 · 매주 목 19:30");
+    setApprovalRequired(past.approvalRequired);
+    setIsSponsored(past.isSponsored);
+    setSessionType(past.sessionType);
+    setPricingType(past.pricingType);
+    setPriceKrw(past.priceKrw);
+    setRegion(past.region);
+    setLocationName(past.locationName);
+    setDurationMin(past.durationMin);
+    setCapacity(past.capacity);
+    if (past.sportMeta.paceGroups?.length) {
+      setPaceGroupsText(past.sportMeta.paceGroups.join(", "));
+    }
+    if (past.sportMeta.distanceKm) setDistanceKm(String(past.sportMeta.distanceKm));
+    if (past.sportMeta.elevationGainM)
+      setElevationGainM(String(past.sportMeta.elevationGainM));
+    if (past.sportMeta.brandName) setBrandName(past.sportMeta.brandName);
+    if (past.sportMeta.featuredProduct) setFeaturedProduct(past.sportMeta.featuredProduct);
+    if (past.customQuestionLabel) setCustomQuestionLabel(past.customQuestionLabel);
+    if (past.bankAccountNotice) setBankAccountNotice(past.bankAccountNotice);
+    if (past.openchatUrl) setOpenchatUrl(past.openchatUrl);
+    if (past.exactMeetingNote) setExactMeetingNote(past.exactMeetingNote);
+    if (past.cancelDeadlineHours !== undefined)
+      setCancelDeadlineHours(past.cancelDeadlineHours);
+    showToast(`"${past.title}" 설정을 1클릭 불러왔습니다! 날짜만 확인해 주세요.`, "volt");
   };
 
   const handlePillarChange = (next: SessionPillar) => {
@@ -193,7 +238,9 @@ export default function NewSessionPage() {
         scheduleType,
         visibility: "public",
         approvalRequired,
-        isSponsored,
+        isSponsored: isSponsored || sessionType === "brand_trial" || pricingType === "sponsor",
+        inviteCode: inviteCode.trim(),
+        cancelDeadlineHours,
         recurrenceLabel: scheduleType === "regular" ? recurrenceLabel.trim() : "",
         occurrences: builtOccurrences,
         pricingType: isSponsored ? "sponsor" : pricingType,
@@ -204,8 +251,10 @@ export default function NewSessionPage() {
         bankAccountNotice,
         refundPolicy:
           pricingType === "deposit"
-            ? "현장 체크인 시 보증금 100% 환급 · 노쇼 환급 불가"
-            : "세션 시작 24시간 전까지 100% 환불 / 이후 환불 불가",
+            ? "현장 체크인 시 보증금 100% 자동 환급 · 당일 취소/노쇼 환급 불가"
+            : cancelDeadlineHours > 0
+              ? `세션 시작 ${cancelDeadlineHours}시간 전까지 100% 환불 / 이후 환불 불가`
+              : "언제든 취소 가능",
         region: region.trim() || "서울",
         locationName: locationName.trim(),
         startsAt: new Date(startsAtLocal).toISOString(),
@@ -233,10 +282,16 @@ export default function NewSessionPage() {
             sportCategory === "hyrox" || sportCategory === "wellness"
               ? intensity
               : undefined,
-          brandName: sessionType === "brand_trial" ? brandName || "BRAND PARTNER" : undefined,
+          brandName:
+            isSponsored || sessionType === "brand_trial" || pricingType === "sponsor"
+              ? brandName.trim() || "BRAND PARTNER"
+              : undefined,
           featuredProduct:
-            sessionType === "brand_trial" ? featuredProduct || "신상 기어 시착" : undefined,
-          collectShoeSize: sessionType === "brand_trial",
+            isSponsored || sessionType === "brand_trial" || pricingType === "sponsor"
+              ? featuredProduct.trim() || "신상 기어 시착"
+              : undefined,
+          collectShoeSize:
+            isSponsored || sessionType === "brand_trial" || pricingType === "sponsor",
         },
         customQuestionLabel: customQuestionLabel.trim() || undefined,
         openchatUrl: openchatUrl.trim(),
@@ -257,21 +312,41 @@ export default function NewSessionPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 pt-6 sm:px-6">
-      <div className="mb-5 flex items-center gap-3">
-        <Link
-          href="/studio"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/[0.05] text-[#131517] hover:bg-black/[0.1]"
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </Link>
-        <div>
-          <p className="text-[12px] text-[#696D73]">
-            {myHostProfile?.name ?? "신규 호스트"} 캘린더 · 월 0원
-          </p>
-          <h1 className="text-[20px] font-semibold tracking-tight text-[#131517]">
-            새 세션 만들기
-          </h1>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/studio"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/[0.05] text-[#131517] hover:bg-black/[0.1]"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+          <div>
+            <p className="text-[12px] text-[#696D73]">
+              {myHostProfile?.name ?? "신규 호스트"} 캘린더 · 월 0원
+            </p>
+            <h1 className="text-[20px] font-semibold tracking-tight text-[#131517]">
+              새 세션 만들기
+            </h1>
+          </div>
         </div>
+
+        {myPastSessions.length > 0 && (
+          <select
+            defaultValue=""
+            onChange={(e) => {
+              if (e.target.value) handleLoadFromPastSession(e.target.value);
+            }}
+            className="rounded-xl border border-black/[0.1] bg-white px-3 py-2 text-[12px] font-medium text-[#131517] outline-none"
+            aria-label="지난 내 세션 1클릭 불러오기"
+          >
+            <option value="">지난 내 세션 1클릭 불러오기...</option>
+            {myPastSessions.map((ps) => (
+              <option key={ps.id} value={ps.id}>
+                {ps.title}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
       {/* EXACT LUMA CREATE EVENT 2-COL (Left 5: 1:1 Poster Picker | Right 7: Borderless Title + Soft Option Cards) */}
@@ -629,9 +704,19 @@ export default function NewSessionPage() {
                     const checked = e.target.checked;
                     setIsSponsored(checked);
                     if (checked) {
+                      setSessionType("brand_trial");
                       setPricingType("sponsor");
                       setPriceKrw(0);
                       setCustomQuestionLabel("발 사이즈(mm) & 평소 주력 러닝화를 적어주세요");
+                    } else if (sessionType === "brand_trial") {
+                      setSessionType(
+                        pillar === "class"
+                          ? "paid_class"
+                          : pillar === "crew"
+                            ? "crew_regular"
+                            : "influencer"
+                      );
+                      setPricingType(pillar === "class" ? "paid" : "free");
                     }
                   }}
                   className="h-4 w-4 accent-[#131517]"
@@ -679,7 +764,7 @@ export default function NewSessionPage() {
                 </div>
                 <div>
                   <label className="mb-1 block text-[12px] font-medium text-[#696D73]">
-                    직결 송금 계좌 (수수료 0%)
+                    정산·계좌이체 안내 (호스트 수수료 0%)
                   </label>
                   <input
                     type="text"
@@ -690,6 +775,36 @@ export default function NewSessionPage() {
                 </div>
               </div>
             )}
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-[12px] font-medium text-[#696D73]">
+                  취소 마감 기한
+                </label>
+                <select
+                  value={cancelDeadlineHours}
+                  onChange={(e) => setCancelDeadlineHours(Number(e.target.value))}
+                  className={inputCls}
+                >
+                  <option value={48}>세션 시작 48시간 전까지</option>
+                  <option value={24}>세션 시작 24시간 전까지 (권장)</option>
+                  <option value={12}>세션 시작 12시간 전까지</option>
+                  <option value={0}>마감 제한 없음</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-[12px] font-medium text-[#696D73]">
+                  프라이빗 초대 코드 (선택)
+                </label>
+                <input
+                  type="text"
+                  value={inviteCode}
+                  onChange={(e) => setInviteCode(e.target.value)}
+                  placeholder="비워두면 누구나 신청 가능"
+                  className={inputCls}
+                />
+              </div>
+            </div>
 
             <div>
               <label className="mb-1 block text-[12px] font-medium text-[#696D73]">
@@ -764,7 +879,7 @@ export default function NewSessionPage() {
                   />
                 </div>
               )}
-              {sessionType === "brand_trial" && (
+              {(isSponsored || sessionType === "brand_trial" || pricingType === "sponsor") && (
                 <>
                   <div>
                     <label className="mb-1 block text-[12px] font-medium text-[#696D73]">

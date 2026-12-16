@@ -1,4 +1,10 @@
-import { PricingType, RegistrationStatus } from "./types";
+import {
+  AttributionRef,
+  PricingType,
+  RegistrationStatus,
+  SessionItem,
+  TimeSlotFilter,
+} from "./types";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -34,21 +40,69 @@ export function formatPriceLabel(pricingType: PricingType, priceKrw: number): st
 export function formatPriceSubtext(pricingType: PricingType): string {
   if (pricingType === "free") return "무료 오픈 세션";
   if (pricingType === "sponsor") return "브랜드 스폰서 · 무료 시착";
-  if (pricingType === "deposit") return "현장 출석 시 100% 환급";
-  return "호스트 직결 유료 클래스";
+  if (pricingType === "deposit") return "참가비 0원 · 출석 시 100% 자동 환급";
+  return "호스트 전액 정산 · 투명 간편결제";
 }
 
-export function getStatusLabel(status: RegistrationStatus): {
+export function calculateGuestFee(
+  pricingType: PricingType,
+  priceKrw: number,
+  refType: AttributionRef
+): {
+  basePriceKrw: number;
+  feeRatePct: 0 | 5 | 9;
+  platformFeeKrw: number;
+  totalKrw: number;
+  feeLabel: string;
+} {
+  if (pricingType !== "paid" || priceKrw <= 0) {
+    return {
+      basePriceKrw: pricingType === "deposit" ? priceKrw : 0,
+      feeRatePct: 0,
+      platformFeeKrw: 0,
+      totalKrw: pricingType === "deposit" ? priceKrw : 0,
+      feeLabel: pricingType === "deposit" ? "보증금 수수료 0%" : "무료",
+    };
+  }
+  const feeRatePct: 5 | 9 = refType === "host_link" ? 5 : 9;
+  const platformFeeKrw = Math.round((priceKrw * feeRatePct) / 100);
+  return {
+    basePriceKrw: priceKrw,
+    feeRatePct,
+    platformFeeKrw,
+    totalKrw: priceKrw + platformFeeKrw,
+    feeLabel:
+      feeRatePct === 5
+        ? "공유 링크 우대 수수료 (5%)"
+        : "플랫폼 탐색 수수료 (9%)",
+  };
+}
+
+export function getStatusLabel(
+  status: RegistrationStatus,
+  session?: Pick<SessionItem, "approvalRequired" | "pricingType">,
+  waitlistPosition?: number
+): {
   label: string;
   tone: "volt" | "amber" | "blue" | "dark" | "red" | "muted";
 } {
   switch (status) {
     case "confirmed":
       return { label: "참여 확정", tone: "volt" };
-    case "pending_payment":
-      return { label: "입금 확인 대기", tone: "amber" };
+    case "pending_payment": {
+      const isFreeApproval =
+        Boolean(session?.approvalRequired) &&
+        (session?.pricingType === "free" || session?.pricingType === "sponsor");
+      return {
+        label: isFreeApproval ? "승인 대기" : "입금·결제 확인 대기",
+        tone: "amber",
+      };
+    }
     case "waitlisted":
-      return { label: "대기자 등록", tone: "blue" };
+      return {
+        label: waitlistPosition ? `현재 대기 ${waitlistPosition}번` : "대기자 등록",
+        tone: "blue",
+      };
     case "attended":
       return { label: "출석 완료", tone: "dark" };
     case "noshow":
@@ -56,6 +110,43 @@ export function getStatusLabel(status: RegistrationStatus): {
     case "cancelled":
       return { label: "취소됨", tone: "muted" };
   }
+}
+
+export function matchesTimeSlot(iso: string, slot: TimeSlotFilter): boolean {
+  if (slot === "all") return true;
+  const d = new Date(iso);
+  const day = d.getDay(); // 0 Sun, 6 Sat
+  const hour = d.getHours();
+  if (slot === "weekend") return day === 0 || day === 6;
+  if (slot === "morning") return hour < 12;
+  if (slot === "afternoon") return hour >= 12 && hour < 18;
+  if (slot === "weekday_evening") return day >= 1 && day <= 5 && hour >= 18;
+  return true;
+}
+
+export function buildNaverMapUrl(locationName: string, region: string): string {
+  const query = `${region.replace(/·/g, " ")} ${locationName}`.trim();
+  return `https://map.naver.com/p/search/${encodeURIComponent(query)}`;
+}
+
+export function buildKakaoMapUrl(locationName: string, region: string): string {
+  const query = `${region.replace(/·/g, " ")} ${locationName}`.trim();
+  return `https://map.kakao.com/link/search/${encodeURIComponent(query)}`;
+}
+
+export function buildGoogleCalendarUrl(session: SessionItem): string {
+  const start = new Date(session.startsAt);
+  const end = new Date(start.getTime() + session.durationMin * 60 * 1000);
+  const fmt = (dt: Date) =>
+    dt.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: `[Back to Raw] ${session.title}`,
+    dates: `${fmt(start)}/${fmt(end)}`,
+    location: `${session.locationName} (${session.region})`,
+    details: `${session.subtitle}\n\n세션 상세: https://back-to-raw.vercel.app/s/${session.slug}`,
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
 export function generateCheckinCode(): string {

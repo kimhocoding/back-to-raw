@@ -21,13 +21,16 @@ import { useApp } from "@/lib/store";
 import { SessionCard } from "@/components/SessionCard";
 import { TimelineSessionRow } from "@/components/TimelineSessionRow";
 import {
+  PricingType,
   REGION_GROUPS,
   ScheduleType,
   SessionItem,
   SessionPillar,
   SportCategory,
+  TimeSlotFilter,
   matchesRegionGroup,
 } from "@/lib/types";
+import { matchesTimeSlot } from "@/lib/format";
 
 const PILLAR_TABS: Array<{ id: "all" | SessionPillar; label: string; sub?: string }> = [
   { id: "all", label: "전체" },
@@ -94,6 +97,8 @@ export default function DiscoverPage() {
   const [scheduleFilter, setScheduleFilter] = useState<"all" | ScheduleType>("all");
   const [regionFilter, setRegionFilter] = useState<string>("all");
   const [sportFilter, setSportFilter] = useState<"all" | SportCategory>("all");
+  const [timeFilter, setTimeFilter] = useState<TimeSlotFilter>("all");
+  const [priceFilter, setPriceFilter] = useState<"all" | PricingType>("all");
   const [viewMode, setViewMode] = useState<"timeline" | "grid">("timeline");
   const [query, setQuery] = useState("");
 
@@ -114,6 +119,12 @@ export default function DiscoverPage() {
       .filter((s) => (scheduleFilter === "all" ? true : s.scheduleType === scheduleFilter))
       .filter((s) => matchesRegionGroup(s.region, s.locationName, regionFilter))
       .filter((s) => (sportFilter === "all" ? true : s.sportCategory === sportFilter))
+      .filter((s) => matchesTimeSlot(s.nextOccurrenceAt || s.startsAt, timeFilter))
+      .filter((s) => {
+        if (priceFilter === "all") return true;
+        if (priceFilter === "sponsor") return s.isSponsored || s.pricingType === "sponsor";
+        return s.pricingType === priceFilter;
+      })
       .filter((s) => {
         if (!q) return true;
         const host = getHostById(s.hostId);
@@ -125,7 +136,17 @@ export default function DiscoverPage() {
           (host?.name.toLowerCase().includes(q) ?? false)
         );
       });
-  }, [openSessions, pillarFilter, scheduleFilter, regionFilter, sportFilter, query, getHostById]);
+  }, [
+    openSessions,
+    pillarFilter,
+    scheduleFilter,
+    regionFilter,
+    sportFilter,
+    timeFilter,
+    priceFilter,
+    query,
+    getHostById,
+  ]);
 
   const previewSessions = filteredSessions.slice(0, HOME_PREVIEW_LIMIT);
   const remainingCount = Math.max(0, filteredSessions.length - HOME_PREVIEW_LIMIT);
@@ -214,7 +235,7 @@ export default function DiscoverPage() {
             <span className="luma-gradient-text">여기서 시작</span>
           </h1>
 
-          <p className="mx-auto max-w-lg text-[16px] leading-[1.65] text-[#696D73]">
+          <p className="mx-auto max-w-lg break-keep text-[16px] leading-[1.65] text-[#696D73]">
             러닝·트레일·하이킹·HYROX·리커버리 세션을 발견하고 5초 만에 참여하세요.
             호스트와 크루는 평생 월 0원으로 신청·면책·출석을 한 번에 운영합니다.
           </p>
@@ -438,6 +459,56 @@ export default function DiscoverPage() {
               );
             })}
           </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+              {(
+                [
+                  { id: "all", label: "전체 시간" },
+                  { id: "morning", label: "새벽·오전" },
+                  { id: "weekday_evening", label: "평일 저녁" },
+                  { id: "weekend", label: "주말" },
+                ] as Array<{ id: TimeSlotFilter; label: string }>
+              ).map((tf) => (
+                <button
+                  key={tf.id}
+                  type="button"
+                  onClick={() => setTimeFilter(tf.id)}
+                  className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+                    timeFilter === tf.id
+                      ? "bg-[#131517] text-white"
+                      : "bg-black/[0.04] text-[#696D73] hover:text-[#131517]"
+                  }`}
+                >
+                  {tf.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+              {(
+                [
+                  { id: "all", label: "전체 가격" },
+                  { id: "free", label: "무료" },
+                  { id: "deposit", label: "보증금" },
+                  { id: "paid", label: "유료" },
+                  { id: "sponsor", label: "브랜드 시착" },
+                ] as Array<{ id: "all" | PricingType; label: string }>
+              ).map((pf) => (
+                <button
+                  key={pf.id}
+                  type="button"
+                  onClick={() => setPriceFilter(pf.id)}
+                  className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+                    priceFilter === pf.id
+                      ? "bg-black/[0.1] text-[#131517] font-semibold"
+                      : "text-[#696D73] hover:bg-black/[0.04] hover:text-[#131517]"
+                  }`}
+                >
+                  {pf.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* Preview Feed (Up to 4 on Home + Full Directory CTA) */}
@@ -466,6 +537,8 @@ export default function DiscoverPage() {
                   setScheduleFilter("all");
                   setRegionFilter("all");
                   setSportFilter("all");
+                  setTimeFilter("all");
+                  setPriceFilter("all");
                   setQuery("");
                 }}
                 className="rounded-xl bg-black/[0.06] px-4 py-2 text-[13px] font-medium text-[#131517]"
@@ -483,8 +556,8 @@ export default function DiscoverPage() {
         ) : viewMode === "timeline" ? (
           <div className="space-y-8 pt-2">
             {dateGroups.map((group, idx) => (
-              <div key={group.key} className="grid gap-3 md:grid-cols-12 md:gap-6">
-                <div className="md:col-span-3">
+              <div key={group.key} className="grid grid-cols-1 gap-3 md:grid-cols-12 md:gap-6">
+                <div className="min-w-0 md:col-span-3">
                   <div className="md:sticky md:top-20 flex items-center gap-2.5 md:block">
                     <div className="flex items-center gap-2">
                       <span
@@ -502,7 +575,7 @@ export default function DiscoverPage() {
                   </div>
                 </div>
 
-                <div className="md:col-span-9 border-l border-dashed border-black/[0.12] pl-4 sm:pl-6 space-y-3.5">
+                <div className="min-w-0 md:col-span-9 border-l border-dashed border-black/[0.12] pl-4 sm:pl-6 space-y-3.5">
                   {group.items.map((session) => {
                     const host = getHostById(session.hostId);
                     const counts = getSessionCounts(session.id);

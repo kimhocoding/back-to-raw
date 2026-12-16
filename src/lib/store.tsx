@@ -14,6 +14,7 @@ import {
   HostProfile,
   OccurrenceCheckinItem,
   OccurrenceCheckinStatus,
+  PaymentMethod,
   RegistrationItem,
   RegistrationStatus,
   ReviewItem,
@@ -94,6 +95,8 @@ export interface CreateSessionInput {
   approvalRequired?: boolean;
   isSponsored?: boolean;
   recurrenceLabel?: string;
+  inviteCode?: string;
+  cancelDeadlineHours?: number;
   occurrences?: CreateOccurrenceInput[];
   pricingType: SessionItem["pricingType"];
   priceKrw: number;
@@ -131,6 +134,8 @@ interface ApplySessionInput {
   customAnswer?: string;
   emergencyContact: string;
   refType: AttributionRef;
+  paymentMethod?: PaymentMethod;
+  inviteCode?: string;
 }
 
 interface ToastMessage {
@@ -202,6 +207,7 @@ interface AppContextValue {
   isSessionOwner: (sessionId: string) => boolean;
   canManageSession: (sessionId: string) => boolean;
   canStaffSession: (sessionId: string) => boolean;
+  getWaitlistPosition: (registrationId: string) => number | undefined;
   getSessionCounts: (sessionId: string) => {
     confirmed: number;
     pending: number;
@@ -327,6 +333,8 @@ function mapSessionRow(
     isSponsored: Boolean(row.is_sponsored),
     recurrenceLabel: row.recurrence_label ?? "",
     nextOccurrenceAt: row.next_occurrence_at ?? row.starts_at,
+    inviteCode: row.invite_code ?? "",
+    cancelDeadlineHours: Number(row.cancel_deadline_hours ?? 24),
     pricingType: row.pricing_type,
     priceKrw: Number(row.price_krw ?? 0),
     bankAccountNotice: row.bank_account_notice ?? "",
@@ -405,6 +413,9 @@ function mapRegistrationRow(row: any): RegistrationItem {
     waiverAgreedAt: row.waiver_agreed_at,
     refType: row.ref_type ?? "discover",
     checkinCode: row.checkin_code,
+    feeRatePct: Number(row.fee_rate_pct ?? 0),
+    platformFeeKrw: Number(row.platform_fee_krw ?? 0),
+    paymentMethod: (row.payment_method ?? "none") as PaymentMethod,
     createdAt: row.created_at,
   };
 }
@@ -545,6 +556,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           privRes,
           checkinsRes,
           cohostsRes,
+          waitPosRes,
         ] = await Promise.all([
           supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
           supabase
@@ -559,6 +571,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             .select("*")
             .neq("status", "revoked")
             .order("created_at", { ascending: false }),
+          supabase.rpc("get_my_waitlist_positions"),
         ]);
 
         if (!mountedRef.current) return;
@@ -575,7 +588,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           );
         }
 
-        registrations = (regsRes.data ?? []).map(mapRegistrationRow);
+        const waitPosMap = new Map<string, number>();
+        if (Array.isArray(waitPosRes.data)) {
+          for (const w of waitPosRes.data) {
+            waitPosMap.set(w.registration_id, Number(w.waitlist_position));
+          }
+        }
+
+        registrations = (regsRes.data ?? []).map((row) => {
+          const mapped = mapRegistrationRow(row);
+          const pos = waitPosMap.get(mapped.id);
+          return pos ? { ...mapped, waitlistPosition: pos } : mapped;
+        });
         occurrenceCheckins = (checkinsRes.data ?? []).map(mapCheckinRow);
         cohosts = (cohostsRes.data ?? []).map(mapCohostRow);
         follows = {
@@ -632,7 +656,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     mountedRef.current = true;
     if (isLiveMode) {
-      void refreshData();
+      const timer = window.setTimeout(() => {
+        void refreshData();
+      }, 0);
       const supabase = createClient();
       if (supabase) {
         const {
@@ -641,28 +667,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           void refreshData();
         });
         return () => {
+          window.clearTimeout(timer);
           mountedRef.current = false;
           subscription.unsubscribe();
         };
       }
       return () => {
+        window.clearTimeout(timer);
         mountedRef.current = false;
       };
     }
 
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as PersistedState;
-        if (parsed && Array.isArray(parsed.sessions) && Array.isArray(parsed.hosts)) {
-          setState(parsed);
+    const demoTimer = window.setTimeout(() => {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as PersistedState;
+          if (parsed && Array.isArray(parsed.sessions) && Array.isArray(parsed.hosts)) {
+            setState(parsed);
+          }
         }
+      } catch {
+        // ignore corrupted storage
       }
-    } catch {
-      // ignore corrupted storage
-    }
-    setHydrated(true);
+      setHydrated(true);
+    }, 0);
     return () => {
+      window.clearTimeout(demoTimer);
       mountedRef.current = false;
     };
   }, [isLiveMode, refreshData]);
@@ -1042,6 +1073,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [state.sessions]
   );
 
+  const getWaitlistPosition = useCallback(
+    (registrationId: string): number | undefined => {
+      const target = state.registrations.find((r) => r.id === registrationId);
+      if (!target || target.status !== "waitlisted") return undefined;
+      if (target.waitlistPosition) return target.waitlistPosition;
+      const queue = state.registrations
+        .filter((r) => r.sessionId === target.sessionId && r.status === "waitlisted")
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      const idx = queue.findIndex((r) => r.id === registrationId);
+      return idx >= 0 ? idx + 1 : 1;
+    },
+    [state.registrations]
+  );
+
   const getSessionCounts = useCallback(
     (sessionId: string) => {
       const session = state.sessions.find((s) => s.id === sessionId);
@@ -1138,6 +1183,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           p_custom_answer: input.customAnswer ?? "",
           p_emergency_contact: input.emergencyContact,
           p_ref_type: input.refType,
+          p_payment_method: input.paymentMethod ?? "none",
+          p_invite_code: input.inviteCode ?? "",
         });
         if (error) {
           showToast(error.message, "error");
@@ -1187,11 +1234,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           showToast(error.message, "error");
           return;
         }
-        const res = data as { ok: boolean; promoted_name?: string | null };
+        const res = data as {
+          ok: boolean;
+          promoted_name?: string | null;
+          promoted_status?: string | null;
+        };
         await refreshData();
         showToast(
           res.promoted_name
-            ? `취소 완료 · 대기자 1순위(${res.promoted_name})님이 자동 승격되었습니다!`
+            ? res.promoted_status === "pending_payment"
+              ? `취소 완료 · 대기자 1순위(${res.promoted_name})님이 결제·승인 대기로 승격되었습니다.`
+              : `취소 완료 · 대기자 1순위(${res.promoted_name})님이 자동 확정 승격되었습니다!`
             : "세션 신청이 취소되었습니다.",
           "dark"
         );
@@ -1224,7 +1277,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           showToast(error.message, "error");
           return;
         }
-        const res = data as { ok: boolean; promoted_name?: string | null; message?: string };
+        const res = data as {
+          ok: boolean;
+          promoted_name?: string | null;
+          promoted_status?: string | null;
+          message?: string;
+        };
         if (!res.ok) {
           showToast(res.message || "상태 변경에 실패했습니다.", "error");
           return;
@@ -1237,7 +1295,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           waitlisted: "대기자로 이동했습니다.",
           pending_payment: "승인/입금 대기 상태로 변경했습니다.",
           cancelled: res.promoted_name
-            ? `취소 완료 · 대기자 ${res.promoted_name}님이 자동 승격되었습니다!`
+            ? res.promoted_status === "pending_payment"
+              ? `취소 완료 · 대기자 ${res.promoted_name}님이 결제·승인 대기로 승격되었습니다.`
+              : `취소 완료 · 대기자 ${res.promoted_name}님이 자동 확정 승격되었습니다!`
             : "신청을 취소 처리했습니다.",
         };
         showToast(
@@ -1320,6 +1380,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             approval_required: Boolean(input.approvalRequired),
             is_sponsored: Boolean(input.isSponsored),
             recurrence_label: input.recurrenceLabel ?? "",
+            invite_code: input.inviteCode?.trim() ?? "",
+            cancel_deadline_hours: input.cancelDeadlineHours ?? 24,
             next_occurrence_at: input.startsAt,
             pricing_type: input.pricingType,
             price_krw:
@@ -1714,6 +1776,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         isSessionOwner,
         canManageSession,
         canStaffSession,
+        getWaitlistPosition,
         getSessionCounts,
         applyToSession,
         cancelMyRegistration,

@@ -34,6 +34,8 @@ export type RegistrationStatus =
   | "cancelled";
 
 export type AttributionRef = "host_link" | "discover" | "direct";
+export type PaymentMethod = "none" | "tosspay" | "kakaopay" | "card" | "bank_transfer";
+export type TimeSlotFilter = "all" | "morning" | "afternoon" | "weekday_evening" | "weekend";
 
 export interface SportMeta {
   // Running & Trail
@@ -112,6 +114,8 @@ export interface SessionItem {
   isSponsored: boolean;
   recurrenceLabel: string;
   nextOccurrenceAt?: string | null;
+  inviteCode?: string;
+  cancelDeadlineHours?: number;
   pricingType: PricingType;
   priceKrw: number;
   bankAccountNotice: string;
@@ -178,6 +182,10 @@ export interface RegistrationItem {
   waiverAgreedAt: string;
   refType: AttributionRef;
   checkinCode: string;
+  feeRatePct?: number;
+  platformFeeKrw?: number;
+  paymentMethod?: PaymentMethod;
+  waitlistPosition?: number;
   createdAt: string;
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -12,19 +12,25 @@ import {
   SlidersHorizontal,
   ChevronDown,
   Repeat,
+  Clock,
+  LocateFixed,
+  Loader2,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { SessionCard } from "@/components/SessionCard";
 import { TimelineSessionRow } from "@/components/TimelineSessionRow";
 import {
   PILLAR_CONFIG,
+  PricingType,
   REGION_GROUPS,
   ScheduleType,
   SessionItem,
   SessionPillar,
   SportCategory,
+  TimeSlotFilter,
   matchesRegionGroup,
 } from "@/lib/types";
+import { matchesTimeSlot } from "@/lib/format";
 
 const PILLAR_TABS: Array<{ id: "all" | SessionPillar; label: string; sub?: string }> = [
   { id: "all", label: "전체" },
@@ -37,6 +43,22 @@ const SCHEDULE_FILTERS: Array<{ id: "all" | ScheduleType; label: string }> = [
   { id: "all", label: "전체 기간" },
   { id: "short", label: "단기" },
   { id: "regular", label: "정기 코스" },
+];
+
+const TIME_FILTERS: Array<{ id: TimeSlotFilter; label: string }> = [
+  { id: "all", label: "전체 시간" },
+  { id: "morning", label: "새벽·오전" },
+  { id: "afternoon", label: "오후" },
+  { id: "weekday_evening", label: "평일 저녁" },
+  { id: "weekend", label: "주말" },
+];
+
+const PRICE_FILTERS: Array<{ id: "all" | PricingType; label: string }> = [
+  { id: "all", label: "전체 가격" },
+  { id: "free", label: "무료" },
+  { id: "deposit", label: "보증금" },
+  { id: "paid", label: "유료" },
+  { id: "sponsor", label: "브랜드 시착" },
 ];
 
 const SPORT_FILTERS: Array<{ id: "all" | SportCategory; label: string }> = [
@@ -81,35 +103,67 @@ function groupByDate(list: SessionItem[]) {
   return Array.from(map.values()).sort((a, b) => a.key.localeCompare(b.key));
 }
 
-function AllSessionsContent() {
-  const searchParams = useSearchParams();
-  const paramPillar = searchParams.get("pillar") as "all" | SessionPillar | null;
-  const paramSchedule = searchParams.get("schedule") as "all" | ScheduleType | null;
-  const paramRegion = searchParams.get("region") || "all";
-  const paramSport = (searchParams.get("sport") as "all" | SportCategory) || "all";
+function mapCoordsToRegionGroup(lat: number, lng: number): { id: string; label: string } {
+  if (lat < 34.1) return { id: "jeju-gangwon", label: "강원·제주" };
+  if (lng > 128.0 && lat < 36.6) return { id: "busan", label: "부산·영남" };
+  if (lng > 127.6 && lat >= 36.6) return { id: "jeju-gangwon", label: "강원·제주" };
+  if (lat >= 37.54 && lat <= 37.7 && lng >= 126.8 && lng <= 127.18) {
+    return { id: "seoul-seongsu", label: "성수·한남·강북" };
+  }
+  if (lat >= 37.45 && lat < 37.54 && lng >= 126.8 && lng <= 127.18) {
+    return { id: "seoul-gangnam", label: "잠실·여의도·한강" };
+  }
+  return { id: "gyeonggi", label: "경기·인천" };
+}
 
-  const { sessions, getHostById, getSessionCounts } = useApp();
+interface AllSessionsInnerProps {
+  initialPillar: "all" | SessionPillar;
+  initialSchedule: "all" | ScheduleType;
+  initialRegion: string;
+  initialSport: "all" | SportCategory;
+}
 
-  const [pillarFilter, setPillarFilter] = useState<"all" | SessionPillar>(
-    paramPillar && ["event", "class", "crew"].includes(paramPillar) ? paramPillar : "all"
-  );
-  const [scheduleFilter, setScheduleFilter] = useState<"all" | ScheduleType>(
-    paramSchedule && ["short", "regular"].includes(paramSchedule) ? paramSchedule : "all"
-  );
-  const [regionFilter, setRegionFilter] = useState<string>(paramRegion);
-  const [sportFilter, setSportFilter] = useState<"all" | SportCategory>(paramSport);
+function AllSessionsInner({
+  initialPillar,
+  initialSchedule,
+  initialRegion,
+  initialSport,
+}: AllSessionsInnerProps) {
+  const { sessions, getHostById, getSessionCounts, showToast } = useApp();
+
+  const [pillarFilter, setPillarFilter] = useState<"all" | SessionPillar>(initialPillar);
+  const [scheduleFilter, setScheduleFilter] = useState<"all" | ScheduleType>(initialSchedule);
+  const [regionFilter, setRegionFilter] = useState<string>(initialRegion);
+  const [sportFilter, setSportFilter] = useState<"all" | SportCategory>(initialSport);
+  const [timeFilter, setTimeFilter] = useState<TimeSlotFilter>("all");
+  const [priceFilter, setPriceFilter] = useState<"all" | PricingType>("all");
+  const [locating, setLocating] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>("soonest");
   const [viewMode, setViewMode] = useState<"timeline" | "grid">("timeline");
   const [query, setQuery] = useState("");
   const [visibleLimit, setVisibleLimit] = useState(12);
 
-  useEffect(() => {
-    if (paramPillar && ["event", "class", "crew"].includes(paramPillar)) {
-      setPillarFilter(paramPillar);
-    } else if (!paramPillar) {
-      setPillarFilter("all");
+  const handleLocateMe = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      showToast("이 브라우저는 위치 탐색을 지원하지 않습니다. 지역 칩을 직접 선택해 주세요.", "dark");
+      return;
     }
-  }, [paramPillar]);
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const matched = mapCoordsToRegionGroup(pos.coords.latitude, pos.coords.longitude);
+        setRegionFilter(matched.id);
+        setVisibleLimit(12);
+        setLocating(false);
+        showToast(`내 위치 기준 가까운 권역(${matched.label})으로 설정했습니다.`, "volt");
+      },
+      () => {
+        setLocating(false);
+        showToast("위치 권한이 허용되지 않았습니다. 위 지역 필터에서 권역을 선택해 주세요.", "dark");
+      },
+      { timeout: 6000 }
+    );
+  };
 
   const publicSessions = useMemo(
     () =>
@@ -126,6 +180,12 @@ function AllSessionsContent() {
       .filter((s) => (scheduleFilter === "all" ? true : s.scheduleType === scheduleFilter))
       .filter((s) => matchesRegionGroup(s.region, s.locationName, regionFilter))
       .filter((s) => (sportFilter === "all" ? true : s.sportCategory === sportFilter))
+      .filter((s) => matchesTimeSlot(effectiveDate(s), timeFilter))
+      .filter((s) => {
+        if (priceFilter === "all") return true;
+        if (priceFilter === "sponsor") return s.isSponsored || s.pricingType === "sponsor";
+        return s.pricingType === priceFilter;
+      })
       .filter((s) => {
         if (!q) return true;
         const host = getHostById(s.hostId);
@@ -155,6 +215,8 @@ function AllSessionsContent() {
     scheduleFilter,
     regionFilter,
     sportFilter,
+    timeFilter,
+    priceFilter,
     query,
     sortMode,
     getHostById,
@@ -179,13 +241,13 @@ function AllSessionsContent() {
           >
             <ArrowLeft className="h-3.5 w-3.5" /> 홈으로
           </Link>
-          <h1 className="mt-1.5 text-[28px] font-semibold tracking-[-0.03em] text-[#131517]">
+          <h1 className="mt-1.5 break-keep text-[28px] font-semibold tracking-[-0.03em] text-[#131517]">
             {activePillarCfg ? activePillarCfg.fullLabel : "전체 액티브 탐색"}
             <span className="ml-2 text-[17px] font-normal text-[#959AA1]">
               {filteredSessions.length}
             </span>
           </h1>
-          <p className="mt-1 text-[14px] text-[#696D73]">
+          <p className="mt-1 break-keep text-[14px] text-[#696D73]">
             {activePillarCfg
               ? activePillarCfg.description
               : activeRegionObj && activeRegionObj.id !== "all"
@@ -237,7 +299,7 @@ function AllSessionsContent() {
         </div>
       </div>
 
-      {/* 3-Pillar Primary Segment + Short/Regular Schedule Toggle */}
+      {/* Multi-Axis Minimal Filter Panel */}
       <div className="rounded-2xl border border-black/[0.06] bg-white p-4 space-y-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           {/* 3-Pillar Segment */}
@@ -295,8 +357,22 @@ function AllSessionsContent() {
           </div>
         </div>
 
-        {/* Region Filter Row */}
+        {/* Region + Geolocation Row */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+          <button
+            type="button"
+            disabled={locating}
+            onClick={handleLocateMe}
+            className="shrink-0 inline-flex items-center gap-1 rounded-full border border-black/[0.12] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#131517] transition hover:border-black/30 disabled:opacity-60"
+          >
+            {locating ? (
+              <Loader2 className="h-3 w-3 animate-spin" />
+            ) : (
+              <LocateFixed className="h-3 w-3" />
+            )}
+            내 주변
+          </button>
+
           {REGION_GROUPS.map((r) => {
             const active = regionFilter === r.id;
             return (
@@ -318,6 +394,50 @@ function AllSessionsContent() {
               </button>
             );
           })}
+        </div>
+
+        {/* Time Slot + Price Filters Row */}
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-t border-black/[0.05] pt-3">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <Clock className="h-3.5 w-3.5 shrink-0 text-[#959AA1]" />
+            {TIME_FILTERS.map((tf) => (
+              <button
+                key={tf.id}
+                type="button"
+                onClick={() => {
+                  setTimeFilter(tf.id);
+                  setVisibleLimit(12);
+                }}
+                className={`shrink-0 rounded-lg px-2.5 py-1 text-[12px] font-medium transition ${
+                  timeFilter === tf.id
+                    ? "bg-[#131517] text-white"
+                    : "bg-black/[0.04] text-[#696D73] hover:text-[#131517]"
+                }`}
+              >
+                {tf.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            {PRICE_FILTERS.map((pf) => (
+              <button
+                key={pf.id}
+                type="button"
+                onClick={() => {
+                  setPriceFilter(pf.id);
+                  setVisibleLimit(12);
+                }}
+                className={`shrink-0 rounded-lg px-2.5 py-1 text-[12px] font-medium transition ${
+                  priceFilter === pf.id
+                    ? "bg-black/[0.1] text-[#131517] font-semibold"
+                    : "text-[#696D73] hover:bg-black/[0.04] hover:text-[#131517]"
+                }`}
+              >
+                {pf.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Sport + Search Row */}
@@ -365,7 +485,7 @@ function AllSessionsContent() {
             선택한 조건의 오픈 세션이 아직 없습니다.
           </p>
           <p className="mt-1 text-[13px] text-[#696D73]">
-            다른 지역·유형을 선택하거나, 이 조건의 첫 코스를 직접 열어보세요.
+            다른 지역·시간대·유형을 선택하거나, 이 조건의 첫 코스를 직접 열어보세요.
           </p>
           <div className="mt-5 flex justify-center gap-2">
             <button
@@ -375,6 +495,8 @@ function AllSessionsContent() {
                 setScheduleFilter("all");
                 setRegionFilter("all");
                 setSportFilter("all");
+                setTimeFilter("all");
+                setPriceFilter("all");
                 setQuery("");
               }}
               className="rounded-xl bg-black/[0.06] px-4 py-2 text-[13px] font-medium text-[#131517]"
@@ -392,8 +514,8 @@ function AllSessionsContent() {
       ) : viewMode === "timeline" ? (
         <div className="space-y-8 pt-1">
           {dateGroups.map((group, idx) => (
-            <div key={group.key} className="grid gap-3 md:grid-cols-12 md:gap-6">
-              <div className="md:col-span-3">
+            <div key={group.key} className="grid grid-cols-1 gap-3 md:grid-cols-12 md:gap-6">
+              <div className="min-w-0 md:col-span-3">
                 <div className="md:sticky md:top-20 flex items-center gap-2.5 md:block">
                   <div className="flex items-center gap-2">
                     <span
@@ -411,7 +533,7 @@ function AllSessionsContent() {
                 </div>
               </div>
 
-              <div className="md:col-span-9 border-l border-dashed border-black/[0.12] pl-4 sm:pl-6 space-y-3.5">
+              <div className="min-w-0 md:col-span-9 border-l border-dashed border-black/[0.12] pl-4 sm:pl-6 space-y-3.5">
                 {group.items.map((session) => {
                   const host = getHostById(session.hostId);
                   const counts = getSessionCounts(session.id);
@@ -463,6 +585,29 @@ function AllSessionsContent() {
         </div>
       )}
     </div>
+  );
+}
+
+function AllSessionsContent() {
+  const searchParams = useSearchParams();
+  const paramPillar = searchParams.get("pillar") as "all" | SessionPillar | null;
+  const paramSchedule = searchParams.get("schedule") as "all" | ScheduleType | null;
+  const paramRegion = searchParams.get("region") || "all";
+  const paramSport = (searchParams.get("sport") as "all" | SportCategory) || "all";
+
+  const initialPillar: "all" | SessionPillar =
+    paramPillar && ["event", "class", "crew"].includes(paramPillar) ? paramPillar : "all";
+  const initialSchedule: "all" | ScheduleType =
+    paramSchedule && ["short", "regular"].includes(paramSchedule) ? paramSchedule : "all";
+
+  return (
+    <AllSessionsInner
+      key={`${initialPillar}-${initialSchedule}-${paramRegion}-${paramSport}`}
+      initialPillar={initialPillar}
+      initialSchedule={initialSchedule}
+      initialRegion={paramRegion}
+      initialSport={paramSport}
+    />
   );
 }
 

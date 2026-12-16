@@ -51,6 +51,13 @@ export function HostLinkInBioClient({ handle }: { handle: string }) {
     .filter((s) => s.hostId === host.id && s.status === "open")
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const hostReviews = reviews.filter((r) => r.hostId === host.id);
+  const avgRating =
+    hostReviews.length > 0
+      ? (
+          hostReviews.reduce((acc, r) => acc + r.rating, 0) / hostReviews.length
+        ).toFixed(1)
+      : null;
+  const cleanIg = host.instagramHandle.replace(/^@+/, "");
   const isFollowing = followedHostIds.includes(host.id);
   const isOwner = host.ownerId === currentUser.id;
 
@@ -63,8 +70,13 @@ export function HostLinkInBioClient({ handle }: { handle: string }) {
   const handleSubmitReview = (e: React.FormEvent) => {
     e.preventDefault();
     if (!reviewText.trim()) return;
-    const targetSessionId = hostSessions[0]?.id ?? "general";
-    addReview(targetSessionId, host.id, reviewRating, reviewText);
+    const targetSessionId =
+      hostSessions[0]?.id ?? sessions.find((s) => s.hostId === host.id)?.id;
+    if (!targetSessionId) {
+      showToast("후기를 남길 오픈·종료 세션이 아직 없습니다.", "dark");
+      return;
+    }
+    void addReview(targetSessionId, host.id, reviewRating, reviewText);
     setReviewText("");
   };
 
@@ -140,12 +152,12 @@ export function HostLinkInBioClient({ handle }: { handle: string }) {
               <span>출석률 {host.avgAttendanceRate}%</span>
               <span>·</span>
               <span>구독자 {host.followerCount.toLocaleString()}명</span>
-              {host.instagramHandle && (
+              {cleanIg && (
                 <>
                   <span>·</span>
                   <span className="inline-flex items-center gap-0.5 text-[#131517]">
                     <AtSign className="h-3.5 w-3.5 text-[#959AA1]" />
-                    {host.instagramHandle}
+                    {cleanIg}
                   </span>
                 </>
               )}
@@ -225,7 +237,7 @@ export function HostLinkInBioClient({ handle }: { handle: string }) {
           </h2>
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-[12px] font-semibold text-amber-700">
             <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
-            5.0
+            {avgRating ?? "신규"}
           </span>
         </div>
 

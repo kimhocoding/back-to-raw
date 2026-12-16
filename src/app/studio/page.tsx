@@ -64,6 +64,31 @@ export default function HostStudioPage() {
     showToast("호스트 직결 세션 링크(?ref=host)가 복사되었습니다.", "dark");
   };
 
+  if (isLiveMode && !isAuthenticated) {
+    return (
+      <div className="mx-auto max-w-xl px-4 pt-16 sm:px-6 text-center">
+        <div className="rounded-[24px] border border-black/[0.06] bg-white p-8 sm:p-10 shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+          <span className="inline-flex items-center rounded-full bg-black/[0.05] px-3 py-1 text-[11px] font-semibold text-[#696D73]">
+            호스트 OS · 평생 월 0원
+          </span>
+          <h1 className="mt-4 break-keep text-[24px] font-semibold tracking-tight text-[#131517]">
+            나만의 액티브 커뮤니티 스튜디오 시작하기
+          </h1>
+          <p className="mt-2 break-keep text-[14px] leading-relaxed text-[#696D73]">
+            전용 링크인바이오(`/@handle`), 30초 세션 개설, 자동 안전 면책, 회차별 출석부, 공동 운영진 초대까지 호스트 월 0원으로 무료 운영하세요.
+          </p>
+          <button
+            type="button"
+            onClick={() => openAuthModal("호스트 스튜디오를 시작하려면 5초 로그인해 주세요.")}
+            className="mt-6 inline-flex items-center justify-center rounded-xl bg-[#131517] px-6 py-3 text-[14px] font-semibold text-white transition hover:bg-[#2C2F33]"
+          >
+            5초 로그인하고 호스트 시작
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-5xl px-4 pt-8 sm:px-6 space-y-8">
       {/* Clean Luma Studio Header */}
