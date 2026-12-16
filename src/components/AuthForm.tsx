@@ -34,7 +34,6 @@ export function AuthForm({
 }: AuthFormProps) {
   const {
     isLiveMode,
-    enabledOAuthProviders,
     quickSignIn,
     signInWithPassword,
     signUpWithPassword,
@@ -53,13 +52,10 @@ export function AuthForm({
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const [canResendEmail, setCanResendEmail] = useState(false);
-  const [oauthLoading, setOauthLoading] = useState<"google" | "kakao" | null>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [notice, setNotice] = useState<{ type: "ok" | "error"; text: string } | null>(
     initialError ? { type: "error", text: initialError } : null
   );
-
-  const hasAnyOAuth =
-    isLiveMode && (enabledOAuthProviders.google || enabledOAuthProviders.kakao);
 
   const switchTab = (next: AuthTab) => {
     setAuthTab(next);
@@ -67,16 +63,16 @@ export function AuthForm({
     setCanResendEmail(false);
   };
 
-  const handleOAuth = async (provider: "google" | "kakao") => {
+  const handleGoogleLogin = async () => {
     setNotice(null);
-    setOauthLoading(provider);
+    setGoogleLoading(true);
     try {
-      const res = await signInWithOAuth(provider, nextPath);
+      const res = await signInWithOAuth("google", nextPath);
       if (!res.ok) {
         setNotice({ type: "error", text: res.message });
       }
     } finally {
-      setOauthLoading(null);
+      setGoogleLoading(false);
     }
   };
 
@@ -160,62 +156,39 @@ export function AuthForm({
         </div>
       )}
 
-      {/* Dynamic OAuth Buttons (only shown when enabled in Supabase Auth) */}
-      {hasAnyOAuth && (
+      {/* Google 1-Click OAuth Login */}
+      {isLiveMode && (
         <div className="space-y-2.5">
-          {enabledOAuthProviders.google && (
-            <button
-              type="button"
-              disabled={oauthLoading !== null || loading}
-              onClick={() => handleOAuth("google")}
-              className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-black/[0.1] bg-white py-2.5 text-[13px] font-semibold text-[#111315] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:bg-[#F8F8F5] hover:border-black/25 disabled:opacity-60"
-            >
-              {oauthLoading === "google" ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    fill="#4285F4"
-                    d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.615 24 12.255 24z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"
-                  />
-                  <path
-                    fill="#EA4335"
-                    d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.64 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
-                  />
-                </svg>
-              )}
-              Google로 계속하기
-            </button>
-          )}
-
-          {enabledOAuthProviders.kakao && (
-            <button
-              type="button"
-              disabled={oauthLoading !== null || loading}
-              onClick={() => handleOAuth("kakao")}
-              className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#FEE500] py-2.5 text-[13px] font-bold text-[#191919] transition hover:brightness-95 disabled:opacity-60"
-            >
-              {oauthLoading === "kakao" ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    fill="#191919"
-                    d="M12 3C6.477 3 2 6.463 2 10.73c0 2.742 1.842 5.15 4.614 6.517-.204.756-.738 2.742-.845 3.168-.132.525.193.518.406.377.167-.111 2.66-1.806 3.743-2.54.677.097 1.374.148 2.082.148 5.523 0 10-3.463 10-7.73S17.523 3 12 3z"
-                  />
-                </svg>
-              )}
-              카카오로 3초 시작하기
-            </button>
-          )}
+          <button
+            type="button"
+            disabled={googleLoading || loading}
+            onClick={handleGoogleLogin}
+            className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-black/[0.12] bg-white py-2.5 text-[13px] font-semibold text-[#111315] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:bg-[#F8F8F5] hover:border-[#111315] disabled:opacity-60"
+          >
+            {googleLoading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="#4285F4"
+                  d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.615 24 12.255 24z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.64 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+                />
+              </svg>
+            )}
+            Google로 계속하기
+          </button>
 
           <div className="relative py-1">
             <div className="absolute inset-0 flex items-center">
@@ -429,7 +402,7 @@ export function AuthForm({
 
         <button
           type="submit"
-          disabled={loading || oauthLoading !== null}
+          disabled={loading || googleLoading}
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#111315] py-3 text-[14px] font-bold text-white transition hover:text-[#C8FF00] hover:ring-2 hover:ring-[#C8FF00]/50 disabled:opacity-60"
         >
           {loading && <Loader2 className="h-4 w-4 animate-spin" />}

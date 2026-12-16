@@ -349,7 +349,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Link>
       </nav>
 
-      {/* Luma-Styled Real Supabase Auth Modal (Google / Kakao / Email / Magic Link) */}
+      {/* Real Supabase Auth Modal (Google / Email / Magic Link / Reset) */}
       {authModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
           <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-[24px] border border-black/[0.08] bg-white shadow-2xl">

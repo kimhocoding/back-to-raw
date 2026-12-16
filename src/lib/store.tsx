@@ -37,7 +37,7 @@ import {
   SEED_USERS,
 } from "./seed";
 import { generateCheckinCode, slugifyTitle } from "./format";
-import { createClient, getSupabaseEnv, isSupabaseConfigured } from "./supabase/client";
+import { createClient, isSupabaseConfigured } from "./supabase/client";
 
 const STORAGE_KEY = "back_to_raw_os_state_v21";
 
@@ -153,17 +153,11 @@ interface AuthResult {
   needsEmailVerify?: boolean;
 }
 
-interface EnabledOAuthProviders {
-  google: boolean;
-  kakao: boolean;
-}
-
 interface AppContextValue {
   hydrated: boolean;
   loadingLive: boolean;
   isLiveMode: boolean;
   isAuthenticated: boolean;
-  enabledOAuthProviders: EnabledOAuthProviders;
   authModalOpen: boolean;
   authModalReason: string;
   openAuthModal: (reason?: string) => void;
@@ -197,7 +191,7 @@ interface AppContextValue {
   requestPasswordReset: (email: string) => Promise<AuthResult>;
   updatePassword: (newPassword: string) => Promise<AuthResult>;
   signInWithOAuth: (
-    provider: "google" | "kakao",
+    provider: "google",
     nextPath?: string
   ) => Promise<AuthResult>;
   updateMyProfile: (patch: {
@@ -482,8 +476,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalReason, setAuthModalReason] = useState("");
-  const [enabledOAuthProviders, setEnabledOAuthProviders] =
-    useState<EnabledOAuthProviders>({ google: false, kakao: false });
   const mountedRef = useRef(true);
 
   const showToast = useCallback(
@@ -671,29 +663,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     }
   }, []);
-
-  useEffect(() => {
-    if (!isLiveMode) return;
-    let active = true;
-    const { url, key } = getSupabaseEnv();
-    fetch(`${url}/auth/v1/settings`, {
-      headers: { apikey: key },
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!active || !data?.external) return;
-        setEnabledOAuthProviders({
-          google: Boolean(data.external.google),
-          kakao: Boolean(data.external.kakao),
-        });
-      })
-      .catch(() => {
-        // Ignore network errors; keep safe default (email-first)
-      });
-    return () => {
-      active = false;
-    };
-  }, [isLiveMode]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -1025,7 +994,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signInWithOAuth = useCallback(
-    async (provider: "google" | "kakao", nextPath = "/"): Promise<AuthResult> => {
+    async (provider: "google", nextPath = "/"): Promise<AuthResult> => {
       const supabase = createClient();
       if (!supabase) return { ok: false, message: "Supabase가 설정되지 않았습니다." };
       const origin = window.location.origin;
@@ -1038,19 +1007,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         },
       });
       if (error) {
-        const providerName = provider === "google" ? "Google" : "카카오";
-        if (
-          error.message.toLowerCase().includes("not enabled") ||
-          error.message.toLowerCase().includes("unsupported provider")
-        ) {
-          return {
-            ok: false,
-            message: `${providerName} 간편 로그인은 Supabase 대시보드에서 Provider 활성화 후 바로 작동합니다. 지금은 아래 이메일로 5초 로그인해 보세요!`,
-          };
-        }
         return { ok: false, message: error.message };
       }
-      return { ok: true, message: `${provider} 로그인 페이지로 이동합니다.` };
+      return { ok: true, message: "Google 로그인 페이지로 이동합니다." };
     },
     []
   );
@@ -1908,7 +1867,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         loadingLive,
         isLiveMode,
         isAuthenticated,
-        enabledOAuthProviders,
         authModalOpen,
         authModalReason,
         openAuthModal,
