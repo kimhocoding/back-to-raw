@@ -655,7 +655,7 @@ export function UnifiedSessionExplorer({
             onLocateMe={handleLocateMe}
             activeHub={activeHub}
             onHubJump={handleHubJump}
-            heightClassName="h-[calc(100vh-235px)] min-h-[430px]"
+            heightClassName="h-[calc(100dvh-425px)] min-h-[360px] max-h-[415px]"
           />
         </div>
       )}
@@ -669,7 +669,7 @@ export function UnifiedSessionExplorer({
         }`}
       >
         {/* LEFT 7 COLS: Back to Raw Race-Sheet Date Groups + 4:3 Editorial Photo Rows */}
-        <div className="min-w-0 lg:col-span-7 space-y-7">
+        <div className="min-w-0 lg:col-span-7 space-y-7 pb-24 lg:pb-0">
           {loadingLive && enrichedFiltered.length === 0 ? (
             <div className="space-y-4">
               {[0, 1, 2, 3].map((i) => (
@@ -739,9 +739,15 @@ export function UnifiedSessionExplorer({
                     const microTag = isSponsored
                       ? "BRAND SPONSOR"
                       : PILLAR_CONFIG[session.pillar].label;
-                    const timeText =
+                    const timeText = (
                       session.recurrenceLabel ||
-                      formatTimeOnly(effectiveDate(session));
+                      formatTimeOnly(effectiveDate(session))
+                    )
+                      .replace(/\s*·\s*상시\s*운영/g, "")
+                      .trim();
+                    const shortLocationName = session.locationName
+                      .replace(/\s*\([^)]*\)\s*/g, " ")
+                      .trim();
 
                     return (
                       <div key={session.id} id={`session-row-${session.id}`}>
@@ -784,13 +790,13 @@ export function UnifiedSessionExplorer({
                           <div className="min-w-0 flex-1 space-y-1">
                             {/* Line 1: Time + Micro Tag + Urgency (+ Mobile Inline Price Pill) */}
                             <div className="flex items-center justify-between gap-2">
-                              <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11.5px] sm:text-[12px]">
-                                <span className="font-grotesk font-bold text-[#111315]">
+                              <div className="flex min-w-0 flex-nowrap items-center gap-x-1.5 overflow-hidden text-[11.5px] sm:text-[12px]">
+                                <span className="shrink-0 whitespace-nowrap font-grotesk font-bold text-[#111315]">
                                   {timeText}
                                 </span>
-                                <span className="text-black/20">·</span>
+                                <span className="shrink-0 text-black/20">·</span>
                                 <span
-                                  className={`font-semibold ${
+                                  className={`truncate font-semibold ${
                                     isSponsored
                                       ? "font-grotesk text-[11px] font-bold tracking-tight text-[#111315]"
                                       : "text-[#5C6066]"
@@ -800,8 +806,8 @@ export function UnifiedSessionExplorer({
                                 </span>
                                 {spotsLeft > 0 && spotsLeft <= 4 && (
                                   <>
-                                    <span className="text-black/20">·</span>
-                                    <span className="font-bold text-[#FF4D2A]">
+                                    <span className="shrink-0 text-black/20">·</span>
+                                    <span className="shrink-0 whitespace-nowrap font-bold text-[#FF4D2A]">
                                       잔여 {spotsLeft}석
                                     </span>
                                   </>
@@ -826,7 +832,7 @@ export function UnifiedSessionExplorer({
 
                             {/* Line 3: Host + Venue + GPS Distance */}
                             <div className="flex items-center gap-1 min-w-0 text-[11.5px] sm:text-[12px] text-[#5C6066]">
-                              <span className="inline-flex shrink-0 max-w-[108px] sm:max-w-[140px] items-center gap-0.5 font-medium text-[#3F4349]">
+                              <span className="inline-flex shrink-0 max-w-[100px] sm:max-w-[140px] items-center gap-0.5 font-medium text-[#3F4349]">
                                 <span className="truncate">
                                   {host?.name ?? "호스트"}
                                 </span>
@@ -835,7 +841,10 @@ export function UnifiedSessionExplorer({
                                 )}
                               </span>
                               <span className="shrink-0 text-black/25">·</span>
-                              <span className="truncate">
+                              <span className="truncate sm:hidden">
+                                {shortLocationName}
+                              </span>
+                              <span className="hidden truncate sm:inline">
                                 {session.locationName}
                               </span>
                               {distKm !== null && (
@@ -888,7 +897,7 @@ export function UnifiedSessionExplorer({
         {/* RIGHT 5 COLS: Sticky Live Vector Radar Map (Desktop ONLY — Single Mount!) */}
         {isDesktop === true && !mapExpanded && (
           <div className="lg:col-span-5">
-            <div className="lg:sticky lg:top-[80px]">
+            <div className="lg:sticky lg:top-[76px]">
               <UnifiedMapPane
                 items={enrichedFiltered}
                 hoveredId={hoveredId}
@@ -902,7 +911,7 @@ export function UnifiedSessionExplorer({
                 onHubJump={handleHubJump}
                 isExpanded={false}
                 onToggleExpand={() => setMapExpanded(true)}
-                heightClassName="h-[calc(100vh-116px)] min-h-[480px]"
+                heightClassName="h-[min(560px,calc(100vh-140px))] min-h-[440px]"
               />
             </div>
           </div>
@@ -918,7 +927,7 @@ export function UnifiedSessionExplorer({
           onClick={() => setMapExpanded(false)}
         >
           <div
-            className="w-full max-w-6xl"
+            className="h-[84vh] min-h-[540px] w-full max-w-6xl"
             onClick={(e) => e.stopPropagation()}
           >
             <UnifiedMapPane
@@ -934,7 +943,7 @@ export function UnifiedSessionExplorer({
               onHubJump={handleHubJump}
               isExpanded
               onToggleExpand={() => setMapExpanded(false)}
-              heightClassName="h-[84vh] min-h-[540px]"
+              heightClassName="h-full"
             />
           </div>
         </div>
@@ -947,7 +956,7 @@ export function UnifiedSessionExplorer({
         type="button"
         onClick={() => setMobileMode((m) => (m === "list" ? "map" : "list"))}
         data-testid="mobile-map-toggle"
-        className="fixed bottom-[84px] left-1/2 z-30 inline-flex -translate-x-1/2 items-center gap-2 rounded-full bg-[#111315] px-5 py-2.5 text-[13px] font-bold text-white shadow-[0_12px_32px_-6px_rgba(17,19,21,0.45)] ring-1 ring-white/15 transition active:scale-95 lg:hidden"
+        className="fixed bottom-[78px] left-1/2 z-30 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-[#111315] px-4 py-2 text-[12.5px] font-bold text-white shadow-[0_12px_32px_-6px_rgba(17,19,21,0.45)] ring-1 ring-white/15 transition active:scale-95 lg:hidden"
       >
         {mobileMode === "list" ? (
           <>

@@ -15,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { SessionItem } from "@/lib/types";
-import { getMapLibre } from "@/lib/maplibre";
+import { collapseAttributionControl, getMapLibre } from "@/lib/maplibre";
 import {
   DEFAULT_MAP_CENTER,
   GeoCoords,
@@ -101,7 +101,7 @@ export default function UnifiedMapPaneInner({
   onHubJump,
   isExpanded = false,
   onToggleExpand,
-  heightClassName = "h-[calc(100vh-116px)] min-h-[480px]",
+  heightClassName = "h-[min(560px,calc(100vh-140px))] min-h-[440px]",
 }: UnifiedMapPaneProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreTypes.Map | null>(null);
@@ -121,9 +121,54 @@ export default function UnifiedMapPaneInner({
 
   const activePinId = hoveredId ?? selectedId;
   const activePinIdRef = useRef<string | null>(activePinId);
+  const itemsRef = useRef<EnrichedMapSession[]>(items);
   useEffect(() => {
     activePinIdRef.current = activePinId;
   }, [activePinId]);
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+
+  const frameMapToItems = (
+    map: MapLibreTypes.Map,
+    targetItems: EnrichedMapSession[],
+    hubId: string,
+    duration = 500
+  ) => {
+    try {
+      if (targetItems.length === 1) {
+        const only = targetItems[0].coords;
+        map.easeTo({
+          center: [only.lng, only.lat],
+          zoom: 13.5,
+          duration,
+        });
+        return;
+      }
+      if (targetItems.length > 1) {
+        const maplibregl = getMapLibre();
+        const bounds = new maplibregl.LngLatBounds();
+        targetItems.forEach((it) => bounds.extend([it.coords.lng, it.coords.lat]));
+        map.fitBounds(bounds, {
+          padding: { top: 64, bottom: 68, left: 44, right: 44 },
+          maxZoom: 13.2,
+          duration,
+        });
+        return;
+      }
+      const hub = MAP_JUMP_HUBS.find((h) => h.id === hubId) ?? MAP_JUMP_HUBS[0];
+      if (hub) {
+        map.flyTo({
+          center: [hub.lng, hub.lat],
+          zoom: hub.zoom,
+          duration,
+          essential: true,
+        });
+      }
+    } catch {
+      // ignore camera errors
+    }
+  };
 
   const selectedEntry = selectedId
     ? items.find((i) => i.session.id === selectedId) ?? null
@@ -157,6 +202,13 @@ export default function UnifiedMapPaneInner({
         "bottom-left"
       );
 
+      map.on("load", () => {
+        collapseAttributionControl(el);
+        if (itemsRef.current.length > 0 && map) {
+          frameMapToItems(map, itemsRef.current, activeHub, 0);
+        }
+      });
+
       map.on("click", () => {
         onSelectRef.current(null);
       });
@@ -166,6 +218,7 @@ export default function UnifiedMapPaneInner({
       const timer = window.setTimeout(() => {
         try {
           map?.resize();
+          collapseAttributionControl(el);
         } catch {
           // ignore
         }
@@ -195,23 +248,17 @@ export default function UnifiedMapPaneInner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Fly map when activeHub changes
+  // Auto-frame all visible pins with fitBounds whenever items or activeHub change
+  const itemsCoordSignature = items
+    .map((i) => `${i.session.id}:${i.coords.lat.toFixed(4)},${i.coords.lng.toFixed(4)}`)
+    .join("|");
+
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !activeHub) return;
-    const hub = MAP_JUMP_HUBS.find((h) => h.id === activeHub);
-    if (!hub) return;
-    try {
-      map.flyTo({
-        center: [hub.lng, hub.lat],
-        zoom: hub.zoom,
-        duration: 550,
-        essential: true,
-      });
-    } catch {
-      // ignore
-    }
-  }, [activeHub]);
+    if (!map) return;
+    frameMapToItems(map, items, activeHub, 500);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemsCoordSignature, activeHub]);
 
   // Render & fly to user GPS position
   useEffect(() => {
@@ -347,7 +394,7 @@ export default function UnifiedMapPaneInner({
       )}
 
       {/* Top-Left Translucent Glass Seoul Core Hub Chips */}
-      <div className="pointer-events-none absolute left-3 top-3 right-24 z-20 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <div className="pointer-events-none absolute left-3 top-3 right-3 lg:right-24 z-20 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         {MAP_JUMP_HUBS.map((hub) => {
           const active = activeHub === hub.id;
           return (
@@ -391,7 +438,7 @@ export default function UnifiedMapPaneInner({
           </button>
         )}
 
-        <div className="flex flex-col overflow-hidden rounded-full border border-black/[0.08] bg-white/90 shadow-sm backdrop-blur-md">
+        <div className="hidden lg:flex flex-col overflow-hidden rounded-full border border-black/[0.08] bg-white/90 shadow-sm backdrop-blur-md">
           <button
             type="button"
             onClick={handleZoomIn}

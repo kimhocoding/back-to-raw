@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import type * as MapLibreTypes from "maplibre-gl";
 import { MapPin } from "lucide-react";
 import { HOST_PIN_PRESETS, OPENFREEMAP_BRIGHT_STYLE } from "@/lib/geo";
-import { getMapLibre } from "@/lib/maplibre";
+import { collapseAttributionControl, getMapLibre } from "@/lib/maplibre";
 
 export interface PinPickerMapProps {
   lat: number;
@@ -81,6 +81,10 @@ export default function PinPickerMapInner({
         "top-right"
       );
 
+      map.on("load", () => {
+        collapseAttributionControl(el);
+      });
+
       const markerEl = createPickerBeaconElement();
       markerRef.current = new maplibregl.Marker({
         element: markerEl,
@@ -100,6 +104,7 @@ export default function PinPickerMapInner({
       const timer = window.setTimeout(() => {
         try {
           map?.resize();
+          collapseAttributionControl(el);
         } catch {
           // ignore
         }

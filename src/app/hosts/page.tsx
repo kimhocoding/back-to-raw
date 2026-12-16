@@ -50,8 +50,8 @@ export default function HostsDirectoryPage() {
         </div>
 
         <Link
-          href="/studio/new"
-          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#131517] px-4 py-2.5 text-[13px] font-medium text-white hover:bg-[#2C2F33] self-start sm:self-auto"
+          href="/studio"
+          className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#111315] px-4 py-2.5 text-[13px] font-bold text-[#C8FF00] hover:brightness-110 self-start sm:self-auto"
         >
           <Plus className="h-4 w-4" />내 호스트 캘린더 시작
         </Link>
@@ -164,7 +164,9 @@ export default function HostsDirectoryPage() {
                   </Link>
                   <p className="text-[12px] text-[#696D73]">
                     /@{host.handle}
-                    {host.instagramHandle ? ` · ${host.instagramHandle}` : ""}
+                    {host.instagramHandle
+                      ? ` · @${host.instagramHandle.replace(/^@+/, "")}`
+                      : ""}
                   </p>
                 </div>
 

@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import type * as MapLibreTypes from "maplibre-gl";
 import { MapPin } from "lucide-react";
 import { OPENFREEMAP_BRIGHT_STYLE } from "@/lib/geo";
-import { getMapLibre } from "@/lib/maplibre";
+import { collapseAttributionControl, getMapLibre } from "@/lib/maplibre";
 
 export interface MiniPinMapProps {
   lat: number;
@@ -68,6 +68,10 @@ export default function MiniPinMapInner({ lat, lng, label }: MiniPinMapProps) {
         "bottom-left"
       );
 
+      map.on("load", () => {
+        collapseAttributionControl(el);
+      });
+
       const markerEl = createVenueBeaconElement(label);
       new maplibregl.Marker({ element: markerEl, anchor: "center" })
         .setLngLat([lng, lat])
@@ -78,6 +82,7 @@ export default function MiniPinMapInner({ lat, lng, label }: MiniPinMapProps) {
       const timer = window.setTimeout(() => {
         try {
           map?.resize();
+          collapseAttributionControl(el);
         } catch {
           // ignore resize errors on unmount
         }
@@ -102,7 +107,7 @@ export default function MiniPinMapInner({ lat, lng, label }: MiniPinMapProps) {
     return (
       <div
         data-testid="mini-pin-map"
-        className="flex h-[180px] w-full items-center justify-center gap-2 rounded-2xl border border-black/[0.08] bg-[#F2F2ED] text-[12px] font-semibold text-[#5C6066]"
+        className="flex h-[156px] w-full items-center justify-center gap-2 rounded-2xl border border-black/[0.08] bg-[#F2F2ED] text-[12px] font-semibold text-[#5C6066]"
       >
         <MapPin className="h-4 w-4 text-[#111315]" />
         <span>
@@ -116,7 +121,7 @@ export default function MiniPinMapInner({ lat, lng, label }: MiniPinMapProps) {
     <div
       ref={containerRef}
       data-testid="mini-pin-map"
-      className="h-[180px] w-full overflow-hidden rounded-2xl border border-black/[0.08] bg-[#F2F2ED]"
+      className="h-[156px] w-full overflow-hidden rounded-2xl border border-black/[0.08] bg-[#F2F2ED]"
     />
   );
 }

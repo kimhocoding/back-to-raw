@@ -18,11 +18,11 @@ export default function DiscoverHomePage() {
   );
 
   return (
-    <div className="mx-auto max-w-[1160px] px-4 sm:px-6 space-y-10 sm:space-y-12">
+    <div className="mx-auto max-w-[1160px] px-4 sm:px-6 space-y-7 sm:space-y-8">
       {/* ============================================================ */}
       {/* 1. SLIM HIP EDITORIAL HEADER                                 */}
       {/* ============================================================ */}
-      <section className="pt-5 sm:pt-7 space-y-2">
+      <section className="pt-4 sm:pt-5 space-y-2">
         <div className="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white/90 px-3 py-1 text-[11px] font-semibold text-[#111315] shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
           <span className="h-2 w-2 rounded-full bg-[#B8F200] animate-pulse ring-2 ring-[#C8FF00]/50" />
           <span>

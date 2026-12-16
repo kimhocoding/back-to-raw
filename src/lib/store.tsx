@@ -13,6 +13,7 @@ import {
   CohostRole,
   FeePayer,
   HostProfile,
+  HostType,
   OccurrenceCheckinItem,
   OccurrenceCheckinStatus,
   PaymentMethod,
@@ -81,6 +82,50 @@ export interface CreateOccurrenceInput {
   title: string;
   startsAt: string;
   locationNote?: string;
+}
+
+export const RESERVED_HOST_HANDLES = new Set([
+  "studio",
+  "sessions",
+  "hosts",
+  "my",
+  "admin",
+  "auth",
+  "api",
+  "login",
+  "signup",
+]);
+
+export function normalizeHostHandle(raw: string): string {
+  return raw
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, "")
+    .slice(0, 28);
+}
+
+export function extractHostInitials(name: string): string {
+  const cleaned = name.trim();
+  if (!cleaned) return "BR";
+  const words = cleaned.split(/\s+/).filter(Boolean);
+  if (/^[a-zA-Z0-9]/.test(cleaned)) {
+    if (words.length >= 2) {
+      return `${words[0][0] ?? ""}${words[1][0] ?? ""}`.toUpperCase().slice(0, 2);
+    }
+    return cleaned.replace(/[^a-zA-Z0-9]/g, "").slice(0, 2).toUpperCase() || "BR";
+  }
+  return cleaned.replace(/\s+/g, "").slice(0, 2);
+}
+
+export interface CreateHostProfileInput {
+  name: string;
+  handle: string;
+  hostType: HostType;
+  tagline: string;
+  bio: string;
+  instagramHandle: string;
+  primarySports: SportCategory[];
+  coverUrl: string;
+  bankInfo: string;
 }
 
 export interface CreateSessionInput {
@@ -235,10 +280,18 @@ interface AppContextValue {
     registrationId: string,
     nextStatus: RegistrationStatus
   ) => Promise<void>;
+  createHostProfile: (input: CreateHostProfileInput) => Promise<{
+    ok: boolean;
+    host?: HostProfile;
+    message: string;
+  }>;
   createSession: (input: CreateSessionInput) => Promise<SessionItem | null>;
   cloneSession: (sessionId: string) => Promise<SessionItem | null>;
   updateSessionAnnouncement: (sessionId: string, announcement: string) => Promise<void>;
-  updateHostProfile: (patch: Partial<HostProfile>) => Promise<void>;
+  updateHostProfile: (patch: Partial<HostProfile>) => Promise<{
+    ok: boolean;
+    message: string;
+  }>;
   addReview: (
     sessionId: string,
     hostId: string,
@@ -1474,7 +1527,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               avatar_initials: currentUser.avatarInitials,
               accent_color: "#131517",
               cover_url: input.posterUrl,
-              instagram_handle: `@${handle}`,
+              instagram_handle: "",
               primary_sports: [input.sportCategory],
               is_verified: false,
               is_founding_host: true,
@@ -1650,20 +1703,211 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [isLiveMode, refreshData, showToast]
   );
 
+  const createHostProfile = useCallback(
+    async (
+      input: CreateHostProfileInput
+    ): Promise<{ ok: boolean; host?: HostProfile; message: string }> => {
+      const cleanName = input.name.trim();
+      const cleanHandle = normalizeHostHandle(input.handle);
+      const cleanTagline = input.tagline.trim();
+      const cleanBio = input.bio.trim();
+      const cleanInsta = input.instagramHandle.trim().replace(/^@+/, "");
+      const cleanBank = input.bankInfo.trim();
+      const sports: SportCategory[] =
+        input.primarySports.length > 0 ? input.primarySports : ["running"];
+      const initials = extractHostInitials(cleanName);
+      const coverUrl = input.coverUrl.trim() || "/posters/run-club.jpg";
+
+      if (cleanName.length < 2) {
+        const msg = "호스트 · 크루명을 2자 이상 입력해 주세요.";
+        showToast(msg, "error");
+        return { ok: false, message: msg };
+      }
+      if (cleanHandle.length < 3) {
+        const msg = "전용 핸들은 영문 소문자·숫자·밑줄(_) 조합으로 3자 이상 입력해 주세요.";
+        showToast(msg, "error");
+        return { ok: false, message: msg };
+      }
+      if (RESERVED_HOST_HANDLES.has(cleanHandle)) {
+        const msg = `'@${cleanHandle}'은(는) 시스템 예약어로 사용할 수 없습니다.`;
+        showToast(msg, "error");
+        return { ok: false, message: msg };
+      }
+      if (cleanTagline.length < 2) {
+        const msg = "한 줄 슬로건을 입력해 주세요.";
+        showToast(msg, "error");
+        return { ok: false, message: msg };
+      }
+
+      if (isLiveMode) {
+        const supabase = createClient();
+        if (!supabase || !authUserId) {
+          openAuthModal("호스트 캘린더를 개설하려면 먼저 5초 로그인해 주세요.");
+          return { ok: false, message: "로그인이 필요합니다." };
+        }
+        if (myHostProfile) {
+          const msg = "이미 등록된 호스트 프로필이 있습니다.";
+          showToast(msg, "dark");
+          return { ok: true, host: myHostProfile, message: msg };
+        }
+
+        const { data: newHostRow, error: hostErr } = await supabase
+          .from("hosts")
+          .insert({
+            owner_id: authUserId,
+            handle: cleanHandle,
+            name: cleanName,
+            host_type: input.hostType,
+            tagline: cleanTagline,
+            bio: cleanBio || "함께 움직이며 살아있는 에너지를 만드는 Back to Raw 호스트입니다.",
+            avatar_initials: initials,
+            accent_color: "#111315",
+            cover_url: coverUrl,
+            instagram_handle: cleanInsta,
+            primary_sports: sports,
+            is_verified: false,
+            is_founding_host: true,
+            bank_info: cleanBank,
+          })
+          .select("*")
+          .single();
+
+        if (hostErr || !newHostRow) {
+          const msg = hostErr?.message?.toLowerCase().includes("unique")
+            ? `이미 사용 중인 핸들(@${cleanHandle})입니다. 다른 영문 핸들을 선택해 주세요.`
+            : `호스트 등록 중 오류가 발생했습니다: ${hostErr?.message ?? "알 수 없는 오류"}`;
+          showToast(msg, "error");
+          return { ok: false, message: msg };
+        }
+
+        const mapped = mapHostRow(newHostRow);
+        await refreshData();
+        const successMsg = `축하합니다! /@${cleanHandle} 호스트 캘린더가 개설되었습니다. 이제 첫 세션을 열어보세요!`;
+        showToast(successMsg, "volt");
+        return { ok: true, host: mapped, message: successMsg };
+      }
+
+      // Demo fallback
+      if (
+        state.hosts.some((h) => h.handle.toLowerCase() === cleanHandle)
+      ) {
+        const msg = `이미 사용 중인 핸들(@${cleanHandle})입니다.`;
+        showToast(msg, "error");
+        return { ok: false, message: msg };
+      }
+      const demoHost: HostProfile = {
+        id: `host-${Date.now()}`,
+        ownerId: currentUser.id,
+        handle: cleanHandle,
+        name: cleanName,
+        hostType: input.hostType,
+        tagline: cleanTagline,
+        bio: cleanBio || "함께 움직이며 살아있는 에너지를 만드는 Back to Raw 호스트입니다.",
+        avatarInitials: initials,
+        accentColor: "#111315",
+        coverUrl,
+        instagramHandle: cleanInsta,
+        primarySports: sports,
+        isVerified: false,
+        isFoundingHost: true,
+        followerCount: 0,
+        totalSessionsHosted: 0,
+        avgAttendanceRate: 100,
+        bankInfo: cleanBank,
+      };
+      setState((prev) => ({
+        ...prev,
+        hosts: [demoHost, ...prev.hosts],
+        users: prev.users.map((u) =>
+          u.id === currentUser.id ? { ...u, ownedHostId: demoHost.id } : u
+        ),
+      }));
+      const successMsg = `축하합니다! /@${cleanHandle} 호스트 캘린더가 개설되었습니다.`;
+      showToast(successMsg, "volt");
+      return { ok: true, host: demoHost, message: successMsg };
+    },
+    [
+      isLiveMode,
+      authUserId,
+      myHostProfile,
+      openAuthModal,
+      refreshData,
+      showToast,
+      state.hosts,
+      currentUser.id,
+    ]
+  );
+
   const updateHostProfile = useCallback(
-    async (patch: Partial<HostProfile>) => {
-      if (!myHostProfile || !isLiveMode) return;
+    async (
+      patch: Partial<HostProfile>
+    ): Promise<{ ok: boolean; message: string }> => {
+      if (!myHostProfile) {
+        return { ok: false, message: "호스트 프로필이 없습니다." };
+      }
+      const nextHandle =
+        patch.handle !== undefined
+          ? normalizeHostHandle(patch.handle)
+          : myHostProfile.handle;
+      if (nextHandle.length < 3) {
+        const msg = "전용 핸들은 영문 소문자·숫자·밑줄(_) 조합으로 3자 이상 입력해 주세요.";
+        showToast(msg, "error");
+        return { ok: false, message: msg };
+      }
+      if (RESERVED_HOST_HANDLES.has(nextHandle)) {
+        const msg = `'@${nextHandle}'은(는) 시스템 예약어로 사용할 수 없습니다.`;
+        showToast(msg, "error");
+        return { ok: false, message: msg };
+      }
+      const nextName =
+        patch.name !== undefined ? patch.name.trim() || myHostProfile.name : myHostProfile.name;
+      const nextInitials =
+        patch.avatarInitials !== undefined
+          ? patch.avatarInitials
+          : patch.name !== undefined
+            ? extractHostInitials(nextName)
+            : undefined;
+      const nextInsta =
+        patch.instagramHandle !== undefined
+          ? patch.instagramHandle.trim().replace(/^@+/, "")
+          : undefined;
+
+      if (!isLiveMode) {
+        setState((prev) => ({
+          ...prev,
+          hosts: prev.hosts.map((h) =>
+            h.id === myHostProfile.id
+              ? {
+                  ...h,
+                  ...patch,
+                  name: nextName,
+                  handle: nextHandle,
+                  avatarInitials: nextInitials ?? h.avatarInitials,
+                  instagramHandle: nextInsta ?? h.instagramHandle,
+                }
+              : h
+          ),
+        }));
+        const msg = "호스트 링크인바이오 프로필이 저장되었습니다.";
+        showToast(msg, "volt");
+        return { ok: true, message: msg };
+      }
+
       const supabase = createClient();
-      if (!supabase) return;
+      if (!supabase) {
+        return { ok: false, message: "Supabase 클라이언트를 초기화할 수 없습니다." };
+      }
       const dbPatch: Record<string, unknown> = {};
-      if (patch.name !== undefined) dbPatch.name = patch.name;
-      if (patch.handle !== undefined) dbPatch.handle = patch.handle;
+      if (patch.name !== undefined) dbPatch.name = nextName;
+      if (patch.handle !== undefined) dbPatch.handle = nextHandle;
       if (patch.hostType !== undefined) dbPatch.host_type = patch.hostType;
-      if (patch.tagline !== undefined) dbPatch.tagline = patch.tagline;
-      if (patch.bio !== undefined) dbPatch.bio = patch.bio;
-      if (patch.instagramHandle !== undefined) dbPatch.instagram_handle = patch.instagramHandle;
-      if (patch.bankInfo !== undefined) dbPatch.bank_info = patch.bankInfo;
+      if (patch.tagline !== undefined) dbPatch.tagline = patch.tagline.trim();
+      if (patch.bio !== undefined) dbPatch.bio = patch.bio.trim();
+      if (nextInsta !== undefined) dbPatch.instagram_handle = nextInsta;
+      if (patch.bankInfo !== undefined) dbPatch.bank_info = patch.bankInfo.trim();
       if (patch.primarySports !== undefined) dbPatch.primary_sports = patch.primarySports;
+      if (patch.coverUrl !== undefined) dbPatch.cover_url = patch.coverUrl;
+      if (nextInitials !== undefined) dbPatch.avatar_initials = nextInitials;
 
       const { error } = await supabase
         .from("hosts")
@@ -1671,16 +1915,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         .eq("id", myHostProfile.id);
 
       if (error) {
-        showToast(
-          error.message.includes("unique")
-            ? "이미 사용 중인 핸들입니다. 다른 영문 핸들을 입력해 주세요."
-            : error.message,
-          "error"
-        );
-        return;
+        const msg = error.message.toLowerCase().includes("unique")
+          ? "이미 사용 중인 핸들입니다. 다른 영문 핸들을 입력해 주세요."
+          : error.message;
+        showToast(msg, "error");
+        return { ok: false, message: msg };
       }
       await refreshData();
-      showToast("호스트 링크인바이오 프로필이 저장되었습니다.", "volt");
+      const msg = "호스트 링크인바이오 프로필이 저장되었습니다.";
+      showToast(msg, "volt");
+      return { ok: true, message: msg };
     },
     [myHostProfile, isLiveMode, refreshData, showToast]
   );
@@ -1920,6 +2164,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         applyToSession,
         cancelMyRegistration,
         updateRegistrationStatus,
+        createHostProfile,
         createSession,
         cloneSession,
         updateSessionAnnouncement,

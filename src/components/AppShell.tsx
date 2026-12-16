@@ -52,7 +52,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isStudio = pathname.startsWith("/studio");
 
   const desktopNavItems = [
-    { href: "/sessions", label: "탐색", active: isExplore },
+    { href: "/", label: "탐색", active: isExplore },
     { href: "/hosts", label: "크루 · 호스트", active: isHosts },
     { href: "/my", label: "내 일정", active: isMy },
   ];

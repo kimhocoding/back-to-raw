@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  ArrowRight,
   ShieldCheck,
   Lock,
   Image as ImageIcon,
@@ -12,6 +13,7 @@ import {
   Loader2,
   Repeat,
   Plus,
+  Sparkles,
   Trash2,
   MapPin,
 } from "lucide-react";
@@ -326,8 +328,73 @@ export default function NewSessionPage() {
   const inputCls =
     "w-full rounded-xl border border-black/[0.08] bg-[#FAFAFA] px-3.5 py-2.5 text-[13px] text-[#131517] placeholder:text-[#959AA1] outline-none transition focus:border-black/25 focus:bg-white";
 
+  // Prevent input loss by gating logged-out visitors before they fill out the form
+  if (isLiveMode && !isAuthenticated) {
+    return (
+      <div className="mx-auto max-w-lg px-4 pt-16 sm:px-6 text-center">
+        <div
+          data-testid="studio-new-login-gate"
+          className="rounded-[26px] border border-black/[0.07] bg-white p-8 shadow-[0_14px_38px_-16px_rgba(17,19,21,0.14)]"
+        >
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#111315] px-3 py-1 text-[11px] font-bold text-[#C8FF00]">
+            <Sparkles className="h-3 w-3" /> 호스트 OS · 평생 월 0원
+          </span>
+          <h1 className="mt-4 font-display text-[23px] font-extrabold tracking-[-0.03em] text-[#111315]">
+            세션을 열기 전에 5초 로그인해 주세요
+          </h1>
+          <p className="mt-2 text-[13.5px] leading-relaxed text-[#5C6066]">
+            작성 중인 세션 내용이 사라지지 않도록 먼저 로그인한 뒤, 나만의{" "}
+            <code className="rounded bg-black/[0.05] px-1.5 py-0.5 font-mono text-[12px] text-[#111315]">
+              /@handle
+            </code>{" "}
+            캘린더로 세션을 안전하게 개설해 드립니다.
+          </p>
+          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+            <button
+              type="button"
+              onClick={() =>
+                openAuthModal("세션을 개설하려면 먼저 5초 로그인해 주세요.")
+              }
+              className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#111315] px-6 py-3 text-[14px] font-extrabold text-[#C8FF00] transition hover:brightness-110"
+            >
+              5초 로그인하고 시작하기
+              <ArrowRight className="h-4 w-4" />
+            </button>
+            <Link
+              href="/studio"
+              className="inline-flex items-center justify-center rounded-full border border-black/[0.1] bg-white px-5 py-3 text-[13px] font-semibold text-[#111315] hover:border-[#111315]"
+            >
+              호스트 혜택 먼저 보기
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-5xl px-4 pt-6 sm:px-6">
+      {isAuthenticated && !myHostProfile && (
+        <div
+          data-testid="studio-new-host-banner"
+          className="mb-5 flex flex-col gap-3 rounded-2xl border border-[#111315]/15 bg-[#111315] px-4 py-3.5 text-white sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="text-[13px] leading-snug">
+            <strong className="text-[#C8FF00]">추천 · 30초 설정:</strong> 먼저 나만의 호스트명과{" "}
+            <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[11.5px] text-[#C8FF00]">
+              /@handle
+            </code>
+            을 등록하면 더 멋진 캘린더로 오픈됩니다.
+          </p>
+          <Link
+            href="/studio"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#C8FF00] px-3.5 py-1.5 text-[12px] font-extrabold text-[#111315] transition hover:brightness-95"
+          >
+            호스트 등록 먼저 하기 <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      )}
+
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link

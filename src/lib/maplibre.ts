@@ -11,3 +11,11 @@ export function getMapLibre() {
   }
   return maplibregl;
 }
+
+export function collapseAttributionControl(container: HTMLElement | null) {
+  if (!container) return;
+  const attrib = container.querySelector(".maplibregl-ctrl-attrib");
+  if (!attrib) return;
+  attrib.classList.remove("maplibregl-compact-show");
+  attrib.removeAttribute("open");
+}
