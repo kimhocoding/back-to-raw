@@ -22,6 +22,7 @@ export type CohostRole = "manager" | "staff";
 export type CohostStatus = "pending" | "accepted" | "revoked";
 
 export type PricingType = "free" | "deposit" | "paid" | "sponsor";
+export type FeePayer = "guest" | "host";
 
 export type HostType = "influencer" | "coach" | "crew" | "brand";
 
@@ -117,6 +118,7 @@ export interface SessionItem {
   hasInviteCode?: boolean;
   cancelDeadlineHours?: number;
   pricingType: PricingType;
+  feePayer?: FeePayer;
   priceKrw: number;
   bankAccountNotice: string;
   refundPolicy: string;
@@ -290,54 +292,46 @@ export interface RegionGroup {
   badgeColor: string;
 }
 
+export const CORE_SPORT_CATEGORIES: SportCategory[] = [
+  "running",
+  "trail",
+  "hiking",
+  "hyrox",
+  "wellness",
+];
+
 export const REGION_GROUPS: RegionGroup[] = [
   {
     id: "all",
-    label: "전체 지역",
-    sublabel: "전국 모든 세션",
+    label: "전체 (서울·수도권)",
+    sublabel: "서울 핵심 거점 전체",
     keywords: [],
     badgeBg: "bg-black/[0.06]",
-    badgeColor: "text-[#131517]",
+    badgeColor: "text-[#111315]",
   },
   {
-    id: "seoul-gangnam",
-    label: "잠실·여의도·한강",
-    sublabel: "송파 · 영등포 · 강남",
-    keywords: ["송파", "잠실", "영등포", "여의도", "강남", "한강", "반포"],
+    id: "hangang",
+    label: "한강·여의도·잠실",
+    sublabel: "반포 · 여의도 · 잠실 · 송파 · 영등포 · 강남",
+    keywords: ["반포", "서초", "여의도", "여의나루", "영등포", "잠실", "송파", "강남", "한강"],
     badgeBg: "bg-blue-50",
     badgeColor: "text-blue-600",
   },
   {
-    id: "seoul-seongsu",
-    label: "성수·한남·강북",
-    sublabel: "성수 · 용산 · 종로 · 북한산",
-    keywords: ["성수", "한남", "용산", "종로", "강북", "북한산", "인왕산", "서울숲"],
+    id: "seongsu",
+    label: "성수·한남·남산",
+    sublabel: "성수 · 서울숲 · 한남 · 용산 · 남산",
+    keywords: ["성수", "서울숲", "뚝섬", "한남", "용산", "한강진", "남산"],
     badgeBg: "bg-amber-50",
     badgeColor: "text-amber-600",
   },
   {
-    id: "gyeonggi",
-    label: "경기·인천",
-    sublabel: "분당 · 과천 · 청계산 · 인천",
-    keywords: ["경기", "인천", "과천", "분당", "판교", "수원", "청계산", "하남"],
+    id: "mountain",
+    label: "북한산·인왕산·청계산",
+    sublabel: "강북 · 종로 · 인왕산 · 북한산 · 과천 · 청계산",
+    keywords: ["강북", "북한산", "우이", "종로", "인왕산", "과천", "청계산", "경기"],
     badgeBg: "bg-emerald-50",
     badgeColor: "text-emerald-600",
-  },
-  {
-    id: "busan",
-    label: "부산·영남",
-    sublabel: "광안리 · 해운대 · 대구",
-    keywords: ["부산", "광안리", "해운대", "영남", "대구", "울산", "경남"],
-    badgeBg: "bg-sky-50",
-    badgeColor: "text-sky-600",
-  },
-  {
-    id: "jeju-gangwon",
-    label: "강원·제주",
-    sublabel: "제주 · 속초 · 강릉 · 설악",
-    keywords: ["제주", "애월", "한라산", "강원", "속초", "강릉", "춘천", "설악"],
-    badgeBg: "bg-rose-50",
-    badgeColor: "text-rose-600",
   },
 ];
 

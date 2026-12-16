@@ -67,7 +67,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="luma-page-bg min-h-screen flex flex-col text-[#131517]">
       {/* Ultra-Clean 5-Element Top Navigation */}
       <header className="sticky top-0 z-40 border-b border-black/[0.06] bg-white/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6">
           {/* Left: Wordmark + 3 Core Links */}
           <div className="flex items-center gap-7">
             <Link
@@ -300,7 +300,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Subtle Luma Footer (Desktop) */}
       <footer className="hidden md:block border-t border-black/[0.06] bg-white/70">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-6 text-[13px] text-[#696D73]">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6 text-[13px] text-[#696D73]">
           <div className="flex items-center gap-3">
             <span className="font-semibold text-[#131517]">Back to Raw ✦</span>
             <span>Return to Raw Energy</span>

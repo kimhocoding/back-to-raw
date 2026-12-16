@@ -2,15 +2,13 @@
 
 import React, { useEffect, useRef } from "react";
 import L from "leaflet";
+import { ESRI_TOPO_ATTRIBUTION, ESRI_TOPO_TILE_URL } from "@/lib/geo";
 
 export interface MiniPinMapProps {
   lat: number;
   lng: number;
   label: string;
 }
-
-const TILE_URL =
-  "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
 
 function escapeHtml(raw: string): string {
   return raw
@@ -37,9 +35,9 @@ export default function MiniPinMapInner({ lat, lng, label }: MiniPinMapProps) {
       attributionControl: false,
     });
 
-    L.tileLayer(TILE_URL, {
+    L.tileLayer(ESRI_TOPO_TILE_URL, {
+      attribution: ESRI_TOPO_ATTRIBUTION,
       maxZoom: 18,
-      subdomains: "abcd",
     }).addTo(map);
 
     const icon = L.divIcon({

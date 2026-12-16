@@ -17,7 +17,9 @@ import {
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import {
+  CORE_SPORT_CATEGORIES,
   DEFAULT_WAIVER_TEXT,
+  FeePayer,
   PILLAR_CONFIG,
   PricingType,
   SPORT_META_CONFIG,
@@ -27,7 +29,7 @@ import {
   SportCategory,
 } from "@/lib/types";
 import { PinPickerMap } from "@/components/PinPickerMap";
-import { formatPriceLabel } from "@/lib/format";
+import { calculateGuestFee, formatPriceLabel } from "@/lib/format";
 
 const POSTER_PRESETS: Array<{ label: string; url: string; sport: SportCategory }> = [
   { label: "한강 러닝", url: "/posters/run-club.jpg", sport: "running" },
@@ -77,6 +79,7 @@ export default function NewSessionPage() {
   const [cancelDeadlineHours, setCancelDeadlineHours] = useState(24);
   const [sessionType, setSessionType] = useState<SessionType>("influencer");
   const [pricingType, setPricingType] = useState<PricingType>("free");
+  const [feePayer, setFeePayer] = useState<FeePayer>("guest");
   const [priceKrw, setPriceKrw] = useState(0);
   const [posterUrl, setPosterUrl] = useState("/posters/run-club.jpg");
   const [title, setTitle] = useState("");
@@ -142,6 +145,7 @@ export default function NewSessionPage() {
     setIsSponsored(past.isSponsored);
     setSessionType(past.sessionType);
     setPricingType(past.pricingType);
+    setFeePayer(past.feePayer ?? "guest");
     setPriceKrw(past.priceKrw);
     setRegion(past.region);
     setLocationName(past.locationName);
@@ -253,6 +257,7 @@ export default function NewSessionPage() {
         recurrenceLabel: scheduleType === "regular" ? recurrenceLabel.trim() : "",
         occurrences: builtOccurrences,
         pricingType: isSponsored ? "sponsor" : pricingType,
+        feePayer: pricingType === "paid" ? feePayer : "guest",
         priceKrw:
           isSponsored || pricingType === "free" || pricingType === "sponsor"
             ? 0
@@ -487,17 +492,17 @@ export default function NewSessionPage() {
             </div>
           </div>
 
-          {/* Sport Pills */}
+          {/* Core 4-Area Sport Pills (v1.0 Focus: Running / Trail·Hiking / HYROX / Yoga·Recovery) */}
           <div className="flex flex-wrap gap-1.5">
-            {(Object.keys(SPORT_META_CONFIG) as SportCategory[]).map((key) => (
+            {CORE_SPORT_CATEGORIES.map((key) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => handleSportChange(key)}
-                className={`rounded-full px-3 py-1 text-[12px] font-medium transition ${
+                className={`rounded-full px-3 py-1 text-[12px] font-semibold transition ${
                   sportCategory === key
-                    ? "bg-[#131517] text-white"
-                    : "border border-black/[0.07] bg-white text-[#696D73] hover:text-[#131517]"
+                    ? "bg-[#111315] text-[#C8FF00]"
+                    : "border border-black/[0.08] bg-white text-[#5C6066] hover:text-[#111315]"
                 }`}
               >
                 {SPORT_META_CONFIG[key].label}
@@ -791,30 +796,116 @@ export default function NewSessionPage() {
             </div>
 
             {(pricingType === "deposit" || pricingType === "paid") && (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-[12px] font-medium text-[#696D73]">
-                    금액 (원)
-                  </label>
-                  <input
-                    type="number"
-                    step={1000}
-                    value={priceKrw}
-                    onChange={(e) => setPriceKrw(Number(e.target.value))}
-                    className={inputCls}
-                  />
+              <div className="space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-[12px] font-medium text-[#696D73]">
+                      금액 (원)
+                    </label>
+                    <input
+                      type="number"
+                      step={1000}
+                      value={priceKrw}
+                      onChange={(e) => setPriceKrw(Number(e.target.value))}
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[12px] font-medium text-[#696D73]">
+                      정산·계좌이체 안내
+                    </label>
+                    <input
+                      type="text"
+                      value={bankAccountNotice}
+                      onChange={(e) => setBankAccountNotice(e.target.value)}
+                      className={inputCls}
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="mb-1 block text-[12px] font-medium text-[#696D73]">
-                    정산·계좌이체 안내 (호스트 수수료 0%)
-                  </label>
-                  <input
-                    type="text"
-                    value={bankAccountNotice}
-                    onChange={(e) => setBankAccountNotice(e.target.value)}
-                    className={inputCls}
-                  />
-                </div>
+
+                {/* SweatPals-Style Fee Payer Toggle (Paid Sessions Only) */}
+                {pricingType === "paid" && (
+                  <div className="space-y-2.5 border-t border-black/[0.06] pt-3">
+                    <p className="text-[12px] font-semibold text-[#111315]">
+                      플랫폼 수수료 부담 주체 선택
+                    </p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <button
+                        type="button"
+                        onClick={() => setFeePayer("guest")}
+                        className={`rounded-xl border p-3 text-left transition ${
+                          feePayer === "guest"
+                            ? "border-[#111315] bg-[#F8F8F5]"
+                            : "border-black/[0.08] bg-white hover:border-black/20"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[12px] font-bold text-[#111315]">
+                            게스트 부담 (기본 · 추천)
+                          </span>
+                          {feePayer === "guest" && (
+                            <span className="rounded-full bg-[#C8FF00] px-2 py-0.5 text-[10px] font-extrabold text-[#111315]">
+                              100% 정산
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-[11px] leading-snug text-[#5C6066]">
+                          호스트 티켓가 100% 정산 · 게스트 결제 시 5%(공유 링크) / 9%(플랫폼 탐색) 추가
+                        </p>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setFeePayer("host")}
+                        className={`rounded-xl border p-3 text-left transition ${
+                          feePayer === "host"
+                            ? "border-[#111315] bg-[#F8F8F5]"
+                            : "border-black/[0.08] bg-white hover:border-black/20"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[12px] font-bold text-[#111315]">
+                            호스트 부담 (표시가 포함)
+                          </span>
+                          {feePayer === "host" && (
+                            <span className="rounded-full bg-[#111315] px-2 py-0.5 text-[10px] font-bold text-[#C8FF00]">
+                              게스트 0원
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-[11px] leading-snug text-[#5C6066]">
+                          게스트는 표시 금액 그대로 결제(추가 수수료 0원) · 정산 시 5% / 9% 차감
+                        </p>
+                      </button>
+                    </div>
+
+                    {/* Real-time Transparent Preview */}
+                    {priceKrw > 0 && (() => {
+                      const hostRefFee = calculateGuestFee("paid", priceKrw, "host_link", feePayer);
+                      const discoverFee = calculateGuestFee("paid", priceKrw, "discover", feePayer);
+                      return (
+                        <div className="rounded-xl bg-[#F8F8F5] px-3.5 py-2.5 text-[11px] space-y-1 text-[#474B52]">
+                          <div className="flex items-center justify-between gap-2">
+                            <span>게스트 예상 결제액 (공유 링크 5% / 탐색 9%)</span>
+                            <span className="font-grotesk font-bold text-[#111315]">
+                              {feePayer === "host"
+                                ? `${priceKrw.toLocaleString("ko-KR")}원 동일`
+                                : `${hostRefFee.totalKrw.toLocaleString("ko-KR")}원 / ${discoverFee.totalKrw.toLocaleString("ko-KR")}원`}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span>호스트 1인당 예상 정산액</span>
+                            <span className="font-grotesk font-bold text-emerald-800">
+                              {feePayer === "guest"
+                                ? `${priceKrw.toLocaleString("ko-KR")}원 (100% 정산)`
+                                : `${hostRefFee.hostPayoutKrw.toLocaleString("ko-KR")}원 / ${discoverFee.hostPayoutKrw.toLocaleString("ko-KR")}원`}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                )}
               </div>
             )}
 

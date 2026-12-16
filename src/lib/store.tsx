@@ -11,6 +11,7 @@ import React, {
 import {
   AttributionRef,
   CohostRole,
+  FeePayer,
   HostProfile,
   OccurrenceCheckinItem,
   OccurrenceCheckinStatus,
@@ -99,6 +100,7 @@ export interface CreateSessionInput {
   cancelDeadlineHours?: number;
   occurrences?: CreateOccurrenceInput[];
   pricingType: SessionItem["pricingType"];
+  feePayer?: FeePayer;
   priceKrw: number;
   bankAccountNotice: string;
   refundPolicy: string;
@@ -343,6 +345,7 @@ function mapSessionRow(
     hasInviteCode: Boolean(row.has_invite_code),
     cancelDeadlineHours: Number(row.cancel_deadline_hours ?? 24),
     pricingType: row.pricing_type,
+    feePayer: (row.fee_payer === "host" ? "host" : "guest") as FeePayer,
     priceKrw: Number(row.price_krw ?? 0),
     bankAccountNotice: row.bank_account_notice ?? "",
     refundPolicy: row.refund_policy ?? "",
@@ -1509,6 +1512,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             cancel_deadline_hours: input.cancelDeadlineHours ?? 24,
             next_occurrence_at: input.startsAt,
             pricing_type: input.pricingType,
+            fee_payer: input.feePayer ?? "guest",
             price_krw:
               input.pricingType === "free" || input.pricingType === "sponsor"
                 ? 0
@@ -1604,6 +1608,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         recurrenceLabel: origin.recurrenceLabel,
         cancelDeadlineHours: origin.cancelDeadlineHours,
         pricingType: origin.pricingType,
+        feePayer: origin.feePayer ?? "guest",
         priceKrw: origin.priceKrw,
         bankAccountNotice: origin.bankAccountNotice,
         refundPolicy: origin.refundPolicy,

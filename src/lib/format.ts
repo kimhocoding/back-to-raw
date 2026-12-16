@@ -1,5 +1,6 @@
 import {
   AttributionRef,
+  FeePayer,
   PricingType,
   RegistrationStatus,
   SessionItem,
@@ -47,12 +48,15 @@ export function formatPriceSubtext(pricingType: PricingType): string {
 export function calculateGuestFee(
   pricingType: PricingType,
   priceKrw: number,
-  refType: AttributionRef
+  refType: AttributionRef,
+  feePayer: FeePayer = "guest"
 ): {
   basePriceKrw: number;
   feeRatePct: 0 | 5 | 9;
   platformFeeKrw: number;
   totalKrw: number;
+  hostPayoutKrw: number;
+  feePayer: FeePayer;
   feeLabel: string;
 } {
   if (pricingType !== "paid" || priceKrw <= 0) {
@@ -61,16 +65,31 @@ export function calculateGuestFee(
       feeRatePct: 0,
       platformFeeKrw: 0,
       totalKrw: pricingType === "deposit" ? priceKrw : 0,
+      hostPayoutKrw: 0,
+      feePayer,
       feeLabel: pricingType === "deposit" ? "보증금 수수료 0%" : "무료",
     };
   }
   const feeRatePct: 5 | 9 = refType === "host_link" ? 5 : 9;
   const platformFeeKrw = Math.round((priceKrw * feeRatePct) / 100);
+  if (feePayer === "host") {
+    return {
+      basePriceKrw: priceKrw,
+      feeRatePct,
+      platformFeeKrw,
+      totalKrw: priceKrw,
+      hostPayoutKrw: Math.max(0, priceKrw - platformFeeKrw),
+      feePayer: "host",
+      feeLabel: "플랫폼 수수료 호스트 부담 (추가 0원)",
+    };
+  }
   return {
     basePriceKrw: priceKrw,
     feeRatePct,
     platformFeeKrw,
     totalKrw: priceKrw + platformFeeKrw,
+    hostPayoutKrw: priceKrw,
+    feePayer: "guest",
     feeLabel:
       feeRatePct === 5
         ? "공유 링크 우대 수수료 (5%)"

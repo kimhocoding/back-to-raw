@@ -14,6 +14,9 @@ interface SessionCardProps {
   pendingCount: number;
   spotsLeft: number;
   hrefSuffix?: string;
+  distanceLabel?: string;
+  highlighted?: boolean;
+  onHover?: (sessionId: string | null) => void;
 }
 
 export function SessionCard({
@@ -23,6 +26,9 @@ export function SessionCard({
   pendingCount,
   spotsLeft,
   hrefSuffix = "",
+  distanceLabel,
+  highlighted = false,
+  onHover,
 }: SessionCardProps) {
   const pillar = PILLAR_CONFIG[session.pillar ?? "event"];
   const occupied = confirmedCount + pendingCount;
@@ -40,7 +46,16 @@ export function SessionCard({
   return (
     <Link
       href={`/s/${session.slug}${hrefSuffix}`}
-      className="group flex flex-col bg-transparent transition-transform duration-200 hover:-translate-y-0.5"
+      id={`session-card-${session.id}`}
+      onMouseEnter={() => onHover?.(session.id)}
+      onMouseLeave={() => onHover?.(null)}
+      onFocus={() => onHover?.(session.id)}
+      onBlur={() => onHover?.(null)}
+      className={`group flex flex-col rounded-2xl bg-transparent transition-all duration-200 hover:-translate-y-0.5 ${
+        highlighted
+          ? "ring-2 ring-[#111315] ring-offset-2 ring-offset-[#F8F8F5]"
+          : ""
+      }`}
     >
       {/* Clean 4:3 Editorial Photo — Top-Left 1 Badge + Bottom-Left 1 Spec Stamp */}
       <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#EAEAE4]">
@@ -81,9 +96,12 @@ export function SessionCard({
 
       {/* Exact 3-Tier Content Body directly on warm cream canvas */}
       <div className="flex flex-1 flex-col pt-3 px-0.5 pb-1">
-        {/* Tier 1: Single-line Meta */}
+        {/* Tier 1: Single-line Meta + Optional GPS Distance */}
         <p className="truncate font-grotesk text-[12px] font-medium text-[#5C6066]">
           {scheduleMeta} · {session.region}
+          {distanceLabel && (
+            <span className="ml-1 font-bold text-[#111315]">· {distanceLabel}</span>
+          )}
           {isFlash ? " · 번개" : ""}
         </p>
 
@@ -110,7 +128,13 @@ export function SessionCard({
             )}
           </div>
 
-          <span className="shrink-0 rounded-full bg-black/[0.05] px-2.5 py-0.5 font-display text-[12px] font-bold tracking-[-0.02em] text-[#111315] transition-colors duration-200 group-hover:bg-[#C8FF00] group-hover:text-[#111315]">
+          <span
+            className={`shrink-0 rounded-full px-2.5 py-0.5 font-display text-[12px] font-bold tracking-[-0.02em] transition-colors duration-200 ${
+              highlighted
+                ? "bg-[#C8FF00] text-[#111315]"
+                : "bg-black/[0.05] text-[#111315] group-hover:bg-[#C8FF00] group-hover:text-[#111315]"
+            }`}
+          >
             {formatPriceLabel(session.pricingType, session.priceKrw)}
           </span>
         </div>

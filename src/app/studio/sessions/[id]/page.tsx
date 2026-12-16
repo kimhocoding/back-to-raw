@@ -254,8 +254,20 @@ export default function HostSessionConsolePage() {
   );
   const hostLinkCount = sessionRegs.filter((r) => r.refType === "host_link").length;
   const discoverCount = sessionRegs.filter((r) => r.refType !== "host_link").length;
+  const isHostFeeAbsorbed = session.feePayer === "host";
   const expectedHostPayout =
-    session.pricingType === "paid" ? confirmedRegs.length * session.priceKrw : 0;
+    session.pricingType === "paid"
+      ? confirmedRegs.reduce((sum, r) => {
+          if (!isHostFeeAbsorbed) return sum + session.priceKrw;
+          const fee =
+            r.platformFeeKrw && r.platformFeeKrw > 0
+              ? r.platformFeeKrw
+              : Math.round(
+                  (session.priceKrw * (r.refType === "host_link" ? 5 : 9)) / 100
+                );
+          return sum + Math.max(0, session.priceKrw - fee);
+        }, 0)
+      : 0;
 
   const audienceCount =
     noticeAudience === "all"
@@ -549,7 +561,12 @@ export default function HostSessionConsolePage() {
         </div>
         <div className="col-span-2 sm:col-span-1 rounded-2xl border border-emerald-200/70 bg-emerald-50/50 p-4">
           <p className="inline-flex items-center gap-1 text-[12px] text-emerald-800">
-            <Wallet className="h-3.5 w-3.5" /> 예상 정산 (0%)
+            <Wallet className="h-3.5 w-3.5" />{" "}
+            {session.pricingType === "paid"
+              ? isHostFeeAbsorbed
+                ? "예상 순정산 (호스트 부담)"
+                : "예상 정산 (100%)"
+              : "정산 방식"}
           </p>
           <p className="mt-1 text-[18px] font-semibold text-emerald-950">
             {session.pricingType === "paid"
@@ -558,6 +575,11 @@ export default function HostSessionConsolePage() {
                 ? "보증금 환급형"
                 : "무료 운영"}
           </p>
+          {session.pricingType === "paid" && (
+            <p className="mt-0.5 text-[10px] font-medium text-emerald-800/80">
+              {isHostFeeAbsorbed ? "호스트 수수료 부담 반영" : "티켓가 100% 정산"}
+            </p>
+          )}
         </div>
       </div>
 

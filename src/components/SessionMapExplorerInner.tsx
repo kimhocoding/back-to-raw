@@ -14,6 +14,8 @@ import {
 import { HostProfile, PILLAR_CONFIG, SessionItem } from "@/lib/types";
 import {
   DEFAULT_MAP_CENTER,
+  ESRI_TOPO_ATTRIBUTION,
+  ESRI_TOPO_TILE_URL,
   GeoCoords,
   MAP_JUMP_HUBS,
   formatDistanceKm,
@@ -33,11 +35,6 @@ export interface SessionMapExplorerProps {
   };
   onNotify?: (msg: string, tone?: "volt" | "dark" | "error") => void;
 }
-
-const TILE_URL =
-  "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
-const TILE_ATTR =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>';
 
 function escapeHtml(raw: string): string {
   return raw
@@ -104,10 +101,9 @@ export default function SessionMapExplorerInner({
       attributionControl: true,
     });
 
-    L.tileLayer(TILE_URL, {
-      attribution: TILE_ATTR,
+    L.tileLayer(ESRI_TOPO_TILE_URL, {
+      attribution: ESRI_TOPO_ATTRIBUTION,
       maxZoom: 18,
-      subdomains: "abcd",
     }).addTo(map);
 
     L.control.zoom({ position: "topright" }).addTo(map);

@@ -6,9 +6,13 @@ export interface GeoCoords {
 }
 
 export const DEFAULT_MAP_CENTER: GeoCoords = {
-  lat: 37.535,
+  lat: 37.542,
   lng: 127.005,
 };
+
+export const ESRI_TOPO_TILE_URL =
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}";
+export const ESRI_TOPO_ATTRIBUTION = "Tiles &copy; Esri";
 
 export const MAP_JUMP_HUBS: Array<{
   id: string;
@@ -17,10 +21,10 @@ export const MAP_JUMP_HUBS: Array<{
   lng: number;
   zoom: number;
 }> = [
-  { id: "seoul", label: "서울 한강·성수", lat: 37.535, lng: 127.005, zoom: 12 },
-  { id: "gyeonggi", label: "경기", lat: 37.448, lng: 127.0558, zoom: 11 },
-  { id: "busan", label: "부산", lat: 35.1532, lng: 129.1186, zoom: 12 },
-  { id: "jeju", label: "제주", lat: 33.4622, lng: 126.3095, zoom: 11 },
+  { id: "all", label: "서울 전체", lat: 37.542, lng: 127.005, zoom: 11 },
+  { id: "hangang", label: "한강·여의도·잠실", lat: 37.518, lng: 127.002, zoom: 12 },
+  { id: "seongsu", label: "성수·한남·남산", lat: 37.545, lng: 127.028, zoom: 13 },
+  { id: "mountain", label: "북한산·인왕산·청계산", lat: 37.565, lng: 127.002, zoom: 11 },
 ];
 
 export const HOST_PIN_PRESETS: Array<{
@@ -29,28 +33,25 @@ export const HOST_PIN_PRESETS: Array<{
   lat: number;
   lng: number;
 }> = [
-  { label: "성수 · 서울숲", region: "서울·성수", lat: 37.5444, lng: 127.0374 },
+  { label: "반포 한강공원", region: "서울·서초", lat: 37.5105, lng: 126.9958 },
+  { label: "성수 · 서울숲", region: "서울·성수", lat: 37.5443, lng: 127.0374 },
   { label: "잠실 종합운동장", region: "서울·송파", lat: 37.5158, lng: 127.0728 },
   { label: "여의나루 한강", region: "서울·영등포", lat: 37.5271, lng: 126.9327 },
   { label: "한강진 · 남산", region: "서울·용산", lat: 37.546, lng: 127.001 },
   { label: "북한산 우이", region: "서울·강북", lat: 37.6634, lng: 127.0119 },
+  { label: "인왕산 성곽길", region: "서울·종로", lat: 37.5776, lng: 126.9665 },
   { label: "청계산입구", region: "경기·과천", lat: 37.448, lng: 127.0558 },
-  { label: "부산 광안리", region: "부산·수영", lat: 35.1532, lng: 129.1186 },
-  { label: "제주 애월", region: "제주·애월", lat: 33.4622, lng: 126.3095 },
 ];
 
 const KEYWORD_FALLBACKS: Array<{ keywords: string[]; coords: GeoCoords }> = [
+  { keywords: ["반포", "서초", "달빛광장"], coords: { lat: 37.5105, lng: 126.9958 } },
   { keywords: ["잠실", "송파", "올림픽"], coords: { lat: 37.5158, lng: 127.0728 } },
   { keywords: ["여의도", "여의나루", "영등포"], coords: { lat: 37.5271, lng: 126.9327 } },
-  { keywords: ["서울숲", "성수"], coords: { lat: 37.5445, lng: 127.056 } },
+  { keywords: ["서울숲", "성수", "뚝섬"], coords: { lat: 37.5443, lng: 127.0374 } },
   { keywords: ["북한산", "강북", "우이"], coords: { lat: 37.6634, lng: 127.0119 } },
   { keywords: ["인왕산", "종로", "경복궁"], coords: { lat: 37.5776, lng: 126.9665 } },
   { keywords: ["남산", "한남", "용산", "한강진"], coords: { lat: 37.546, lng: 127.001 } },
   { keywords: ["청계산", "과천", "판교", "분당", "경기"], coords: { lat: 37.448, lng: 127.0558 } },
-  { keywords: ["인천", "송도"], coords: { lat: 37.391, lng: 126.643 } },
-  { keywords: ["광안리", "해운대", "부산", "영남"], coords: { lat: 35.1532, lng: 129.1186 } },
-  { keywords: ["애월", "제주", "한라산"], coords: { lat: 33.4622, lng: 126.3095 } },
-  { keywords: ["강원", "강릉", "속초", "양양"], coords: { lat: 37.7519, lng: 128.876 } },
 ];
 
 export function getSessionCoords(
@@ -121,7 +122,9 @@ export function formatPinLabel(
   if (session.pricingType === "deposit") {
     const shortWon =
       session.priceKrw >= 10000
-        ? `${Math.round(session.priceKrw / 1000)}천`
+        ? session.priceKrw % 10000 === 0
+          ? `${session.priceKrw / 10000}만`
+          : `${(session.priceKrw / 10000).toFixed(1)}만`
         : `${Math.round(session.priceKrw / 1000)}천`;
     return `${emoji} 보증금 ${shortWon}`;
   }

@@ -2,16 +2,17 @@
 
 import React, { useEffect, useRef } from "react";
 import L from "leaflet";
-import { HOST_PIN_PRESETS } from "@/lib/geo";
+import {
+  ESRI_TOPO_ATTRIBUTION,
+  ESRI_TOPO_TILE_URL,
+  HOST_PIN_PRESETS,
+} from "@/lib/geo";
 
 export interface PinPickerMapProps {
   lat: number;
   lng: number;
   onChange: (lat: number, lng: number, presetRegion?: string) => void;
 }
-
-const TILE_URL =
-  "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
 
 export default function PinPickerMapInner({
   lat,
@@ -39,9 +40,9 @@ export default function PinPickerMapInner({
       attributionControl: false,
     });
 
-    L.tileLayer(TILE_URL, {
+    L.tileLayer(ESRI_TOPO_TILE_URL, {
+      attribution: ESRI_TOPO_ATTRIBUTION,
       maxZoom: 18,
-      subdomains: "abcd",
     }).addTo(map);
 
     const icon = L.divIcon({

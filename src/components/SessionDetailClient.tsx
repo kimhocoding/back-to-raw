@@ -162,7 +162,8 @@ export function SessionDetailClient({ slug }: { slug: string }) {
   const feeInfo = calculateGuestFee(
     session.pricingType,
     session.priceKrw,
-    attributionRef
+    attributionRef,
+    session.feePayer ?? "guest"
   );
   const needsPaymentMethod =
     session.pricingType === "paid" || session.pricingType === "deposit";
@@ -819,39 +820,57 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                   {/* 3. Transparent Payment / Deposit Breakdown (Flat, Zero Box-in-Box) */}
                   {session.pricingType === "paid" && session.priceKrw > 0 && (
                     <div className="py-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#131517]">
-                          <CreditCard className="h-3.5 w-3.5 text-[#696D73]" /> 투명 결제 내역
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#111315]">
+                          <CreditCard className="h-3.5 w-3.5 text-[#5C6066]" /> 투명 결제 내역
                         </span>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                            feeInfo.feeRatePct === 5
-                              ? "bg-emerald-50 text-emerald-700"
-                              : "bg-black/[0.05] text-[#474B52]"
-                          }`}
-                        >
-                          {feeInfo.feeRatePct === 5
-                            ? "공유 링크 우대 5%"
-                            : "플랫폼 탐색 9%"}
-                        </span>
+                        {feeInfo.feePayer === "host" ? (
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                            수수료 호스트 부담 · 추가 0원
+                          </span>
+                        ) : (
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                              feeInfo.feeRatePct === 5
+                                ? "bg-emerald-50 text-emerald-700"
+                                : "bg-black/[0.05] text-[#474B52]"
+                            }`}
+                          >
+                            {feeInfo.feeRatePct === 5
+                              ? "공유 링크 우대 5%"
+                              : "플랫폼 탐색 9%"}
+                          </span>
+                        )}
                       </div>
 
-                      <div className="space-y-1.5 text-[12px]">
-                        <div className="flex justify-between text-[#474B52]">
-                          <span>참가비 (호스트 전액 정산)</span>
-                          <span className="font-medium text-[#131517]">
-                            {feeInfo.basePriceKrw.toLocaleString("ko-KR")}원
-                          </span>
+                      {feeInfo.feePayer === "host" ? (
+                        <div className="space-y-1.5 text-[12px]">
+                          <p className="text-[12px] font-medium text-emerald-800">
+                            표시가 그대로 결제 (플랫폼 수수료 호스트 부담 · 추가 0원)
+                          </p>
+                          <div className="flex justify-between border-t border-black/[0.06] pt-2 font-display text-[15px] font-extrabold text-[#111315]">
+                            <span>총 결제 금액</span>
+                            <span>{feeInfo.totalKrw.toLocaleString("ko-KR")}원</span>
+                          </div>
                         </div>
-                        <div className="flex justify-between text-[#696D73]">
-                          <span>{feeInfo.feeLabel}</span>
-                          <span>+{feeInfo.platformFeeKrw.toLocaleString("ko-KR")}원</span>
+                      ) : (
+                        <div className="space-y-1.5 text-[12px]">
+                          <div className="flex justify-between text-[#474B52]">
+                            <span>참가비 (호스트 전액 정산)</span>
+                            <span className="font-medium text-[#111315]">
+                              {feeInfo.basePriceKrw.toLocaleString("ko-KR")}원
+                            </span>
+                          </div>
+                          <div className="flex justify-between text-[#5C6066]">
+                            <span>{feeInfo.feeLabel}</span>
+                            <span>+{feeInfo.platformFeeKrw.toLocaleString("ko-KR")}원</span>
+                          </div>
+                          <div className="flex justify-between border-t border-black/[0.06] pt-2 font-display text-[15px] font-extrabold text-[#111315]">
+                            <span>총 결제 금액</span>
+                            <span>{feeInfo.totalKrw.toLocaleString("ko-KR")}원</span>
+                          </div>
                         </div>
-                        <div className="flex justify-between border-t border-black/[0.06] pt-2 text-[14px] font-semibold text-[#131517]">
-                          <span>총 결제 금액</span>
-                          <span>{feeInfo.totalKrw.toLocaleString("ko-KR")}원</span>
-                        </div>
-                      </div>
+                      )}
 
                       <div className="grid grid-cols-2 gap-1.5 pt-1">
                         {PAYMENT_OPTIONS.map((pm) => (
