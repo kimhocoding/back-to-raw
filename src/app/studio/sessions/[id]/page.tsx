@@ -58,6 +58,9 @@ export default function HostSessionConsolePage() {
   const sessionId = params.id;
 
   const {
+    isLiveMode,
+    isAuthenticated,
+    openAuthModal,
     registrations,
     getSessionById,
     getOccurrencesBySessionId,
@@ -167,10 +170,75 @@ export default function HostSessionConsolePage() {
     );
   }
 
+  if (isLiveMode && !isAuthenticated) {
+    return (
+      <div className="mx-auto max-w-xl px-4 pt-16 sm:px-6 text-center">
+        <div className="rounded-[24px] border border-black/[0.06] bg-white p-8 sm:p-10 shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-black/[0.05] px-3 py-1 text-[11px] font-semibold text-[#696D73]">
+            <Lock className="h-3 w-3" /> 호스트 · 운영진 전용 콘솔
+          </span>
+          <h1 className="mt-4 text-[22px] font-semibold tracking-tight text-[#131517]">
+            로그인이 필요한 페이지입니다
+          </h1>
+          <p className="mt-2 text-[14px] leading-relaxed text-[#696D73]">
+            세션 명단과 출석부, 정산 내역은 호스트 또는 초대된 공동 운영진만 확인할 수 있습니다.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => openAuthModal("호스트 운영 콘솔에 접근하려면 로그인해 주세요.")}
+              className="inline-flex items-center justify-center rounded-xl bg-[#131517] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#2C2F33]"
+            >
+              5초 로그인하기
+            </button>
+            <Link
+              href={`/s/${session.slug}`}
+              className="inline-flex items-center justify-center rounded-xl border border-black/[0.1] bg-white px-4 py-2.5 text-[13px] font-medium text-[#131517] hover:border-black/25"
+            >
+              세션 상세 보기
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const effectiveAnnouncement = announcementDraft ?? session.hostAnnouncement ?? "";
   const owner = isSessionOwner(session.id);
   const manager = canManageSession(session.id);
   const staff = canStaffSession(session.id);
+
+  if (!staff) {
+    return (
+      <div className="mx-auto max-w-xl px-4 pt-16 sm:px-6 text-center">
+        <div className="rounded-[24px] border border-black/[0.06] bg-white p-8 sm:p-10 shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-3 py-1 text-[11px] font-semibold text-rose-700">
+            <Lock className="h-3 w-3" /> 접근 권한 제한
+          </span>
+          <h1 className="mt-4 text-[20px] font-semibold tracking-tight text-[#131517]">
+            이 세션의 호스트 또는 공동 운영진만 접근할 수 있습니다.
+          </h1>
+          <p className="mt-2 text-[13px] leading-relaxed text-[#696D73]">
+            공동 운영진으로 초대받으셨다면 호스트에게 받은 초대 링크를 먼저 수락해 주세요.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+            <Link
+              href="/studio"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#131517] px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-[#2C2F33]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" /> 내 스튜디오로
+            </Link>
+            <Link
+              href={`/s/${session.slug}`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.1] bg-white px-4 py-2.5 text-[13px] font-medium text-[#131517] hover:border-black/25"
+            >
+              세션 상세 페이지 <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
   const pillar = PILLAR_CONFIG[session.pillar ?? "event"];
   const schedule = SCHEDULE_TYPE_CONFIG[session.scheduleType ?? "short"];
   const isRegular = session.scheduleType === "regular";
@@ -205,7 +273,9 @@ export default function HostSessionConsolePage() {
       `👥 정원: ${counts.confirmed}/${session.capacity}명`,
       ...(effectiveAnnouncement ? [`📢 공지: ${effectiveAnnouncement}`] : []),
       "",
-      `👉 공유 링크 우대 신청: ${url}`,
+      session.pricingType === "paid"
+        ? `👉 공유 링크 신청 (공유 우대 5%): ${url}`
+        : `👉 5초 만에 참여 신청: ${url}`,
     ];
     navigator.clipboard?.writeText(lines.join("\n"));
     showToast("카톡 단톡방 공지 양식이 복사되었습니다!", "volt");
@@ -317,7 +387,11 @@ export default function HostSessionConsolePage() {
   const handleCopyReinvite = () => {
     const url = `${window.location.origin}/s/${session.slug}?ref=host`;
     const names = confirmedRegs.map((r) => `${r.applicantName}님`).slice(0, 5).join(", ");
-    const msg = `[Back to Raw] 지난 세션 함께해 주셔서 감사했습니다! 🙌\n다음 회차도 공유 링크 우대(5%)로 바로 합류하세요.\n${session.title}\n👉 ${url}${
+    const feePitch =
+      session.pricingType === "paid"
+        ? "다음 회차도 공유 링크(공유 우대 5%)로 바로 합류하세요."
+        : "다음 회차도 아래 링크로 5초 만에 합류하세요.";
+    const msg = `[Back to Raw] 지난 세션 함께해 주셔서 감사했습니다! 🙌\n${feePitch}\n${session.title}\n👉 ${url}${
       names ? `\n(대상: ${names}${confirmedRegs.length > 5 ? ` 외 ${confirmedRegs.length - 5}명` : ""})` : ""
     }`;
     navigator.clipboard?.writeText(msg);

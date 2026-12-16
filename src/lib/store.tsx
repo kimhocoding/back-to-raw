@@ -333,7 +333,7 @@ function mapSessionRow(
     isSponsored: Boolean(row.is_sponsored),
     recurrenceLabel: row.recurrence_label ?? "",
     nextOccurrenceAt: row.next_occurrence_at ?? row.starts_at,
-    inviteCode: row.invite_code ?? "",
+    hasInviteCode: Boolean(row.has_invite_code),
     cancelDeadlineHours: Number(row.cancel_deadline_hours ?? 24),
     pricingType: row.pricing_type,
     priceKrw: Number(row.price_krw ?? 0),
@@ -564,7 +564,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             .select("*")
             .order("created_at", { ascending: false }),
           supabase.from("follows").select("host_id").eq("user_id", uid),
-          supabase.from("session_private_info").select("*"),
+          supabase
+            .from("session_private_info")
+            .select("session_id, openchat_url, exact_meeting_note"),
           supabase.from("occurrence_checkins").select("*"),
           supabase
             .from("session_cohosts")
@@ -1236,9 +1238,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
         const res = data as {
           ok: boolean;
+          message?: string;
           promoted_name?: string | null;
           promoted_status?: string | null;
         };
+        if (!res.ok) {
+          showToast(res.message || "취소할 수 없습니다.", "error");
+          return;
+        }
         await refreshData();
         showToast(
           res.promoted_name
@@ -1380,7 +1387,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             approval_required: Boolean(input.approvalRequired),
             is_sponsored: Boolean(input.isSponsored),
             recurrence_label: input.recurrenceLabel ?? "",
-            invite_code: input.inviteCode?.trim() ?? "",
+            has_invite_code: Boolean(input.inviteCode?.trim()),
             cancel_deadline_hours: input.cancelDeadlineHours ?? 24,
             next_occurrence_at: input.startsAt,
             pricing_type: input.pricingType,
@@ -1414,6 +1421,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           session_id: sessRow.id,
           openchat_url: input.openchatUrl,
           exact_meeting_note: input.exactMeetingNote,
+          invite_code: input.inviteCode?.trim() ?? "",
         });
 
         // If regular schedule, insert multi-week occurrences
@@ -1474,6 +1482,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         approvalRequired: origin.approvalRequired,
         isSponsored: origin.isSponsored,
         recurrenceLabel: origin.recurrenceLabel,
+        cancelDeadlineHours: origin.cancelDeadlineHours,
         pricingType: origin.pricingType,
         priceKrw: origin.priceKrw,
         bankAccountNotice: origin.bankAccountNotice,

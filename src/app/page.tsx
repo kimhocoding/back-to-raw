@@ -219,59 +219,59 @@ export default function DiscoverPage() {
   })();
 
   return (
-    <div className="mx-auto max-w-5xl px-4 sm:px-6 space-y-14">
+    <div className="mx-auto max-w-5xl px-4 sm:px-6 space-y-8 sm:space-y-10">
       {/* ============================================================ */}
-      {/* 1. EXACT LUMA.COM CENTERED HERO SECTION                      */}
+      {/* 1. EDITORIAL COMPACT HERO SECTION                            */}
       {/* ============================================================ */}
-      <section className="mx-auto max-w-3xl pt-12 pb-4 text-center sm:pt-16">
-        <div className="space-y-5">
-          <p className="text-[14px] font-medium text-[#696D73]">
+      <section className="mx-auto max-w-3xl pt-7 pb-1 text-center sm:pt-10 sm:pb-2">
+        <div className="space-y-3.5 sm:space-y-4">
+          <p className="text-[12px] sm:text-[13px] font-medium tracking-[0.04em] text-[#696D73]">
             Return to Raw Energy
           </p>
 
-          <h1 className="break-keep text-[34px] sm:text-[52px] font-semibold leading-[1.15] tracking-[-0.035em] text-[#131517]">
+          <h1 className="break-keep text-[30px] sm:text-[46px] font-semibold leading-[1.15] tracking-[-0.035em] text-[#131517]">
             살아있는 에너지가 모이는 공간
             <br />
             <span className="luma-gradient-text">여기서 시작</span>
           </h1>
 
-          <p className="mx-auto max-w-lg break-keep text-[16px] leading-[1.65] text-[#696D73]">
+          <p className="mx-auto max-w-lg break-keep text-[14px] sm:text-[15px] leading-[1.6] text-[#696D73]">
             러닝·트레일·하이킹·HYROX·리커버리 세션을 발견하고 5초 만에 참여하세요.
             호스트와 크루는 평생 월 0원으로 신청·면책·출석을 한 번에 운영합니다.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+            <a
+              href="#discover"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#131517] px-5 py-2.5 text-[14px] font-medium text-white shadow-sm transition hover:bg-[#2C2F33]"
+            >
+              이번 주 세션 탐색 ({openSessions.length})
+              <ArrowRight className="h-4 w-4 text-white/75" />
+            </a>
             <Link
               href="/studio/new"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#131517] px-5 py-3 text-[14px] font-medium text-white shadow-sm transition hover:bg-[#2C2F33]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-black/[0.05] px-5 py-2.5 text-[14px] font-medium text-[#131517] transition hover:bg-black/[0.09]"
             >
-              첫 세션 만들기
-            </Link>
-            <Link
-              href="/sessions"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-black/[0.05] px-5 py-3 text-[14px] font-medium text-[#131517] transition hover:bg-black/[0.09]"
-            >
-              전체 세션 보기 ({openSessions.length})
-              <ArrowRight className="h-4 w-4 text-[#696D73]" />
+              호스트 무료 시작 · 월 0원
             </Link>
           </div>
         </div>
       </section>
 
       {/* ============================================================ */}
-      {/* 2. LUMA.COM/DISCOVER — BROWSE BY CATEGORY                    */}
+      {/* 2. COMPACT CATEGORY QUICK BAR                                */}
       {/* ============================================================ */}
-      <section className="space-y-4 border-t border-black/[0.06] pt-10">
-        <div>
-          <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#131517]">
+      <section className="space-y-3 border-t border-black/[0.06] pt-6">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-[16px] sm:text-[18px] font-semibold tracking-[-0.02em] text-[#131517]">
             카테고리별 탐색
           </h2>
-          <p className="mt-0.5 text-[14px] text-[#696D73]">
-            관심 있는 스포츠 종목의 이번 주 세션을 바로 찾아보세요.
+          <p className="hidden sm:block text-[13px] text-[#696D73]">
+            관심 종목을 누르면 바로 세션 목록으로 이동합니다.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           {categories.map((cat) => {
             const Icon = cat.icon;
             const active = sportFilter === cat.filter;
@@ -280,23 +280,25 @@ export default function DiscoverPage() {
                 key={cat.name}
                 type="button"
                 onClick={() => selectCategory(cat.filter)}
-                className={`group flex flex-col items-start rounded-2xl border p-4 text-left transition ${
+                className={`group flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 sm:px-3.5 sm:py-3 text-left transition ${
                   active
                     ? "border-[#131517] bg-white shadow-sm"
                     : "border-black/[0.06] bg-white hover:border-black/[0.15] hover:shadow-[0_6px_20px_-10px_rgba(0,0,0,0.1)]"
                 }`}
               >
                 <span
-                  className={`flex h-9 w-9 items-center justify-center rounded-xl ${cat.iconBg} ${cat.iconColor}`}
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${cat.iconBg} ${cat.iconColor}`}
                 >
                   <Icon className="h-4 w-4" />
                 </span>
-                <span className="mt-3 text-[15px] font-semibold text-[#131517]">
-                  {cat.name}
-                </span>
-                <span className="mt-0.5 text-[12px] text-[#696D73]">
-                  {cat.count}개 세션 오픈
-                </span>
+                <div className="min-w-0">
+                  <span className="block truncate text-[13px] sm:text-[14px] font-semibold text-[#131517]">
+                    {cat.name}
+                  </span>
+                  <span className="block text-[11px] text-[#696D73]">
+                    {cat.count}개 오픈
+                  </span>
+                </div>
               </button>
             );
           })}
@@ -306,7 +308,7 @@ export default function DiscoverPage() {
       {/* ============================================================ */}
       {/* 3. EXACT LUMA DATE TIMELINE PREVIEW + VIEW ALL SESSIONS      */}
       {/* ============================================================ */}
-      <section id="discover" className="scroll-mt-20 space-y-5 border-t border-black/[0.06] pt-10">
+      <section id="discover" className="scroll-mt-20 space-y-4 border-t border-black/[0.06] pt-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-[12px] font-medium text-[#696D73]">
@@ -419,7 +421,7 @@ export default function DiscoverPage() {
 
         {/* Region + Sport Filter Pills */}
         <div className="space-y-2">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar scroll-fade-x">
             {REGION_GROUPS.map((r) => {
               const active = regionFilter === r.id;
               return (
@@ -440,7 +442,7 @@ export default function DiscoverPage() {
             })}
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar scroll-fade-x">
             {SPORT_FILTERS.map((item) => {
               const active = sportFilter === item.id;
               return (
@@ -461,7 +463,7 @@ export default function DiscoverPage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar scroll-fade-x">
               {(
                 [
                   { id: "all", label: "전체 시간" },
@@ -474,7 +476,7 @@ export default function DiscoverPage() {
                   key={tf.id}
                   type="button"
                   onClick={() => setTimeFilter(tf.id)}
-                  className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
                     timeFilter === tf.id
                       ? "bg-[#131517] text-white"
                       : "bg-black/[0.04] text-[#696D73] hover:text-[#131517]"
@@ -484,7 +486,7 @@ export default function DiscoverPage() {
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar scroll-fade-x">
               {(
                 [
                   { id: "all", label: "전체 가격" },
@@ -498,10 +500,10 @@ export default function DiscoverPage() {
                   key={pf.id}
                   type="button"
                   onClick={() => setPriceFilter(pf.id)}
-                  className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
                     priceFilter === pf.id
-                      ? "bg-black/[0.1] text-[#131517] font-semibold"
-                      : "text-[#696D73] hover:bg-black/[0.04] hover:text-[#131517]"
+                      ? "bg-[#131517] text-white"
+                      : "border border-black/[0.07] bg-white text-[#696D73] hover:text-[#131517]"
                   }`}
                 >
                   {pf.label}

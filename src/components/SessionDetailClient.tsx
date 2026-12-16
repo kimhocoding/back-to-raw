@@ -46,6 +46,7 @@ import {
   formatSessionDate,
   formatTimeOnly,
   getStatusLabel,
+  isCancelDeadlinePassed,
 } from "@/lib/format";
 import { CheckinPassModal } from "./CheckinPassModal";
 import { FlashEventModal } from "./FlashEventModal";
@@ -163,7 +164,10 @@ export function SessionDetailClient({ slug }: { slug: string }) {
   );
   const needsPaymentMethod =
     session.pricingType === "paid" || session.pricingType === "deposit";
-  const requiresInviteCode = Boolean(session.inviteCode?.trim()) && !isStaff;
+  const requiresInviteCode = Boolean(session.hasInviteCode) && !isStaff;
+  const cancelDeadlinePassed = myReg
+    ? isCancelDeadlinePassed(session, myReg.status)
+    : false;
 
   const isParentMember = Boolean(
     parentSession &&
@@ -201,9 +205,13 @@ export function SessionDetailClient({ slug }: { slug: string }) {
 
   const handleInviteFriend = () => {
     const shareUrl = `${window.location.origin}/s/${session.slug}?ref=host`;
+    const ctaLine =
+      session.pricingType === "paid"
+        ? `👉 공유 링크 신청 (공유 우대 5%): ${shareUrl}`
+        : `👉 5초 만에 참여 신청: ${shareUrl}`;
     const inviteText = `[Back to Raw] 같이 뛸래요? 🔥\n${session.title}\n📅 ${formatSessionDate(
       session.startsAt
-    )} · 📍 ${session.locationName}\n👉 공유 링크 우대 신청: ${shareUrl}`;
+    )} · 📍 ${session.locationName}\n${ctaLine}`;
     navigator.clipboard?.writeText(inviteText);
     showToast("친구 초대 문구와 공유 링크가 복사되었습니다! 카톡에 바로 붙여넣으세요.", "volt");
   };
@@ -357,23 +365,13 @@ export function SessionDetailClient({ slug }: { slug: string }) {
         </div>
       </div>
 
-      {/* MOBILE FIRST-SCREEN HEADER (Visible on <lg so Title + Date + Location show immediately above fold) */}
+      {/* MOBILE FIRST-SCREEN HEADER (Compact title + 16:10 cover + CTA, zero duplicate date/location) */}
       <div className="mb-5 space-y-3 lg:hidden">
         {badgeRow}
         <h1 className="break-keep text-[26px] font-semibold leading-[1.2] tracking-[-0.03em] text-[#131517]">
           {session.title}
         </h1>
         <p className="break-keep text-[14px] text-[#696D73]">{session.subtitle}</p>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] font-medium text-[#474B52]">
-          <span className="inline-flex items-center gap-1.5">
-            <Calendar className="h-3.5 w-3.5 text-[#959AA1]" />
-            {formatSessionDate(session.startsAt)}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <MapPin className="h-3.5 w-3.5 text-[#959AA1]" />
-            {session.locationName}
-          </span>
-        </div>
         <div className="overflow-hidden rounded-[20px] border border-black/[0.07] bg-white shadow-sm">
           <div className="aspect-[16/10] w-full bg-[#F3F4F6]">
             <img
@@ -474,7 +472,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                       ))}
                   </div>
                   <span className="text-[12px] text-[#696D73]">
-                    현재 <strong className="text-[#131517]">{occupied}명</strong>이 참여를 확정했습니다
+                    현재 <strong className="text-[#131517]">{occupied}명</strong>이 참여 중입니다
                   </span>
                 </div>
               )}
@@ -493,20 +491,24 @@ export function SessionDetailClient({ slug }: { slug: string }) {
             <p className="mt-2 break-keep text-[15px] text-[#696D73]">{session.subtitle}</p>
           </div>
 
-          {/* Psychological Barrier-Relief Badges */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-black/[0.07] bg-white px-3 py-1 text-[12px] font-medium text-[#474B52]">
-              <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+          {/* Restrained Single-Line Inline Barrier-Relief Meta Bar */}
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl bg-black/[0.03] px-3.5 py-2 text-[12px] text-[#474B52]">
+            <span className="inline-flex items-center gap-1 font-medium text-[#131517]">
+              <Sparkles className="h-3.5 w-3.5 text-[#C85A32]" />
               혼자 참여 환영
             </span>
             {isBeginnerFriendly && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-black/[0.07] bg-white px-3 py-1 text-[12px] font-medium text-[#474B52]">
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                초보자 가이드 포함
-              </span>
+              <>
+                <span className="text-black/20">·</span>
+                <span className="inline-flex items-center gap-1">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                  초보자 가이드 포함
+                </span>
+              </>
             )}
-            <span className="inline-flex items-center gap-1 rounded-full border border-black/[0.07] bg-white px-3 py-1 text-[12px] font-medium text-[#474B52]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#131517]" />
+            <span className="text-black/20">·</span>
+            <span className="inline-flex items-center gap-1">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#696D73]" />
               안전 면책 · 출석 신뢰 운영
             </span>
           </div>
@@ -714,16 +716,25 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                       onClick={handleInviteFriend}
                       className="inline-flex items-center gap-1.5 rounded-xl bg-black/[0.05] px-3.5 py-2 text-[12px] font-semibold text-[#131517] hover:bg-black/[0.1]"
                     >
-                      <UserPlus className="h-3.5 w-3.5" /> 친구 1초 초대하기 (공유 우대 5%)
+                      <UserPlus className="h-3.5 w-3.5" />
+                      {session.pricingType === "paid"
+                        ? "친구 1초 초대하기 (공유 우대 5%)"
+                        : "친구 1초 초대하기"}
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => void cancelMyRegistration(myReg.id)}
-                      className="text-[12px] font-medium text-[#959AA1] hover:text-rose-600"
-                    >
-                      신청 취소하기
-                    </button>
+                    {cancelDeadlinePassed ? (
+                      <span className="text-[11px] font-medium text-[#959AA1]">
+                        취소 마감 (시작 {session.cancelDeadlineHours}시간 전 · 호스트 문의)
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void cancelMyRegistration(myReg.id)}
+                        className="text-[12px] font-medium text-[#959AA1] hover:text-rose-600"
+                      >
+                        신청 취소하기
+                      </button>
+                    )}
                   </div>
                 </div>
               ) : (

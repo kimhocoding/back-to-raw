@@ -114,7 +114,7 @@ export interface SessionItem {
   isSponsored: boolean;
   recurrenceLabel: string;
   nextOccurrenceAt?: string | null;
-  inviteCode?: string;
+  hasInviteCode?: boolean;
   cancelDeadlineHours?: number;
   pricingType: PricingType;
   priceKrw: number;

@@ -16,7 +16,12 @@ import {
   X,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
-import { formatSessionDate, getStatusLabel, buildGoogleCalendarUrl } from "@/lib/format";
+import {
+  formatSessionDate,
+  getStatusLabel,
+  buildGoogleCalendarUrl,
+  isCancelDeadlinePassed,
+} from "@/lib/format";
 import { CheckinPassModal } from "@/components/CheckinPassModal";
 import { RegistrationItem, SessionItem } from "@/lib/types";
 
@@ -293,6 +298,7 @@ export default function MyActivityPage() {
               );
               const isConfirmed =
                 reg.status === "confirmed" || reg.status === "attended";
+              const cancelClosed = isCancelDeadlinePassed(session, reg.status);
 
               return (
                 <div
@@ -368,13 +374,22 @@ export default function MyActivityPage() {
                     >
                       <Calendar className="h-3.5 w-3.5" /> 구글 캘린더
                     </a>
-                    <button
-                      type="button"
-                      onClick={() => void cancelMyRegistration(reg.id)}
-                      className="rounded-xl px-3 py-2 text-[12px] font-medium text-[#696D73] hover:bg-rose-50 hover:text-rose-600"
-                    >
-                      취소
-                    </button>
+                    {cancelClosed ? (
+                      <span
+                        title={`시작 ${session.cancelDeadlineHours}시간 전 취소 마감`}
+                        className="inline-flex items-center rounded-xl bg-black/[0.04] px-3 py-2 text-[11px] font-medium text-[#959AA1]"
+                      >
+                        취소 마감 ({session.cancelDeadlineHours}h 전)
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void cancelMyRegistration(reg.id)}
+                        className="rounded-xl px-3 py-2 text-[12px] font-medium text-[#696D73] hover:bg-rose-50 hover:text-rose-600"
+                      >
+                        취소
+                      </button>
+                    )}
                   </div>
                 </div>
               );

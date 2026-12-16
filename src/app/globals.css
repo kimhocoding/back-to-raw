@@ -29,25 +29,27 @@ body {
   background-color: #ffffff;
   color: var(--ink-primary);
   color-scheme: light;
+  word-break: keep-all;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Signature Luma soft atmospheric top ambient wash */
+/* Back to Raw editorial warm off-white & stone single-family ambient wash */
 .luma-page-bg {
   background-color: #fafafa;
-  background-image:
-    radial-gradient(ellipse 60% 340px at 18% 0%, rgba(255, 206, 178, 0.28) 0%, transparent 72%),
-    radial-gradient(ellipse 55% 340px at 52% 0%, rgba(214, 198, 255, 0.22) 0%, transparent 72%),
-    radial-gradient(ellipse 55% 340px at 86% 0%, rgba(180, 232, 224, 0.28) 0%, transparent 72%);
+  background-image: radial-gradient(
+    ellipse 70% 280px at 50% 0%,
+    rgba(218, 204, 188, 0.22) 0%,
+    rgba(245, 240, 234, 0.08) 55%,
+    transparent 82%
+  );
   background-repeat: no-repeat;
 }
 
-/* Signature Luma Hero gradient text */
+/* Back to Raw restrained terracotta editorial accent */
 .luma-gradient-text {
-  background: linear-gradient(96deg, #2563eb 0%, #9333ea 48%, #f97316 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: #c85a32;
 }
 
 /* Soft ticket stub notches */
@@ -78,4 +80,11 @@ body {
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Subtle right-edge fade hint for horizontally scrollable filter bars */
+.scroll-fade-x {
+  -webkit-mask-image: linear-gradient(to right, black 88%, transparent 100%);
+  mask-image: linear-gradient(to right, black 88%, transparent 100%);
+  padding-right: 1.25rem;
 }

@@ -58,7 +58,7 @@ export default function HostsDirectoryPage() {
       </div>
 
       {/* Clean Pills */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar scroll-fade-x">
         {HOST_FILTERS.map((f) => (
           <button
             key={f.id}

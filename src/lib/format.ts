@@ -112,6 +112,18 @@ export function getStatusLabel(
   }
 }
 
+export function isCancelDeadlinePassed(
+  session: Pick<SessionItem, "startsAt" | "cancelDeadlineHours">,
+  status: RegistrationStatus
+): boolean {
+  if (status !== "confirmed") return false;
+  const deadlineHours = session.cancelDeadlineHours ?? 0;
+  if (deadlineHours <= 0) return false;
+  const deadlineMs =
+    new Date(session.startsAt).getTime() - deadlineHours * 60 * 60 * 1000;
+  return Date.now() > deadlineMs;
+}
+
 export function matchesTimeSlot(iso: string, slot: TimeSlotFilter): boolean {
   if (slot === "all") return true;
   const d = new Date(iso);

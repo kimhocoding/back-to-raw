@@ -137,6 +137,9 @@ function AllSessionsInner({
   const [sportFilter, setSportFilter] = useState<"all" | SportCategory>(initialSport);
   const [timeFilter, setTimeFilter] = useState<TimeSlotFilter>("all");
   const [priceFilter, setPriceFilter] = useState<"all" | PricingType>("all");
+  const [showDetailFilters, setShowDetailFilters] = useState(
+    initialSchedule !== "all"
+  );
   const [locating, setLocating] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>("soonest");
   const [viewMode, setViewMode] = useState<"timeline" | "grid">("timeline");
@@ -229,9 +232,13 @@ function AllSessionsInner({
 
   const activeRegionObj = REGION_GROUPS.find((r) => r.id === regionFilter);
   const activePillarCfg = pillarFilter !== "all" ? PILLAR_CONFIG[pillarFilter] : null;
+  const detailFilterCount =
+    (scheduleFilter !== "all" ? 1 : 0) +
+    (timeFilter !== "all" ? 1 : 0) +
+    (priceFilter !== "all" ? 1 : 0);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pt-8 sm:px-6 space-y-6">
+    <div className="mx-auto max-w-5xl px-4 pt-6 sm:px-6 space-y-5">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -299,10 +306,10 @@ function AllSessionsInner({
         </div>
       </div>
 
-      {/* Multi-Axis Minimal Filter Panel */}
-      <div className="rounded-2xl border border-black/[0.06] bg-white p-4 space-y-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          {/* 3-Pillar Segment */}
+      {/* Multi-Axis Slim Filter Panel (2 core rows + collapsible detail filters) */}
+      <div className="rounded-2xl border border-black/[0.06] bg-white p-3.5 sm:p-4 space-y-3 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+        {/* Row 1: 3-Pillar Segment + Search + Detail Filter Toggle */}
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="grid grid-cols-4 gap-1 rounded-xl bg-black/[0.05] p-1">
             {PILLAR_TABS.map((tab) => {
               const active = pillarFilter === tab.id;
@@ -314,7 +321,7 @@ function AllSessionsInner({
                     setPillarFilter(tab.id);
                     setVisibleLimit(12);
                   }}
-                  className={`rounded-lg px-3 py-1.5 text-[12px] sm:text-[13px] font-semibold transition ${
+                  className={`rounded-lg px-2.5 py-1.5 text-[12px] sm:text-[13px] font-semibold transition ${
                     active
                       ? "bg-white text-[#131517] shadow-sm"
                       : "text-[#696D73] hover:text-[#131517]"
@@ -331,39 +338,49 @@ function AllSessionsInner({
             })}
           </div>
 
-          {/* Short vs Regular Tag Filter */}
-          <div className="inline-flex items-center gap-1 rounded-xl border border-black/[0.07] bg-[#FAFAFA] p-1 self-start sm:self-auto">
-            {SCHEDULE_FILTERS.map((sf) => {
-              const active = scheduleFilter === sf.id;
-              return (
-                <button
-                  key={sf.id}
-                  type="button"
-                  onClick={() => {
-                    setScheduleFilter(sf.id);
-                    setVisibleLimit(12);
-                  }}
-                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[12px] font-medium transition ${
-                    active
-                      ? "bg-[#131517] text-white"
-                      : "text-[#696D73] hover:text-[#131517]"
-                  }`}
-                >
-                  {sf.id === "regular" && <Repeat className="h-3 w-3" />}
-                  {sf.label}
-                </button>
-              );
-            })}
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 sm:w-52 sm:flex-none">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#959AA1]" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setVisibleLimit(12);
+                }}
+                placeholder="지역, 호스트, 코스 검색..."
+                className="w-full rounded-full border border-black/[0.08] bg-[#FAFAFA] py-1.5 pl-8.5 pr-3 text-[12px] sm:text-[13px] outline-none placeholder:text-[#959AA1] transition focus:border-black/25 focus:bg-white"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowDetailFilters((v) => !v)}
+              aria-expanded={showDetailFilters}
+              className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-medium transition ${
+                showDetailFilters || detailFilterCount > 0
+                  ? "border-[#131517] bg-[#131517] text-white"
+                  : "border-black/[0.09] bg-white text-[#474B52] hover:border-black/25 hover:text-[#131517]"
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              세부 필터
+              {detailFilterCount > 0 && (
+                <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-white/20 px-1 text-[10px] font-semibold text-white">
+                  {detailFilterCount}
+                </span>
+              )}
+            </button>
           </div>
         </div>
 
-        {/* Region + Geolocation Row */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+        {/* Row 2: Geolocation + Region Pills + Sport Pills (Unified rounded-full with scroll-fade-x) */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar scroll-fade-x">
           <button
             type="button"
             disabled={locating}
             onClick={handleLocateMe}
-            className="shrink-0 inline-flex items-center gap-1 rounded-full border border-black/[0.12] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#131517] transition hover:border-black/30 disabled:opacity-60"
+            className="shrink-0 inline-flex items-center gap-1 rounded-full border border-black/[0.14] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#131517] transition hover:border-black/30 disabled:opacity-60"
           >
             {locating ? (
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -394,88 +411,104 @@ function AllSessionsInner({
               </button>
             );
           })}
-        </div>
 
-        {/* Time Slot + Price Filters Row */}
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-t border-black/[0.05] pt-3">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            <Clock className="h-3.5 w-3.5 shrink-0 text-[#959AA1]" />
-            {TIME_FILTERS.map((tf) => (
+          <span className="mx-1 h-4 w-px shrink-0 bg-black/[0.1]" aria-hidden="true" />
+
+          {SPORT_FILTERS.map((item) => {
+            const active = sportFilter === item.id;
+            return (
               <button
-                key={tf.id}
+                key={item.id}
                 type="button"
                 onClick={() => {
-                  setTimeFilter(tf.id);
+                  setSportFilter(item.id);
                   setVisibleLimit(12);
                 }}
-                className={`shrink-0 rounded-lg px-2.5 py-1 text-[12px] font-medium transition ${
-                  timeFilter === tf.id
+                className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] font-medium transition ${
+                  active
                     ? "bg-[#131517] text-white"
-                    : "bg-black/[0.04] text-[#696D73] hover:text-[#131517]"
+                    : "border border-black/[0.07] bg-white text-[#696D73] hover:border-black/[0.18] hover:text-[#131517]"
                 }`}
               >
-                {tf.label}
+                {item.label}
               </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            {PRICE_FILTERS.map((pf) => (
-              <button
-                key={pf.id}
-                type="button"
-                onClick={() => {
-                  setPriceFilter(pf.id);
-                  setVisibleLimit(12);
-                }}
-                className={`shrink-0 rounded-lg px-2.5 py-1 text-[12px] font-medium transition ${
-                  priceFilter === pf.id
-                    ? "bg-black/[0.1] text-[#131517] font-semibold"
-                    : "text-[#696D73] hover:bg-black/[0.04] hover:text-[#131517]"
-                }`}
-              >
-                {pf.label}
-              </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
 
-        {/* Sport + Search Row */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-black/[0.05] pt-3">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            {SPORT_FILTERS.map((item) => {
-              const active = sportFilter === item.id;
-              return (
+        {/* Collapsible Detail Filters (Schedule + Time Slot + Price, unified rounded-full pills) */}
+        {showDetailFilters && (
+          <div className="space-y-2.5 border-t border-black/[0.06] pt-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-[11px] font-semibold text-[#959AA1]">운영 주기</span>
+              {SCHEDULE_FILTERS.map((sf) => {
+                const active = scheduleFilter === sf.id;
+                return (
+                  <button
+                    key={sf.id}
+                    type="button"
+                    onClick={() => {
+                      setScheduleFilter(sf.id);
+                      setVisibleLimit(12);
+                    }}
+                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[12px] font-medium transition ${
+                      active
+                        ? "bg-[#131517] text-white"
+                        : "border border-black/[0.07] bg-white text-[#696D73] hover:text-[#131517]"
+                    }`}
+                  >
+                    {sf.id === "regular" && <Repeat className="h-3 w-3" />}
+                    {sf.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-x">
+              <span className="mr-1 shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold text-[#959AA1]">
+                <Clock className="h-3 w-3" /> 시간대
+              </span>
+              {TIME_FILTERS.map((tf) => (
                 <button
-                  key={item.id}
+                  key={tf.id}
                   type="button"
                   onClick={() => {
-                    setSportFilter(item.id);
+                    setTimeFilter(tf.id);
                     setVisibleLimit(12);
                   }}
                   className={`shrink-0 rounded-full px-3 py-1 text-[12px] font-medium transition ${
-                    active
+                    timeFilter === tf.id
                       ? "bg-[#131517] text-white"
-                      : "border border-black/[0.07] bg-white text-[#696D73] hover:border-black/[0.16] hover:text-[#131517]"
+                      : "border border-black/[0.07] bg-white text-[#696D73] hover:text-[#131517]"
                   }`}
                 >
-                  {item.label}
+                  {tf.label}
                 </button>
-              );
-            })}
-          </div>
+              ))}
+            </div>
 
-          <div className="relative w-full sm:w-60">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#959AA1]" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="지역, 호스트, 코스 검색..."
-              className="w-full rounded-xl border border-black/[0.08] bg-[#FAFAFA] py-1.5 pl-8.5 pr-3 text-[13px] outline-none placeholder:text-[#959AA1] transition focus:border-black/25 focus:bg-white"
-            />
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-x">
+              <span className="mr-1 shrink-0 text-[11px] font-semibold text-[#959AA1]">가격·유형</span>
+              {PRICE_FILTERS.map((pf) => (
+                <button
+                  key={pf.id}
+                  type="button"
+                  onClick={() => {
+                    setPriceFilter(pf.id);
+                    setVisibleLimit(12);
+                  }}
+                  className={`shrink-0 rounded-full px-3 py-1 text-[12px] font-medium transition ${
+                    priceFilter === pf.id
+                      ? "bg-[#131517] text-white"
+                      : "border border-black/[0.07] bg-white text-[#696D73] hover:text-[#131517]"
+                  }`}
+                >
+                  {pf.label}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Results */}

@@ -74,8 +74,8 @@ export default function NewSessionPage() {
   const [inviteCode, setInviteCode] = useState("");
   const [cancelDeadlineHours, setCancelDeadlineHours] = useState(24);
   const [sessionType, setSessionType] = useState<SessionType>("influencer");
-  const [pricingType, setPricingType] = useState<PricingType>("deposit");
-  const [priceKrw, setPriceKrw] = useState(10000);
+  const [pricingType, setPricingType] = useState<PricingType>("free");
+  const [priceKrw, setPriceKrw] = useState(0);
   const [posterUrl, setPosterUrl] = useState("/posters/run-club.jpg");
   const [title, setTitle] = useState("");
   const [subtitle, setSubtitle] = useState("");
@@ -414,7 +414,7 @@ export default function NewSessionPage() {
           {/* 3-Pillar + Short/Regular Primary Selector */}
           <div className="rounded-2xl border border-black/[0.06] bg-white p-5 space-y-4">
             <div>
-              <p className="text-[12px] font-semibold text-[#696D73]">1. 유형 선택 (삼원화)</p>
+              <p className="text-[12px] font-semibold text-[#696D73]">1. 어떤 모임을 여시나요?</p>
               <div className="mt-2 grid gap-2 sm:grid-cols-3">
                 {(["event", "class", "crew"] as SessionPillar[]).map((pid) => {
                   const cfg = PILLAR_CONFIG[pid];

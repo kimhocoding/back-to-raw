@@ -75,7 +75,11 @@ export default function HostStudioPage() {
             나만의 액티브 커뮤니티 스튜디오 시작하기
           </h1>
           <p className="mt-2 break-keep text-[14px] leading-relaxed text-[#696D73]">
-            전용 링크인바이오(`/@handle`), 30초 세션 개설, 자동 안전 면책, 회차별 출석부, 공동 운영진 초대까지 호스트 월 0원으로 무료 운영하세요.
+            전용 링크인바이오(
+            <code className="rounded bg-black/[0.05] px-1.5 py-0.5 text-[12px] text-[#131517]">
+              /@handle
+            </code>
+            ), 30초 세션 개설, 자동 안전 면책, 회차별 출석부, 공동 운영진 초대까지 호스트 월 0원으로 무료 운영하세요.
           </p>
           <button
             type="button"
