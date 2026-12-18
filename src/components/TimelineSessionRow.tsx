@@ -2,14 +2,14 @@
 
 import React from "react";
 import Link from "next/link";
-import { MapPin, BadgeCheck } from "lucide-react";
+import { ArrowRight, BadgeCheck } from "lucide-react";
 import {
   HostProfile,
   PILLAR_CONFIG,
   SPORT_META_CONFIG,
   SessionItem,
 } from "@/lib/types";
-import { formatPriceLabel, formatTimeOnly } from "@/lib/format";
+import { formatPriceLabel, formatSessionDate } from "@/lib/format";
 
 interface TimelineSessionRowProps {
   session: SessionItem;
@@ -38,83 +38,94 @@ export function TimelineSessionRow({
 
   const timeText =
     isRegular && session.recurrenceLabel
-      ? session.recurrenceLabel
-      : formatTimeOnly(session.startsAt);
+      ? session.recurrenceLabel.replace(/\s*·\s*상시\s*운영/g, "").trim()
+      : formatSessionDate(session.startsAt);
 
   return (
     <Link
       href={`/s/${session.slug}${hrefSuffix}`}
-      className="group flex items-start justify-between gap-4 rounded-2xl border border-black/[0.06] bg-white p-4 transition-all duration-200 hover:border-black/[0.15] hover:shadow-[0_8px_24px_-14px_rgba(0,0,0,0.12)]"
+      className="group -mx-3 flex items-start gap-3.5 rounded-[6px] border-b border-[#E6E5E0] px-3 py-4 transition-colors hover:bg-[#F5F4F0]/75 sm:items-center sm:gap-4"
     >
-      <div className="min-w-0 flex-1 space-y-1.5">
-        {/* Line 1: Single Pillar Badge + Clean Truncated Time & Sport Meta */}
-        <div className="flex items-center gap-2 min-w-0">
-          <span
-            className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-              session.isSponsored
-                ? "bg-[#131517] text-white"
-                : pillar.pillClass
-            }`}
-          >
-            {session.isSponsored ? "BRAND" : pillar.label}
+      {/* Left Sticker-Free 4:3 Editorial Photo */}
+      <div className="h-[72px] w-[96px] shrink-0 overflow-hidden rounded-[6px] bg-[#EEEDE8] sm:h-[108px] sm:w-[144px]">
+        <img
+          src={session.posterUrl}
+          alt={session.title}
+          className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+        />
+      </div>
+
+      {/* Center Swiss Typography Stack */}
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex items-center gap-1.5 min-w-0 text-[12px]">
+          <span className="shrink-0 font-grotesk font-bold tabular-nums text-[#0E0F10]">
+            {timeText}
           </span>
-          <p className="truncate text-[12px] font-medium text-[#696D73]">
-            <span className="text-[#131517]/85">{timeText}</span>
-            {isRegular ? " · 정기" : isFlash ? " · 번개" : ""} · {sport.label}
-          </p>
+          <span className="shrink-0 text-[#DCDAD3]" aria-hidden="true">·</span>
+          <span className="truncate font-medium text-[#5A5D62]">
+            {session.isSponsored ? "BRAND SPONSOR" : pillar.label}
+            {isRegular ? " 정기" : isFlash ? " 번개" : ""} · {sport.label}
+          </span>
         </div>
 
-        {/* Line 2: Clean Title */}
-        <h3 className="line-clamp-2 sm:line-clamp-1 font-display text-[15px] sm:text-[16px] font-bold leading-snug tracking-[-0.025em] text-[#111315]">
+        <h3 className="line-clamp-2 font-display text-[15px] sm:text-[17px] font-extrabold leading-snug tracking-[-0.025em] text-[#0E0F10] break-keep group-hover:underline decoration-[#0E0F10]/30 underline-offset-4">
           {session.title}
         </h3>
 
-        {/* Line 3: Location */}
-        <p className="flex items-center gap-1.5 text-[12px] text-[#696D73]">
-          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#959AA1]" />
+        <div className="flex items-center gap-1.5 text-[12px] text-[#5A5D62] min-w-0">
+          {host && (
+            <span className="hidden items-center gap-1 truncate font-medium text-[#0E0F10] sm:inline-flex">
+              {host.name}
+              {host.isVerified && (
+                <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#0E0F10]" />
+              )}
+            </span>
+          )}
+          {host && (
+            <span className="hidden shrink-0 text-[#DCDAD3] sm:inline" aria-hidden="true">
+              ·
+            </span>
+          )}
           <span className="truncate">{session.locationName}</span>
-        </p>
+        </div>
 
-        {/* Line 4: Host + Capacity Status + Price */}
-        <div className="flex items-center justify-between gap-2 pt-1 text-[12px]">
-          <div className="flex min-w-0 items-center gap-1.5 text-[#696D73]">
-            {host && (
-              <>
-                <span className="truncate font-medium text-[#474B52]">{host.name}</span>
-                {host.isVerified && (
-                  <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#3B82F6]" />
-                )}
-              </>
-            )}
-            {occupied > 0 && (
-              <span className="shrink-0 text-[11px] text-[#959AA1]">
-                · {occupied}명 참여
-              </span>
-            )}
-            {isFull ? (
-              <span className="shrink-0 text-[11px] font-medium text-[#696D73]">
-                · 대기 가능
-              </span>
-            ) : isUrgent ? (
-              <span className="shrink-0 font-display text-[11px] font-bold text-[#FF4D2A]">
-                · 잔여 {spotsLeft}석
-              </span>
-            ) : null}
-          </div>
-
-          <span className="shrink-0 font-display font-bold text-[#111315]">
+        {/* Mobile inline price + status */}
+        <div className="flex items-center justify-between gap-2 pt-0.5 sm:hidden">
+          <span className="font-display text-[13.5px] font-extrabold tabular-nums text-[#0E0F10]">
             {formatPriceLabel(session.pricingType, session.priceKrw)}
+          </span>
+          <span className="text-[11.5px] tabular-nums">
+            {isFull ? (
+              <span className="font-medium text-[#8E9298]">대기 가능</span>
+            ) : isUrgent ? (
+              <span className="font-bold text-[#E8451E]">잔여 {spotsLeft}석</span>
+            ) : occupied > 0 ? (
+              <span className="text-[#8E9298]">{occupied}명 참여</span>
+            ) : (
+              <span className="text-[#8E9298]">모집 중</span>
+            )}
           </span>
         </div>
       </div>
 
-      {/* Crisp 4:3 Athletic Cover Thumbnail */}
-      <div className="h-[72px] w-[96px] sm:h-[84px] sm:w-[112px] shrink-0 overflow-hidden rounded-xl bg-[#F3F4F6]">
-        <img
-          src={session.posterUrl}
-          alt={session.title}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-        />
+      {/* Desktop Right Pure-Typography Price + Signal Status */}
+      <div className="hidden shrink-0 flex-col items-end justify-between self-stretch py-0.5 text-right sm:flex">
+        <span className="font-display text-[15px] font-extrabold tabular-nums text-[#0E0F10]">
+          {formatPriceLabel(session.pricingType, session.priceKrw)}
+        </span>
+
+        <div className="flex items-center gap-1 text-[11.5px] tabular-nums">
+          {isFull ? (
+            <span className="font-medium text-[#8E9298]">대기 가능</span>
+          ) : isUrgent ? (
+            <span className="font-bold text-[#E8451E]">잔여 {spotsLeft}석</span>
+          ) : occupied > 0 ? (
+            <span className="text-[#8E9298]">{occupied}명 참여</span>
+          ) : (
+            <span className="text-[#8E9298]">모집 중</span>
+          )}
+          <ArrowRight className="h-3.5 w-3.5 text-[#8E9298] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[#0E0F10]" />
+        </div>
       </div>
     </Link>
   );

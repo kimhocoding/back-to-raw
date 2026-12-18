@@ -151,7 +151,7 @@ export function AuthForm({
   return (
     <div className="space-y-4">
       {reason && (
-        <div className="rounded-xl bg-[#F8F8F5] border border-black/[0.06] px-3.5 py-2.5 text-[12px] font-medium text-[#111315]">
+        <div className="rounded-[6px] border border-[#E6E5E0] border-l-2 border-l-[#E8451E] bg-[#F5F4F0] px-3.5 py-2.5 text-[12px] font-medium text-[#0E0F10]">
           {reason}
         </div>
       )}
@@ -163,7 +163,7 @@ export function AuthForm({
             type="button"
             disabled={googleLoading || loading}
             onClick={handleGoogleLogin}
-            className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-black/[0.12] bg-white py-2.5 text-[13px] font-semibold text-[#111315] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:bg-[#F8F8F5] hover:border-[#111315] disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2.5 rounded-[6px] border border-[#DCDAD3] bg-white py-2.5 text-[13px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10] hover:bg-[#F5F4F0] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
           >
             {googleLoading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -192,10 +192,10 @@ export function AuthForm({
 
           <div className="relative py-1">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-black/[0.08]" />
+              <div className="w-full border-t border-[#E6E5E0]" />
             </div>
             <div className="relative flex justify-center">
-              <span className="bg-white px-3 text-[11px] font-medium text-[#8B9098]">
+              <span className="bg-white px-3 text-[11px] font-medium text-[#8E9298]">
                 또는 이메일로 계속하기
               </span>
             </div>
@@ -205,14 +205,14 @@ export function AuthForm({
 
       {/* Email Mode Tabs */}
       {isLiveMode && authTab !== "reset" && (
-        <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/[0.05] p-1 text-[12px] font-semibold">
+        <div className="grid grid-cols-3 gap-1 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-1 text-[12px] font-semibold">
           <button
             type="button"
             onClick={() => switchTab("signin")}
-            className={`rounded-lg py-1.5 transition ${
+            className={`rounded-[4px] py-1.5 transition-colors ${
               authTab === "signin"
-                ? "bg-white text-[#111315] shadow-sm"
-                : "text-[#5C6066] hover:text-[#111315]"
+                ? "bg-white text-[#0E0F10] border border-[#DCDAD3]"
+                : "text-[#5A5D62] hover:text-[#0E0F10]"
             }`}
           >
             로그인
@@ -220,10 +220,10 @@ export function AuthForm({
           <button
             type="button"
             onClick={() => switchTab("signup")}
-            className={`rounded-lg py-1.5 transition ${
+            className={`rounded-[4px] py-1.5 transition-colors ${
               authTab === "signup"
-                ? "bg-white text-[#111315] shadow-sm"
-                : "text-[#5C6066] hover:text-[#111315]"
+                ? "bg-white text-[#0E0F10] border border-[#DCDAD3]"
+                : "text-[#5A5D62] hover:text-[#0E0F10]"
             }`}
           >
             회원가입
@@ -231,10 +231,10 @@ export function AuthForm({
           <button
             type="button"
             onClick={() => switchTab("magic")}
-            className={`rounded-lg py-1.5 transition ${
+            className={`rounded-[4px] py-1.5 transition-colors ${
               authTab === "magic"
-                ? "bg-white text-[#111315] shadow-sm"
-                : "text-[#5C6066] hover:text-[#111315]"
+                ? "bg-white text-[#0E0F10] border border-[#DCDAD3]"
+                : "text-[#5A5D62] hover:text-[#0E0F10]"
             }`}
           >
             이메일 링크
@@ -243,19 +243,19 @@ export function AuthForm({
       )}
 
       {authTab === "reset" && (
-        <div className="flex items-center justify-between border-b border-black/[0.06] pb-2.5">
+        <div className="flex items-center justify-between border-b border-[#E6E5E0] pb-2.5">
           <div>
-            <p className="font-display text-[14px] font-bold text-[#111315]">
+            <p className="font-display text-[14px] font-bold text-[#0E0F10]">
               비밀번호 재설정
             </p>
-            <p className="text-[11px] text-[#5C6066]">
+            <p className="text-[11px] text-[#5A5D62]">
               가입한 이메일로 재설정 링크를 보내드립니다.
             </p>
           </div>
           <button
             type="button"
             onClick={() => switchTab("signin")}
-            className="text-[12px] font-semibold text-[#5C6066] underline hover:text-[#111315]"
+            className="text-[12px] font-semibold text-[#5A5D62] underline hover:text-[#0E0F10]"
           >
             로그인으로
           </button>
@@ -265,10 +265,10 @@ export function AuthForm({
       <form onSubmit={handleSubmit} className="space-y-3">
         {notice && (
           <div
-            className={`rounded-xl px-3.5 py-2.5 text-[12px] font-medium leading-relaxed space-y-2 ${
+            className={`rounded-[6px] border px-3.5 py-2.5 text-[12px] font-medium leading-relaxed space-y-2 ${
               notice.type === "error"
-                ? "border border-rose-200 bg-rose-50 text-rose-700"
-                : "border border-emerald-200 bg-emerald-50 text-emerald-800"
+                ? "border-[#E8451E]/35 bg-[#E8451E]/[0.06] text-[#B93212]"
+                : "border-[#0E0F10]/20 bg-[#F5F4F0] text-[#0E0F10]"
             }`}
           >
             <div className="flex items-start gap-2">
@@ -285,7 +285,7 @@ export function AuthForm({
                 type="button"
                 disabled={resending}
                 onClick={handleResend}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[11px] font-bold text-[#111315] shadow-sm border border-black/[0.08] hover:bg-[#F8F8F5] disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#DCDAD3] bg-white px-3 py-1.5 text-[11px] font-bold text-[#0E0F10] transition-colors hover:border-[#0E0F10] disabled:opacity-60"
               >
                 {resending ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -300,29 +300,29 @@ export function AuthForm({
 
         {(authTab === "signup" || !isLiveMode) && (
           <div>
-            <label className="mb-1.5 block text-[12px] font-semibold text-[#111315]">
+            <label className="mb-1.5 block text-[12px] font-semibold text-[#0E0F10]">
               이름 (실명 권장)
             </label>
             <div className="relative">
-              <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8B9098]" />
+              <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E9298]" />
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="김민준"
-                className="w-full rounded-xl border border-black/[0.1] bg-[#F8F8F5] py-2.5 pl-10 pr-3.5 text-sm outline-none transition focus:border-[#111315] focus:bg-white"
+                className="w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] py-2.5 pl-10 pr-3.5 text-sm text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
               />
             </div>
           </div>
         )}
 
         <div>
-          <label className="mb-1.5 block text-[12px] font-semibold text-[#111315]">
+          <label className="mb-1.5 block text-[12px] font-semibold text-[#0E0F10]">
             이메일
           </label>
           <div className="relative">
-            <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8B9098]" />
+            <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E9298]" />
             <input
               type="email"
               required
@@ -330,7 +330,7 @@ export function AuthForm({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="runner@example.com"
-              className="w-full rounded-xl border border-black/[0.1] bg-[#F8F8F5] py-2.5 pl-10 pr-3.5 text-sm outline-none transition focus:border-[#111315] focus:bg-white"
+              className="w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] py-2.5 pl-10 pr-3.5 text-sm text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
             />
           </div>
         </div>
@@ -338,24 +338,24 @@ export function AuthForm({
         {isLiveMode && (authTab === "signin" || authTab === "signup") && (
           <div>
             <div className="mb-1.5 flex items-center justify-between">
-              <label className="block text-[12px] font-semibold text-[#111315]">
+              <label className="block text-[12px] font-semibold text-[#0E0F10]">
                 비밀번호{" "}
                 {authTab === "signup" && (
-                  <span className="font-normal text-[#8B9098]">(6자 이상)</span>
+                  <span className="font-normal text-[#8E9298]">(6자 이상)</span>
                 )}
               </label>
               {authTab === "signin" && (
                 <button
                   type="button"
                   onClick={() => switchTab("reset")}
-                  className="text-[11px] font-medium text-[#5C6066] hover:text-[#111315] hover:underline"
+                  className="text-[11px] font-medium text-[#5A5D62] hover:text-[#0E0F10] hover:underline"
                 >
                   비밀번호를 잊으셨나요?
                 </button>
               )}
             </div>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8B9098]" />
+              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E9298]" />
               <input
                 type={showPassword ? "text" : "password"}
                 required
@@ -364,13 +364,13 @@ export function AuthForm({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full rounded-xl border border-black/[0.1] bg-[#F8F8F5] py-2.5 pl-10 pr-10 text-sm outline-none transition focus:border-[#111315] focus:bg-white"
+                className="w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] py-2.5 pl-10 pr-10 text-sm text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? "비밀번호 숨기기" : "비밀번호 보기"}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8B9098] hover:text-[#111315]"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8E9298] hover:text-[#0E0F10]"
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" />
@@ -384,17 +384,17 @@ export function AuthForm({
 
         {(authTab === "signup" || !isLiveMode) && (
           <div>
-            <label className="mb-1.5 block text-[12px] font-semibold text-[#111315]">
-              비상연락처 <span className="font-normal text-[#8B9098]">(선택 · 안전 면책용)</span>
+            <label className="mb-1.5 block text-[12px] font-semibold text-[#0E0F10]">
+              비상연락처 <span className="font-normal text-[#8E9298]">(선택 · 안전 면책용)</span>
             </label>
             <div className="relative">
-              <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8B9098]" />
+              <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E9298]" />
               <input
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="010-1234-5678"
-                className="w-full rounded-xl border border-black/[0.1] bg-[#F8F8F5] py-2.5 pl-10 pr-3.5 text-sm outline-none transition focus:border-[#111315] focus:bg-white"
+                className="w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] py-2.5 pl-10 pr-3.5 text-sm tabular-nums text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
               />
             </div>
           </div>
@@ -403,7 +403,7 @@ export function AuthForm({
         <button
           type="submit"
           disabled={loading || googleLoading}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#111315] py-3 text-[14px] font-bold text-white transition hover:text-[#C8FF00] hover:ring-2 hover:ring-[#C8FF00]/50 disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#0E0F10] py-3 text-[14px] font-bold text-white transition-colors hover:bg-[#E8451E] active:scale-[0.99] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
         >
           {loading && <Loader2 className="h-4 w-4 animate-spin" />}
           {authTab === "signin"
@@ -416,12 +416,12 @@ export function AuthForm({
         </button>
 
         {authTab === "signin" && (
-          <p className="pt-1 text-center text-[12px] text-[#5C6066]">
+          <p className="pt-1 text-center text-[12px] text-[#5A5D62]">
             아직 계정이 없으신가요?{" "}
             <button
               type="button"
               onClick={() => switchTab("signup")}
-              className="font-bold text-[#111315] underline"
+              className="font-bold text-[#0E0F10] underline hover:text-[#E8451E]"
             >
               5초 회원가입
             </button>

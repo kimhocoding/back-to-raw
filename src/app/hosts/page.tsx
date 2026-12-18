@@ -35,85 +35,90 @@ export default function HostsDirectoryPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pt-8 sm:px-6 space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mx-auto max-w-[1240px] px-4 pt-7 pb-24 sm:px-6 md:pb-12 space-y-7">
+      {/* Swiss Editorial Masthead */}
+      <header className="flex flex-col gap-4 border-b border-[#0E0F10] pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-[12px] font-medium text-[#696D73]">
-            인증 크리에이터 · 크루 캘린더
-          </p>
-          <h1 className="mt-0.5 text-[28px] font-semibold tracking-[-0.03em] text-[#131517]">
+          <h1 className="font-display text-[30px] sm:text-[38px] font-extrabold leading-[1.12] tracking-[-0.04em] text-[#0E0F10] break-keep">
             호스트 & 크루
           </h1>
-          <p className="mt-1 text-[14px] text-[#696D73]">
+          <p className="mt-2 text-[14px] text-[#5A5D62] break-keep">
             구독해 두면 새 세션이 열릴 때 가장 먼저 알림을 받을 수 있습니다.
           </p>
         </div>
 
         <Link
           href="/studio"
-          className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#111315] px-4 py-2.5 text-[13px] font-bold text-[#C8FF00] hover:brightness-110 self-start sm:self-auto"
+          className="inline-flex items-center justify-center gap-1.5 self-start rounded-[6px] bg-[#0E0F10] px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#E8451E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] sm:self-auto"
         >
-          <Plus className="h-4 w-4" />내 호스트 캘린더 시작
+          <Plus className="h-4 w-4" /> 호스트 등록
         </Link>
+      </header>
+
+      {/* Text Tabs + 2px #0E0F10 Underline */}
+      <div className="flex items-center gap-6 overflow-x-auto border-b border-[#E6E5E0] no-scrollbar">
+        {HOST_FILTERS.map((f) => {
+          const count =
+            f.id === "all"
+              ? hosts.length
+              : hosts.filter((h) => h.hostType === f.id).length;
+          const active = filter === f.id;
+          return (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setFilter(f.id)}
+              className={`relative shrink-0 pb-3 text-[13.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
+                active
+                  ? "font-bold text-[#0E0F10]"
+                  : "font-medium text-[#5A5D62] hover:text-[#0E0F10]"
+              }`}
+            >
+              <span>{f.label}</span>
+              <span className="ml-1.5 font-grotesk text-[11.5px] font-medium tabular-nums text-[#8E9298]">
+                {count}
+              </span>
+              {active && (
+                <span className="absolute inset-x-0 -bottom-px h-[2px] bg-[#0E0F10]" />
+              )}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Clean Pills */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar scroll-fade-x">
-        {HOST_FILTERS.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            onClick={() => setFilter(f.id)}
-            className={`shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition ${
-              filter === f.id
-                ? "bg-[#131517] text-white"
-                : "border border-black/[0.07] bg-white text-[#696D73] hover:text-[#131517]"
-            }`}
-          >
-            {f.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Host Cards Grid (Clean Non-Overlapping Luma Architecture) */}
+      {/* Host Cards Grid — Zero Stickers on Photography */}
       <div className="grid gap-5 sm:grid-cols-2">
         {filtered.map((host) => {
           const openCount = sessions.filter(
             (s) => s.hostId === host.id && s.status === "open"
           ).length;
           const isFollowing = followedHostIds.includes(host.id);
+          const cleanIg = host.instagramHandle.replace(/^@+/, "");
 
           return (
             <div
               key={host.id}
-              className="flex flex-col overflow-hidden rounded-[20px] border border-black/[0.06] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.025)] transition hover:border-black/[0.14] hover:shadow-[0_10px_28px_-12px_rgba(0,0,0,0.12)]"
+              className="group flex flex-col overflow-hidden rounded-[8px] border border-[#E6E5E0] bg-white transition-colors hover:border-[#0E0F10]"
             >
-              {/* Cover Banner */}
-              <div className="relative h-32 w-full shrink-0 bg-[#F3F4F6]">
+              {/* Clean Sticker-Free Cover Banner */}
+              <Link
+                href={`/@${host.handle}`}
+                className="block h-40 w-full shrink-0 overflow-hidden bg-[#EEEDE8]"
+              >
                 <img
                   src={host.coverUrl}
                   alt={host.name}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                 />
-                <div className="absolute left-3.5 right-3.5 top-3 flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-white/92 px-2.5 py-0.5 text-[11px] font-medium text-[#131517] backdrop-blur">
-                    {HOST_TYPE_LABELS[host.hostType]}
-                  </span>
-                  {openCount > 0 && (
-                    <span className="rounded-full bg-[#131517]/90 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur">
-                      모집 중 {openCount}건
-                    </span>
-                  )}
-                </div>
-              </div>
+              </Link>
 
-              {/* Card Body — Avatar overlaps cover cleanly, text & buttons stay safely below */}
+              {/* Card Body */}
               <div className="flex flex-1 flex-col px-5 pb-5">
-                {/* Avatar + Right Actions Row */}
+                {/* Square Initials Badge + Right Actions */}
                 <div className="flex items-end justify-between gap-3">
                   <Link
                     href={`/@${host.handle}`}
-                    className="-mt-7 relative z-10 flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-4 border-white bg-[#131517] text-[15px] font-semibold text-white shadow-sm"
+                    className="-mt-7 relative z-10 flex h-14 w-14 shrink-0 items-center justify-center rounded-[6px] border-[3px] border-white bg-[#0E0F10] font-display text-[15px] font-bold text-white"
                   >
                     {host.avatarInitials}
                   </Link>
@@ -122,7 +127,8 @@ export default function HostsDirectoryPage() {
                     <button
                       type="button"
                       onClick={() => copyLink(host.handle)}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.05] text-[#696D73] transition hover:bg-black/[0.1] hover:text-[#131517]"
+                      aria-label={`${host.name} 프로필 링크 복사`}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#DCDAD3] bg-white text-[#5A5D62] transition-colors hover:border-[#0E0F10] hover:text-[#0E0F10] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
                       title="프로필 링크 복사"
                     >
                       <Copy className="h-3.5 w-3.5" />
@@ -130,10 +136,10 @@ export default function HostsDirectoryPage() {
                     <button
                       type="button"
                       onClick={() => toggleFollowHost(host.id)}
-                      className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-[12px] font-medium transition ${
+                      className={`inline-flex items-center gap-1 rounded-[6px] px-3.5 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
                         isFollowing
-                          ? "bg-black/[0.06] text-[#131517]"
-                          : "bg-[#131517] text-white hover:bg-[#2C2F33]"
+                          ? "border border-[#DCDAD3] bg-[#F5F4F0] text-[#0E0F10] hover:border-[#0E0F10]"
+                          : "bg-[#0E0F10] text-white hover:bg-[#E8451E]"
                       }`}
                     >
                       {isFollowing ? (
@@ -149,31 +155,45 @@ export default function HostsDirectoryPage() {
                   </div>
                 </div>
 
-                {/* Title & Handle (100% on pure white space, zero collision) */}
-                <div className="mt-3">
+                {/* Editorial Type & Open Session Signal (Below Cover, Zero Stickers) */}
+                <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11.5px] text-[#5A5D62]">
+                  <span className="font-semibold text-[#5A5D62]">
+                    {HOST_TYPE_LABELS[host.hostType]}
+                  </span>
+                  {openCount > 0 && (
+                    <>
+                      <span className="text-[#DCDAD3]" aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1 font-grotesk font-bold tabular-nums text-[#E8451E]">
+                        <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
+                        모집 중 {openCount}
+                      </span>
+                    </>
+                  )}
+                </div>
+
+                {/* Title & Handle */}
+                <div className="mt-1">
                   <Link
                     href={`/@${host.handle}`}
-                    className="inline-flex items-center gap-1 group"
+                    className="inline-flex items-center gap-1 group/name"
                   >
-                    <span className="text-[17px] font-semibold tracking-tight text-[#131517] group-hover:underline">
+                    <span className="font-display text-[18px] font-extrabold tracking-[-0.025em] text-[#0E0F10] group-hover/name:underline">
                       {host.name}
                     </span>
                     {host.isVerified && (
-                      <BadgeCheck className="h-4 w-4 shrink-0 text-[#3B82F6]" />
+                      <BadgeCheck className="h-4 w-4 shrink-0 text-[#0E0F10]" />
                     )}
                   </Link>
-                  <p className="text-[12px] text-[#696D73]">
+                  <p className="font-grotesk text-[12px] text-[#8E9298]">
                     /@{host.handle}
-                    {host.instagramHandle
-                      ? ` · @${host.instagramHandle.replace(/^@+/, "")}`
-                      : ""}
+                    {cleanIg ? ` · @${cleanIg}` : ""}
                   </p>
                 </div>
 
-                <p className="mt-2.5 text-[13px] font-medium text-[#131517] leading-snug">
+                <p className="mt-2.5 text-[13.5px] font-semibold leading-snug text-[#0E0F10] break-keep">
                   {host.tagline}
                 </p>
-                <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-[#696D73]">
+                <p className="mt-1 line-clamp-2 text-[12.5px] leading-relaxed text-[#5A5D62] break-keep">
                   {host.bio}
                 </p>
 
@@ -182,25 +202,25 @@ export default function HostsDirectoryPage() {
                   {host.primarySports.map((sp) => (
                     <span
                       key={sp}
-                      className="rounded-lg bg-[#F7F8F9] px-2.5 py-0.5 text-[11px] font-medium text-[#474B52]"
+                      className="rounded-[4px] bg-[#F5F4F0] px-2 py-0.5 text-[11px] font-medium text-[#5A5D62]"
                     >
                       {SPORT_META_CONFIG[sp].label}
                     </span>
                   ))}
                 </div>
 
-                {/* Clean Footer */}
+                {/* Clean Hairline Footer */}
                 <div className="mt-auto pt-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-black/[0.05] pt-3.5">
-                    <div className="flex items-center gap-3 text-[12px] text-[#696D73]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6E5E0] pt-3.5">
+                    <div className="flex items-center gap-3 font-grotesk text-[12px] tabular-nums text-[#5A5D62]">
                       <span>세션 {host.totalSessionsHosted}회</span>
                       <span>출석 {host.avgAttendanceRate}%</span>
-                      <span>구독 {host.followerCount.toLocaleString()}</span>
+                      <span>구독 {host.followerCount.toLocaleString("ko-KR")}</span>
                     </div>
 
                     <Link
                       href={`/@${host.handle}`}
-                      className="inline-flex items-center gap-0.5 text-[12px] font-semibold text-[#131517] hover:underline"
+                      className="inline-flex items-center gap-0.5 text-[12px] font-bold text-[#0E0F10] transition-colors hover:text-[#E8451E]"
                     >
                       캘린더 보기 <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
