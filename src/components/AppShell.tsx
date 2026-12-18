@@ -72,10 +72,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-7">
             <Link
               href="/"
-              className="group flex items-center gap-2 font-display text-[17px] font-extrabold tracking-[-0.04em] text-[#111315] transition"
+              translate="no"
+              className="group flex items-center gap-2 rounded-full font-display text-[17px] font-extrabold tracking-[-0.04em] text-[#111315] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111315] focus-visible:ring-offset-2"
             >
               <span>Back to Raw</span>
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#C8FF00] text-[11px] font-bold text-[#111315] transition-transform duration-200 group-hover:rotate-45">
+              <span
+                aria-hidden="true"
+                className="flex h-5 w-5 items-center justify-center rounded-full bg-[#C8FF00] text-[11px] font-bold text-[#111315] transition-transform duration-200 group-hover:rotate-45"
+              >
                 ✦
               </span>
             </Link>
