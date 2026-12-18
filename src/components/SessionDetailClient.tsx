@@ -28,6 +28,7 @@ import {
   UserPlus,
   Navigation,
   KeyRound,
+  Receipt,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import {
@@ -52,6 +53,7 @@ import { CheckinPassModal } from "./CheckinPassModal";
 import { FlashEventModal } from "./FlashEventModal";
 import { MiniPinMap } from "./MiniPinMap";
 import { getSessionCoords } from "@/lib/geo";
+import { getTossClientKey, isTossTestMode } from "@/lib/payments";
 
 const PAYMENT_OPTIONS: Array<{ id: PaymentMethod; label: string; sub: string }> = [
   { id: "tosspay", label: "토스페이", sub: "1초 간편결제" },
@@ -242,6 +244,71 @@ export function SessionDetailClient({ slug }: { slug: string }) {
     }
     setApplying(true);
     try {
+      const shouldUseTossPg =
+        isLiveMode &&
+        needsPaymentMethod &&
+        session.priceKrw > 0 &&
+        counts.spotsLeft > 0 &&
+        paymentMethod !== "bank_transfer";
+
+      if (shouldUseTossPg) {
+        const prepRes = await fetch("/api/payments/prepare", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId: session.id,
+            selectedOption,
+            customAnswer,
+            emergencyContact,
+            refType: attributionRef,
+            paymentMethod,
+            inviteCode: inviteCodeInput.trim(),
+          }),
+        });
+        const prep = (await prepRes.json().catch(() => ({}))) as {
+          ok?: boolean;
+          waitlistedOnly?: boolean;
+          message?: string;
+          orderId?: string;
+          orderName?: string;
+          amount?: number;
+          customerName?: string;
+          customerEmail?: string;
+          customerKey?: string;
+        };
+
+        if (!prepRes.ok || !prep.ok || !prep.orderId || !prep.amount || !prep.customerKey) {
+          showToast(prep.message || "결제 준비에 실패했습니다.", "error");
+          return;
+        }
+
+        const { loadTossPayments } = await import("@tosspayments/tosspayments-sdk");
+        const tossPayments = await loadTossPayments(getTossClientKey());
+        const payment = tossPayments.payment({ customerKey: prep.customerKey });
+        const origin = window.location.origin;
+
+        await payment.requestPayment({
+          method: "CARD",
+          amount: {
+            currency: "KRW",
+            value: prep.amount,
+          },
+          orderId: prep.orderId,
+          orderName: prep.orderName || session.title,
+          successUrl: `${origin}/payments/success`,
+          failUrl: `${origin}/payments/fail?slug=${encodeURIComponent(session.slug)}`,
+          customerEmail: prep.customerEmail || undefined,
+          customerName: prep.customerName || currentUser.displayName,
+          card:
+            paymentMethod === "tosspay"
+              ? { flowMode: "DIRECT", easyPay: "TOSSPAY" }
+              : paymentMethod === "kakaopay"
+                ? { flowMode: "DIRECT", easyPay: "KAKAOPAY" }
+                : { flowMode: "DEFAULT" },
+        });
+        return;
+      }
+
       await applyToSession({
         sessionId: session.id,
         selectedOption,
@@ -251,6 +318,18 @@ export function SessionDetailClient({ slug }: { slug: string }) {
         paymentMethod: needsPaymentMethod ? paymentMethod : "none",
         inviteCode: inviteCodeInput.trim(),
       });
+    } catch (err) {
+      const code =
+        typeof err === "object" && err !== null && "code" in err
+          ? String((err as { code?: unknown }).code)
+          : "";
+      const message =
+        err instanceof Error ? err.message : "결제창을 여는 중 오류가 발생했습니다.";
+      if (code.includes("USER_CANCEL") || message.includes("취소")) {
+        showToast("결제가 취소되었습니다.", "dark");
+      } else {
+        showToast(message, "error");
+      }
     } finally {
       setApplying(false);
     }
@@ -737,6 +816,23 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                         >
                           <Ticket className="h-3.5 w-3.5" /> 체크인 패스 보기
                         </button>
+                        {myReg.receiptUrl && (
+                          <a
+                            href={myReg.receiptUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3.5 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
+                          >
+                            <Receipt className="h-3.5 w-3.5" /> 영수증
+                          </a>
+                        )}
+                        {myReg.refundStatus === "refunded" && (
+                          <span className="inline-flex items-center rounded-[4px] border border-[#0E0F10] bg-[#F5F4F0] px-2.5 py-1 text-[11px] font-bold text-[#0E0F10]">
+                            {session.pricingType === "deposit"
+                              ? "보증금 환급 완료"
+                              : "환불 완료"}
+                          </span>
+                        )}
                       </div>
                     </div>
                   ) : (
@@ -924,6 +1020,11 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                       <p className="text-[11px] text-[#8E9298]">
                         1초 간편결제 · 자동 안전 면책 · 대기자 자동 승격 · 디지털 체크인 티켓 포함
                       </p>
+                      {isLiveMode && paymentMethod !== "bank_transfer" && isTossTestMode() && (
+                        <p className="rounded-[4px] border border-[#E6E5E0] bg-[#F5F4F0] px-2.5 py-1.5 text-[11px] text-[#5A5D62]">
+                          <strong className="font-semibold text-[#0E0F10]">테스트 결제 모드</strong> · 실제 출금되지 않으며, 라이브 PG 키 적용 시 즉시 실결제로 전환됩니다.
+                        </p>
+                      )}
                     </div>
                   )}
 
@@ -957,6 +1058,11 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                           </button>
                         ))}
                       </div>
+                      {isLiveMode && paymentMethod !== "bank_transfer" && isTossTestMode() && (
+                        <p className="rounded-[4px] border border-[#E6E5E0] bg-[#F5F4F0] px-2.5 py-1.5 text-[11px] text-[#5A5D62]">
+                          <strong className="font-semibold text-[#0E0F10]">테스트 결제 모드</strong> · 실제 출금되지 않으며, 라이브 PG 키 적용 시 즉시 실결제로 전환됩니다.
+                        </p>
+                      )}
                     </div>
                   )}
 

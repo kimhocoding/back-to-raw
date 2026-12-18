@@ -481,6 +481,10 @@ function mapRegistrationRow(row: any): RegistrationItem {
     feeRatePct: Number(row.fee_rate_pct ?? 0),
     platformFeeKrw: Number(row.platform_fee_krw ?? 0),
     paymentMethod: (row.payment_method ?? "none") as PaymentMethod,
+    paymentOrderId: row.payment_order_id || undefined,
+    paymentKey: row.payment_key || undefined,
+    receiptUrl: row.receipt_url || undefined,
+    refundStatus: (row.refund_status ?? "none") as "none" | "refunded" | "failed",
     createdAt: row.created_at,
   };
 }
@@ -1403,6 +1407,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (isLiveMode) {
         const supabase = createClient();
         if (!supabase || !authUserId) return;
+        const targetReg = state.registrations.find((r) => r.id === registrationId);
         const { data, error } = await supabase.rpc("cancel_my_registration", {
           p_registration_id: registrationId,
         });
@@ -1420,13 +1425,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           showToast(res.message || "취소할 수 없습니다.", "error");
           return;
         }
+
+        // Trigger automatic PG refund if paid via TossPayments
+        let refunded = false;
+        if (targetReg?.paymentKey && targetReg.refundStatus !== "refunded") {
+          const cancelRes = await fetch("/api/payments/cancel", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              registrationId,
+              reason: "참가자 본인 세션 신청 취소",
+            }),
+          }).catch(() => null);
+          if (cancelRes?.ok) {
+            const cancelJson = (await cancelRes.json().catch(() => ({}))) as {
+              refunded?: boolean;
+            };
+            refunded = Boolean(cancelJson.refunded);
+          }
+        }
+
         await refreshData();
         showToast(
           res.promoted_name
             ? res.promoted_status === "pending_payment"
-              ? `취소 완료 · 대기자 1순위(${res.promoted_name})님이 결제·승인 대기로 승격되었습니다.`
-              : `취소 완료 · 대기자 1순위(${res.promoted_name})님이 자동 확정 승격되었습니다!`
-            : "세션 신청이 취소되었습니다.",
+              ? `취소${refunded ? " 및 환불" : ""} 완료 · 대기자 1순위(${res.promoted_name})님이 결제·승인 대기로 승격되었습니다.`
+              : `취소${refunded ? " 및 환불" : ""} 완료 · 대기자 1순위(${res.promoted_name})님이 자동 확정 승격되었습니다!`
+            : refunded
+              ? "세션 신청 취소 및 결제 100% 환불이 완료되었습니다."
+              : "세션 신청이 취소되었습니다.",
           "dark"
         );
         return;
@@ -1439,7 +1466,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ),
       }));
     },
-    [isLiveMode, authUserId, refreshData, showToast]
+    [isLiveMode, authUserId, state.registrations, refreshData, showToast]
   );
 
   const updateRegistrationStatus = useCallback(
@@ -1447,6 +1474,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (isLiveMode) {
         const supabase = createClient();
         if (!supabase || !authUserId) return;
+        const targetReg = state.registrations.find((r) => r.id === registrationId);
+        const targetSession = targetReg
+          ? state.sessions.find((s) => s.id === targetReg.sessionId)
+          : undefined;
+
         const { data, error } = await supabase.rpc(
           "host_update_registration_status",
           {
@@ -1468,18 +1500,52 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           showToast(res.message || "상태 변경에 실패했습니다.", "error");
           return;
         }
+
+        // Auto-refund PG payment on host cancellation OR 100% deposit return on attendance check-in
+        let pgRefunded = false;
+        const shouldAutoRefundDeposit =
+          nextStatus === "attended" && targetSession?.pricingType === "deposit";
+        const shouldAutoRefundCancel = nextStatus === "cancelled";
+
+        if (
+          targetReg?.paymentKey &&
+          targetReg.refundStatus !== "refunded" &&
+          (shouldAutoRefundDeposit || shouldAutoRefundCancel)
+        ) {
+          const cancelRes = await fetch("/api/payments/cancel", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              registrationId,
+              reason: shouldAutoRefundDeposit
+                ? "현장 출석 완료 · 노쇼 방지 보증금 100% 자동 환급"
+                : "호스트 취소 및 전액 환불 처리",
+            }),
+          }).catch(() => null);
+          if (cancelRes?.ok) {
+            const cancelJson = (await cancelRes.json().catch(() => ({}))) as {
+              refunded?: boolean;
+            };
+            pgRefunded = Boolean(cancelJson.refunded);
+          }
+        }
+
         await refreshData();
         const toastMap: Record<RegistrationStatus, string> = {
           confirmed: "입금/참여가 1클릭 확정되었습니다! 오픈채팅 링크가 해제됩니다.",
-          attended: "현장 출석 체크 완료! 참가자 출석률에 자동 반영됐습니다.",
+          attended: pgRefunded
+            ? "현장 출석 체크 완료! 노쇼 방지 보증금 100% 자동 환급이 처리되었습니다."
+            : "현장 출석 체크 완료! 참가자 출석률에 자동 반영됐습니다.",
           noshow: "노쇼 처리되었습니다. 참가자 신뢰도 지표에 반영됩니다.",
           waitlisted: "대기자로 이동했습니다.",
           pending_payment: "승인/입금 대기 상태로 변경했습니다.",
           cancelled: res.promoted_name
             ? res.promoted_status === "pending_payment"
-              ? `취소 완료 · 대기자 ${res.promoted_name}님이 결제·승인 대기로 승격되었습니다.`
-              : `취소 완료 · 대기자 ${res.promoted_name}님이 자동 확정 승격되었습니다!`
-            : "신청을 취소 처리했습니다.",
+              ? `취소${pgRefunded ? "·환불" : ""} 완료 · 대기자 ${res.promoted_name}님이 결제·승인 대기로 승격되었습니다.`
+              : `취소${pgRefunded ? "·환불" : ""} 완료 · 대기자 ${res.promoted_name}님이 자동 확정 승격되었습니다!`
+            : pgRefunded
+              ? "신청 취소 및 결제 100% 환불이 완료되었습니다."
+              : "신청을 취소 처리했습니다.",
         };
         showToast(
           toastMap[nextStatus],
@@ -1495,7 +1561,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ),
       }));
     },
-    [isLiveMode, authUserId, refreshData, showToast]
+    [isLiveMode, authUserId, state.registrations, state.sessions, refreshData, showToast]
   );
 
   const createSession = useCallback(

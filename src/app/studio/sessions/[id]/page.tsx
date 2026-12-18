@@ -29,6 +29,7 @@ import {
   Send,
   Wallet,
   TrendingUp,
+  Receipt,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { formatSessionDate, getStatusLabel } from "@/lib/format";
@@ -997,6 +998,13 @@ export default function HostSessionConsolePage() {
                         <span className="rounded-[4px] bg-[#F5F4F0] px-2 py-0.5 font-grotesk text-[11px] font-medium tabular-nums text-[#5A5D62]">
                           출석 {reg.applicantAttendanceRate}% · 노쇼 {reg.applicantNoshowCount}
                         </span>
+                        {reg.refundStatus === "refunded" && (
+                          <span className="rounded-[4px] border border-[#0E0F10] bg-[#F5F4F0] px-2 py-0.5 text-[10.5px] font-bold text-[#0E0F10]">
+                            {session.pricingType === "deposit"
+                              ? "보증금 환급 완료"
+                              : "환불 완료"}
+                          </span>
+                        )}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-10 text-[12px] tabular-nums text-[#5A5D62]">
@@ -1021,6 +1029,16 @@ export default function HostSessionConsolePage() {
                         <span className="font-mono font-semibold text-[#0E0F10]">
                           {reg.checkinCode}
                         </span>
+                        {reg.receiptUrl && (
+                          <a
+                            href={reg.receiptUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold text-[#0E0F10] underline underline-offset-2 hover:text-[#E8451E]"
+                          >
+                            <Receipt className="h-3 w-3" /> 영수증
+                          </a>
+                        )}
                       </div>
                     </div>
 

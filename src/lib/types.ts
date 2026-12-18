@@ -189,6 +189,10 @@ export interface RegistrationItem {
   feeRatePct?: number;
   platformFeeKrw?: number;
   paymentMethod?: PaymentMethod;
+  paymentOrderId?: string;
+  paymentKey?: string;
+  receiptUrl?: string;
+  refundStatus?: "none" | "refunded" | "failed";
   waitlistPosition?: number;
   createdAt: string;
 }

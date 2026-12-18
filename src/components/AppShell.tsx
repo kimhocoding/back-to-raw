@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { AuthForm } from "./AuthForm";
+import { BUSINESS_INFO } from "@/lib/business";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -301,39 +302,73 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Content (Clearance for Flat Full-Width Mobile Bar) */}
       <main className="flex-1 pb-24 md:pb-16">{children}</main>
 
-      {/* Swiss Editorial Limestone Footer (Desktop) */}
-      <footer className="hidden md:block border-t border-[#E6E5E0] bg-[#F5F4F0]">
-        <div className="mx-auto flex max-w-[1240px] items-center justify-between px-6 py-7 text-[12.5px] text-[#5A5D62]">
-          <div className="flex items-center gap-3">
-            <span
-              translate="no"
-              className="inline-flex items-baseline gap-1 font-display text-[13px] font-extrabold uppercase tracking-[0.06em] text-[#0E0F10]"
-            >
-              BACK TO RAW
-              <span aria-hidden="true" className="inline-block h-[4px] w-[4px] bg-[#E8451E]" />
-            </span>
-            <span aria-hidden="true" className="text-[#DCDAD3]">
-              /
-            </span>
-            <span>Return to Raw Energy</span>
-            <span aria-hidden="true" className="text-[#DCDAD3]">
-              /
-            </span>
-            <span>호스트 월 0원 스포츠 커뮤니티 OS</span>
+      {/* Swiss Editorial Limestone Footer (Desktop + Compact Mobile Clearance) */}
+      <footer className="border-t border-[#E6E5E0] bg-[#F5F4F0] pb-20 md:pb-0">
+        <div className="mx-auto max-w-[1240px] px-4 py-7 sm:px-6 space-y-5 text-[12px] text-[#5A5D62]">
+          <div className="flex flex-col gap-4 border-b border-[#E6E5E0] pb-5 md:flex-row md:items-center md:justify-between">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span
+                translate="no"
+                className="inline-flex items-baseline gap-1 font-display text-[13px] font-extrabold uppercase tracking-[0.06em] text-[#0E0F10]"
+              >
+                BACK TO RAW
+                <span aria-hidden="true" className="inline-block h-[4px] w-[4px] bg-[#E8451E]" />
+              </span>
+              <span aria-hidden="true" className="text-[#DCDAD3]">
+                /
+              </span>
+              <span>Return to Raw Energy</span>
+              <span aria-hidden="true" className="hidden text-[#DCDAD3] sm:inline">
+                /
+              </span>
+              <span className="hidden sm:inline">호스트 월 0원 스포츠 커뮤니티 OS</span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] font-semibold">
+              <Link href="/terms" className="text-[#0E0F10] transition-colors hover:text-[#E8451E]">
+                이용약관
+              </Link>
+              <Link href="/privacy" className="text-[#0E0F10] transition-colors hover:text-[#E8451E]">
+                개인정보처리방침
+              </Link>
+              <Link href="/refund-policy" className="text-[#0E0F10] transition-colors hover:text-[#E8451E]">
+                취소·환불 규정
+              </Link>
+              <Link href="/studio" className="text-[#5A5D62] transition-colors hover:text-[#0E0F10]">
+                호스트 시작
+              </Link>
+              <Link href="/hosts" className="text-[#5A5D62] transition-colors hover:text-[#0E0F10]">
+                크루 · 호스트
+              </Link>
+            </div>
           </div>
-          <div className="flex items-center gap-6 text-[12px] font-medium">
-            <Link href="/login" className="transition-colors hover:text-[#0E0F10]">
-              로그인
-            </Link>
-            <Link href="/studio/new" className="transition-colors hover:text-[#0E0F10]">
-              세션 만들기
-            </Link>
-            <Link href="/@raw_run_lab" className="font-mono transition-colors hover:text-[#0E0F10]">
-              /@raw_run_lab
-            </Link>
-            <Link href="/hosts" className="transition-colors hover:text-[#0E0F10]">
-              호스트 탐색
-            </Link>
+
+          <div className="space-y-1.5 text-[11px] leading-relaxed text-[#8E9298]">
+            <p className="flex flex-wrap gap-x-3 gap-y-1">
+              <span>
+                <strong className="font-semibold text-[#5A5D62]">상호명:</strong> {BUSINESS_INFO.name}
+              </span>
+              <span>
+                <strong className="font-semibold text-[#5A5D62]">대표:</strong> {BUSINESS_INFO.owner}
+              </span>
+              <span className="tabular-nums">
+                <strong className="font-semibold text-[#5A5D62]">사업자등록번호:</strong> {BUSINESS_INFO.regNo}
+              </span>
+              <span className="tabular-nums">
+                <strong className="font-semibold text-[#5A5D62]">통신판매업신고:</strong> {BUSINESS_INFO.ecommerceNo}
+              </span>
+            </p>
+            <p className="flex flex-wrap gap-x-3 gap-y-1">
+              <span>
+                <strong className="font-semibold text-[#5A5D62]">주소:</strong> {BUSINESS_INFO.address}
+              </span>
+              <span>
+                <strong className="font-semibold text-[#5A5D62]">고객센터:</strong> {BUSINESS_INFO.supportEmail}
+              </span>
+            </p>
+            <p className="pt-1 text-[10.5px] text-[#8E9298] break-keep">
+              {BUSINESS_INFO.name}는 통신판매중개자이며 통신판매의 당사자가 아닙니다. 개별 스포츠·아웃도어 세션의 기획, 진행, 현장 안전 및 환불 의무에 관한 책임은 각 호스트에게 있습니다.
+            </p>
           </div>
         </div>
       </footer>

@@ -14,6 +14,7 @@ import {
   Pencil,
   Check,
   X,
+  Receipt,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import {
@@ -325,17 +326,26 @@ export default function MyActivityPage() {
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`rounded-[4px] border px-2 py-0.5 text-[11px] font-semibold ${
-                          statusInfo.tone === "volt" || statusInfo.tone === "dark"
-                            ? "border-[#0E0F10] bg-[#0E0F10] text-white"
-                            : statusInfo.tone === "amber"
-                              ? "border-[#E8451E]/30 bg-[#E8451E]/[0.08] text-[#E8451E]"
-                              : "border-[#DCDAD3] bg-[#F5F4F0] text-[#5A5D62]"
-                        }`}
-                      >
-                        {statusInfo.label}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`rounded-[4px] border px-2 py-0.5 text-[11px] font-semibold ${
+                            statusInfo.tone === "volt" || statusInfo.tone === "dark"
+                              ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                              : statusInfo.tone === "amber"
+                                ? "border-[#E8451E]/30 bg-[#E8451E]/[0.08] text-[#E8451E]"
+                                : "border-[#DCDAD3] bg-[#F5F4F0] text-[#5A5D62]"
+                          }`}
+                        >
+                          {statusInfo.label}
+                        </span>
+                        {reg.refundStatus === "refunded" && (
+                          <span className="rounded-[4px] border border-[#0E0F10]/20 bg-[#F5F4F0] px-2 py-0.5 text-[10.5px] font-bold text-[#0E0F10]">
+                            {session.pricingType === "deposit"
+                              ? "보증금 환급 완료"
+                              : "환불 완료"}
+                          </span>
+                        )}
+                      </div>
                       <span className="font-mono text-[11px] font-bold tabular-nums text-[#5A5D62]">
                         {reg.checkinCode}
                       </span>
@@ -405,6 +415,16 @@ export default function MyActivityPage() {
                     >
                       <Calendar className="h-3.5 w-3.5 text-[#5A5D62]" /> 구글 캘린더
                     </a>
+                    {reg.receiptUrl && (
+                      <a
+                        href={reg.receiptUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
+                      >
+                        <Receipt className="h-3.5 w-3.5 text-[#5A5D62]" /> 영수증
+                      </a>
+                    )}
                     {cancelClosed ? (
                       <span
                         title={`시작 ${session.cancelDeadlineHours}시간 전 취소 마감`}

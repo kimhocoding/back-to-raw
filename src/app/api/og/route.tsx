@@ -4,10 +4,13 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const title = (searchParams.get("title") || "Back to Raw").slice(0, 60);
   const subtitle = (
-    searchParams.get("subtitle") || "Move Time Outside · Active Sports OS"
-  ).slice(0, 80);
-  const badge = (searchParams.get("badge") || "SEOUL SESSION").slice(0, 24);
-  const meta = (searchParams.get("meta") || "back-to-raw.vercel.app · 호스트 월 0원").slice(0, 50);
+    searchParams.get("subtitle") ||
+    "서울에서 지금, 함께 움직이는 시간 · 스포츠 커뮤니티 OS"
+  ).slice(0, 84);
+  const badge = (searchParams.get("badge") || "SEOUL SESSION").slice(0, 28);
+  const meta = (
+    searchParams.get("meta") || "back-to-raw.vercel.app · 호스트 평생 월 0원"
+  ).slice(0, 56);
 
   return new ImageResponse(
     (
@@ -18,65 +21,104 @@ export async function GET(request: Request) {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: "64px",
-          backgroundColor: "#FAFAFA",
-          backgroundImage:
-            "radial-gradient(circle at 18% 0%, rgba(255,206,178,0.45) 0%, transparent 50%), radial-gradient(circle at 85% 10%, rgba(180,232,224,0.48) 0%, transparent 52%), radial-gradient(circle at 52% 0%, rgba(214,198,255,0.34) 0%, transparent 48%)",
-          color: "#131517",
+          padding: "64px 72px",
+          backgroundColor: "#FFFFFF",
+          color: "#0E0F10",
           fontFamily: "sans-serif",
+          borderTop: "10px solid #0E0F10",
         }}
       >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        {/* Top Masthead Row */}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <span style={{ fontSize: "26px", fontWeight: 600, letterSpacing: "-0.03em" }}>
-              Back to Raw ✦
+            <span
+              style={{
+                fontSize: "26px",
+                fontWeight: 800,
+                letterSpacing: "0.08em",
+                color: "#0E0F10",
+              }}
+            >
+              BACK TO RAW
             </span>
+            <div
+              style={{
+                width: "10px",
+                height: "10px",
+                backgroundColor: "#E8451E",
+              }}
+            />
           </div>
 
           <div
             style={{
-              backgroundColor: "rgba(19,21,23,0.07)",
-              color: "#131517",
-              padding: "10px 20px",
-              borderRadius: "9999px",
+              backgroundColor: "#F5F4F0",
+              border: "1px solid #DCDAD3",
+              color: "#0E0F10",
+              padding: "10px 18px",
+              borderRadius: "6px",
               fontSize: "17px",
-              fontWeight: 600,
+              fontWeight: 700,
+              letterSpacing: "0.04em",
             }}
           >
             {badge}
           </div>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
+        {/* Editorial Headline & Subcopy */}
+        <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
           <div
             style={{
-              fontSize: "56px",
-              fontWeight: 600,
-              lineHeight: 1.14,
-              letterSpacing: "-0.03em",
-              color: "#131517",
+              fontSize: "60px",
+              fontWeight: 800,
+              lineHeight: 1.12,
+              letterSpacing: "-0.035em",
+              color: "#0E0F10",
             }}
           >
             {title}
           </div>
-          <div style={{ fontSize: "26px", color: "#696D73", lineHeight: 1.45 }}>
+          <div
+            style={{
+              fontSize: "26px",
+              color: "#5A5D62",
+              lineHeight: 1.45,
+              fontWeight: 500,
+            }}
+          >
             {subtitle}
           </div>
         </div>
 
+        {/* Bottom 1px Strong Rule */}
         <div
           style={{
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            borderTop: "1px solid rgba(19,21,23,0.09)",
-            paddingTop: "24px",
+            borderTop: "2px solid #0E0F10",
+            paddingTop: "22px",
             fontSize: "20px",
-            color: "#696D73",
+            color: "#5A5D62",
           }}
         >
           <span>{meta}</span>
-          <span style={{ color: "#131517", fontWeight: 600 }}>back-to-raw.vercel.app</span>
+          <span
+            style={{
+              color: "#0E0F10",
+              fontWeight: 800,
+              letterSpacing: "-0.01em",
+            }}
+          >
+            back-to-raw.vercel.app
+          </span>
         </div>
       </div>
     ),
