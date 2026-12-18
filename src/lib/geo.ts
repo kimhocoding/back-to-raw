@@ -10,8 +10,8 @@ export const DEFAULT_MAP_CENTER: GeoCoords = {
   lng: 127.005,
 };
 
-export const OPENFREEMAP_BRIGHT_STYLE =
-  "https://tiles.openfreemap.org/styles/bright";
+export const OPENFREEMAP_POSITRON_STYLE =
+  "https://tiles.openfreemap.org/styles/positron";
 
 export const MAP_JUMP_HUBS: Array<{
   id: string;

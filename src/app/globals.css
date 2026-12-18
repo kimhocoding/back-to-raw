@@ -2,26 +2,22 @@
 @import "maplibre-gl/dist/maplibre-gl.css";
 
 :root {
-  --bg-canvas: #f8f8f5;
-  --bg-surface: #ffffff;
-  --bg-subtle: rgba(17, 19, 21, 0.05);
-  --bg-subtle-hover: rgba(17, 19, 21, 0.09);
-  --ink-primary: #111315;
-  --ink-secondary: #5c6066;
-  --ink-muted: #8b9098;
-  --volt: #c8ff00;
-  --volt-soft: #d8ff33;
-  --coral: #ff4d2a;
-  --border-hairline: rgba(17, 19, 21, 0.07);
-  --border-hover: rgba(17, 19, 21, 0.16);
+  --bg-canvas: #ffffff;
+  --bg-stone: #f5f4f0;
+  --ink-primary: #0e0f10;
+  --ink-secondary: #5a5d62;
+  --ink-muted: #8e9298;
+  --signal: #e8451e;
+  --border-hairline: #e6e5e0;
+  --border-control: #dcdad3;
+  --border-strong: #0e0f10;
 }
 
 @theme inline {
   --color-canvas: var(--bg-canvas);
-  --color-surface: var(--bg-surface);
+  --color-stone: var(--bg-stone);
   --color-ink: var(--ink-primary);
-  --color-volt: var(--volt);
-  --color-coral: var(--coral);
+  --color-signal: var(--signal);
   --font-sans: "SUIT Variable", var(--font-grotesk-face), -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
   --font-display: var(--font-display-face), "SUIT Variable", var(--font-grotesk-face), sans-serif;
   --font-grotesk: var(--font-grotesk-face), "SUIT Variable", sans-serif;
@@ -34,20 +30,20 @@
 
 html,
 body {
-  background-color: #f8f8f5;
-  color: var(--ink-primary);
+  background-color: #ffffff;
+  color: #0e0f10;
   color-scheme: light;
-  caret-color: #111315;
+  caret-color: #0e0f10;
   word-break: keep-all;
   overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  -webkit-tap-highlight-color: rgba(200, 255, 0, 0.24);
+  -webkit-tap-highlight-color: rgba(14, 15, 16, 0.08);
 }
 
 ::selection {
-  background-color: #c8ff00;
-  color: #111315;
+  background-color: #0e0f10;
+  color: #ffffff;
 }
 
 button,
@@ -57,46 +53,20 @@ select {
   touch-action: manipulation;
 }
 
-/* Athletic Editorial Light Canvas — Subtle Sunrise Volt & Coral Top Ambient */
+/* Swiss Track Editorial — Pure Gallery White Canvas (Zero Gradient Fog) */
 .luma-page-bg {
-  background-color: #f8f8f5;
-  background-image:
-    radial-gradient(ellipse 52% 240px at 18% 0%, rgba(200, 255, 0, 0.15) 0%, transparent 72%),
-    radial-gradient(ellipse 48% 220px at 84% 0%, rgba(255, 77, 42, 0.10) 0%, transparent 72%);
-  background-repeat: no-repeat;
+  background-color: #ffffff;
 }
 
-/* Hip Volt Lime Highlighter Marker (high-contrast #111315 ink over bottom 36% volt bar) */
-.volt-highlight {
-  color: #111315;
-  background: linear-gradient(
-    to bottom,
-    transparent 58%,
-    #d8ff33 58%,
-    #d8ff33 93%,
-    transparent 93%
-  );
-  padding: 0 0.12em;
-  border-radius: 3px;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-
-/* Keep legacy class mapped safely to volt-highlight */
+/* Legacy utility classes normalized cleanly to pure solid ink (Zero Highlighter) */
+.volt-highlight,
 .luma-gradient-text {
-  color: #111315;
-  background: linear-gradient(
-    to bottom,
-    transparent 58%,
-    #d8ff33 58%,
-    #d8ff33 93%,
-    transparent 93%
-  );
-  padding: 0 0.12em;
-  border-radius: 3px;
+  color: #0e0f10;
+  background: transparent;
+  padding: 0;
 }
 
-/* Soft ticket stub notches */
+/* Soft ticket stub notches (for /my pass card) */
 .luma-ticket-cut {
   position: relative;
 }
@@ -105,17 +75,17 @@ select {
   content: "";
   position: absolute;
   top: 50%;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 9999px;
-  background: #f3f4f6;
+  background: #f5f4f0;
   transform: translateY(-50%);
 }
 .luma-ticket-cut::before {
-  left: -9px;
+  left: -8px;
 }
 .luma-ticket-cut::after {
-  right: -9px;
+  right: -8px;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -126,30 +96,29 @@ select {
   scrollbar-width: none;
 }
 
-/* Subtle right-edge fade hint for horizontally scrollable filter bars */
 .scroll-fade-x {
-  -webkit-mask-image: linear-gradient(to right, black 88%, transparent 100%);
-  mask-image: linear-gradient(to right, black 88%, transparent 100%);
-  padding-right: 1.25rem;
+  -webkit-mask-image: linear-gradient(to right, black 90%, transparent 100%);
+  mask-image: linear-gradient(to right, black 90%, transparent 100%);
+  padding-right: 1rem;
 }
 
 /* ============================================================ */
-/* MAPLIBRE VECTOR RADAR MAP & KINETIC BEACON PINS              */
+/* SWISS TRACK POSITRON VECTOR MAP & SIGNAL BEACON PINS         */
 /* ============================================================ */
 .maplibregl-map {
   font-family: "SUIT Variable", var(--font-grotesk-face), sans-serif;
-  background: #f2f2ed;
+  background: #f2f1ec;
 }
 
 .maplibregl-canvas {
-  filter: saturate(0.68) contrast(0.95) brightness(1.03);
+  filter: contrast(1.02) sepia(0.05);
 }
 
 .maplibregl-ctrl-attrib {
   font-size: 9px !important;
-  background: rgba(255, 255, 255, 0.78) !important;
-  backdrop-filter: blur(4px);
-  border-radius: 9999px !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  border: 1px solid #dcdad3 !important;
+  border-radius: 4px !important;
 }
 
 .maplibregl-ctrl-attrib-button {
@@ -161,8 +130,8 @@ select {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   cursor: pointer;
 }
 
@@ -175,44 +144,35 @@ select {
 .raw-beacon-dot {
   position: relative;
   z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 12px;
+  height: 12px;
   border-radius: 9999px;
-  background: #111315;
-  border: 2.5px solid #ffffff;
-  box-shadow: 0 3px 10px rgba(17, 19, 21, 0.34);
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
-}
-
-.raw-beacon-core {
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: #c8ff00;
+  background: #0e0f10;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(14, 15, 16, 0.28);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, box-shadow 0.18s ease;
 }
 
 .raw-beacon-root:hover .raw-beacon-dot {
-  transform: scale(1.25);
-  box-shadow: 0 5px 14px rgba(17, 19, 21, 0.42);
+  transform: scale(1.22);
+  background: #e8451e;
 }
 
 .raw-beacon-pulse {
   position: absolute;
   z-index: 1;
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
   border-radius: 9999px;
-  background: rgba(200, 255, 0, 0.45);
+  background: rgba(232, 69, 30, 0.34);
   opacity: 0;
   pointer-events: none;
 }
 
 .raw-beacon-root.is-active .raw-beacon-dot {
-  transform: scale(1.22);
-  box-shadow: 0 0 0 3px rgba(200, 255, 0, 0.55), 0 8px 20px rgba(17, 19, 21, 0.45);
+  background: #e8451e;
+  transform: scale(1.28);
+  box-shadow: 0 0 0 4px rgba(232, 69, 30, 0.25), 0 4px 12px rgba(14, 15, 16, 0.3);
 }
 
 .raw-beacon-root.is-active .raw-beacon-pulse {
@@ -230,17 +190,16 @@ select {
   align-items: center;
   gap: 6px;
   white-space: nowrap;
-  border-radius: 9999px;
-  padding: 5px 11px;
-  background: #111315;
+  border-radius: 4px;
+  padding: 5px 10px;
+  background: #0e0f10;
   color: #ffffff;
   font-family: var(--font-display-face), "SUIT Variable", sans-serif;
   font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  box-shadow: 0 10px 26px -6px rgba(17, 19, 21, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  box-shadow: 0 6px 18px -6px rgba(14, 15, 16, 0.4);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.14s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
@@ -252,16 +211,16 @@ select {
   top: 100%;
   left: 50%;
   transform: translateX(-50%);
-  border-width: 5px 5px 0 5px;
+  border-width: 4px 4px 0 4px;
   border-style: solid;
-  border-color: #111315 transparent transparent transparent;
+  border-color: #0e0f10 transparent transparent transparent;
 }
 
 .raw-beacon-tooltip-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: #c8ff00;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: #e8451e;
   flex-shrink: 0;
 }
 
@@ -274,7 +233,7 @@ select {
 @keyframes rawBeaconPulse {
   0% {
     transform: scale(0.75);
-    opacity: 0.9;
+    opacity: 0.85;
   }
   100% {
     transform: scale(1.9);
@@ -283,12 +242,12 @@ select {
 }
 
 .raw-user-dot {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border-radius: 9999px;
   background: #2563eb;
-  border: 3px solid #ffffff;
-  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.55);
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.45);
 }
 
 .maplibregl-marker.raw-user-dot {
@@ -300,16 +259,16 @@ select {
 .raw-user-dot::after {
   content: "";
   position: absolute;
-  inset: -8px;
+  inset: -7px;
   border-radius: 9999px;
-  background: rgba(37, 99, 235, 0.25);
+  background: rgba(37, 99, 235, 0.22);
   animation: rawPulse 1.8s ease-out infinite;
 }
 
 @keyframes rawPulse {
   0% {
     transform: scale(0.6);
-    opacity: 0.9;
+    opacity: 0.85;
   }
   100% {
     transform: scale(1.8);
@@ -317,25 +276,19 @@ select {
   }
 }
 
-.raw-radar-grid {
-  background-color: #f2f2ed;
-  background-image: radial-gradient(rgba(17, 19, 21, 0.11) 1px, transparent 1px);
-  background-size: 18px 18px;
-}
-
 @keyframes rawPreviewEnter {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.985);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 .raw-preview-enter {
-  animation: rawPreviewEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: rawPreviewEnter 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

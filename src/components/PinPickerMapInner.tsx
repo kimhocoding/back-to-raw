@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import type * as MapLibreTypes from "maplibre-gl";
 import { MapPin } from "lucide-react";
-import { HOST_PIN_PRESETS, OPENFREEMAP_BRIGHT_STYLE } from "@/lib/geo";
+import { HOST_PIN_PRESETS, OPENFREEMAP_POSITRON_STYLE } from "@/lib/geo";
 import { collapseAttributionControl, getMapLibre } from "@/lib/maplibre";
 
 export interface PinPickerMapProps {
@@ -21,9 +21,6 @@ function createPickerBeaconElement(): HTMLDivElement {
 
   const dot = document.createElement("div");
   dot.className = "raw-beacon-dot";
-  const core = document.createElement("div");
-  core.className = "raw-beacon-core";
-  dot.appendChild(core);
 
   const tooltip = document.createElement("div");
   tooltip.className = "raw-beacon-tooltip";
@@ -64,7 +61,7 @@ export default function PinPickerMapInner({
     try {
       map = new maplibregl.Map({
         container: el,
-        style: OPENFREEMAP_BRIGHT_STYLE,
+        style: OPENFREEMAP_POSITRON_STYLE,
         center: [lng, lat],
         zoom: 13,
         maxZoom: 18,
@@ -76,6 +73,7 @@ export default function PinPickerMapInner({
         new maplibregl.AttributionControl({ compact: true }),
         "bottom-left"
       );
+      collapseAttributionControl(el);
       map.addControl(
         new maplibregl.NavigationControl({ showCompass: false }),
         "top-right"
@@ -147,7 +145,7 @@ export default function PinPickerMapInner({
             key={p.label}
             type="button"
             onClick={() => onChange(p.lat, p.lng, p.region)}
-            className="shrink-0 rounded-full border border-black/[0.09] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#111315] transition hover:border-[#111315] hover:bg-[#111315] hover:text-[#C8FF00]"
+            className="shrink-0 rounded-[4px] border border-[#DCDAD3] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10] hover:bg-[#0E0F10] hover:text-white"
           >
             {p.label}
           </button>
@@ -155,20 +153,20 @@ export default function PinPickerMapInner({
       </div>
 
       {mapError ? (
-        <div className="flex h-[210px] w-full items-center justify-center gap-2 rounded-2xl border border-black/[0.09] bg-[#F2F2ED] text-[12px] font-semibold text-[#5C6066]">
-          <MapPin className="h-4 w-4 text-[#111315]" />
-          <span>위 거점 칩으로 집결지 좌표를 선택할 수 있습니다.</span>
+        <div className="flex h-[210px] w-full items-center justify-center gap-2 rounded-[8px] border border-[#DCDAD3] bg-[#F2F1EC] text-[12px] font-semibold text-[#5A5D62]">
+          <MapPin aria-hidden="true" className="h-4 w-4 text-[#0E0F10]" />
+          <span>위 거점 버튼으로 집결지 좌표를 선택할 수 있습니다.</span>
         </div>
       ) : (
         <div
           ref={containerRef}
-          className="h-[210px] w-full overflow-hidden rounded-2xl border border-black/[0.09] bg-[#F2F2ED]"
+          className="h-[210px] w-full overflow-hidden rounded-[8px] border border-[#DCDAD3] bg-[#F2F1EC]"
         />
       )}
 
-      <p className="flex items-center justify-between text-[11px] text-[#5C6066]">
-        <span>지도를 클릭하거나 위 거점 칩을 눌러 5초 만에 집결지 핀을 찍으세요.</span>
-        <span className="font-mono text-[#111315]">
+      <p className="flex items-center justify-between text-[11px] text-[#5A5D62]">
+        <span>지도를 클릭하거나 위 거점 버튼을 눌러 5초 만에 집결지 핀을 찍으세요.</span>
+        <span className="font-mono tabular-nums text-[#0E0F10]">
           {lat.toFixed(4)}, {lng.toFixed(4)}
         </span>
       </p>

@@ -20,7 +20,7 @@ import {
   DEFAULT_MAP_CENTER,
   GeoCoords,
   MAP_JUMP_HUBS,
-  OPENFREEMAP_BRIGHT_STYLE,
+  OPENFREEMAP_POSITRON_STYLE,
   formatBeaconTooltip,
   formatDistanceKm,
 } from "@/lib/geo";
@@ -54,7 +54,7 @@ interface MarkerEntry {
   rootEl: HTMLDivElement;
 }
 
-function createKineticBeaconElement(
+function createSignalBeaconElement(
   sessionId: string,
   tooltipLabel: string,
   isActive: boolean
@@ -73,9 +73,6 @@ function createKineticBeaconElement(
 
   const dot = document.createElement("div");
   dot.className = "raw-beacon-dot";
-  const core = document.createElement("div");
-  core.className = "raw-beacon-core";
-  dot.appendChild(core);
 
   const tooltip = document.createElement("div");
   tooltip.className = "raw-beacon-tooltip";
@@ -92,8 +89,8 @@ function createKineticBeaconElement(
   return root;
 }
 
-const GLASS_CONTROL_BASE =
-  "border border-black/[0.08] bg-white/88 text-[#111315] backdrop-blur-md shadow-[0_6px_18px_-8px_rgba(17,19,21,0.22)] transition-[background-color,color,transform,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111315]";
+const SWISS_CONTROL_BTN =
+  "rounded-[6px] border border-[#DCDAD3] bg-white/95 text-[#0E0F10] transition-colors duration-150 hover:border-[#0E0F10] hover:bg-[#0E0F10] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]";
 
 export default function UnifiedMapPaneInner({
   items,
@@ -117,7 +114,6 @@ export default function UnifiedMapPaneInner({
   const onSelectRef = useRef(onSelectPin);
   const onHoverRef = useRef(onHoverPin);
   const [mapError, setMapError] = useState(false);
-  const [mapLoaded, setMapLoaded] = useState(false);
 
   useEffect(() => {
     onSelectRef.current = onSelectPin;
@@ -182,7 +178,7 @@ export default function UnifiedMapPaneInner({
     ? items.find((i) => i.session.id === selectedId) ?? null
     : null;
 
-  // Mount MapLibre GL vector map once with OpenFreeMap bright (zero API key, crisp Korean labels Z5-Z19)
+  // Mount MapLibre GL monochrome Positron vector map (progressive rendering, zero loading veil)
   useEffect(() => {
     const el = containerRef.current;
     if (!el || mapRef.current) return;
@@ -194,7 +190,7 @@ export default function UnifiedMapPaneInner({
         MAP_JUMP_HUBS.find((h) => h.id === activeHub) ?? MAP_JUMP_HUBS[0];
       map = new maplibregl.Map({
         container: el,
-        style: OPENFREEMAP_BRIGHT_STYLE,
+        style: OPENFREEMAP_POSITRON_STYLE,
         center: [
           initialHub?.lng ?? DEFAULT_MAP_CENTER.lng,
           initialHub?.lat ?? DEFAULT_MAP_CENTER.lat,
@@ -209,13 +205,13 @@ export default function UnifiedMapPaneInner({
         new maplibregl.AttributionControl({ compact: true }),
         "bottom-left"
       );
+      collapseAttributionControl(el);
 
       map.on("load", () => {
         collapseAttributionControl(el);
         if (itemsRef.current.length > 0 && map) {
           frameMapToItems(map, itemsRef.current, activeHub, 0);
         }
-        setMapLoaded(true);
       });
 
       map.on("click", () => {
@@ -233,16 +229,10 @@ export default function UnifiedMapPaneInner({
         }
       }, 160);
 
-      // Safety reveal fallback if style load event is delayed on slow networks
-      const fallbackTimer = window.setTimeout(() => {
-        setMapLoaded(true);
-      }, 3200);
-
       const markers = markersRef.current;
 
       return () => {
         window.clearTimeout(timer);
-        window.clearTimeout(fallbackTimer);
         markers.forEach((entry) => entry.marker.remove());
         markers.clear();
         if (userMarkerRef.current) {
@@ -309,7 +299,7 @@ export default function UnifiedMapPaneInner({
     }
   }, [userPos]);
 
-  // Sync kinetic beacon markers when filtered items change
+  // Sync signal beacon markers when filtered items change
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -320,7 +310,7 @@ export default function UnifiedMapPaneInner({
     const maplibregl = getMapLibre();
     items.forEach(({ session, coords }) => {
       const isActive = session.id === activePinIdRef.current;
-      const rootEl = createKineticBeaconElement(
+      const rootEl = createSignalBeaconElement(
         session.id,
         formatBeaconTooltip(session),
         isActive
@@ -395,16 +385,16 @@ export default function UnifiedMapPaneInner({
 
   return (
     <div
-      className={`raw-radar-grid relative w-full overflow-hidden rounded-[24px] border border-black/[0.08] shadow-[0_14px_38px_-20px_rgba(17,19,21,0.22)] ${heightClassName}`}
+      className={`relative w-full overflow-hidden rounded-[8px] border border-[#DCDAD3] bg-[#F2F1EC] ${heightClassName}`}
     >
-      {/* Vector Radar Map Canvas (Smooth Fade-in Once Tiles Ready) */}
+      {/* Positron Monochrome Vector Map Canvas (Progressive Immediate Render — Zero Veil) */}
       {mapError ? (
         <div
           data-testid="unified-map-canvas"
-          className="flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center text-[13px] text-[#555960]"
+          className="flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center text-[13px] text-[#5A5D62]"
         >
-          <MapPin aria-hidden="true" className="h-5 w-5 text-[#111315]" />
-          <p className="font-bold text-[#111315]">
+          <MapPin aria-hidden="true" className="h-5 w-5 text-[#0E0F10]" />
+          <p className="font-bold text-[#0E0F10]">
             브라우저 WebGL 지도를 불러올 수 없습니다.
           </p>
           <p className="text-[12px]">
@@ -415,54 +405,38 @@ export default function UnifiedMapPaneInner({
         <div
           ref={containerRef}
           data-testid="unified-map-canvas"
-          className={`h-full w-full transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            mapLoaded ? "opacity-100" : "opacity-0"
-          }`}
+          className="h-full w-full"
         />
       )}
 
-      {/* Subtle Radar Loading Overlay (Fades Out Smoothly on Map Load) */}
-      {!mapError && (
+      {/* Top-Left Unified Segmented Seoul Hub Bar (Zero Scattered Pills) */}
+      <div className="pointer-events-none absolute left-3 top-3 right-3 lg:right-24 z-20 flex overflow-x-auto no-scrollbar">
         <div
-          aria-hidden={mapLoaded}
-          className={`pointer-events-none absolute inset-0 z-10 flex items-center justify-center transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-            mapLoaded ? "opacity-0" : "opacity-100"
-          }`}
+          role="group"
+          aria-label="서울 핵심 거점 전환"
+          className="pointer-events-auto inline-flex shrink-0 items-center rounded-[6px] border border-[#DCDAD3] bg-white/95 p-0.5 backdrop-blur-sm"
         >
-          <div className="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white/90 px-3.5 py-1.5 shadow-sm backdrop-blur-md">
-            <span className="h-2 w-2 rounded-full bg-[#C8FF00] ring-2 ring-[#111315]/25 motion-safe:animate-pulse" />
-            <span
-              translate="no"
-              className="font-grotesk text-[11px] font-bold tracking-[0.08em] text-[#111315]"
-            >
-              SEOUL MAP LOADING…
-            </span>
-          </div>
+          {MAP_JUMP_HUBS.map((hub) => {
+            const active = activeHub === hub.id;
+            return (
+              <button
+                key={hub.id}
+                type="button"
+                onClick={() => onHubJump(hub.id)}
+                className={`min-h-[28px] shrink-0 rounded-[4px] px-2.5 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
+                  active
+                    ? "bg-[#0E0F10] text-white"
+                    : "text-[#5A5D62] hover:text-[#0E0F10]"
+                }`}
+              >
+                {hub.label}
+              </button>
+            );
+          })}
         </div>
-      )}
-
-      {/* Top-Left Unified Glass Seoul Core Hub Chips */}
-      <div className="pointer-events-none absolute left-3 top-3 right-3 lg:right-24 z-20 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-        {MAP_JUMP_HUBS.map((hub) => {
-          const active = activeHub === hub.id;
-          return (
-            <button
-              key={hub.id}
-              type="button"
-              onClick={() => onHubJump(hub.id)}
-              className={`pointer-events-auto min-h-[32px] shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-bold active:scale-95 ${
-                active
-                  ? "border border-[#111315] bg-[#111315] text-[#C8FF00] shadow-[0_6px_18px_-8px_rgba(17,19,21,0.45)] transition-[background-color,color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111315]"
-                  : `${GLASS_CONTROL_BASE} hover:bg-white`
-              }`}
-            >
-              {hub.label}
-            </button>
-          );
-        })}
       </div>
 
-      {/* Top-Right Unified Glass Zoom + Expand/Collapse Controls */}
+      {/* Top-Right Sharp Rectangular Expand + Zoom Controls */}
       <div className="absolute right-3 top-3 z-20 flex flex-col items-end gap-1.5">
         {onToggleExpand && (
           <button
@@ -470,7 +444,7 @@ export default function UnifiedMapPaneInner({
             onClick={onToggleExpand}
             aria-label={isExpanded ? "지도 축소" : "지도 크게 보기"}
             title={isExpanded ? "지도 닫기" : "크게 보기"}
-            className={`inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-bold active:scale-95 hover:bg-[#111315] hover:text-[#C8FF00] ${GLASS_CONTROL_BASE}`}
+            className={`inline-flex h-8 items-center gap-1 px-2.5 text-[11px] font-semibold ${SWISS_CONTROL_BTN}`}
           >
             {isExpanded ? (
               <>
@@ -486,37 +460,35 @@ export default function UnifiedMapPaneInner({
           </button>
         )}
 
-        <div
-          className={`hidden lg:flex flex-col overflow-hidden rounded-full ${GLASS_CONTROL_BASE}`}
-        >
+        <div className="hidden lg:flex flex-col overflow-hidden rounded-[6px] border border-[#DCDAD3] bg-white/95">
           <button
             type="button"
             onClick={handleZoomIn}
             aria-label="지도 확대"
-            className="flex h-8 w-8 items-center justify-center text-[#111315] transition-colors hover:bg-black/[0.06] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#111315]"
+            className="flex h-8 w-8 items-center justify-center text-[#0E0F10] transition-colors hover:bg-[#0E0F10] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0E0F10]"
           >
             <Plus aria-hidden="true" className="h-3.5 w-3.5" />
           </button>
-          <div aria-hidden="true" className="h-[1px] w-full bg-black/[0.07]" />
+          <div aria-hidden="true" className="h-[1px] w-full bg-[#E6E5E0]" />
           <button
             type="button"
             onClick={handleZoomOut}
             aria-label="지도 축소"
-            className="flex h-8 w-8 items-center justify-center text-[#111315] transition-colors hover:bg-black/[0.06] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#111315]"
+            className="flex h-8 w-8 items-center justify-center text-[#0E0F10] transition-colors hover:bg-[#0E0F10] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0E0F10]"
           >
             <Minus aria-hidden="true" className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Bottom-Right Unified Glass GPS Radar Button */}
+      {/* Bottom-Right Sharp GPS Button */}
       <button
         type="button"
         onClick={onLocateMe}
         disabled={locating}
         aria-label="내 위치로 지도 이동"
-        className={`absolute right-3 z-20 inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3.5 py-2 text-[12px] font-bold active:scale-95 hover:bg-[#111315] hover:text-[#C8FF00] disabled:opacity-60 ${GLASS_CONTROL_BASE} ${
-          selectedEntry ? "bottom-[134px]" : "bottom-3.5"
+        className={`absolute right-3 z-20 inline-flex h-8 items-center gap-1.5 px-3 text-[11.5px] font-semibold disabled:opacity-60 ${SWISS_CONTROL_BTN} ${
+          selectedEntry ? "bottom-[136px]" : "bottom-3"
         }`}
       >
         {locating ? (
@@ -527,25 +499,25 @@ export default function UnifiedMapPaneInner({
         <span>내 위치</span>
       </button>
 
-      {/* Bottom Compact Floating Preview Card on Pin Click */}
+      {/* Bottom Compact Swiss Floating Preview Card on Pin Click */}
       {selectedEntry && (
         <div
           key={selectedEntry.session.id}
           data-testid="map-preview-card"
           className="raw-preview-enter absolute bottom-3 left-3 right-3 z-20"
         >
-          <div className="relative rounded-2xl border border-black/[0.1] bg-white/95 p-3 shadow-[0_14px_38px_-12px_rgba(17,19,21,0.3)] backdrop-blur-xl">
+          <div className="relative rounded-[8px] border border-[#0E0F10]/15 bg-white p-3.5 shadow-[0_8px_24px_-12px_rgba(14,15,16,0.28)]">
             <button
               type="button"
               onClick={() => onSelectPin(null)}
               aria-label="미리보기 닫기"
-              className="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/[0.06] text-[#555960] transition-colors hover:bg-black/[0.11] hover:text-[#111315] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111315]"
+              className="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-[4px] text-[#5A5D62] transition-colors hover:bg-[#F5F4F0] hover:text-[#0E0F10] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
             >
               <X aria-hidden="true" className="h-3.5 w-3.5" />
             </button>
 
             <div className="flex items-center gap-3 pr-7">
-              <div className="h-[60px] w-[80px] shrink-0 overflow-hidden rounded-xl bg-[#EEEEE8]">
+              <div className="h-[60px] w-[80px] shrink-0 overflow-hidden rounded-[6px] bg-[#EEEDE8]">
                 <img
                   src={selectedEntry.session.posterUrl}
                   alt={selectedEntry.session.title}
@@ -555,7 +527,7 @@ export default function UnifiedMapPaneInner({
                 />
               </div>
               <div className="min-w-0 flex-1 space-y-0.5">
-                <p className="truncate font-grotesk text-[11px] font-semibold tabular-nums text-[#555960]">
+                <p className="truncate font-grotesk text-[11px] font-semibold tabular-nums text-[#5A5D62]">
                   {(
                     selectedEntry.session.recurrenceLabel ||
                     formatSessionDate(
@@ -566,20 +538,14 @@ export default function UnifiedMapPaneInner({
                     ? ` · ${formatDistanceKm(selectedEntry.distKm)}`
                     : ""}
                 </p>
-                <h3 className="truncate font-display text-[14px] font-extrabold tracking-[-0.02em] text-[#111315]">
+                <h3 className="truncate font-display text-[14px] font-bold tracking-[-0.02em] text-[#0E0F10]">
                   {selectedEntry.session.title}
                 </h3>
-                <p className="flex items-center gap-1 truncate text-[11px] text-[#555960]">
-                  <MapPin
-                    aria-hidden="true"
-                    className="h-3 w-3 shrink-0 text-[#767B84]"
-                  />
-                  <span className="truncate">
-                    {selectedEntry.session.locationName}
-                  </span>
+                <p className="truncate text-[11px] text-[#5A5D62]">
+                  {selectedEntry.session.locationName}
                 </p>
                 <div className="flex items-center justify-between gap-2 pt-1">
-                  <span className="font-display text-[13px] font-extrabold tabular-nums text-[#111315]">
+                  <span className="font-display text-[13.5px] font-bold tabular-nums text-[#0E0F10]">
                     {formatPriceLabel(
                       selectedEntry.session.pricingType,
                       selectedEntry.session.priceKrw
@@ -587,7 +553,7 @@ export default function UnifiedMapPaneInner({
                   </span>
                   <Link
                     href={`/s/${selectedEntry.session.slug}`}
-                    className="group inline-flex min-h-[28px] items-center gap-1 rounded-full bg-[#111315] px-3 py-1 text-[11px] font-extrabold text-[#C8FF00] transition-[filter,transform] duration-150 hover:brightness-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111315] focus-visible:ring-offset-1"
+                    className="group inline-flex h-7 items-center gap-1 rounded-[6px] bg-[#0E0F10] px-3 text-[11.5px] font-semibold text-white transition-colors duration-150 hover:bg-[#E8451E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
                   >
                     <span>바로 보기</span>
                     <ArrowRight

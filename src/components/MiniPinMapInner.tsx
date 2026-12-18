@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import type * as MapLibreTypes from "maplibre-gl";
 import { MapPin } from "lucide-react";
-import { OPENFREEMAP_BRIGHT_STYLE } from "@/lib/geo";
+import { OPENFREEMAP_POSITRON_STYLE } from "@/lib/geo";
 import { collapseAttributionControl, getMapLibre } from "@/lib/maplibre";
 
 export interface MiniPinMapProps {
@@ -21,9 +21,6 @@ function createVenueBeaconElement(label: string): HTMLDivElement {
 
   const dot = document.createElement("div");
   dot.className = "raw-beacon-dot";
-  const core = document.createElement("div");
-  core.className = "raw-beacon-core";
-  dot.appendChild(core);
 
   const tooltip = document.createElement("div");
   tooltip.className = "raw-beacon-tooltip";
@@ -54,7 +51,7 @@ export default function MiniPinMapInner({ lat, lng, label }: MiniPinMapProps) {
     try {
       map = new maplibregl.Map({
         container: el,
-        style: OPENFREEMAP_BRIGHT_STYLE,
+        style: OPENFREEMAP_POSITRON_STYLE,
         center: [lng, lat],
         zoom: 14,
         maxZoom: 18,
@@ -67,6 +64,7 @@ export default function MiniPinMapInner({ lat, lng, label }: MiniPinMapProps) {
         new maplibregl.AttributionControl({ compact: true }),
         "bottom-left"
       );
+      collapseAttributionControl(el);
 
       map.on("load", () => {
         collapseAttributionControl(el);
@@ -107,9 +105,9 @@ export default function MiniPinMapInner({ lat, lng, label }: MiniPinMapProps) {
     return (
       <div
         data-testid="mini-pin-map"
-        className="flex h-[156px] w-full items-center justify-center gap-2 rounded-2xl border border-black/[0.08] bg-[#F2F2ED] text-[12px] font-semibold text-[#5C6066]"
+        className="flex h-[156px] w-full items-center justify-center gap-2 rounded-[8px] border border-[#DCDAD3] bg-[#F2F1EC] text-[12px] font-semibold text-[#5A5D62]"
       >
-        <MapPin className="h-4 w-4 text-[#111315]" />
+        <MapPin aria-hidden="true" className="h-4 w-4 text-[#0E0F10]" />
         <span>
           {label} ({lat.toFixed(4)}, {lng.toFixed(4)})
         </span>
@@ -121,7 +119,7 @@ export default function MiniPinMapInner({ lat, lng, label }: MiniPinMapProps) {
     <div
       ref={containerRef}
       data-testid="mini-pin-map"
-      className="h-[156px] w-full overflow-hidden rounded-2xl border border-black/[0.08] bg-[#F2F2ED]"
+      className="h-[156px] w-full overflow-hidden rounded-[8px] border border-[#DCDAD3] bg-[#F2F1EC]"
     />
   );
 }

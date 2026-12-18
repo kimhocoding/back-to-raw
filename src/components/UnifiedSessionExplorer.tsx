@@ -3,7 +3,6 @@
 import React, { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
-  ArrowRight,
   BadgeCheck,
   Clock,
   List,
@@ -157,6 +156,7 @@ function groupByDate<T extends { session: SessionItem; displayIso: string }>(
       key: string;
       datePrimary: string;
       dateCode: string;
+      isToday: boolean;
       items: T[];
     }
   >();
@@ -169,15 +169,16 @@ function groupByDate<T extends { session: SessionItem; displayIso: string }>(
     const dKey = `${d.getFullYear()}-${d.getMonth()}-${day}`;
 
     const dateCode = `${String(m).padStart(2, "0")}.${String(day).padStart(2, "0")} ${WEEKDAYS_EN[d.getDay()]}`;
+    const isToday = dKey === todayKey;
     let datePrimary = `${m}월 ${day}일`;
-    if (dKey === todayKey) {
+    if (isToday) {
       datePrimary = "오늘";
     } else if (dKey === tomorrowKey) {
       datePrimary = "내일";
     }
 
     if (!map.has(key)) {
-      map.set(key, { key, datePrimary, dateCode, items: [] });
+      map.set(key, { key, datePrimary, dateCode, isToday, items: [] });
     }
     map.get(key)!.items.push(entry);
   }
@@ -238,7 +239,6 @@ export function UnifiedSessionExplorer({
     [sessions]
   );
 
-  // Real-time counts per core sport tab
   const areaCounts = useMemo(() => {
     const counts: Record<CoreAreaTab, number> = {
       all: openSessions.length,
@@ -339,7 +339,7 @@ export function UnifiedSessionExplorer({
   const handleLocateMe = () => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       showToast(
-        "이 브라우저는 위치 조회를 지원하지 않습니다. 지도 상단 거점 칩을 이용해 보세요.",
+        "이 브라우저는 위치 조회를 지원하지 않습니다. 지도 상단 거점 바를 이용해 보세요.",
         "dark"
       );
       return;
@@ -351,7 +351,7 @@ export function UnifiedSessionExplorer({
         setSortMode("distance");
         setActiveHub("");
         setLocating(false);
-        showToast("내 위치 기준 가까운 순으로 정렬했습니다!", "volt");
+        showToast("내 위치 기준 가까운 순으로 정렬했습니다.", "dark");
       },
       () => {
         setLocating(false);
@@ -457,17 +457,17 @@ export function UnifiedSessionExplorer({
   };
 
   return (
-    <section id="discover" className="scroll-mt-20 space-y-5">
+    <section id="discover" className="scroll-mt-20 space-y-6">
       {/* ============================================================ */}
-      {/* 1. UNIFIED 1-LINE CONTROL BAR (Live Counts + h-9 Alignment)  */}
+      {/* 1. SHARP ARCHITECTURAL CONTROL BAR (Zero Pills)              */}
       {/* ============================================================ */}
-      <div className="space-y-3 border-b border-black/[0.08] pb-3.5">
+      <div className="space-y-3 border-b border-[#E6E5E0] pb-3.5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          {/* Left: 4 Core Area Tabs with Subtle Live Tabular Counts */}
+          {/* Left: 4 Core Area Tabs with Subtle Tabular Counts */}
           <div
             role="tablist"
             aria-label="핵심 종목 필터"
-            className="flex items-center gap-5 overflow-x-auto no-scrollbar scroll-fade-x"
+            className="flex items-center gap-6 overflow-x-auto no-scrollbar scroll-fade-x"
           >
             {CORE_AREA_TABS.map((tab) => {
               const active = areaTab === tab.id;
@@ -480,23 +480,23 @@ export function UnifiedSessionExplorer({
                   aria-selected={active}
                   data-testid={`area-tab-${tab.id}`}
                   onClick={() => setAreaTab(tab.id)}
-                  className={`relative inline-flex min-h-[40px] shrink-0 items-center gap-1.5 pb-1.5 text-[14px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111315] rounded-sm ${
+                  className={`relative inline-flex min-h-[40px] shrink-0 items-center gap-1.5 pb-1.5 text-[14px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] rounded-[4px] ${
                     active
-                      ? "font-extrabold text-[#111315]"
-                      : "font-medium text-[#555960] hover:text-[#111315]"
+                      ? "font-bold text-[#0E0F10]"
+                      : "font-medium text-[#5A5D62] hover:text-[#0E0F10]"
                   }`}
                 >
                   <span>{tab.label}</span>
                   <span
-                    className={`font-grotesk text-[11px] font-bold tabular-nums transition-colors ${
-                      active ? "text-[#111315]" : "text-[#767B84]"
+                    className={`font-grotesk text-[11px] font-semibold tabular-nums ${
+                      active ? "text-[#0E0F10]" : "text-[#8E9298]"
                     }`}
                   >
                     {count}
                   </span>
                   <span
                     aria-hidden="true"
-                    className={`absolute bottom-0 left-0 right-0 h-[2.5px] rounded-full bg-[#111315] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] origin-left ${
+                    className={`absolute bottom-0 left-0 right-0 h-[2px] bg-[#0E0F10] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] origin-left ${
                       active ? "scale-x-100 opacity-100" : "scale-x-0 opacity-0"
                     }`}
                   />
@@ -505,12 +505,12 @@ export function UnifiedSessionExplorer({
             })}
           </div>
 
-          {/* Right: Pixel-Aligned h-9 Search + One-Click GPS + Single Filter Drawer Button */}
+          {/* Right: Sharp h-9 Matte Stone Search + GPS + Filter */}
           <div className="flex items-center gap-2">
             <div className="relative flex-1 sm:w-56 sm:flex-none">
               <Search
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6F747C]"
+                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8E9298]"
               />
               <input
                 type="search"
@@ -520,7 +520,7 @@ export function UnifiedSessionExplorer({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="지역, 호스트, 코스 검색…"
-                className="h-9 w-full rounded-full border border-black/[0.09] bg-white pl-8.5 pr-3 text-[12.5px] text-[#111315] placeholder:text-[#767B84] transition-[border-color,box-shadow] duration-150 focus:border-[#111315] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111315] focus-visible:ring-offset-1"
+                className="h-9 w-full rounded-[6px] border border-transparent bg-[#F5F4F0] pl-8.5 pr-3 text-[12.5px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors duration-150 focus:border-[#0E0F10] focus:bg-white focus-visible:outline-none"
               />
             </div>
 
@@ -529,10 +529,10 @@ export function UnifiedSessionExplorer({
               onClick={handleLocateMe}
               disabled={locating}
               aria-label="내 위치 기준 가까운 세션 찾기"
-              className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 text-[12px] font-bold transition-[background-color,border-color,color,transform] duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111315] focus-visible:ring-offset-1 disabled:opacity-60 ${
+              className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[6px] border px-3 text-[12px] font-semibold transition-colors duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] disabled:opacity-60 ${
                 userPos
-                  ? "border-[#111315] bg-[#C8FF00] text-[#111315]"
-                  : "border-black/[0.09] bg-white text-[#111315] hover:border-[#111315]"
+                  ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                  : "border-[#DCDAD3] bg-white text-[#0E0F10] hover:border-[#0E0F10]"
               }`}
             >
               {locating ? (
@@ -547,16 +547,16 @@ export function UnifiedSessionExplorer({
               type="button"
               onClick={() => setDrawerOpen((v) => !v)}
               aria-expanded={drawerOpen}
-              className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3.5 text-[12px] font-bold transition-[background-color,border-color,color,transform] duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111315] focus-visible:ring-offset-1 ${
+              className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[6px] border px-3.5 text-[12px] font-semibold transition-colors duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
                 drawerOpen || activeFilterCount > 0
-                  ? "border-[#111315] bg-[#111315] text-[#C8FF00]"
-                  : "border-black/[0.09] bg-white text-[#111315] hover:border-[#111315]"
+                  ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                  : "border-[#DCDAD3] bg-white text-[#0E0F10] hover:border-[#0E0F10]"
               }`}
             >
               <SlidersHorizontal aria-hidden="true" className="h-3.5 w-3.5" />
               <span>필터</span>
               {activeFilterCount > 0 && (
-                <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#C8FF00] px-1 font-grotesk text-[10px] font-extrabold tabular-nums text-[#111315]">
+                <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-[4px] bg-[#E8451E] px-1 font-grotesk text-[10px] font-bold tabular-nums text-white">
                   {activeFilterCount}
                 </span>
               )}
@@ -564,20 +564,20 @@ export function UnifiedSessionExplorer({
           </div>
         </div>
 
-        {/* Collapsible Unified Filter Drawer */}
+        {/* Collapsible Architectural Filter Drawer */}
         {drawerOpen && (
-          <div className="rounded-2xl border border-black/[0.08] bg-white p-4 space-y-3 shadow-[0_12px_32px_-16px_rgba(17,19,21,0.14)]">
+          <div className="rounded-[8px] border border-[#DCDAD3] bg-[#F5F4F0]/55 p-4 space-y-3">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="w-16 shrink-0 text-[11.5px] font-bold text-[#555960]">유형</span>
+              <span className="w-16 shrink-0 text-[11.5px] font-semibold text-[#5A5D62]">유형</span>
               {PILLAR_FILTERS.map((pf) => (
                 <button
                   key={pf.id}
                   type="button"
                   onClick={() => setPillarFilter(pf.id)}
-                  className={`min-h-[32px] rounded-full px-3 py-1 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111315] ${
+                  className={`min-h-[30px] rounded-[4px] border px-2.5 py-1 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
                     pillarFilter === pf.id
-                      ? "bg-[#111315] text-[#C8FF00]"
-                      : "border border-black/[0.08] bg-white text-[#555960] hover:border-black/25 hover:text-[#111315]"
+                      ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                      : "border-[#DCDAD3] bg-white text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
                   }`}
                 >
                   {pf.label}
@@ -586,7 +586,7 @@ export function UnifiedSessionExplorer({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="w-16 shrink-0 inline-flex items-center gap-1 text-[11.5px] font-bold text-[#555960]">
+              <span className="w-16 shrink-0 inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#5A5D62]">
                 <MapPin aria-hidden="true" className="h-3 w-3" /> 거점
               </span>
               {REGION_GROUPS.map((r) => (
@@ -597,10 +597,10 @@ export function UnifiedSessionExplorer({
                     setRegionFilter(r.id);
                     setActiveHub(r.id);
                   }}
-                  className={`min-h-[32px] rounded-full px-3 py-1 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111315] ${
+                  className={`min-h-[30px] rounded-[4px] border px-2.5 py-1 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
                     regionFilter === r.id
-                      ? "bg-[#111315] text-[#C8FF00]"
-                      : "border border-black/[0.08] bg-white text-[#555960] hover:border-black/25 hover:text-[#111315]"
+                      ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                      : "border-[#DCDAD3] bg-white text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
                   }`}
                 >
                   {r.label}
@@ -609,7 +609,7 @@ export function UnifiedSessionExplorer({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="w-16 shrink-0 inline-flex items-center gap-1 text-[11.5px] font-bold text-[#555960]">
+              <span className="w-16 shrink-0 inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#5A5D62]">
                 <Clock aria-hidden="true" className="h-3 w-3" /> 시간대
               </span>
               {TIME_FILTERS.map((tf) => (
@@ -617,10 +617,10 @@ export function UnifiedSessionExplorer({
                   key={tf.id}
                   type="button"
                   onClick={() => setTimeFilter(tf.id)}
-                  className={`min-h-[32px] rounded-full px-3 py-1 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111315] ${
+                  className={`min-h-[30px] rounded-[4px] border px-2.5 py-1 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
                     timeFilter === tf.id
-                      ? "bg-[#111315] text-[#C8FF00]"
-                      : "border border-black/[0.08] bg-white text-[#555960] hover:border-black/25 hover:text-[#111315]"
+                      ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                      : "border-[#DCDAD3] bg-white text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
                   }`}
                 >
                   {tf.label}
@@ -629,16 +629,16 @@ export function UnifiedSessionExplorer({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="w-16 shrink-0 text-[11.5px] font-bold text-[#555960]">가격</span>
+              <span className="w-16 shrink-0 text-[11.5px] font-semibold text-[#5A5D62]">가격</span>
               {PRICE_FILTERS.map((pf) => (
                 <button
                   key={pf.id}
                   type="button"
                   onClick={() => setPriceFilter(pf.id)}
-                  className={`min-h-[32px] rounded-full px-3 py-1 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111315] ${
+                  className={`min-h-[30px] rounded-[4px] border px-2.5 py-1 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
                     priceFilter === pf.id
-                      ? "bg-[#111315] text-[#C8FF00]"
-                      : "border border-black/[0.08] bg-white text-[#555960] hover:border-black/25 hover:text-[#111315]"
+                      ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                      : "border-[#DCDAD3] bg-white text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
                   }`}
                 >
                   {pf.label}
@@ -646,18 +646,18 @@ export function UnifiedSessionExplorer({
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-black/[0.06] pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6E5E0] pt-3">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="w-16 shrink-0 text-[11.5px] font-bold text-[#555960]">주기</span>
+                <span className="w-16 shrink-0 text-[11.5px] font-semibold text-[#5A5D62]">주기</span>
                 {SCHEDULE_FILTERS.map((sf) => (
                   <button
                     key={sf.id}
                     type="button"
                     onClick={() => setScheduleFilter(sf.id)}
-                    className={`inline-flex min-h-[32px] items-center gap-1 rounded-full px-3 py-1 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111315] ${
+                    className={`inline-flex min-h-[30px] items-center gap-1 rounded-[4px] border px-2.5 py-1 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
                       scheduleFilter === sf.id
-                        ? "bg-[#111315] text-[#C8FF00]"
-                        : "border border-black/[0.08] bg-white text-[#555960] hover:border-black/25 hover:text-[#111315]"
+                        ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                        : "border-[#DCDAD3] bg-white text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
                     }`}
                   >
                     {sf.id === "regular" && (
@@ -671,7 +671,7 @@ export function UnifiedSessionExplorer({
               <div className="flex items-center gap-2">
                 <label
                   htmlFor="explorer-sort-select"
-                  className="text-[11.5px] font-bold text-[#555960]"
+                  className="text-[11.5px] font-semibold text-[#5A5D62]"
                 >
                   정렬
                 </label>
@@ -686,7 +686,7 @@ export function UnifiedSessionExplorer({
                     }
                     setSortMode(next);
                   }}
-                  className="h-8 rounded-full border border-black/[0.1] bg-[#F8F8F5] px-3 text-[12px] font-semibold text-[#111315] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111315]"
+                  className="h-8 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 text-[12px] font-semibold text-[#0E0F10] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
                 >
                   <option value="soonest">빠른 일정순</option>
                   <option value="urgent">마감 임박순</option>
@@ -698,7 +698,7 @@ export function UnifiedSessionExplorer({
           </div>
         )}
 
-        {/* Active Removable Filter Chips */}
+        {/* Active Removable Filter Tags */}
         {activeChips.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
             {activeChips.map((chip) => (
@@ -706,16 +706,16 @@ export function UnifiedSessionExplorer({
                 key={chip.id}
                 type="button"
                 onClick={chip.clear}
-                className="inline-flex min-h-[28px] items-center gap-1 rounded-full bg-black/[0.06] px-2.5 py-1 text-[11.5px] font-semibold text-[#111315] transition-colors hover:bg-black/[0.11] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111315]"
+                className="inline-flex min-h-[28px] items-center gap-1 rounded-[4px] border border-[#DCDAD3] bg-[#F5F4F0] px-2.5 py-1 text-[11.5px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
               >
                 <span>{chip.label}</span>
-                <X aria-hidden="true" className="h-3 w-3 text-[#555960]" />
+                <X aria-hidden="true" className="h-3 w-3 text-[#5A5D62]" />
               </button>
             ))}
             <button
               type="button"
               onClick={resetAll}
-              className="rounded-full px-2 py-1 text-[11.5px] font-semibold text-[#555960] hover:text-[#111315] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111315]"
+              className="rounded-[4px] px-2 py-1 text-[11.5px] font-semibold text-[#5A5D62] underline-offset-4 hover:text-[#0E0F10] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
             >
               초기화
             </button>
@@ -739,53 +739,53 @@ export function UnifiedSessionExplorer({
             onLocateMe={handleLocateMe}
             activeHub={activeHub}
             onHubJump={handleHubJump}
-            heightClassName="h-[calc(100dvh-425px)] min-h-[360px] max-h-[415px]"
+            heightClassName="h-[calc(100dvh-455px)] min-h-[340px] max-h-[390px]"
           />
         </div>
       )}
 
       {/* ============================================================ */}
-      {/* 3. ATHLETIC EDITORIAL FEED (7 Cols) + STICKY RADAR MAP (5)   */}
+      {/* 3. SWISS TRACK FEED (7 Cols) + POSITRON VECTOR MAP (5 Cols)  */}
       {/* ============================================================ */}
       <div
-        className={`grid grid-cols-1 lg:grid-cols-12 lg:gap-8 ${
+        className={`grid grid-cols-1 lg:grid-cols-12 lg:gap-10 ${
           isDesktop === false && mobileMode === "map" ? "hidden" : ""
         }`}
       >
-        {/* LEFT 7 COLS: Back to Raw Race-Sheet Date Groups + 4:3 Editorial Photo Rows */}
-        <div className="min-w-0 lg:col-span-7 space-y-7 pb-24 lg:pb-0">
+        {/* LEFT 7 COLS: Sticker-Free Large 4:3 Photography + Swiss Typography */}
+        <div className="min-w-0 lg:col-span-7 space-y-8 pb-20 lg:pb-0">
           {loadingLive && enrichedFiltered.length === 0 ? (
-            <div className="space-y-4">
+            <div className="divide-y divide-[#E6E5E0]">
               {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="flex items-center gap-4 py-3">
-                  <div className="h-[72px] w-[96px] sm:h-[96px] sm:w-[128px] shrink-0 animate-pulse rounded-xl bg-black/[0.06]" />
-                  <div className="flex-1 space-y-2">
-                    <div className="h-3 w-1/3 animate-pulse rounded bg-black/[0.05]" />
-                    <div className="h-4 w-3/4 animate-pulse rounded bg-black/[0.06]" />
-                    <div className="h-3 w-1/2 animate-pulse rounded bg-black/[0.04]" />
+                <div key={i} className="flex items-center gap-4 py-4">
+                  <div className="h-[87px] w-[116px] sm:h-[126px] sm:w-[168px] shrink-0 animate-pulse rounded-[6px] bg-[#F5F4F0]" />
+                  <div className="flex-1 space-y-2.5">
+                    <div className="h-3 w-1/3 animate-pulse rounded bg-[#F5F4F0]" />
+                    <div className="h-5 w-3/4 animate-pulse rounded bg-[#F5F4F0]" />
+                    <div className="h-3 w-1/2 animate-pulse rounded bg-[#F5F4F0]" />
                   </div>
                 </div>
               ))}
             </div>
           ) : enrichedFiltered.length === 0 ? (
-            <div className="rounded-2xl border border-black/[0.08] bg-white p-12 text-center">
-              <p className="font-display text-[16px] font-extrabold text-[#111315]">
+            <div className="rounded-[8px] border border-[#E6E5E0] bg-[#F5F4F0] p-12 text-center">
+              <p className="font-display text-[16px] font-bold text-[#0E0F10]">
                 선택한 조건의 오픈 세션이 아직 없습니다.
               </p>
-              <p className="mt-1 text-[13px] text-[#555960]">
+              <p className="mt-1 text-[13px] text-[#5A5D62]">
                 필터를 완화하거나 이 지역의 첫 세션을 직접 열어보세요.
               </p>
               <div className="mt-5 flex justify-center gap-2">
                 <button
                   type="button"
                   onClick={resetAll}
-                  className="min-h-[38px] rounded-full bg-black/[0.06] px-4 py-2 text-[13px] font-bold text-[#111315] transition-colors hover:bg-black/[0.11] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111315]"
+                  className="h-9 rounded-[6px] border border-[#DCDAD3] bg-white px-4 text-[13px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
                 >
                   필터 초기화
                 </button>
                 <Link
                   href="/studio/new"
-                  className="inline-flex min-h-[38px] items-center rounded-full bg-[#111315] px-4 py-2 text-[13px] font-bold text-[#C8FF00] transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111315]"
+                  className="inline-flex h-9 items-center rounded-[6px] bg-[#0E0F10] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[#E8451E]"
                 >
                   세션 열기
                 </Link>
@@ -793,25 +793,27 @@ export function UnifiedSessionExplorer({
             </div>
           ) : (
             dateGroups.map((group, idx) => (
-              <div key={group.key} className="space-y-1.5">
-                {/* Sports Timetable Date Anchor Header */}
-                <div className="flex items-center gap-2.5 pb-1.5">
-                  <span
-                    aria-hidden="true"
-                    className={`h-4 w-1.5 shrink-0 rounded-full ${
-                      idx === 0 ? "bg-[#C8FF00]" : "bg-[#111315]/20"
-                    }`}
-                  />
-                  <h2 className="font-display text-[16px] font-extrabold tracking-[-0.025em] text-[#111315]">
-                    {group.datePrimary}
-                  </h2>
-                  <span className="font-grotesk text-[12px] font-semibold uppercase tracking-wider tabular-nums text-[#6B7078]">
+              <div key={group.key}>
+                {/* Swiss Race-Sheet Date Anchor Header */}
+                <div className="flex items-baseline justify-between border-b border-[#E6E5E0] pb-2">
+                  <div className="flex items-center gap-2">
+                    {group.isToday && (
+                      <span
+                        aria-hidden="true"
+                        className="inline-block h-[6px] w-[6px] shrink-0 bg-[#E8451E]"
+                      />
+                    )}
+                    <h2 className="font-display text-[15px] font-bold tracking-[-0.02em] text-[#0E0F10]">
+                      {group.datePrimary}
+                    </h2>
+                  </div>
+                  <span className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] tabular-nums text-[#8E9298]">
                     {group.dateCode}
                   </span>
                 </div>
 
-                {/* Editorial Rows on Canvas (Float to White on Hover) */}
-                <div className="divide-y divide-black/[0.06]">
+                {/* Editorial Rows (Pure Surface Shift on Hover, Zero Box-in-Box) */}
+                <div>
                   {group.items.map(({ session, displayIso, distKm }, rowIdx) => {
                     const host = getHostById(session.hostId);
                     const counts = getSessionCounts(session.id);
@@ -822,7 +824,7 @@ export function UnifiedSessionExplorer({
                     const isSponsored =
                       session.isSponsored || session.pricingType === "sponsor";
                     const microTag = isSponsored
-                      ? "BRAND SPONSOR"
+                      ? "BRAND"
                       : PILLAR_CONFIG[session.pillar].label;
                     const timeText = (
                       session.recurrenceLabel || formatTimeOnly(displayIso)
@@ -833,6 +835,10 @@ export function UnifiedSessionExplorer({
                       .replace(/\s*\([^)]*\)\s*/g, " ")
                       .trim();
                     const isAboveFold = idx === 0 || (idx === 1 && rowIdx < 2);
+                    const priceText = formatPriceLabel(
+                      session.pricingType,
+                      session.priceKrw
+                    );
 
                     return (
                       <div key={session.id} id={`session-row-${session.id}`}>
@@ -851,93 +857,53 @@ export function UnifiedSessionExplorer({
                               prev === session.id ? null : prev
                             )
                           }
-                          className={`group -mx-2.5 flex items-center gap-3.5 sm:gap-4 rounded-2xl px-2.5 py-3.5 transition-[background-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111315] ${
+                          className={`group -mx-3 flex items-start sm:items-center gap-3.5 sm:gap-5 border-b border-[#E6E5E0] px-3 py-4 sm:py-5 rounded-[6px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
                             isSelected
-                              ? "bg-white ring-1 ring-[#111315] shadow-[0_10px_28px_-14px_rgba(17,19,21,0.16)]"
-                              : "hover:bg-white hover:shadow-[0_10px_28px_-14px_rgba(17,19,21,0.14)]"
+                              ? "bg-[#F5F4F0] ring-1 ring-[#0E0F10]"
+                              : "hover:bg-[#F5F4F0]/75"
                           }`}
                         >
-                          {/* Left: 4:3 Wide Athletic Photo + Bottom-Left Spec Stamp */}
-                          <div className="relative h-[72px] w-[96px] sm:h-[96px] sm:w-[128px] shrink-0 overflow-hidden rounded-xl bg-[#EAEAE4]">
+                          {/* Left: Clean Sticker-Free Large 4:3 Athletic Photography */}
+                          <div className="h-[87px] w-[116px] sm:h-[126px] sm:w-[168px] shrink-0 overflow-hidden rounded-[6px] bg-[#EEEDE8]">
                             <img
                               src={session.posterUrl}
                               alt={session.title}
-                              width={128}
-                              height={96}
+                              width={168}
+                              height={126}
                               loading={isAboveFold ? "eager" : "lazy"}
-                              className="h-full w-full object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                              className="h-full w-full object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                             />
-                            {specStamp && (
-                              <span className="pointer-events-none absolute bottom-1.5 left-1.5 max-w-[90%] truncate rounded-md bg-[#111315]/82 px-1.5 py-0.5 font-grotesk text-[9.5px] sm:text-[10px] font-bold tracking-[0.02em] tabular-nums text-white backdrop-blur-sm">
-                                {specStamp}
-                              </span>
-                            )}
                           </div>
 
-                          {/* Center: Kinetic Info Stack */}
-                          <div className="min-w-0 flex-1 space-y-1">
-                            {/* Line 1: Time + Micro Tag + Urgency (+ Mobile Inline Price Pill) */}
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex min-w-0 flex-nowrap items-center gap-x-1.5 overflow-hidden text-[11.5px] sm:text-[12px]">
-                                <span className="shrink-0 whitespace-nowrap font-grotesk font-bold tabular-nums text-[#111315]">
+                          {/* Center: Clean Swiss Typographic Hierarchy */}
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            {/* Line 1: Time + Spec + Category (+ Mobile Pure-Typo Price) */}
+                            <div className="flex items-baseline justify-between gap-2">
+                              <div className="flex min-w-0 flex-nowrap items-baseline gap-x-2 overflow-hidden">
+                                <span className="shrink-0 whitespace-nowrap font-grotesk text-[12.5px] font-bold tabular-nums text-[#0E0F10]">
                                   {timeText}
                                 </span>
-                                <span aria-hidden="true" className="shrink-0 text-black/25">
-                                  ·
-                                </span>
-                                <span
-                                  className={`truncate font-semibold ${
-                                    isSponsored
-                                      ? "font-grotesk text-[11px] font-bold tracking-tight text-[#111315]"
-                                      : "text-[#555960]"
-                                  }`}
-                                >
+                                {specStamp && (
+                                  <span className="hidden sm:inline shrink-0 whitespace-nowrap font-mono text-[11px] tabular-nums text-[#5A5D62]">
+                                    {specStamp}
+                                  </span>
+                                )}
+                                <span className="truncate text-[11px] font-medium text-[#8E9298]">
                                   {microTag}
                                 </span>
-                                {spotsLeft > 0 && spotsLeft <= 4 && (
-                                  <>
-                                    <span aria-hidden="true" className="shrink-0 text-black/25">
-                                      ·
-                                    </span>
-                                    <span className="shrink-0 whitespace-nowrap font-bold tabular-nums text-[#D9381A]">
-                                      잔여 {spotsLeft}석
-                                    </span>
-                                  </>
-                                )}
                               </div>
-                              <span
-                                className={`sm:hidden shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 font-display text-[10.5px] font-extrabold tabular-nums text-[#111315] transition-colors duration-150 ${
-                                  isSelected ? "bg-[#C8FF00]" : "bg-black/[0.06]"
-                                }`}
-                              >
-                                {formatPriceLabel(
-                                  session.pricingType,
-                                  session.priceKrw
-                                )}
+                              <span className="sm:hidden shrink-0 whitespace-nowrap font-display text-[13px] font-bold tabular-nums text-[#0E0F10]">
+                                {priceText}
                               </span>
                             </div>
 
                             {/* Line 2: Title */}
-                            <h3 className="font-display text-[14.5px] sm:text-[17px] font-extrabold leading-[1.3] tracking-[-0.025em] text-[#111315] line-clamp-2">
+                            <h3 className="font-display text-[15.5px] sm:text-[18px] font-bold leading-[1.3] tracking-[-0.025em] text-[#0E0F10] break-keep line-clamp-2 transition-colors group-hover:text-[#0E0F10]">
                               {session.title}
                             </h3>
 
-                            {/* Line 3: Host + Venue + GPS Distance */}
-                            <div className="flex items-center gap-1 min-w-0 text-[11.5px] sm:text-[12px] text-[#555960]">
-                              <span className="inline-flex shrink-0 max-w-[100px] sm:max-w-[140px] items-center gap-0.5 font-semibold text-[#3B3F46]">
-                                <span className="truncate">
-                                  {host?.name ?? "호스트"}
-                                </span>
-                                {host?.isVerified && (
-                                  <BadgeCheck
-                                    aria-hidden="true"
-                                    className="h-3 w-3 shrink-0 text-[#3B82F6]"
-                                  />
-                                )}
-                              </span>
-                              <span aria-hidden="true" className="shrink-0 text-black/25">
-                                ·
-                              </span>
+                            {/* Line 3: Venue + GPS Distance */}
+                            <div className="flex items-center gap-1.5 min-w-0 text-[12.5px] text-[#5A5D62]">
                               <span className="truncate sm:hidden">
                                 {shortLocationName}
                               </span>
@@ -946,45 +912,60 @@ export function UnifiedSessionExplorer({
                               </span>
                               {distKm !== null && (
                                 <>
-                                  <span aria-hidden="true" className="shrink-0 text-black/25">
+                                  <span aria-hidden="true" className="shrink-0 text-[#DCDAD3]">
                                     ·
                                   </span>
-                                  <span className="shrink-0 font-grotesk font-bold tabular-nums text-[#111315]">
+                                  <span className="shrink-0 font-grotesk text-[12px] font-semibold tabular-nums text-[#0E0F10]">
                                     {formatDistanceKm(distKm)}
                                   </span>
                                 </>
                               )}
                             </div>
+
+                            {/* Line 4: Host + Mobile Urgent Status */}
+                            <div className="flex items-center justify-between gap-2 text-[12px] text-[#8E9298]">
+                              <span className="inline-flex min-w-0 items-center gap-1 font-medium">
+                                <span className="truncate">
+                                  {host?.name ?? "호스트"}
+                                </span>
+                                {host?.isVerified && (
+                                  <BadgeCheck
+                                    aria-hidden="true"
+                                    className="h-3.5 w-3.5 shrink-0 text-[#5A5D62]"
+                                  />
+                                )}
+                              </span>
+                              {spotsLeft > 0 && spotsLeft <= 4 && (
+                                <span className="sm:hidden shrink-0 font-grotesk text-[11px] font-bold tabular-nums text-[#E8451E]">
+                                  잔여 {spotsLeft}석
+                                </span>
+                              )}
+                            </div>
                           </div>
 
-                          {/* Right: Desktop Price Pill + Status & Hover Arrow */}
-                          <div className="hidden sm:flex shrink-0 flex-col items-end justify-between self-stretch py-0.5">
-                            <span
-                              className={`whitespace-nowrap rounded-full px-2.5 py-1 font-display text-[12px] font-extrabold tabular-nums text-[#111315] transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                                isSelected
-                                  ? "bg-[#C8FF00]"
-                                  : "bg-black/[0.05] group-hover:bg-[#C8FF00]"
-                              }`}
-                            >
-                              {formatPriceLabel(
-                                session.pricingType,
-                                session.priceKrw
-                              )}
+                          {/* Right: Pure Typographic Price & Status (Zero Gray Pill!) */}
+                          <div className="hidden sm:flex shrink-0 flex-col items-end justify-between self-stretch py-1 pl-2">
+                            <span className="whitespace-nowrap font-display text-[15.5px] font-bold tabular-nums text-[#0E0F10]">
+                              {priceText}
                             </span>
 
-                            <div className="flex items-center gap-1 text-[11px] font-semibold tabular-nums text-[#6B7078]">
-                              <span className="whitespace-nowrap">
-                                {spotsLeft === 0
+                            <span
+                              className={`whitespace-nowrap text-[11.5px] tabular-nums ${
+                                spotsLeft > 0 && spotsLeft <= 4
+                                  ? "font-bold text-[#E8451E]"
+                                  : spotsLeft === 0 || occupied > 0
+                                    ? "font-medium text-[#5A5D62]"
+                                    : "font-medium text-[#8E9298]"
+                              }`}
+                            >
+                              {spotsLeft > 0 && spotsLeft <= 4
+                                ? `잔여 ${spotsLeft}석`
+                                : spotsLeft === 0
                                   ? "대기 가능"
                                   : occupied > 0
                                     ? `${occupied}명 참여`
                                     : "모집 중"}
-                              </span>
-                              <ArrowRight
-                                aria-hidden="true"
-                                className="h-3 w-3 -translate-x-1 text-[#111315] opacity-0 transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 group-hover:opacity-100"
-                              />
-                            </div>
+                            </span>
                           </div>
                         </Link>
                       </div>
@@ -996,10 +977,10 @@ export function UnifiedSessionExplorer({
           )}
         </div>
 
-        {/* RIGHT 5 COLS: Sticky Live Vector Radar Map (Desktop ONLY — Single Mount!) */}
+        {/* RIGHT 5 COLS: Sticky Positron Monochrome Vector Map (Desktop ONLY) */}
         {isDesktop === true && !mapExpanded && (
           <div className="lg:col-span-5">
-            <div className="lg:sticky lg:top-[76px]">
+            <div className="lg:sticky lg:top-[84px]">
               <UnifiedMapPane
                 items={enrichedFiltered}
                 hoveredId={hoveredId}
@@ -1021,14 +1002,14 @@ export function UnifiedSessionExplorer({
       </div>
 
       {/* ============================================================ */}
-      {/* 4. EXPANDED WIDE MODAL RADAR MAP (Desktop Maximize2 Button)  */}
+      {/* 4. EXPANDED WIDE MODAL MAP (Desktop Maximize2)               */}
       {/* ============================================================ */}
       {mapExpanded && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="서울 세션 전체 지도"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 sm:p-6 backdrop-blur-sm overscroll-contain"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 sm:p-6 backdrop-blur-xs overscroll-contain"
           onClick={() => setMapExpanded(false)}
         >
           <div
@@ -1055,22 +1036,22 @@ export function UnifiedSessionExplorer({
       )}
 
       {/* ============================================================ */}
-      {/* 5. MOBILE AIRBNB-STYLE SINGLE FLOATING MAP/LIST TOGGLE PILL  */}
+      {/* 5. MOBILE SHARP RECTANGULAR MAP/LIST TOGGLE BUTTON           */}
       {/* ============================================================ */}
       <button
         type="button"
         onClick={() => setMobileMode((m) => (m === "list" ? "map" : "list"))}
         data-testid="mobile-map-toggle"
-        className="fixed bottom-[78px] left-1/2 z-30 inline-flex min-h-[40px] -translate-x-1/2 items-center gap-1.5 rounded-full bg-[#111315] px-4.5 py-2 text-[12.5px] font-extrabold text-white shadow-[0_12px_32px_-6px_rgba(17,19,21,0.45)] ring-1 ring-white/15 transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8FF00] lg:hidden"
+        className="fixed bottom-[70px] left-1/2 z-30 inline-flex min-h-[38px] -translate-x-1/2 items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-4 py-2 text-[12.5px] font-semibold text-white shadow-md transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] lg:hidden"
       >
         {mobileMode === "list" ? (
           <>
-            <MapIcon aria-hidden="true" className="h-4 w-4 text-[#C8FF00]" />
+            <MapIcon aria-hidden="true" className="h-3.5 w-3.5" />
             <span>지도 보기</span>
           </>
         ) : (
           <>
-            <List aria-hidden="true" className="h-4 w-4 text-[#C8FF00]" />
+            <List aria-hidden="true" className="h-3.5 w-3.5" />
             <span>목록 보기</span>
           </>
         )}

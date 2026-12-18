@@ -27,7 +27,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#F8F8F5",
+  themeColor: "#FFFFFF",
   colorScheme: "light",
 };
 
@@ -64,7 +64,7 @@ export default function RootLayout({
           href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css"
         />
       </head>
-      <body className="min-h-full bg-[#F8F8F5] text-[#111315] font-sans selection:bg-[#C8FF00] selection:text-[#111315]">
+      <body className="min-h-full bg-white text-[#0E0F10] font-sans selection:bg-[#0E0F10] selection:text-white">
         <AppProvider>
           <AppShell>{children}</AppShell>
         </AppProvider>
