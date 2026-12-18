@@ -224,7 +224,7 @@ export function HostOnboardingForm({
 
   const previewInitials = extractHostInitials(name || "BR");
   const inputCls =
-    "w-full rounded-xl border border-black/[0.1] bg-[#F8F8F5] px-3.5 py-2.5 text-[13.5px] text-[#111315] outline-none transition placeholder:text-[#8B9098] focus:border-[#111315] focus:bg-white";
+    "w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3.5 py-2.5 text-[13.5px] text-[#0E0F10] transition-colors placeholder:text-[#8E9298] focus:border-[#0E0F10] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]";
 
   return (
     <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
@@ -232,21 +232,21 @@ export function HostOnboardingForm({
       <form
         onSubmit={handleSubmit}
         data-testid="host-onboarding-form"
-        className="lg:col-span-7 space-y-5 rounded-[24px] border border-black/[0.07] bg-white p-5 sm:p-7 shadow-[0_2px_12px_rgba(17,19,21,0.03)]"
+        className="lg:col-span-7 space-y-5 rounded-[8px] border border-[#E6E5E0] bg-white p-5 sm:p-7"
       >
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#111315] px-3 py-1 text-[11px] font-bold text-[#C8FF00]">
-            <Sparkles className="h-3 w-3" />
+        <div className="border-b border-[#E6E5E0] pb-4">
+          <p className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A5D62]">
+            <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
             {mode === "create"
               ? "30초 호스트 등록 · 평생 월 0원"
               : "링크인바이오 캘린더 설정"}
-          </span>
-          <h2 className="mt-3 font-display text-[22px] sm:text-[24px] font-extrabold tracking-[-0.03em] text-[#111315]">
+          </p>
+          <h2 className="mt-2 font-display text-[22px] sm:text-[26px] font-extrabold tracking-[-0.035em] text-[#0E0F10] break-keep">
             {mode === "create"
               ? "나만의 호스트 · 크루 캘린더 만들기"
               : "호스트 프로필 수정"}
           </h2>
-          <p className="mt-1 text-[13px] text-[#5C6066]">
+          <p className="mt-1 text-[13px] text-[#5A5D62] break-keep">
             {mode === "create"
               ? "인스타 프로필에 바로 걸 수 있는 전용 /@handle 링크와 정산 정보를 먼저 설정하세요."
               : "수정 사항은 내 전용 캘린더 페이지와 모든 세션 카드에 즉시 반영됩니다."}
@@ -254,7 +254,7 @@ export function HostOnboardingForm({
         </div>
 
         {errorMsg && (
-          <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[12.5px] font-medium text-rose-700">
+          <div className="flex items-start gap-2 rounded-[6px] border border-[#E8451E]/35 bg-[#E8451E]/[0.06] px-3.5 py-2.5 text-[12.5px] font-medium text-[#B93212]">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{errorMsg}</span>
           </div>
@@ -262,8 +262,8 @@ export function HostOnboardingForm({
 
         {/* 1. Host / Crew Name */}
         <div className="space-y-1.5">
-          <label className="block text-[12.5px] font-bold text-[#111315]">
-            1. 호스트 · 크루명 <span className="text-[#FF4D2A]">*</span>
+          <label className="block text-[12.5px] font-bold text-[#0E0F10]">
+            1. 호스트 · 크루명 <span className="text-[#E8451E]">*</span>
           </label>
           <input
             type="text"
@@ -278,18 +278,18 @@ export function HostOnboardingForm({
         {/* 2. Dedicated URL Handle + Real-Time Availability Check */}
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="block text-[12.5px] font-bold text-[#111315]">
-              2. 나만의 전용 URL 핸들 <span className="text-[#FF4D2A]">*</span>
+            <label className="block text-[12.5px] font-bold text-[#0E0F10]">
+              2. 나만의 전용 URL 핸들 <span className="text-[#E8451E]">*</span>
             </label>
             <span
               data-testid="handle-status-badge"
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+              className={`inline-flex items-center gap-1 rounded-[4px] border px-2 py-0.5 text-[11px] font-semibold ${
                 handleStatus.state === "available"
-                  ? "bg-emerald-50 text-emerald-700"
+                  ? "border-[#0E0F10] bg-[#0E0F10] text-white"
                   : handleStatus.state === "taken" ||
                       handleStatus.state === "invalid"
-                    ? "bg-rose-50 text-rose-600"
-                    : "bg-black/[0.05] text-[#5C6066]"
+                    ? "border-[#E8451E]/35 bg-[#E8451E]/[0.08] text-[#E8451E]"
+                    : "border-[#DCDAD3] bg-[#F5F4F0] text-[#5A5D62]"
               }`}
             >
               {handleStatus.state === "available" && (
@@ -299,8 +299,8 @@ export function HostOnboardingForm({
             </span>
           </div>
 
-          <div className="flex items-center overflow-hidden rounded-xl border border-black/[0.1] bg-[#F8F8F5] transition focus-within:border-[#111315] focus-within:bg-white">
-            <span className="shrink-0 select-none border-r border-black/[0.07] bg-black/[0.03] px-3 py-2.5 font-mono text-[12px] text-[#5C6066]">
+          <div className="flex items-center overflow-hidden rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] transition-colors focus-within:border-[#0E0F10] focus-within:bg-white">
+            <span className="shrink-0 select-none border-r border-[#DCDAD3] bg-[#EEEDE8] px-3 py-2.5 font-mono text-[12px] text-[#5A5D62]">
               back-to-raw.vercel.app/@
             </span>
             <input
@@ -309,14 +309,14 @@ export function HostOnboardingForm({
               value={handle}
               onChange={(e) => setHandle(normalizeHostHandle(e.target.value))}
               placeholder="seongsu_runners"
-              className="w-full bg-transparent px-3 py-2.5 font-mono text-[13px] font-semibold text-[#111315] outline-none placeholder:font-normal placeholder:text-[#8B9098]"
+              className="w-full bg-transparent px-3 py-2.5 font-mono text-[13px] font-semibold text-[#0E0F10] outline-none placeholder:font-normal placeholder:text-[#8E9298]"
             />
           </div>
         </div>
 
         {/* 3. Host Type Cards */}
         <div className="space-y-1.5">
-          <label className="block text-[12.5px] font-bold text-[#111315]">
+          <label className="block text-[12.5px] font-bold text-[#0E0F10]">
             3. 호스트 유형
           </label>
           <div className="grid grid-cols-2 gap-2">
@@ -327,19 +327,19 @@ export function HostOnboardingForm({
                   key={card.id}
                   type="button"
                   onClick={() => setHostType(card.id)}
-                  className={`rounded-xl border p-3 text-left transition ${
+                  className={`rounded-[6px] border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
                     active
-                      ? "border-[#111315] bg-[#111315] text-white"
-                      : "border-black/[0.08] bg-[#F8F8F5] text-[#111315] hover:border-black/25 hover:bg-white"
+                      ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                      : "border-[#DCDAD3] bg-[#F5F4F0] text-[#0E0F10] hover:border-[#0E0F10] hover:bg-white"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-[13px] font-bold">{card.label}</span>
-                    {active && <Check className="h-3.5 w-3.5 text-[#C8FF00]" />}
+                    {active && <Check className="h-3.5 w-3.5 text-[#E8451E]" />}
                   </div>
                   <p
                     className={`mt-0.5 text-[11px] leading-snug ${
-                      active ? "text-white/75" : "text-[#5C6066]"
+                      active ? "text-white/75" : "text-[#5A5D62]"
                     }`}
                   >
                     {card.desc}
@@ -352,7 +352,7 @@ export function HostOnboardingForm({
 
         {/* 4. Primary Sports (Multi-select Core 4 Areas) */}
         <div className="space-y-1.5">
-          <label className="block text-[12.5px] font-bold text-[#111315]">
+          <label className="block text-[12.5px] font-bold text-[#0E0F10]">
             4. 주요 활동 영역 (복수 선택 가능)
           </label>
           <div className="flex flex-wrap gap-1.5">
@@ -363,13 +363,13 @@ export function HostOnboardingForm({
                   key={sport}
                   type="button"
                   onClick={() => toggleSport(sport)}
-                  className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-[12px] font-bold transition ${
+                  className={`inline-flex items-center gap-1 rounded-[6px] border px-3.5 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
                     active
-                      ? "bg-[#111315] text-[#C8FF00]"
-                      : "border border-black/[0.09] bg-white text-[#5C6066] hover:border-[#111315] hover:text-[#111315]"
+                      ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                      : "border-[#DCDAD3] bg-white text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
                   }`}
                 >
-                  {active && <Check className="h-3 w-3" />}
+                  {active && <Check className="h-3 w-3 text-[#E8451E]" />}
                   {SPORT_META_CONFIG[sport].label}
                 </button>
               );
@@ -380,10 +380,10 @@ export function HostOnboardingForm({
         {/* 5. Cover Image Presets + Upload */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[#111315]">
-              <ImageIcon className="h-3.5 w-3.5" /> 5. 캘린더 커버 이미지
+            <label className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[#0E0F10]">
+              <ImageIcon className="h-3.5 w-3.5 text-[#5A5D62]" /> 5. 캘린더 커버 이미지
             </label>
-            <label className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-black/[0.1] bg-white px-3 py-1 text-[11.5px] font-bold text-[#111315] transition hover:border-[#111315]">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-1.5 text-[11.5px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]">
               {uploadingCover ? (
                 <Loader2 className="h-3 w-3 animate-spin" />
               ) : (
@@ -406,20 +406,30 @@ export function HostOnboardingForm({
                   key={preset.url}
                   type="button"
                   onClick={() => setCoverUrl(preset.url)}
-                  className={`group relative aspect-[4/3] overflow-hidden rounded-xl border-2 transition ${
-                    active
-                      ? "border-[#111315] ring-2 ring-[#C8FF00]"
-                      : "border-transparent opacity-80 hover:opacity-100"
-                  }`}
+                  className="group space-y-1 text-left focus-visible:outline-none"
                 >
-                  <img
-                    src={preset.url}
-                    alt={preset.label}
-                    className="h-full w-full object-cover"
-                  />
-                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-1 py-0.5 text-[9.5px] font-semibold text-white">
+                  <div
+                    className={`aspect-[4/3] overflow-hidden rounded-[6px] border-2 bg-[#EEEDE8] transition-colors ${
+                      active
+                        ? "border-[#0E0F10] ring-1 ring-[#0E0F10]"
+                        : "border-transparent opacity-80 group-hover:border-[#DCDAD3] group-hover:opacity-100"
+                    }`}
+                  >
+                    <img
+                      src={preset.url}
+                      alt={preset.label}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <p
+                    className={`truncate text-[10.5px] ${
+                      active
+                        ? "font-bold text-[#0E0F10]"
+                        : "font-medium text-[#5A5D62]"
+                    }`}
+                  >
                     {preset.label}
-                  </span>
+                  </p>
                 </button>
               );
             })}
@@ -427,10 +437,10 @@ export function HostOnboardingForm({
         </div>
 
         {/* 6. Tagline, Bio, Instagram, Bank Info */}
-        <div className="space-y-4 border-t border-black/[0.06] pt-4">
+        <div className="space-y-4 border-t border-[#E6E5E0] pt-4">
           <div className="space-y-1.5">
-            <label className="block text-[12.5px] font-bold text-[#111315]">
-              6. 한 줄 슬로건 <span className="text-[#FF4D2A]">*</span>
+            <label className="block text-[12.5px] font-bold text-[#0E0F10]">
+              6. 한 줄 슬로건 <span className="text-[#E8451E]">*</span>
             </label>
             <input
               type="text"
@@ -443,9 +453,9 @@ export function HostOnboardingForm({
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-[12.5px] font-bold text-[#111315]">
+            <label className="block text-[12.5px] font-bold text-[#0E0F10]">
               호스트 소개 & 경력{" "}
-              <span className="font-normal text-[#8B9098]">(선택)</span>
+              <span className="font-normal text-[#8E9298]">(선택)</span>
             </label>
             <textarea
               rows={3}
@@ -458,12 +468,12 @@ export function HostOnboardingForm({
 
           <div className="grid gap-3.5 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <label className="block text-[12.5px] font-bold text-[#111315]">
+              <label className="block text-[12.5px] font-bold text-[#0E0F10]">
                 인스타그램 ID{" "}
-                <span className="font-normal text-[#8B9098]">(선택)</span>
+                <span className="font-normal text-[#8E9298]">(선택)</span>
               </label>
-              <div className="flex items-center overflow-hidden rounded-xl border border-black/[0.1] bg-[#F8F8F5] transition focus-within:border-[#111315] focus-within:bg-white">
-                <span className="select-none pl-3 font-mono text-[13px] font-bold text-[#8B9098]">
+              <div className="flex items-center overflow-hidden rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] transition-colors focus-within:border-[#0E0F10] focus-within:bg-white">
+                <span className="select-none pl-3 font-mono text-[13px] font-bold text-[#8E9298]">
                   @
                 </span>
                 <input
@@ -473,15 +483,15 @@ export function HostOnboardingForm({
                     setInstagramHandle(e.target.value.replace(/^@+/, ""))
                   }
                   placeholder="instagram_id"
-                  className="w-full bg-transparent px-1.5 py-2.5 font-mono text-[13px] text-[#111315] outline-none placeholder:text-[#8B9098]"
+                  className="w-full bg-transparent px-1.5 py-2.5 font-mono text-[13px] text-[#0E0F10] outline-none placeholder:text-[#8E9298]"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-[12.5px] font-bold text-[#111315]">
+              <label className="block text-[12.5px] font-bold text-[#0E0F10]">
                 기본 정산 계좌{" "}
-                <span className="font-normal text-[#8B9098]">(선택)</span>
+                <span className="font-normal text-[#8E9298]">(선택)</span>
               </label>
               <input
                 type="text"
@@ -497,7 +507,7 @@ export function HostOnboardingForm({
         <button
           type="submit"
           disabled={submitting || uploadingCover}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#111315] py-3.5 text-[14px] font-extrabold text-[#C8FF00] shadow-md transition hover:brightness-110 disabled:opacity-60"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#0E0F10] py-3.5 text-[14px] font-bold text-white transition-colors hover:bg-[#E8451E] active:scale-[0.99] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
         >
           {submitting ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -512,34 +522,34 @@ export function HostOnboardingForm({
         </button>
       </form>
 
-      {/* Right Live Link-in-Bio Mini Preview Card (5 Cols) */}
-      <aside className="lg:col-span-5 lg:sticky lg:top-[80px] space-y-3">
-        <p className="text-[11.5px] font-bold uppercase tracking-wider text-[#8B9098]">
+      {/* Right Live Link-in-Bio Mini Preview Card (5 Cols — Zero Stickers over Photo) */}
+      <aside className="lg:col-span-5 lg:sticky lg:top-[80px] space-y-2.5">
+        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8E9298]">
           LIVE LINK-IN-BIO PREVIEW
         </p>
 
-        <div className="overflow-hidden rounded-[24px] border border-black/[0.08] bg-white shadow-[0_14px_38px_-16px_rgba(17,19,21,0.18)]">
-          <div className="relative aspect-[3/1] w-full bg-[#EAEAE4]">
+        <div className="overflow-hidden rounded-[8px] border border-[#E6E5E0] bg-white">
+          <div className="aspect-[3/1] w-full bg-[#EEEDE8]">
             <img
               src={coverUrl}
               alt="커버 미리보기"
               className="h-full w-full object-cover"
             />
-            <span className="absolute left-3.5 top-3 rounded-full bg-white/92 px-2.5 py-0.5 text-[11px] font-bold text-[#111315] backdrop-blur">
-              {HOST_TYPE_LABELS[hostType]}
-            </span>
           </div>
 
           <div className="px-5 pb-5">
-            <div className="-mt-7 relative z-10 flex h-14 w-14 items-center justify-center rounded-2xl border-4 border-white bg-[#111315] font-display text-[15px] font-extrabold text-[#C8FF00] shadow-sm">
+            <div className="-mt-7 relative z-10 flex h-14 w-14 items-center justify-center rounded-[6px] border-[3px] border-white bg-[#0E0F10] font-display text-[15px] font-extrabold text-white">
               {previewInitials}
             </div>
 
             <div className="mt-3">
-              <h3 className="font-display text-[18px] font-extrabold tracking-[-0.025em] text-[#111315]">
+              <p className="text-[11.5px] font-semibold text-[#5A5D62]">
+                {HOST_TYPE_LABELS[hostType]}
+              </p>
+              <h3 className="mt-0.5 font-display text-[18px] font-extrabold tracking-[-0.025em] text-[#0E0F10]">
                 {name.trim() || "호스트 · 크루명"}
               </h3>
-              <p className="mt-0.5 font-mono text-[12px] text-[#5C6066]">
+              <p className="mt-0.5 font-mono text-[12px] text-[#8E9298]">
                 back-to-raw.vercel.app/@{cleanHandle || "your_handle"}
                 {instagramHandle.trim()
                   ? ` · @${instagramHandle.trim().replace(/^@+/, "")}`
@@ -547,7 +557,7 @@ export function HostOnboardingForm({
               </p>
             </div>
 
-            <p className="mt-2.5 text-[13px] font-medium leading-snug text-[#111315]">
+            <p className="mt-2.5 text-[13px] font-medium leading-snug text-[#0E0F10] break-keep">
               {tagline.trim() || "한 줄 슬로건이 이곳에 표시됩니다."}
             </p>
 
@@ -555,16 +565,16 @@ export function HostOnboardingForm({
               {primarySports.map((sp) => (
                 <span
                   key={sp}
-                  className="rounded-full bg-[#F8F8F5] px-2.5 py-0.5 text-[11px] font-semibold text-[#5C6066]"
+                  className="rounded-[4px] bg-[#F5F4F0] px-2 py-0.5 text-[11px] font-medium text-[#5A5D62]"
                 >
                   {SPORT_META_CONFIG[sp].label}
                 </span>
               ))}
             </div>
 
-            <div className="mt-4 flex items-center justify-between border-t border-black/[0.06] pt-3 text-[11.5px] text-[#8B9098]">
+            <div className="mt-4 flex items-center justify-between border-t border-[#E6E5E0] pt-3 text-[11.5px] tabular-nums text-[#8E9298]">
               <span>호스트 월 0원 · 티켓 100% 정산 선택</span>
-              <span className="font-bold text-[#111315]">FOUNDING HOST</span>
+              <span className="font-mono font-bold text-[#0E0F10]">FOUNDING HOST</span>
             </div>
           </div>
         </div>

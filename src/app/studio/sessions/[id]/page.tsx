@@ -159,10 +159,12 @@ export default function HostSessionConsolePage() {
   if (!session) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center">
-        <h1 className="text-lg font-semibold">세션을 찾을 수 없습니다.</h1>
+        <h1 className="font-display text-lg font-bold text-[#0E0F10]">
+          세션을 찾을 수 없습니다.
+        </h1>
         <Link
           href="/studio"
-          className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#131517] px-4 py-2 text-xs font-medium text-white"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#E8451E]"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> 스튜디오로 돌아가기
         </Link>
@@ -172,28 +174,29 @@ export default function HostSessionConsolePage() {
 
   if (isLiveMode && !isAuthenticated) {
     return (
-      <div className="mx-auto max-w-xl px-4 pt-16 sm:px-6 text-center">
-        <div className="rounded-[24px] border border-black/[0.06] bg-white p-8 sm:p-10 shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
-          <span className="inline-flex items-center gap-1 rounded-full bg-black/[0.05] px-3 py-1 text-[11px] font-semibold text-[#696D73]">
-            <Lock className="h-3 w-3" /> 호스트 · 운영진 전용 콘솔
-          </span>
-          <h1 className="mt-4 text-[22px] font-semibold tracking-tight text-[#131517]">
+      <div className="mx-auto max-w-xl px-4 pt-16 pb-24 sm:px-6 text-center">
+        <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-8 sm:p-10">
+          <p className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A5D62]">
+            <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
+            호스트 · 운영진 전용 콘솔
+          </p>
+          <h1 className="mt-3 font-display text-[22px] font-extrabold tracking-[-0.03em] text-[#0E0F10] break-keep">
             로그인이 필요한 페이지입니다
           </h1>
-          <p className="mt-2 text-[14px] leading-relaxed text-[#696D73]">
+          <p className="mt-2 text-[14px] leading-relaxed text-[#5A5D62] break-keep">
             세션 명단과 출석부, 정산 내역은 호스트 또는 초대된 공동 운영진만 확인할 수 있습니다.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
             <button
               type="button"
               onClick={() => openAuthModal("호스트 운영 콘솔에 접근하려면 로그인해 주세요.")}
-              className="inline-flex items-center justify-center rounded-xl bg-[#131517] px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#2C2F33]"
+              className="inline-flex items-center justify-center rounded-[6px] bg-[#0E0F10] px-5 py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-[#E8451E]"
             >
               5초 로그인하기
             </button>
             <Link
               href={`/s/${session.slug}`}
-              className="inline-flex items-center justify-center rounded-xl border border-black/[0.1] bg-white px-4 py-2.5 text-[13px] font-medium text-[#131517] hover:border-black/25"
+              className="inline-flex items-center justify-center rounded-[6px] border border-[#DCDAD3] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
             >
               세션 상세 보기
             </Link>
@@ -210,27 +213,27 @@ export default function HostSessionConsolePage() {
 
   if (!staff) {
     return (
-      <div className="mx-auto max-w-xl px-4 pt-16 sm:px-6 text-center">
-        <div className="rounded-[24px] border border-black/[0.06] bg-white p-8 sm:p-10 shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
-          <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-3 py-1 text-[11px] font-semibold text-rose-700">
+      <div className="mx-auto max-w-xl px-4 pt-16 pb-24 sm:px-6 text-center">
+        <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-8 sm:p-10">
+          <p className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[#E8451E]">
             <Lock className="h-3 w-3" /> 접근 권한 제한
-          </span>
-          <h1 className="mt-4 text-[20px] font-semibold tracking-tight text-[#131517]">
+          </p>
+          <h1 className="mt-3 font-display text-[20px] font-extrabold tracking-[-0.03em] text-[#0E0F10] break-keep">
             이 세션의 호스트 또는 공동 운영진만 접근할 수 있습니다.
           </h1>
-          <p className="mt-2 text-[13px] leading-relaxed text-[#696D73]">
+          <p className="mt-2 text-[13px] leading-relaxed text-[#5A5D62] break-keep">
             공동 운영진으로 초대받으셨다면 호스트에게 받은 초대 링크를 먼저 수락해 주세요.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
             <Link
               href="/studio"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#131517] px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-[#2C2F33]"
+              className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-5 py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-[#E8451E]"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> 내 스튜디오로
             </Link>
             <Link
               href={`/s/${session.slug}`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-black/[0.1] bg-white px-4 py-2.5 text-[13px] font-medium text-[#131517] hover:border-black/25"
+              className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
             >
               세션 상세 페이지 <ExternalLink className="h-3.5 w-3.5" />
             </Link>
@@ -475,100 +478,110 @@ export default function HostSessionConsolePage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pt-8 sm:px-6 space-y-6">
+    <div className="mx-auto max-w-[1160px] px-4 pt-7 pb-24 sm:px-6 md:pb-12 space-y-6">
       {/* Header Bar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col gap-4 border-b border-[#0E0F10] pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex items-start gap-3 min-w-0">
           <Link
             href="/studio"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-[#131517] hover:bg-black/[0.1]"
+            aria-label="호스트 스튜디오로 돌아가기"
+            className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-[#DCDAD3] bg-white text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${pillar.pillClass}`}>
+              <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#DCDAD3] bg-[#F5F4F0] px-2 py-0.5 text-[10.5px] font-semibold text-[#0E0F10]">
+                <span className="h-[4px] w-[4px] bg-[#E8451E]" aria-hidden="true" />
                 {pillar.label}
               </span>
-              <span className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${schedule.badgeClass}`}>
+              <span className="rounded-[4px] border border-[#E6E5E0] bg-white px-2 py-0.5 text-[10.5px] font-medium text-[#5A5D62]">
                 {schedule.badge}
               </span>
               {!owner && staff && (
-                <span className="rounded-md bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
+                <span className="rounded-[4px] bg-[#0E0F10] px-2 py-0.5 text-[10.5px] font-semibold text-white">
                   공동 운영진 ({manager ? "매니저" : "스태프"})
                 </span>
               )}
             </div>
-            <h1 className="mt-1 break-keep text-[20px] font-semibold tracking-tight text-[#131517]">
+            <h1 className="mt-1.5 break-keep font-display text-[22px] font-extrabold tracking-[-0.03em] text-[#0E0F10]">
               {session.title}
             </h1>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 shrink-0">
           <button
             type="button"
             onClick={copyKakaoNotice}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-black/[0.05] px-3 py-2 text-[12px] font-medium text-[#131517] hover:bg-black/[0.09]"
+            className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
           >
-            <MessageSquare className="h-3.5 w-3.5" /> 카톡 공지
+            <MessageSquare className="h-3.5 w-3.5 text-[#5A5D62]" /> 카톡 공지
           </button>
           <button
             type="button"
             onClick={copyGroupedRoster}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#131517] px-3.5 py-2 text-[12px] font-medium text-white hover:bg-[#2C2F33]"
+            className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-3.5 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-[#E8451E]"
           >
             <ClipboardList className="h-3.5 w-3.5" /> 조 편성표 복사
           </button>
           <Link
             href={`/s/${session.slug}`}
-            className="inline-flex items-center gap-1 rounded-xl border border-black/[0.08] bg-white px-3 py-2 text-[12px] font-medium text-[#474B52] hover:text-[#131517]"
+            className="inline-flex items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
           >
             세션 보기 <ExternalLink className="h-3 w-3" />
           </Link>
         </div>
       </div>
 
-      {/* KPI Row: Confirmed / Pending / Waitlist / Attribution / Expected Host Payout (Host Fee 0%) */}
+      {/* KPI Row: Confirmed / Pending / Waitlist / Attribution / Expected Host Payout */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <div className="rounded-2xl border border-black/[0.06] bg-white p-4">
-          <p className="text-[12px] text-[#696D73]">확정</p>
-          <p className="mt-1 text-[22px] font-semibold text-[#131517]">
+        <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4">
+          <p className="text-[11.5px] font-medium text-[#5A5D62]">확정</p>
+          <p className="mt-1 font-display text-[22px] font-extrabold tabular-nums text-[#0E0F10]">
             {counts.confirmed}
-            <span className="text-[14px] font-normal text-[#959AA1]">/{session.capacity}</span>
+            <span className="text-[14px] font-medium text-[#8E9298]">/{session.capacity}</span>
           </p>
         </div>
-        <div className="rounded-2xl border border-amber-200/80 bg-amber-50/70 p-4">
-          <p className="text-[12px] text-amber-800">
+        <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4">
+          <p className="text-[11.5px] font-medium text-[#5A5D62]">
             {session.approvalRequired && (session.pricingType === "free" || session.pricingType === "sponsor")
               ? "승인 대기"
               : "입금·승인 대기"}
           </p>
-          <p className="mt-1 text-[22px] font-semibold text-amber-900">{counts.pending}</p>
+          <p
+            className={`mt-1 font-display text-[22px] font-extrabold tabular-nums ${
+              counts.pending > 0 ? "text-[#E8451E]" : "text-[#0E0F10]"
+            }`}
+          >
+            {counts.pending}
+          </p>
         </div>
-        <div className="rounded-2xl border border-black/[0.06] bg-white p-4">
-          <p className="text-[12px] text-[#696D73]">대기자</p>
-          <p className="mt-1 text-[22px] font-semibold text-sky-600">{counts.waitlisted}</p>
+        <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4">
+          <p className="text-[11.5px] font-medium text-[#5A5D62]">대기자</p>
+          <p className="mt-1 font-display text-[22px] font-extrabold tabular-nums text-[#0E0F10]">
+            {counts.waitlisted}
+          </p>
         </div>
-        <div className="rounded-2xl border border-black/[0.06] bg-white p-4">
-          <p className="inline-flex items-center gap-1 text-[12px] text-[#696D73]">
+        <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4">
+          <p className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[#5A5D62]">
             <TrendingUp className="h-3.5 w-3.5" /> 유입 출처
           </p>
-          <p className="mt-1.5 text-[13px] font-semibold text-[#131517]">
+          <p className="mt-1.5 font-display text-[14px] font-extrabold tabular-nums text-[#0E0F10]">
             공유 {hostLinkCount} · 탐색{" "}
-            <span className="text-emerald-700">+{discoverCount}</span>
+            <span className="text-[#E8451E]">+{discoverCount}</span>
           </p>
         </div>
-        <div className="col-span-2 sm:col-span-1 rounded-2xl border border-emerald-200/70 bg-emerald-50/50 p-4">
-          <p className="inline-flex items-center gap-1 text-[12px] text-emerald-800">
-            <Wallet className="h-3.5 w-3.5" />{" "}
+        <div className="col-span-2 sm:col-span-1 rounded-[6px] border border-[#0E0F10] bg-white p-4">
+          <p className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#5A5D62]">
+            <Wallet className="h-3.5 w-3.5 text-[#0E0F10]" />{" "}
             {session.pricingType === "paid"
               ? isHostFeeAbsorbed
                 ? "예상 순정산 (호스트 부담)"
                 : "예상 정산 (100%)"
               : "정산 방식"}
           </p>
-          <p className="mt-1 text-[18px] font-semibold text-emerald-950">
+          <p className="mt-1 font-display text-[19px] font-extrabold tabular-nums text-[#0E0F10]">
             {session.pricingType === "paid"
               ? `${expectedHostPayout.toLocaleString("ko-KR")}원`
               : session.pricingType === "deposit"
@@ -576,38 +589,52 @@ export default function HostSessionConsolePage() {
                 : "무료 운영"}
           </p>
           {session.pricingType === "paid" && (
-            <p className="mt-0.5 text-[10px] font-medium text-emerald-800/80">
+            <p className="mt-0.5 text-[10.5px] font-medium text-[#5A5D62]">
               {isHostFeeAbsorbed ? "호스트 수수료 부담 반영" : "티켓가 100% 정산"}
             </p>
           )}
         </div>
       </div>
 
-      {/* Console Primary Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto border-b border-black/[0.07] pb-3 no-scrollbar">
+      {/* Console Primary Text Tabs + 2px #0E0F10 Underline */}
+      <div className="flex items-center gap-6 overflow-x-auto border-b border-[#E6E5E0] no-scrollbar">
         <button
           type="button"
           onClick={() => setActiveTab("roster")}
-          className={`shrink-0 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[13px] font-semibold transition ${
+          className={`relative shrink-0 inline-flex items-center gap-1.5 pb-3 text-[13.5px] transition-colors ${
             activeTab === "roster"
-              ? "bg-[#131517] text-white"
-              : "bg-black/[0.04] text-[#696D73] hover:text-[#131517]"
+              ? "font-bold text-[#0E0F10]"
+              : "font-medium text-[#5A5D62] hover:text-[#0E0F10]"
           }`}
         >
-          <Users className="h-4 w-4" /> 참여자 관리 ({sessionRegs.length + importedGuests.length})
+          <Users className="h-4 w-4" />
+          <span>참여자 관리</span>
+          <span className="font-grotesk text-[11.5px] tabular-nums text-[#8E9298]">
+            {sessionRegs.length + importedGuests.length}
+          </span>
+          {activeTab === "roster" && (
+            <span className="absolute inset-x-0 -bottom-px h-[2px] bg-[#0E0F10]" />
+          )}
         </button>
 
         {isRegular && (
           <button
             type="button"
             onClick={() => setActiveTab("matrix")}
-            className={`shrink-0 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[13px] font-semibold transition ${
+            className={`relative shrink-0 inline-flex items-center gap-1.5 pb-3 text-[13.5px] transition-colors ${
               activeTab === "matrix"
-                ? "bg-[#131517] text-white"
-                : "bg-black/[0.04] text-[#696D73] hover:text-[#131517]"
+                ? "font-bold text-[#0E0F10]"
+                : "font-medium text-[#5A5D62] hover:text-[#0E0F10]"
             }`}
           >
-            <Repeat className="h-4 w-4" /> 회차별 출석부 ({occurrences.length}회)
+            <Repeat className="h-4 w-4" />
+            <span>회차별 출석부</span>
+            <span className="font-grotesk text-[11.5px] tabular-nums text-[#8E9298]">
+              {occurrences.length}회
+            </span>
+            {activeTab === "matrix" && (
+              <span className="absolute inset-x-0 -bottom-px h-[2px] bg-[#0E0F10]" />
+            )}
           </button>
         )}
 
@@ -615,26 +642,40 @@ export default function HostSessionConsolePage() {
           <button
             type="button"
             onClick={() => setActiveTab("flash")}
-            className={`shrink-0 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[13px] font-semibold transition ${
+            className={`relative shrink-0 inline-flex items-center gap-1.5 pb-3 text-[13.5px] transition-colors ${
               activeTab === "flash"
-                ? "bg-[#131517] text-white"
-                : "bg-black/[0.04] text-[#696D73] hover:text-[#131517]"
+                ? "font-bold text-[#0E0F10]"
+                : "font-medium text-[#5A5D62] hover:text-[#0E0F10]"
             }`}
           >
-            <Zap className="h-4 w-4" /> 번개 모임 ({flashEvents.length})
+            <Zap className="h-4 w-4" />
+            <span>번개 모임</span>
+            <span className="font-grotesk text-[11.5px] tabular-nums text-[#8E9298]">
+              {flashEvents.length}
+            </span>
+            {activeTab === "flash" && (
+              <span className="absolute inset-x-0 -bottom-px h-[2px] bg-[#0E0F10]" />
+            )}
           </button>
         )}
 
         <button
           type="button"
           onClick={() => setActiveTab("cohosts")}
-          className={`shrink-0 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[13px] font-semibold transition ${
+          className={`relative shrink-0 inline-flex items-center gap-1.5 pb-3 text-[13.5px] transition-colors ${
             activeTab === "cohosts"
-              ? "bg-[#131517] text-white"
-              : "bg-black/[0.04] text-[#696D73] hover:text-[#131517]"
+              ? "font-bold text-[#0E0F10]"
+              : "font-medium text-[#5A5D62] hover:text-[#0E0F10]"
           }`}
         >
-          <UserPlus className="h-4 w-4" /> 공동 운영진 ({cohosts.length})
+          <UserPlus className="h-4 w-4" />
+          <span>공동 운영진</span>
+          <span className="font-grotesk text-[11.5px] tabular-nums text-[#8E9298]">
+            {cohosts.length}
+          </span>
+          {activeTab === "cohosts" && (
+            <span className="absolute inset-x-0 -bottom-px h-[2px] bg-[#0E0F10]" />
+          )}
         </button>
       </div>
 
@@ -642,19 +683,19 @@ export default function HostSessionConsolePage() {
       {/* TAB 1: ROSTER, CSV MIGRATION, TARGETED NOTICE, RE-INVITE     */}
       {/* ============================================================ */}
       {activeTab === "roster" && (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {/* Targeted Bulk Announcement + Alimtalk/Push Preview */}
           {manager && (
             <form
               onSubmit={handleSaveAnnouncement}
-              className="rounded-2xl border border-black/[0.06] bg-white p-4 space-y-3"
+              className="rounded-[8px] border border-[#E6E5E0] bg-white p-4 space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-[13px] font-semibold text-[#131517]">
-                  <Megaphone className="h-4 w-4 text-[#696D73]" />
+                <div className="flex items-center gap-2 text-[13px] font-bold text-[#0E0F10]">
+                  <Megaphone className="h-4 w-4 text-[#E8451E]" />
                   일괄 공지 · 알림톡/푸시 발송
                 </div>
-                <div className="inline-flex items-center gap-1 rounded-lg bg-black/[0.04] p-0.5 text-[11px] font-medium">
+                <div className="inline-flex items-center gap-1 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-0.5 text-[11.5px] font-semibold">
                   {(
                     [
                       { id: "all", label: "전체" },
@@ -666,10 +707,10 @@ export default function HostSessionConsolePage() {
                       key={aud.id}
                       type="button"
                       onClick={() => setNoticeAudience(aud.id)}
-                      className={`rounded-md px-2.5 py-1 transition ${
+                      className={`rounded-[4px] px-2.5 py-1 transition-colors ${
                         noticeAudience === aud.id
-                          ? "bg-white text-[#131517] shadow-sm"
-                          : "text-[#696D73]"
+                          ? "bg-[#0E0F10] text-white"
+                          : "text-[#5A5D62] hover:text-[#0E0F10]"
                       }`}
                     >
                       {aud.label}
@@ -684,26 +725,26 @@ export default function HostSessionConsolePage() {
                   value={effectiveAnnouncement}
                   onChange={(e) => setAnnouncementDraft(e.target.value)}
                   placeholder="참가자들에게 띄울 현장 공지(우천 여부, 집결 팁 등)를 입력하세요..."
-                  className="flex-1 rounded-xl border border-black/[0.08] bg-[#FAFAFA] px-3.5 py-2 text-[13px] outline-none focus:border-black/25 focus:bg-white"
+                  className="flex-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3.5 py-2 text-[13px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowNoticePreview((v) => !v)}
-                  className="shrink-0 rounded-xl border border-black/[0.08] bg-white px-3 py-2 text-[12px] font-medium text-[#474B52] hover:text-[#131517]"
+                  className="shrink-0 rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
                 >
                   미리보기
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#131517] px-4 py-2 text-[12px] font-medium text-white hover:bg-[#2C2F33]"
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-4 py-2 text-[12px] font-semibold tabular-nums text-white transition-colors hover:bg-[#E8451E]"
                 >
                   <Send className="h-3.5 w-3.5" /> 공지 반영 ({audienceCount}명)
                 </button>
               </div>
 
               {showNoticePreview && (
-                <div className="rounded-xl border border-amber-200/80 bg-amber-50/50 p-3.5 text-[12px] text-[#131517] space-y-1">
-                  <p className="text-[11px] font-semibold text-amber-900">
+                <div className="rounded-r-[6px] border border-[#E6E5E0] border-l-2 border-l-[#E8451E] bg-[#F5F4F0] p-3.5 text-[12px] text-[#0E0F10] space-y-1">
+                  <p className="text-[11px] font-bold tabular-nums text-[#5A5D62]">
                     알림톡 · 웹 푸시 발송 미리보기 (대상:{" "}
                     {noticeAudience === "all"
                       ? "전체 신청자"
@@ -712,8 +753,8 @@ export default function HostSessionConsolePage() {
                         : "대기자"}{" "}
                     {audienceCount}명)
                   </p>
-                  <p className="font-semibold">[Back to Raw] {session.title}</p>
-                  <p className="text-[#474B52]">
+                  <p className="font-bold">[Back to Raw] {session.title}</p>
+                  <p className="text-[#5A5D62]">
                     {effectiveAnnouncement || "공지 내용을 입력하면 여기에 발송 문구가 표시됩니다."}
                   </p>
                 </div>
@@ -721,31 +762,40 @@ export default function HostSessionConsolePage() {
             </form>
           )}
 
-          {/* Filter Pills + CSV Import/Export + Re-invite + Group Toggle */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          {/* Filter Text Tabs + CSV Import/Export + Re-invite + Group Toggle */}
+          <div className="flex flex-col gap-3 border-b border-[#E6E5E0] pb-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex items-center gap-5 overflow-x-auto no-scrollbar">
               {(
                 [
-                  { id: "all", label: `전체 (${sessionRegs.length})` },
-                  { id: "pending_payment", label: `대기·확인 (${counts.pending})` },
-                  { id: "confirmed", label: `확정 (${counts.confirmed})` },
-                  { id: "waitlisted", label: `대기자 (${counts.waitlisted})` },
-                  { id: "attended", label: `현장 출석 (${counts.attended})` },
-                ] as Array<{ id: StatusFilter; label: string }>
-              ).map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setFilter(t.id)}
-                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-medium transition ${
-                    filter === t.id
-                      ? "bg-[#131517] text-white"
-                      : "border border-black/[0.07] bg-white text-[#696D73] hover:text-[#131517]"
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
+                  { id: "all", label: "전체", count: sessionRegs.length },
+                  { id: "pending_payment", label: "대기·확인", count: counts.pending },
+                  { id: "confirmed", label: "확정", count: counts.confirmed },
+                  { id: "waitlisted", label: "대기자", count: counts.waitlisted },
+                  { id: "attended", label: "현장 출석", count: counts.attended },
+                ] as Array<{ id: StatusFilter; label: string; count: number }>
+              ).map((t) => {
+                const active = filter === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setFilter(t.id)}
+                    className={`relative shrink-0 pb-2 text-[12.5px] transition-colors ${
+                      active
+                        ? "font-bold text-[#0E0F10]"
+                        : "font-medium text-[#5A5D62] hover:text-[#0E0F10]"
+                    }`}
+                  >
+                    <span>{t.label}</span>
+                    <span className="ml-1 font-grotesk text-[11px] tabular-nums text-[#8E9298]">
+                      {t.count}
+                    </span>
+                    {active && (
+                      <span className="absolute inset-x-0 -bottom-px h-[2px] bg-[#0E0F10]" />
+                    )}
+                  </button>
+                );
+              })}
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
@@ -759,31 +809,31 @@ export default function HostSessionConsolePage() {
               <button
                 type="button"
                 onClick={() => csvInputRef.current?.click()}
-                className="inline-flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-3 py-1.5 text-[12px] font-medium text-[#474B52] hover:border-black/20 hover:text-[#131517]"
+                className="inline-flex items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
               >
-                <Upload className="h-3 w-3" /> CSV 가져오기
+                <Upload className="h-3 w-3 text-[#5A5D62]" /> CSV 가져오기
               </button>
               <button
                 type="button"
                 onClick={handleExportCsv}
-                className="inline-flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-3 py-1.5 text-[12px] font-medium text-[#474B52] hover:border-black/20 hover:text-[#131517]"
+                className="inline-flex items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
               >
-                <Download className="h-3 w-3" /> CSV 내보내기
+                <Download className="h-3 w-3 text-[#5A5D62]" /> CSV 내보내기
               </button>
               <button
                 type="button"
                 onClick={handleCopyReinvite}
-                className="inline-flex items-center gap-1 rounded-full border border-black/[0.08] bg-white px-3 py-1.5 text-[12px] font-medium text-[#474B52] hover:border-black/20 hover:text-[#131517]"
+                className="inline-flex items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
               >
-                <UserPlus className="h-3 w-3" /> 1클릭 재초대
+                <UserPlus className="h-3 w-3 text-[#5A5D62]" /> 1클릭 재초대
               </button>
               <button
                 type="button"
                 onClick={() => setGroupByOption((v) => !v)}
-                className={`rounded-full px-3 py-1.5 text-[12px] font-medium transition ${
+                className={`rounded-[6px] border px-3 py-1.5 text-[12px] font-semibold transition-colors ${
                   groupByOption
-                    ? "bg-emerald-600 text-white"
-                    : "border border-black/[0.08] bg-white text-[#474B52] hover:border-black/20"
+                    ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                    : "border-[#DCDAD3] bg-white text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
                 }`}
               >
                 {groupByOption ? "✓ 조별 보기" : "조별 보기"}
@@ -791,17 +841,17 @@ export default function HostSessionConsolePage() {
             </div>
           </div>
 
-          {/* Imported CSV Guests List (if host imported from Google Forms/Excel) */}
+          {/* Imported CSV Guests List */}
           {importedGuests.length > 0 && (
-            <div className="rounded-2xl border border-sky-200/80 bg-sky-50/40 p-4 space-y-2">
+            <div className="rounded-[8px] border border-[#E6E5E0] bg-[#F5F4F0] p-4 space-y-2.5">
               <div className="flex items-center justify-between">
-                <p className="text-[12px] font-semibold text-sky-900">
+                <p className="text-[12px] font-bold tabular-nums text-[#0E0F10]">
                   구글폼·엑셀 CSV 이관 명단 ({importedGuests.length}명)
                 </p>
                 <button
                   type="button"
                   onClick={() => setImportedGuests([])}
-                  className="text-[11px] font-medium text-sky-700 hover:underline"
+                  className="text-[11.5px] font-semibold text-[#5A5D62] hover:text-[#E8451E]"
                 >
                   목록 비우기
                 </button>
@@ -810,13 +860,15 @@ export default function HostSessionConsolePage() {
                 {importedGuests.map((g) => (
                   <div
                     key={g.id}
-                    className="flex items-center justify-between rounded-xl bg-white px-3 py-2 text-[12px] border border-sky-100"
+                    className="flex items-center justify-between rounded-[6px] border border-[#E6E5E0] bg-white px-3 py-2 text-[12px]"
                   >
                     <div>
-                      <span className="font-semibold text-[#131517]">{g.name}</span>
-                      <span className="ml-2 text-[#696D73]">{g.option}</span>
+                      <span className="font-bold text-[#0E0F10]">{g.name}</span>
+                      <span className="ml-2 text-[#5A5D62]">{g.option}</span>
                     </div>
-                    <span className="font-mono text-[11px] text-[#959AA1]">{g.contact}</span>
+                    <span className="font-mono text-[11px] tabular-nums text-[#8E9298]">
+                      {g.contact}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -824,7 +876,7 @@ export default function HostSessionConsolePage() {
           )}
 
           {filtered.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-black/15 bg-white p-10 text-center text-sm text-[#696D73]">
+            <div className="rounded-[8px] border border-dashed border-[#DCDAD3] bg-[#F5F4F0]/50 p-10 text-center text-sm text-[#5A5D62]">
               해당 상태의 참가자가 아직 없습니다.
             </div>
           ) : groupByOption ? (
@@ -832,17 +884,17 @@ export default function HostSessionConsolePage() {
               {groupedByOption.map(([groupName, items]) => (
                 <div
                   key={groupName}
-                  className="overflow-hidden rounded-2xl border border-black/[0.06] bg-white"
+                  className="overflow-hidden rounded-[8px] border border-[#E6E5E0] bg-white"
                 >
-                  <div className="flex items-center justify-between border-b border-black/[0.05] bg-[#FAFAFA] px-4 py-2.5">
-                    <span className="text-[13px] font-semibold text-[#131517]">
+                  <div className="flex items-center justify-between border-b border-[#E6E5E0] bg-[#F5F4F0] px-4 py-2.5">
+                    <span className="text-[13px] font-bold text-[#0E0F10]">
                       {groupName}
                     </span>
-                    <span className="rounded-full bg-black/[0.06] px-2.5 py-0.5 text-[11px] font-semibold text-[#474B52]">
+                    <span className="rounded-[4px] border border-[#DCDAD3] bg-white px-2 py-0.5 font-grotesk text-[11px] font-bold tabular-nums text-[#0E0F10]">
                       {items.length}명
                     </span>
                   </div>
-                  <div className="divide-y divide-black/[0.05]">
+                  <div className="divide-y divide-[#E6E5E0]">
                     {items.map((reg) => {
                       const st = getStatusLabel(
                         reg.status,
@@ -855,16 +907,16 @@ export default function HostSessionConsolePage() {
                           className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                         >
                           <div className="flex items-center gap-2.5">
-                            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#131517] text-[10px] font-semibold text-white">
+                            <span className="flex h-7 w-7 items-center justify-center rounded-[4px] bg-[#0E0F10] font-display text-[10px] font-bold text-white">
                               {reg.applicantInitials}
                             </span>
-                            <span className="text-[14px] font-semibold text-[#131517]">
+                            <span className="text-[14px] font-bold text-[#0E0F10]">
                               {reg.applicantName}
                             </span>
-                            <span className="rounded-full bg-black/[0.05] px-2 py-0.5 text-[11px] text-[#474B52]">
+                            <span className="rounded-[4px] border border-[#DCDAD3] bg-[#F5F4F0] px-2 py-0.5 text-[11px] font-semibold text-[#5A5D62]">
                               {st.label}
                             </span>
-                            <span className="font-mono text-[11px] text-[#959AA1]">
+                            <span className="font-mono text-[11px] tabular-nums text-[#8E9298]">
                               {reg.checkinCode}
                             </span>
                           </div>
@@ -874,7 +926,7 @@ export default function HostSessionConsolePage() {
                                 <button
                                   type="button"
                                   onClick={() => updateRegistrationStatus(reg.id, "attended")}
-                                  className="rounded-lg bg-[#131517] px-3 py-1.5 text-[11px] font-medium text-white"
+                                  className="rounded-[6px] bg-[#0E0F10] px-3 py-1.5 text-[11.5px] font-semibold text-white transition-colors hover:bg-[#E8451E]"
                                 >
                                   출석 ✓
                                 </button>
@@ -883,7 +935,7 @@ export default function HostSessionConsolePage() {
                                 <button
                                   type="button"
                                   onClick={() => updateRegistrationStatus(reg.id, "confirmed")}
-                                  className="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-medium text-white"
+                                  className="rounded-[6px] bg-[#0E0F10] px-3 py-1.5 text-[11.5px] font-semibold text-white transition-colors hover:bg-[#E8451E]"
                                 >
                                   확정
                                 </button>
@@ -909,85 +961,75 @@ export default function HostSessionConsolePage() {
                 return (
                   <div
                     key={reg.id}
-                    className="flex flex-col gap-4 rounded-[20px] border border-black/[0.06] bg-white p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
+                    className="flex flex-col gap-4 rounded-[8px] border border-[#E6E5E0] bg-white p-4 sm:p-5 transition-colors hover:border-[#0E0F10] lg:flex-row lg:items-center lg:justify-between"
                   >
-                    <div className="space-y-1.5">
+                    <div className="space-y-1.5 min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#131517] text-[11px] font-semibold text-white">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] bg-[#0E0F10] font-display text-[11px] font-bold text-white">
                           {reg.applicantInitials}
                         </span>
-                        <span className="text-[15px] font-semibold text-[#131517]">
+                        <span className="text-[15px] font-bold text-[#0E0F10]">
                           {reg.applicantName}
                         </span>
                         <span
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-                            st.tone === "volt"
-                              ? "bg-emerald-50 text-emerald-700"
-                              : st.tone === "amber"
-                                ? "bg-amber-50 text-amber-800"
-                                : st.tone === "blue"
-                                  ? "bg-sky-50 text-sky-700"
-                                  : st.tone === "dark"
-                                    ? "bg-[#131517] text-white"
-                                    : st.tone === "red"
-                                      ? "bg-rose-50 text-rose-600"
-                                      : "bg-black/[0.05] text-[#696D73]"
+                          className={`rounded-[4px] border px-2 py-0.5 text-[11px] font-semibold ${
+                            st.tone === "volt" || st.tone === "dark"
+                              ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                              : st.tone === "amber" || st.tone === "red"
+                                ? "border-[#E8451E]/30 bg-[#E8451E]/[0.08] text-[#E8451E]"
+                                : "border-[#DCDAD3] bg-[#F5F4F0] text-[#5A5D62]"
                           }`}
                         >
                           {st.label}
                         </span>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          className={`rounded-[4px] border px-2 py-0.5 text-[10.5px] font-semibold ${
                             isHostLink
-                              ? "bg-emerald-50 text-emerald-700"
-                              : "bg-black/[0.05] text-[#474B52]"
+                              ? "border-[#0E0F10]/20 bg-[#F5F4F0] text-[#0E0F10]"
+                              : "border-[#E6E5E0] bg-white text-[#5A5D62]"
                           }`}
                         >
                           {isHostLink ? "내 공유 링크 5%" : "플랫폼 탐색 9%"}
                         </span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                            visitCount <= 1
-                              ? "bg-sky-50 text-sky-700"
-                              : "bg-violet-50 text-violet-700"
-                          }`}
-                        >
+                        <span className="rounded-[4px] border border-[#E6E5E0] bg-[#F5F4F0] px-2 py-0.5 text-[10.5px] font-semibold tabular-nums text-[#0E0F10]">
                           {visitCount <= 1 ? "첫 참여 NEW" : `${visitCount}회차 단골`}
                         </span>
-                        <span className="rounded-full bg-emerald-50/70 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                        <span className="rounded-[4px] bg-[#F5F4F0] px-2 py-0.5 font-grotesk text-[11px] font-medium tabular-nums text-[#5A5D62]">
                           출석 {reg.applicantAttendanceRate}% · 노쇼 {reg.applicantNoshowCount}
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-10 text-[12px] text-[#696D73]">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-10 text-[12px] tabular-nums text-[#5A5D62]">
                         <span>
                           옵션:{" "}
-                          <strong className="font-medium text-[#131517]">
+                          <strong className="font-semibold text-[#0E0F10]">
                             {reg.selectedOption}
                           </strong>
                         </span>
                         {reg.customAnswer && (
                           <span>
                             응답:{" "}
-                            <strong className="font-medium text-[#131517]">
+                            <strong className="font-semibold text-[#0E0F10]">
                               {reg.customAnswer}
                             </strong>
                           </span>
                         )}
                         <span className="font-mono">비상: {reg.emergencyContact}</span>
-                        <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
-                          <ShieldCheck className="h-3.5 w-3.5" /> 면책 ✓
+                        <span className="inline-flex items-center gap-1 font-semibold text-[#0E0F10]">
+                          <ShieldCheck className="h-3.5 w-3.5 text-[#5A5D62]" /> 면책 ✓
                         </span>
-                        <span className="font-mono text-[#131517]">{reg.checkinCode}</span>
+                        <span className="font-mono font-semibold text-[#0E0F10]">
+                          {reg.checkinCode}
+                        </span>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 pl-10 lg:pl-0">
+                    <div className="flex flex-wrap items-center gap-2 pl-10 lg:pl-0 shrink-0">
                       {reg.status === "pending_payment" && manager && (
                         <button
                           type="button"
                           onClick={() => setStatus("confirmed")}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#131517] px-3.5 py-2 text-[12px] font-medium text-white hover:bg-[#2C2F33]"
+                          className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-3.5 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-[#E8451E]"
                         >
                           <Check className="h-3.5 w-3.5" /> 승인·입금 확정
                         </button>
@@ -996,7 +1038,7 @@ export default function HostSessionConsolePage() {
                         <button
                           type="button"
                           onClick={() => setStatus("confirmed")}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#131517] px-3.5 py-2 text-[12px] font-medium text-white"
+                          className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-3.5 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-[#E8451E]"
                         >
                           <ArrowUpCircle className="h-3.5 w-3.5" /> 대기자 승격
                         </button>
@@ -1005,7 +1047,7 @@ export default function HostSessionConsolePage() {
                         <button
                           type="button"
                           onClick={() => setStatus("attended")}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#131517] px-3.5 py-2 text-[12px] font-medium text-white hover:bg-[#2C2F33]"
+                          className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-3.5 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-[#E8451E]"
                         >
                           <UserCheck className="h-3.5 w-3.5" /> 현장 출석
                         </button>
@@ -1014,7 +1056,7 @@ export default function HostSessionConsolePage() {
                         <button
                           type="button"
                           onClick={() => setStatus("noshow")}
-                          className="inline-flex items-center gap-1 rounded-xl bg-black/[0.05] px-3 py-2 text-[12px] font-medium text-[#474B52] hover:bg-rose-50 hover:text-rose-600"
+                          className="inline-flex items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-[12px] font-semibold text-[#5A5D62] transition-colors hover:border-[#E8451E] hover:text-[#E8451E]"
                         >
                           <UserX className="h-3.5 w-3.5" /> 노쇼
                         </button>
@@ -1025,7 +1067,7 @@ export default function HostSessionConsolePage() {
                           onClick={() =>
                             handleCancelParticipant(reg.id, reg.applicantName, reg.status)
                           }
-                          className="rounded-xl px-3 py-2 text-[12px] font-medium text-[#959AA1] hover:bg-rose-50 hover:text-rose-600"
+                          className="rounded-[6px] px-2.5 py-2 text-[12px] font-medium text-[#8E9298] transition-colors hover:bg-[#E8451E]/[0.08] hover:text-[#E8451E]"
                         >
                           {session.pricingType === "paid" || session.pricingType === "deposit"
                             ? "취소·환불"
@@ -1046,52 +1088,52 @@ export default function HostSessionConsolePage() {
       {/* ============================================================ */}
       {activeTab === "matrix" && isRegular && (
         <div className="space-y-5">
-          <div className="rounded-2xl border border-black/[0.06] bg-white p-5 space-y-4">
+          <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-5 space-y-4">
             <div>
-              <h2 className="text-[16px] font-semibold text-[#131517]">
+              <h2 className="font-display text-[17px] font-extrabold text-[#0E0F10]">
                 회차별 출석 체크 매트릭스
               </h2>
-              <p className="mt-0.5 text-[12px] text-[#696D73]">
-                각 셀을 클릭해 전환: <strong className="text-emerald-700">✓ 출석</strong> →{" "}
-                <strong className="text-[#474B52]">결석 (사전결석 · 노쇼 패널티 없음)</strong> →{" "}
-                <strong className="text-rose-600">✕ 노쇼</strong> → 미체크
+              <p className="mt-1 text-[12px] text-[#5A5D62]">
+                각 셀을 클릭해 전환: <strong className="text-[#0E0F10]">✓ 출석</strong> →{" "}
+                <strong className="text-[#5A5D62]">결석 (사전결석 · 노쇼 패널티 없음)</strong> →{" "}
+                <strong className="text-[#E8451E]">✕ 노쇼</strong> → 미체크
               </p>
             </div>
 
             {occurrences.length === 0 ? (
-              <p className="py-6 text-center text-sm text-[#696D73]">
+              <p className="py-6 text-center text-sm text-[#5A5D62]">
                 등록된 회차가 없습니다. 아래에서 1주차 일정을 추가해 주세요.
               </p>
             ) : confirmedRegs.length === 0 ? (
-              <p className="py-6 text-center text-sm text-[#696D73]">
+              <p className="py-6 text-center text-sm text-[#5A5D62]">
                 아직 확정된 참가자가 없습니다. 참여자가 확정되면 회차별 출석부가 자동으로 열립니다.
               </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[540px] border-collapse text-left text-[12px]">
                   <thead>
-                    <tr className="border-b border-black/[0.08] bg-[#FAFAFA]">
-                      <th className="py-2.5 pl-3 pr-4 font-semibold text-[#131517]">
+                    <tr className="border-b border-[#0E0F10] bg-[#F5F4F0]">
+                      <th className="py-2.5 pl-3 pr-4 font-bold text-[#0E0F10]">
                         참가자
                       </th>
                       {occurrences.map((occ) => (
                         <th
                           key={occ.id}
-                          className="px-2.5 py-2.5 text-center font-semibold text-[#131517]"
+                          className="px-2.5 py-2.5 text-center font-grotesk font-bold tabular-nums text-[#0E0F10]"
                         >
                           <div>W{occ.weekNumber}</div>
-                          <div className="text-[10px] font-normal text-[#959AA1]">
+                          <div className="text-[10px] font-medium text-[#8E9298]">
                             {new Date(occ.startsAt).getMonth() + 1}/
                             {new Date(occ.startsAt).getDate()}
                           </div>
                         </th>
                       ))}
-                      <th className="py-2.5 pl-3 pr-3 text-right font-semibold text-[#131517]">
+                      <th className="py-2.5 pl-3 pr-3 text-right font-bold text-[#0E0F10]">
                         출석률
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-black/[0.05]">
+                  <tbody className="divide-y divide-[#E6E5E0]">
                     {confirmedRegs.map((reg) => {
                       const eligible = occurrences.filter((o) => o.startsAt >= reg.createdAt);
                       const presentCnt = checkins.filter(
@@ -1101,10 +1143,10 @@ export default function HostSessionConsolePage() {
                       const pct = Math.min(100, Math.round((presentCnt / denom) * 100));
 
                       return (
-                        <tr key={reg.id} className="hover:bg-[#FAFAFA]">
-                          <td className="py-3 pl-3 pr-4 font-semibold text-[#131517]">
+                        <tr key={reg.id} className="hover:bg-[#F5F4F0]/60">
+                          <td className="py-3 pl-3 pr-4 font-bold text-[#0E0F10]">
                             <div>{reg.applicantName}</div>
-                            <div className="text-[10px] font-normal text-[#959AA1]">
+                            <div className="text-[10.5px] font-normal text-[#8E9298]">
                               {reg.selectedOption}
                             </div>
                           </td>
@@ -1119,7 +1161,7 @@ export default function HostSessionConsolePage() {
                                 {isPreJoin && !ck ? (
                                   <span
                                     title="가입 이전 회차 (출석률 모수 제외)"
-                                    className="inline-flex h-8 w-12 items-center justify-center rounded-lg bg-black/[0.02] text-[10px] text-[#959AA1]"
+                                    className="inline-flex h-8 w-12 items-center justify-center rounded-[4px] bg-[#F5F4F0] text-[10px] text-[#8E9298]"
                                   >
                                     -
                                   </span>
@@ -1128,14 +1170,14 @@ export default function HostSessionConsolePage() {
                                     type="button"
                                     disabled={!staff}
                                     onClick={() => cycleCheckin(occ.id, reg.id)}
-                                    className={`inline-flex h-8 w-14 items-center justify-center rounded-lg text-[11px] font-semibold transition ${
+                                    className={`inline-flex h-8 w-14 items-center justify-center rounded-[4px] text-[11px] font-bold transition-colors ${
                                       ck?.status === "present"
-                                        ? "bg-emerald-600 text-white"
+                                        ? "bg-[#0E0F10] text-white"
                                         : ck?.status === "absent"
-                                          ? "bg-black/[0.09] text-[#474B52]"
+                                          ? "bg-[#EEEDE8] text-[#5A5D62]"
                                           : ck?.status === "noshow"
-                                            ? "bg-rose-600 text-white"
-                                            : "border border-dashed border-black/15 bg-white text-[#959AA1] hover:border-black/35"
+                                            ? "bg-[#E8451E] text-white"
+                                            : "border border-dashed border-[#DCDAD3] bg-white text-[#8E9298] hover:border-[#0E0F10] hover:text-[#0E0F10]"
                                     }`}
                                   >
                                     {ck?.status === "present"
@@ -1150,7 +1192,7 @@ export default function HostSessionConsolePage() {
                               </td>
                             );
                           })}
-                          <td className="py-3 pl-3 pr-3 text-right font-semibold text-[#131517]">
+                          <td className="py-3 pl-3 pr-3 text-right font-grotesk font-bold tabular-nums text-[#0E0F10]">
                             {presentCnt}/{eligible.length} ({pct}%)
                           </td>
                         </tr>
@@ -1165,10 +1207,10 @@ export default function HostSessionConsolePage() {
           {manager && (
             <form
               onSubmit={handleAddOccurrence}
-              className="rounded-2xl border border-black/[0.06] bg-white p-5 space-y-3"
+              className="rounded-[8px] border border-[#E6E5E0] bg-white p-5 space-y-3"
             >
-              <h3 className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#131517]">
-                <Calendar className="h-4 w-4 text-[#696D73]" />
+              <h3 className="inline-flex items-center gap-1.5 text-[14px] font-bold tabular-nums text-[#0E0F10]">
+                <Calendar className="h-4 w-4 text-[#5A5D62]" />
                 + 다음 회차(W{occurrences.length + 1}) 일정 추가
               </h3>
               <div className="grid gap-3 sm:grid-cols-3">
@@ -1178,14 +1220,14 @@ export default function HostSessionConsolePage() {
                   value={newOccTitle}
                   onChange={(e) => setNewOccTitle(e.target.value)}
                   placeholder={`예: ${occurrences.length + 1}주차 · 10K 템포런 & 피드백`}
-                  className="rounded-xl border border-black/[0.1] bg-[#FAFAFA] px-3 py-2 text-[13px] outline-none focus:border-black/25 focus:bg-white"
+                  className="rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[13px] text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
                 />
                 <input
                   type="datetime-local"
                   required
                   value={newOccDate}
                   onChange={(e) => setNewOccDate(e.target.value)}
-                  className="rounded-xl border border-black/[0.1] bg-[#FAFAFA] px-3 py-2 text-[13px] outline-none focus:border-black/25 focus:bg-white"
+                  className="rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[13px] tabular-nums text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
                 />
                 <div className="flex gap-2">
                   <input
@@ -1193,11 +1235,11 @@ export default function HostSessionConsolePage() {
                     value={newOccLoc}
                     onChange={(e) => setNewOccLoc(e.target.value)}
                     placeholder="장소 메모 (선택)"
-                    className="flex-1 rounded-xl border border-black/[0.1] bg-[#FAFAFA] px-3 py-2 text-[13px] outline-none focus:border-black/25 focus:bg-white"
+                    className="flex-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[13px] text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
                   />
                   <button
                     type="submit"
-                    className="shrink-0 rounded-xl bg-[#131517] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[#2C2F33]"
+                    className="shrink-0 rounded-[6px] bg-[#0E0F10] px-4 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-[#E8451E]"
                   >
                     추가
                   </button>
@@ -1213,12 +1255,12 @@ export default function HostSessionConsolePage() {
       {/* ============================================================ */}
       {activeTab === "flash" && isRegular && (
         <div className="space-y-4">
-          <div className="flex flex-col gap-3 rounded-2xl border border-black/[0.06] bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-[8px] border border-[#E6E5E0] bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-[16px] font-semibold text-[#131517]">
+              <h2 className="font-display text-[17px] font-extrabold text-[#0E0F10]">
                 정기 코스 내 번개 모임 관리
               </h2>
-              <p className="mt-0.5 text-[12px] text-[#696D73]">
+              <p className="mt-0.5 text-[12.5px] text-[#5A5D62]">
                 멤버 전용 회복 조깅·커피런 번개 또는 외부 게스트 체험용 오픈 번개를 10초 만에 열어보세요.
               </p>
             </div>
@@ -1226,7 +1268,7 @@ export default function HostSessionConsolePage() {
               <button
                 type="button"
                 onClick={() => setFlashModalOpen(true)}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#131517] px-4 py-2.5 text-[13px] font-semibold text-white hover:bg-[#2C2F33]"
+                className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-[6px] bg-[#0E0F10] px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#E8451E] sm:self-auto"
               >
                 <Zap className="h-4 w-4" /> 새 번개 모임 열기
               </button>
@@ -1234,7 +1276,7 @@ export default function HostSessionConsolePage() {
           </div>
 
           {flashEvents.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-black/15 bg-white p-10 text-center text-sm text-[#696D73]">
+            <div className="rounded-[8px] border border-dashed border-[#DCDAD3] bg-[#F5F4F0]/50 p-10 text-center text-sm text-[#5A5D62]">
               아직 개설된 번개 모임이 없습니다.
             </div>
           ) : (
@@ -1244,15 +1286,15 @@ export default function HostSessionConsolePage() {
                 return (
                   <div
                     key={fe.id}
-                    className="flex flex-col gap-3 rounded-2xl border border-black/[0.06] bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-3 rounded-[8px] border border-[#E6E5E0] bg-white p-4 transition-colors hover:border-[#0E0F10] sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-2">
                         <span
-                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                          className={`inline-flex items-center gap-1 rounded-[4px] border px-2 py-0.5 text-[11px] font-semibold ${
                             fe.visibility === "members_only"
-                              ? "bg-amber-50 text-amber-800"
-                              : "bg-sky-50 text-sky-700"
+                              ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                              : "border-[#DCDAD3] bg-[#F5F4F0] text-[#0E0F10]"
                           }`}
                         >
                           {fe.visibility === "members_only" ? (
@@ -1265,27 +1307,27 @@ export default function HostSessionConsolePage() {
                             </>
                           )}
                         </span>
-                        <span className="text-[12px] text-[#696D73]">
+                        <span className="font-grotesk text-[12px] tabular-nums text-[#5A5D62]">
                           {formatSessionDate(fe.startsAt)}
                         </span>
                       </div>
-                      <p className="mt-1 text-[15px] font-semibold text-[#131517]">
+                      <p className="mt-1.5 font-display text-[15.5px] font-bold text-[#0E0F10]">
                         {fe.title}
                       </p>
-                      <p className="text-[12px] text-[#696D73]">
+                      <p className="text-[12px] tabular-nums text-[#5A5D62]">
                         {fe.locationName} · 확정 {fc.confirmed}/{fe.capacity}명
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                       <Link
                         href={`/s/${fe.slug}`}
-                        className="rounded-xl bg-black/[0.05] px-3 py-2 text-[12px] font-medium text-[#131517]"
+                        className="rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
                       >
                         페이지 보기
                       </Link>
                       <Link
                         href={`/studio/sessions/${fe.id}`}
-                        className="rounded-xl bg-[#131517] px-3.5 py-2 text-[12px] font-medium text-white"
+                        className="rounded-[6px] bg-[#0E0F10] px-3.5 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-[#E8451E]"
                       >
                         참여자 관리
                       </Link>
@@ -1306,33 +1348,33 @@ export default function HostSessionConsolePage() {
           {owner ? (
             <form
               onSubmit={handleCreateInvite}
-              className="rounded-2xl border border-black/[0.06] bg-white p-5 space-y-4"
+              className="rounded-[8px] border border-[#E6E5E0] bg-white p-5 space-y-4"
             >
               <div>
-                <h2 className="text-[16px] font-semibold text-[#131517]">
+                <h2 className="font-display text-[17px] font-extrabold text-[#0E0F10]">
                   공동 운영진 1회용 초대 링크 만들기
                 </h2>
-                <p className="mt-0.5 text-[12px] text-[#696D73]">
+                <p className="mt-0.5 text-[12.5px] text-[#5A5D62]">
                   이벤트 스태프 · 보조 코치 · 크루 부운영진/페이서에게 링크를 카톡으로 보내세요. 수락 즉시 안전하게 권한이 부여됩니다.
                 </p>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-[11px] font-medium text-[#696D73]">
+                  <label className="mb-1.5 block text-[11.5px] font-semibold text-[#5A5D62]">
                     역할 선택
                   </label>
                   <select
                     value={inviteRole}
                     onChange={(e) => setInviteRole(e.target.value as CohostRole)}
-                    className="w-full rounded-xl border border-black/[0.1] bg-[#FAFAFA] px-3 py-2 text-[13px] outline-none"
+                    className="w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2.5 text-[13px] text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
                   >
                     <option value="manager">매니저 (승인·입금·출석·공지·번개)</option>
                     <option value="staff">스태프 / 페이서 (명단 조회·출석 체크)</option>
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-medium text-[#696D73]">
+                  <label className="mb-1.5 block text-[11.5px] font-semibold text-[#5A5D62]">
                     초대 메모 (선택)
                   </label>
                   <input
@@ -1340,13 +1382,13 @@ export default function HostSessionConsolePage() {
                     value={inviteLabel}
                     onChange={(e) => setInviteLabel(e.target.value)}
                     placeholder="예: 5:00 페이서 민수님"
-                    className="w-full rounded-xl border border-black/[0.1] bg-[#FAFAFA] px-3 py-2 text-[13px] outline-none focus:border-black/25 focus:bg-white"
+                    className="w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2.5 text-[13px] text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
                   />
                 </div>
                 <div className="flex items-end">
                   <button
                     type="submit"
-                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#131517] py-2.5 text-[13px] font-semibold text-white hover:bg-[#2C2F33]"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-[6px] bg-[#0E0F10] py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#E8451E]"
                   >
                     <Plus className="h-4 w-4" /> 초대 링크 생성 & 복사
                   </button>
@@ -1354,8 +1396,8 @@ export default function HostSessionConsolePage() {
               </div>
 
               {lastInviteUrl && (
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-[12px]">
-                  <span className="truncate font-mono text-emerald-900">
+                <div className="flex items-center justify-between gap-2 rounded-[6px] border border-[#0E0F10] bg-[#F5F4F0] px-3.5 py-2.5 text-[12px]">
+                  <span className="truncate font-mono font-semibold text-[#0E0F10]">
                     {lastInviteUrl}
                   </span>
                   <button
@@ -1364,7 +1406,7 @@ export default function HostSessionConsolePage() {
                       navigator.clipboard?.writeText(lastInviteUrl);
                       showToast("초대 링크가 다시 복사되었습니다.", "dark");
                     }}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-[4px] bg-[#0E0F10] px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-[#E8451E]"
                   >
                     <Copy className="h-3 w-3" /> 복사
                   </button>
@@ -1372,21 +1414,21 @@ export default function HostSessionConsolePage() {
               )}
             </form>
           ) : (
-            <div className="rounded-2xl border border-black/[0.06] bg-white p-4 text-[13px] text-[#696D73]">
+            <div className="rounded-[8px] border border-[#E6E5E0] bg-[#F5F4F0] p-4 text-[13px] text-[#5A5D62]">
               공동 운영진 초대 및 해제는 대표 호스트만 수행할 수 있습니다.
             </div>
           )}
 
-          <div className="rounded-2xl border border-black/[0.06] bg-white overflow-hidden">
-            <div className="border-b border-black/[0.05] bg-[#FAFAFA] px-5 py-3 text-[13px] font-semibold text-[#131517]">
+          <div className="overflow-hidden rounded-[8px] border border-[#E6E5E0] bg-white">
+            <div className="border-b border-[#E6E5E0] bg-[#F5F4F0] px-5 py-3 text-[13px] font-bold tabular-nums text-[#0E0F10]">
               등록된 공동 운영진 & 대기 중인 초대 ({cohosts.length})
             </div>
             {cohosts.length === 0 ? (
-              <p className="p-8 text-center text-[13px] text-[#696D73]">
+              <p className="p-8 text-center text-[13px] text-[#5A5D62]">
                 아직 초대된 공동 운영진이 없습니다.
               </p>
             ) : (
-              <div className="divide-y divide-black/[0.05]">
+              <div className="divide-y divide-[#E6E5E0]">
                 {cohosts.map((c) => {
                   const link =
                     typeof window !== "undefined"
@@ -1398,33 +1440,27 @@ export default function HostSessionConsolePage() {
                       className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
                     >
                       <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[14px] font-semibold text-[#131517]">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[14px] font-bold text-[#0E0F10]">
                             {c.status === "accepted"
                               ? c.displayName || "운영진"
                               : c.invitedLabel || "수락 대기 중 초대"}
                           </span>
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                              c.role === "manager"
-                                ? "bg-violet-50 text-violet-700"
-                                : "bg-sky-50 text-sky-700"
-                            }`}
-                          >
+                          <span className="rounded-[4px] border border-[#DCDAD3] bg-[#F5F4F0] px-2 py-0.5 text-[10.5px] font-semibold text-[#0E0F10]">
                             {c.role === "manager" ? "매니저" : "스태프/페이서"}
                           </span>
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            className={`rounded-[4px] border px-2 py-0.5 text-[10.5px] font-semibold ${
                               c.status === "accepted"
-                                ? "bg-emerald-50 text-emerald-700"
-                                : "bg-amber-50 text-amber-800"
+                                ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                                : "border-[#E8451E]/30 bg-[#E8451E]/[0.08] text-[#E8451E]"
                             }`}
                           >
                             {c.status === "accepted" ? "활동 중" : "초대 대기"}
                           </span>
                         </div>
                         {c.invitedLabel && c.status === "accepted" && (
-                          <p className="mt-0.5 text-[11px] text-[#959AA1]">
+                          <p className="mt-0.5 text-[11.5px] text-[#8E9298]">
                             메모: {c.invitedLabel}
                           </p>
                         )}
@@ -1438,7 +1474,7 @@ export default function HostSessionConsolePage() {
                               navigator.clipboard?.writeText(link);
                               showToast("1회용 초대 링크가 복사되었습니다.", "dark");
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg bg-black/[0.05] px-2.5 py-1.5 text-[11px] font-medium text-[#131517]"
+                            className="inline-flex items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1.5 text-[11.5px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
                           >
                             <Copy className="h-3 w-3" /> 링크 복사
                           </button>
@@ -1447,7 +1483,7 @@ export default function HostSessionConsolePage() {
                           <button
                             type="button"
                             onClick={() => void revokeCohost(c.id)}
-                            className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-rose-600 hover:bg-rose-50"
+                            className="inline-flex items-center gap-1 rounded-[6px] px-2.5 py-1.5 text-[11.5px] font-semibold text-[#8E9298] transition-colors hover:bg-[#E8451E]/[0.08] hover:text-[#E8451E]"
                           >
                             <Trash2 className="h-3 w-3" /> 해제
                           </button>

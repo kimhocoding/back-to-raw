@@ -207,16 +207,16 @@ function ImageFramingModalInner({
       onClick={() => !applying && onCancel()}
     >
       <div
-        className="w-full max-w-xl overflow-hidden rounded-[26px] border border-black/[0.08] bg-white shadow-2xl"
+        className="w-full max-w-xl overflow-hidden rounded-[8px] border border-[#0E0F10] bg-white shadow-[0_24px_60px_-20px_rgba(14,15,16,0.35)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-black/[0.06] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#E6E5E0] bg-[#F5F4F0] px-5 py-4">
           <div>
-            <h3 className="font-display text-[17px] font-extrabold tracking-[-0.025em] text-[#111315]">
+            <h3 className="font-display text-[17px] font-extrabold tracking-[-0.025em] text-[#0E0F10]">
               {title}
             </h3>
-            <p className="text-[11.5px] text-[#5C6066]">
+            <p className="text-[11.5px] tabular-nums text-[#5A5D62]">
               출력 규격 {outputWidth}×{outputHeight} · 잘림 없이 깔끔하게 맞춰드립니다
             </p>
           </div>
@@ -225,7 +225,7 @@ function ImageFramingModalInner({
             disabled={applying}
             onClick={onCancel}
             aria-label="닫기"
-            className="rounded-full bg-black/[0.05] p-1.5 text-[#5C6066] hover:bg-black/[0.1] hover:text-[#111315]"
+            className="rounded-[6px] border border-[#DCDAD3] bg-white p-1.5 text-[#5A5D62] transition-colors hover:border-[#0E0F10] hover:text-[#0E0F10]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -239,10 +239,10 @@ function ImageFramingModalInner({
               type="button"
               data-testid="framing-mode-fit"
               onClick={() => setMode("fit")}
-              className={`rounded-2xl border p-3 text-left transition ${
+              className={`rounded-[6px] border p-3 text-left transition-colors ${
                 mode === "fit"
-                  ? "border-[#111315] bg-[#111315] text-white"
-                  : "border-black/[0.08] bg-[#F8F8F5] text-[#111315] hover:border-black/20"
+                  ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                  : "border-[#DCDAD3] bg-[#F5F4F0] text-[#0E0F10] hover:border-[#0E0F10] hover:bg-white"
               }`}
             >
               <div className="flex items-center justify-between gap-1.5">
@@ -251,14 +251,14 @@ function ImageFramingModalInner({
                   원본 전체 맞춤 (안 잘림)
                 </span>
                 {mode === "fit" && (
-                  <span className="rounded-full bg-[#C8FF00] px-1.5 py-0.5 text-[9.5px] font-extrabold text-[#111315]">
+                  <span className="rounded-[4px] bg-[#E8451E] px-1.5 py-0.5 text-[9.5px] font-bold text-white">
                     추천
                   </span>
                 )}
               </div>
               <p
                 className={`mt-1 text-[11px] leading-snug ${
-                  mode === "fit" ? "text-white/75" : "text-[#5C6066]"
+                  mode === "fit" ? "text-white/75" : "text-[#5A5D62]"
                 }`}
               >
                 세로 포스터·단체 사진도 단 1픽셀도 잘리지 않습니다
@@ -269,10 +269,10 @@ function ImageFramingModalInner({
               type="button"
               data-testid="framing-mode-fill"
               onClick={() => setMode("fill")}
-              className={`rounded-2xl border p-3 text-left transition ${
+              className={`rounded-[6px] border p-3 text-left transition-colors ${
                 mode === "fill"
-                  ? "border-[#111315] bg-[#111315] text-white"
-                  : "border-black/[0.08] bg-[#F8F8F5] text-[#111315] hover:border-black/20"
+                  ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                  : "border-[#DCDAD3] bg-[#F5F4F0] text-[#0E0F10] hover:border-[#0E0F10] hover:bg-white"
               }`}
             >
               <div className="flex items-center justify-between gap-1.5">
@@ -281,12 +281,12 @@ function ImageFramingModalInner({
                   화면 꽉 채우기
                 </span>
                 {mode === "fill" && (
-                  <Check className="h-3.5 w-3.5 text-[#C8FF00]" />
+                  <Check className="h-3.5 w-3.5 text-[#E8451E]" />
                 )}
               </div>
               <p
                 className={`mt-1 text-[11px] leading-snug ${
-                  mode === "fill" ? "text-white/75" : "text-[#5C6066]"
+                  mode === "fill" ? "text-white/75" : "text-[#5A5D62]"
                 }`}
               >
                 드래그·확대로 원하는 위치에 맞춰 프레임을 채웁니다
@@ -303,7 +303,7 @@ function ImageFramingModalInner({
               onPointerUp={handlePointerUp}
               onPointerCancel={handlePointerUp}
               style={{ aspectRatio: String(aspectRatio) }}
-              className={`relative w-full overflow-hidden rounded-2xl border border-black/[0.12] bg-[#111315] select-none ${
+              className={`relative w-full overflow-hidden rounded-[6px] border border-[#0E0F10]/20 bg-[#0E0F10] select-none ${
                 mode === "fill" ? "cursor-grab active:cursor-grabbing touch-none" : ""
               }`}
             >
@@ -332,7 +332,7 @@ function ImageFramingModalInner({
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover blur-xl brightness-50"
                   />
-                  <div className="pointer-events-none absolute inset-0 bg-[#111315]/20" />
+                  <div className="pointer-events-none absolute inset-0 bg-[#0E0F10]/20" />
                   <img
                     src={objectUrl}
                     alt="원본 전체 미리보기"
@@ -353,8 +353,8 @@ function ImageFramingModalInner({
                     }}
                     className="pointer-events-none absolute max-w-none"
                   />
-                  <span className="pointer-events-none absolute bottom-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-full bg-[#111315]/80 px-2.5 py-1 text-[10.5px] font-semibold text-white backdrop-blur-sm">
-                    <Move className="h-3 w-3 text-[#C8FF00]" />
+                  <span className="pointer-events-none absolute bottom-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-[4px] bg-[#0E0F10]/85 px-2.5 py-1 text-[10.5px] font-semibold text-white backdrop-blur-sm">
+                    <Move className="h-3 w-3 text-[#E8451E]" />
                     드래그하여 위치 이동
                   </span>
                 </>
@@ -364,8 +364,8 @@ function ImageFramingModalInner({
 
           {/* Fill Mode Controls (Zoom Slider + Reset) */}
           {mode === "fill" && (
-            <div className="flex items-center gap-3 rounded-xl bg-[#F8F8F5] px-3.5 py-2.5">
-              <ZoomIn className="h-4 w-4 shrink-0 text-[#5C6066]" />
+            <div className="flex items-center gap-3 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] px-3.5 py-2.5">
+              <ZoomIn className="h-4 w-4 shrink-0 text-[#5A5D62]" />
               <input
                 type="range"
                 min={1}
@@ -374,15 +374,15 @@ function ImageFramingModalInner({
                 value={zoom}
                 onChange={(e) => setZoom(Number(e.target.value))}
                 aria-label="사진 확대 비율"
-                className="flex-1 accent-[#111315]"
+                className="flex-1 accent-[#0E0F10]"
               />
-              <span className="w-10 text-right font-grotesk text-[12px] font-bold text-[#111315]">
+              <span className="w-10 text-right font-grotesk text-[12px] font-bold tabular-nums text-[#0E0F10]">
                 {zoom.toFixed(1)}x
               </span>
               <button
                 type="button"
                 onClick={handleReset}
-                className="inline-flex items-center gap-1 rounded-full border border-black/[0.1] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#111315] hover:border-[#111315]"
+                className="inline-flex items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
               >
                 <RotateCcw className="h-3 w-3" />
                 위치 초기화
@@ -391,18 +391,18 @@ function ImageFramingModalInner({
           )}
 
           {/* Reassurance Notice */}
-          <p className="rounded-xl bg-[#F8F8F5] px-3.5 py-2 text-center text-[11.5px] font-medium text-[#5C6066]">
+          <p className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] px-3.5 py-2 text-center text-[11.5px] font-medium text-[#5A5D62]">
             모든 화면(홈·지도·상세)에서 지금 보이는 비율 그대로 잘림 없이 노출됩니다
           </p>
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-end gap-2 border-t border-black/[0.06] bg-[#FAFAFA] px-5 py-3.5">
+        <div className="flex items-center justify-end gap-2 border-t border-[#E6E5E0] bg-[#F5F4F0] px-5 py-3.5">
           <button
             type="button"
             disabled={applying}
             onClick={onCancel}
-            className="rounded-full border border-black/[0.1] bg-white px-4 py-2 text-[13px] font-semibold text-[#5C6066] hover:text-[#111315]"
+            className="rounded-[6px] border border-[#DCDAD3] bg-white px-4 py-2 text-[13px] font-semibold text-[#5A5D62] transition-colors hover:border-[#0E0F10] hover:text-[#0E0F10]"
           >
             취소
           </button>
@@ -411,7 +411,7 @@ function ImageFramingModalInner({
             disabled={applying}
             data-testid="framing-apply-btn"
             onClick={() => void handleApply()}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#111315] px-5 py-2 text-[13px] font-extrabold text-[#C8FF00] shadow-sm transition hover:brightness-110 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-5 py-2 text-[13px] font-bold text-white transition-colors hover:bg-[#E8451E] disabled:opacity-60"
           >
             {applying ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

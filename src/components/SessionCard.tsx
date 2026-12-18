@@ -51,90 +51,65 @@ export function SessionCard({
       onMouseLeave={() => onHover?.(null)}
       onFocus={() => onHover?.(session.id)}
       onBlur={() => onHover?.(null)}
-      className={`group flex flex-col rounded-2xl bg-transparent transition-all duration-200 hover:-translate-y-0.5 ${
+      className={`group flex flex-col rounded-[8px] border bg-white overflow-hidden transition-colors ${
         highlighted
-          ? "ring-2 ring-[#111315] ring-offset-2 ring-offset-[#F8F8F5]"
-          : ""
+          ? "border-[#0E0F10] ring-1 ring-[#0E0F10]"
+          : "border-[#E6E5E0] hover:border-[#0E0F10]"
       }`}
     >
-      {/* Clean 4:3 Editorial Photo — Top-Left 1 Badge + Bottom-Left 1 Spec Stamp */}
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#EAEAE4]">
+      {/* Sticker-Free 4:3 Editorial Photo */}
+      <div className="aspect-[4/3] w-full overflow-hidden bg-[#EEEDE8]">
         <img
           src={session.posterUrl}
           alt={session.title}
-          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+          className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
         />
-        <div className="absolute left-3 right-3 top-3 flex items-center justify-between gap-2">
-          <span
-            className={`rounded-full px-2.5 py-0.5 font-display text-[11px] font-bold tracking-[-0.01em] backdrop-blur-md ${
-              session.isSponsored
-                ? "bg-[#111315]/90 text-[#C8FF00]"
-                : "bg-white/92 text-[#111315]"
-            }`}
-          >
-            {primaryBadge}
-          </span>
-
-          {isFull ? (
-            <span className="rounded-full bg-[#111315]/75 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-md">
-              대기 가능
-            </span>
-          ) : isUrgent ? (
-            <span className="rounded-full bg-[#FF4D2A] px-2.5 py-0.5 font-display text-[11px] font-bold text-white shadow-sm">
-              잔여 {spotsLeft}석
-            </span>
-          ) : null}
-        </div>
-
-        {/* Athletic Magazine Dark Glass Spec Stamp (Bottom-Left, max 1) */}
-        {specStamp && (
-          <span className="absolute bottom-3 left-3 rounded-full bg-[#111315]/72 px-2.5 py-1 font-grotesk text-[11px] font-semibold tracking-[0.02em] text-white/95 backdrop-blur-md">
-            {specStamp}
-          </span>
-        )}
       </div>
 
-      {/* Exact 3-Tier Content Body directly on warm cream canvas */}
-      <div className="flex flex-1 flex-col pt-3 px-0.5 pb-1">
+      {/* Exact 3-Tier Content Body */}
+      <div className="flex flex-1 flex-col p-4">
         {/* Tier 1: Single-line Meta + Optional GPS Distance */}
-        <p className="truncate font-grotesk text-[12px] font-medium text-[#5C6066]">
-          {scheduleMeta} · {session.region}
+        <p className="truncate font-grotesk text-[11.5px] font-medium tabular-nums text-[#5A5D62]">
+          <span className="font-bold text-[#0E0F10]">{primaryBadge}</span> · {scheduleMeta} · {session.region}
+          {specStamp ? ` · ${specStamp}` : ""}
           {distanceLabel && (
-            <span className="ml-1 font-bold text-[#111315]">· {distanceLabel}</span>
+            <span className="ml-1 font-bold text-[#0E0F10]">· {distanceLabel}</span>
           )}
           {isFlash ? " · 번개" : ""}
         </p>
 
-        {/* Tier 2: Crisp Athletic Display Title (max 2 lines) */}
-        <h3 className="mt-1 line-clamp-2 font-display text-[16px] font-bold leading-snug tracking-[-0.025em] text-[#111315]">
+        {/* Tier 2: Crisp Display Title */}
+        <h3 className="mt-1.5 line-clamp-2 font-display text-[16px] font-extrabold leading-snug tracking-[-0.025em] text-[#0E0F10] break-keep">
           {session.title}
         </h3>
 
-        {/* Tier 3: Bottom 1-Line Summary (Host / Price with Volt hover pop) */}
-        <div className="mt-auto flex items-center justify-between gap-2 pt-2.5">
-          <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-[#5C6066]">
+        {/* Tier 3: Bottom 1-Line Summary */}
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+          <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-[#5A5D62]">
             {host && (
               <>
-                <span className="truncate font-medium text-[#474B52]">{host.name}</span>
+                <span className="truncate font-medium text-[#0E0F10]">{host.name}</span>
                 {host.isVerified && (
-                  <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#3B82F6]" />
+                  <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#0E0F10]" />
                 )}
               </>
             )}
-            {occupied > 0 && (
-              <span className="shrink-0 text-[11px] text-[#8B9098]">
+            {isFull ? (
+              <span className="shrink-0 text-[11px] font-medium text-[#8E9298]">
+                · 대기 가능
+              </span>
+            ) : isUrgent ? (
+              <span className="shrink-0 text-[11px] font-bold tabular-nums text-[#E8451E]">
+                · 잔여 {spotsLeft}석
+              </span>
+            ) : occupied > 0 ? (
+              <span className="shrink-0 text-[11px] tabular-nums text-[#8E9298]">
                 · {occupied}명 참여
               </span>
-            )}
+            ) : null}
           </div>
 
-          <span
-            className={`shrink-0 rounded-full px-2.5 py-0.5 font-display text-[12px] font-bold tracking-[-0.02em] transition-colors duration-200 ${
-              highlighted
-                ? "bg-[#C8FF00] text-[#111315]"
-                : "bg-black/[0.05] text-[#111315] group-hover:bg-[#C8FF00] group-hover:text-[#111315]"
-            }`}
-          >
+          <span className="shrink-0 font-display text-[13.5px] font-extrabold tabular-nums text-[#0E0F10]">
             {formatPriceLabel(session.pricingType, session.priceKrw)}
           </span>
         </div>
