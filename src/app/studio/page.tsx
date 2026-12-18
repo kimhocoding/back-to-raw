@@ -107,7 +107,7 @@ export default function HostStudioPage() {
                 월 0원 · 티켓 100% 정산
               </h2>
               <p className="text-[12.5px] leading-relaxed text-[#5A5D62] break-keep">
-                호스트 구독료는 평생 0원. 유료 티켓은 호스트 전액 정산(게스트 부담) 또는 표시가 포함(호스트 부담)을 자유롭게 선택하세요.
+                호스트 구독료는 평생 0원. 유료 티켓은 티켓가 100% 정산(수수료 게스트 부담)으로 수익을 온전히 가져가세요.
               </p>
             </div>
 
@@ -123,7 +123,7 @@ export default function HostStudioPage() {
                 캘린더
               </h2>
               <p className="text-[12.5px] leading-relaxed text-[#5A5D62] break-keep">
-                나만의 브랜드 주소로 정기 크루·클래스·원데이 이벤트를 한곳에 모으고, 공유 링크 우대 수수료(5%) 혜택까지 받으세요.
+                나만의 브랜드 주소로 정기 크루·클래스·원데이 이벤트를 한곳에 모으고, 공유 링크 우대 수수료(7%) 혜택까지 받으세요.
               </p>
             </div>
 

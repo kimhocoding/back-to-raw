@@ -27,7 +27,6 @@ import {
   Sparkles,
   UserPlus,
   Navigation,
-  KeyRound,
   Receipt,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
@@ -54,6 +53,7 @@ import { FlashEventModal } from "./FlashEventModal";
 import { MiniPinMap } from "./MiniPinMap";
 import { getSessionCoords } from "@/lib/geo";
 import { getTossClientKey, isTossTestMode } from "@/lib/payments";
+import { usePgStatus } from "@/lib/usePgStatus";
 
 const PAYMENT_OPTIONS: Array<{ id: PaymentMethod; label: string; sub: string }> = [
   { id: "tosspay", label: "토스페이", sub: "1초 간편결제" },
@@ -119,13 +119,13 @@ export function SessionDetailClient({ slug }: { slug: string }) {
   const [selectedOptionDraft, setSelectedOptionDraft] = useState<string | null>(null);
   const [emergencyContactDraft, setEmergencyContactDraft] = useState<string | null>(null);
   const [customAnswer, setCustomAnswer] = useState("");
-  const [inviteCodeInput, setInviteCodeInput] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("tosspay");
   const [waiverChecked, setWaiverChecked] = useState(false);
   const [showWaiverFull, setShowWaiverFull] = useState(false);
   const [passOpen, setPassOpen] = useState(false);
   const [flashModalOpen, setFlashModalOpen] = useState(false);
   const [applying, setApplying] = useState(false);
+  const { pgActive, pgReviewBypass, pgEnabledByEnv } = usePgStatus();
 
   const selectedOption =
     selectedOptionDraft && options.includes(selectedOptionDraft)
@@ -167,11 +167,14 @@ export function SessionDetailClient({ slug }: { slug: string }) {
     session.pricingType,
     session.priceKrw,
     attributionRef,
-    session.feePayer ?? "guest"
+    "guest"
   );
   const needsPaymentMethod =
     session.pricingType === "paid" || session.pricingType === "deposit";
-  const requiresInviteCode = Boolean(session.hasInviteCode) && !isStaff;
+  const isPaidOrDeposit = needsPaymentMethod && session.priceKrw > 0;
+  const isPgBlocked = isPaidOrDeposit && !pgActive;
+  const isPgReviewPreview =
+    isPaidOrDeposit && pgActive && !pgEnabledByEnv && pgReviewBypass;
   const cancelDeadlinePassed = myReg
     ? isCancelDeadlinePassed(session, myReg.status)
     : false;
@@ -214,7 +217,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
     const shareUrl = `${window.location.origin}/s/${session.slug}?ref=host`;
     const ctaLine =
       session.pricingType === "paid"
-        ? `👉 공유 링크 신청 (공유 우대 5%): ${shareUrl}`
+        ? `👉 공유 링크 신청 (공유 우대 7%): ${shareUrl}`
         : `👉 5초 만에 참여 신청: ${shareUrl}`;
     const inviteText = `[Back to Raw] 같이 뛸래요? 🔥\n${session.title}\n📅 ${formatSessionDate(
       session.startsAt
@@ -230,12 +233,12 @@ export function SessionDetailClient({ slug }: { slug: string }) {
 
   const handleApply = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isLiveMode && !isAuthenticated) {
-      openAuthModal("5초 로그인 후 바로 세션 신청을 완료할 수 있습니다.");
+    if (isPgBlocked) {
+      showToast("유료 및 보증금 결제 기능은 PG 심사 완료 후 정식 오픈됩니다.", "dark");
       return;
     }
-    if (requiresInviteCode && !inviteCodeInput.trim()) {
-      showToast("호스트에게 받은 초대 코드를 입력해 주세요.", "error");
+    if (isLiveMode && !isAuthenticated) {
+      openAuthModal("5초 로그인 후 바로 세션 신청을 완료할 수 있습니다.");
       return;
     }
     if (!waiverChecked) {
@@ -262,7 +265,8 @@ export function SessionDetailClient({ slug }: { slug: string }) {
             emergencyContact,
             refType: attributionRef,
             paymentMethod,
-            inviteCode: inviteCodeInput.trim(),
+            inviteCode: "",
+            pgReview: pgReviewBypass,
           }),
         });
         const prep = (await prepRes.json().catch(() => ({}))) as {
@@ -316,7 +320,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
         emergencyContact,
         refType: attributionRef,
         paymentMethod: needsPaymentMethod ? paymentMethod : "none",
-        inviteCode: inviteCodeInput.trim(),
+        inviteCode: "",
       });
     } catch (err) {
       const code =
@@ -474,13 +478,23 @@ export function SessionDetailClient({ slug }: { slug: string }) {
           </div>
         </div>
         {!myReg && (
-          <button
-            type="button"
-            onClick={scrollToRegistration}
-            className="w-full rounded-[6px] bg-[#0E0F10] py-3 text-[14px] font-bold text-white tabular-nums transition-colors hover:bg-[#E8451E] active:scale-[0.99]"
-          >
-            {formatPriceLabel(session.pricingType, session.priceKrw)} · 지금 신청하기
-          </button>
+          isPgBlocked ? (
+            <button
+              type="button"
+              disabled
+              className="w-full cursor-not-allowed rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] py-3 text-[13.5px] font-bold text-[#5A5D62]"
+            >
+              PG 심사 중 · 결제 준비중
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={scrollToRegistration}
+              className="w-full rounded-[6px] bg-[#0E0F10] py-3 text-[14px] font-bold text-white tabular-nums transition-colors hover:bg-[#E8451E] active:scale-[0.99]"
+            >
+              {formatPriceLabel(session.pricingType, session.priceKrw)} · 지금 신청하기
+            </button>
+          )
         )}
       </div>
 
@@ -717,6 +731,18 @@ export function SessionDetailClient({ slug }: { slug: string }) {
             id="registration-card"
             className="overflow-hidden rounded-[8px] border border-[#0E0F10]/15 bg-white"
           >
+            {isPgReviewPreview && (
+              <div
+                data-testid="pg-review-preview-banner"
+                className="flex items-center justify-between gap-2 border-b border-[#0E0F10] bg-[#0E0F10] px-5 py-1.5 font-mono text-[10.5px] font-semibold tracking-[0.06em] text-white"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
+                  PG REVIEW PREVIEW MODE
+                </span>
+                <span className="text-white/70">TOSS TEST FLOW ACTIVE</span>
+              </div>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E5E0] bg-[#F5F4F0] px-5 py-3.5">
               <span className="text-[13px] font-bold text-[#0E0F10]">
                 {myReg ? "내 등록 현황" : "참여 신청"}
@@ -724,7 +750,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
               <span className="font-display text-[14px] font-bold tabular-nums text-[#0E0F10]">
                 {formatPriceLabel(session.pricingType, session.priceKrw)}
                 <span className="ml-1.5 font-sans text-[11.5px] font-normal text-[#5A5D62]">
-                  · {formatPriceSubtext(session.pricingType, session.feePayer)}
+                  · {formatPriceSubtext(session.pricingType)}
                 </span>
               </span>
             </div>
@@ -851,7 +877,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                     >
                       <UserPlus className="h-3.5 w-3.5" />
                       {session.pricingType === "paid"
-                        ? "친구 1초 초대하기 (공유 우대 5%)"
+                        ? "친구 1초 초대하기 (공유 우대 7%)"
                         : "친구 1초 초대하기"}
                     </button>
 
@@ -869,6 +895,83 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                       </button>
                     )}
                   </div>
+                </div>
+              ) : isPgBlocked ? (
+                <div className="space-y-4">
+                  {session.pricingType === "paid" && session.priceKrw > 0 && (
+                    <div className="space-y-2.5 border-b border-[#E6E5E0] pb-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#0E0F10]">
+                          <CreditCard className="h-3.5 w-3.5 text-[#5A5D62]" /> 투명 결제 내역
+                        </span>
+                        <span
+                          className={`rounded-[4px] border px-2 py-0.5 font-grotesk text-[11px] font-semibold tabular-nums ${
+                            feeInfo.feeRatePct === 7
+                              ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                              : "border-[#DCDAD3] bg-[#F5F4F0] text-[#5A5D62]"
+                          }`}
+                        >
+                          {feeInfo.feeRatePct === 7
+                            ? "공유 링크 우대 7%"
+                            : "플랫폼 탐색 10%"}
+                        </span>
+                      </div>
+                      <div className="space-y-1.5 text-[12px] tabular-nums">
+                        <div className="flex justify-between text-[#5A5D62]">
+                          <span>참가비 (호스트 100% 정산)</span>
+                          <span className="font-semibold text-[#0E0F10]">
+                            {feeInfo.basePriceKrw.toLocaleString("ko-KR")}원
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-[#5A5D62]">
+                          <span>{feeInfo.feeLabel}</span>
+                          <span>+{feeInfo.platformFeeKrw.toLocaleString("ko-KR")}원</span>
+                        </div>
+                        <div className="flex justify-between border-t border-[#E6E5E0] pt-2.5 font-display text-[15px] font-extrabold text-[#0E0F10]">
+                          <span>예상 총 결제 금액</span>
+                          <span>{feeInfo.totalKrw.toLocaleString("ko-KR")}원</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {session.pricingType === "deposit" && session.priceKrw > 0 && (
+                    <div className="space-y-2 border-b border-[#E6E5E0] pb-4">
+                      <div className="flex items-center justify-between gap-2 text-[12px] tabular-nums">
+                        <span className="font-bold text-[#0E0F10]">
+                          참가비 0원 · 노쇼 방지 보증금 (수수료 0%)
+                        </span>
+                        <span className="font-display font-bold text-[#0E0F10]">
+                          {session.priceKrw.toLocaleString("ko-KR")}원 (출석 시 100% 환급)
+                        </span>
+                      </div>
+                      <p className="text-[11.5px] text-[#5A5D62]">
+                        현장 출석 체크 즉시 보증금 전액이 자동 환급되며, 별도의 플랫폼 수수료가 없습니다.
+                      </p>
+                    </div>
+                  )}
+
+                  <div
+                    data-testid="pg-pending-notice"
+                    className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4 space-y-1.5"
+                  >
+                    <p className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#0E0F10]">
+                      <span className="h-[5px] w-[5px] shrink-0 bg-[#E8451E]" aria-hidden="true" />
+                      결제 기능 준비중
+                    </p>
+                    <p className="text-[12.5px] leading-relaxed text-[#5A5D62] break-keep">
+                      토스페이먼츠 PG 심사가 진행 중입니다. 심사 완료 즉시 간편결제(토스페이·카카오페이·카드)로 바로 신청하실 수 있습니다.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled
+                    data-testid="pg-pending-cta"
+                    className="w-full cursor-not-allowed rounded-[6px] border border-[#DCDAD3] bg-[#E6E5E0] py-3.5 text-[14px] font-bold text-[#5A5D62]"
+                  >
+                    PG 심사 완료 후 결제 오픈 예정
+                  </button>
                 </div>
               ) : (
                 <form onSubmit={handleApply} className="divide-y divide-[#E6E5E0]">
@@ -895,25 +998,8 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                     </div>
                   </div>
 
-                  {/* 2. Inputs (Invite Code / Custom Question / Emergency Contact) */}
+                  {/* 2. Inputs (Custom Question / Emergency Contact) */}
                   <div className="py-4 space-y-3.5">
-                    {requiresInviteCode && (
-                      <div>
-                        <label className="mb-1.5 inline-flex items-center gap-1 text-[12px] font-semibold text-[#0E0F10]">
-                          <KeyRound className="h-3.5 w-3.5 text-[#5A5D62]" />
-                          프라이빗 초대 코드 *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={inviteCodeInput}
-                          onChange={(e) => setInviteCodeInput(e.target.value)}
-                          placeholder="호스트에게 받은 초대 코드를 입력하세요"
-                          className="w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3.5 py-2.5 text-[13px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
-                        />
-                      </div>
-                    )}
-
                     {session.customQuestionLabel && (
                       <div>
                         <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
@@ -951,53 +1037,35 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                         <span className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#0E0F10]">
                           <CreditCard className="h-3.5 w-3.5 text-[#5A5D62]" /> 투명 결제 내역
                         </span>
-                        {feeInfo.feePayer === "host" ? (
-                          <span className="rounded-[4px] border border-[#0E0F10] bg-[#0E0F10] px-2 py-0.5 font-grotesk text-[11px] font-semibold text-white">
-                            수수료 호스트 부담 · 추가 0원
-                          </span>
-                        ) : (
-                          <span
-                            className={`rounded-[4px] border px-2 py-0.5 font-grotesk text-[11px] font-semibold tabular-nums ${
-                              feeInfo.feeRatePct === 5
-                                ? "border-[#0E0F10] bg-[#0E0F10] text-white"
-                                : "border-[#DCDAD3] bg-[#F5F4F0] text-[#5A5D62]"
-                            }`}
-                          >
-                            {feeInfo.feeRatePct === 5
-                              ? "공유 링크 우대 5%"
-                              : "플랫폼 탐색 9%"}
-                          </span>
-                        )}
+                        <span
+                          className={`rounded-[4px] border px-2 py-0.5 font-grotesk text-[11px] font-semibold tabular-nums ${
+                            feeInfo.feeRatePct === 7
+                              ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                              : "border-[#DCDAD3] bg-[#F5F4F0] text-[#5A5D62]"
+                          }`}
+                        >
+                          {feeInfo.feeRatePct === 7
+                            ? "공유 링크 우대 7%"
+                            : "플랫폼 탐색 10%"}
+                        </span>
                       </div>
 
-                      {feeInfo.feePayer === "host" ? (
-                        <div className="space-y-1.5 text-[12px]">
-                          <p className="text-[12px] font-medium text-[#5A5D62]">
-                            표시가 그대로 결제 (플랫폼 수수료 호스트 부담 · 추가 0원)
-                          </p>
-                          <div className="flex justify-between border-t border-[#E6E5E0] pt-2.5 font-display text-[15px] font-extrabold tabular-nums text-[#0E0F10]">
-                            <span>총 결제 금액</span>
-                            <span>{feeInfo.totalKrw.toLocaleString("ko-KR")}원</span>
-                          </div>
+                      <div className="space-y-1.5 text-[12px] tabular-nums">
+                        <div className="flex justify-between text-[#5A5D62]">
+                          <span>참가비 (호스트 100% 정산)</span>
+                          <span className="font-semibold text-[#0E0F10]">
+                            {feeInfo.basePriceKrw.toLocaleString("ko-KR")}원
+                          </span>
                         </div>
-                      ) : (
-                        <div className="space-y-1.5 text-[12px] tabular-nums">
-                          <div className="flex justify-between text-[#5A5D62]">
-                            <span>참가비 (호스트 전액 정산)</span>
-                            <span className="font-semibold text-[#0E0F10]">
-                              {feeInfo.basePriceKrw.toLocaleString("ko-KR")}원
-                            </span>
-                          </div>
-                          <div className="flex justify-between text-[#5A5D62]">
-                            <span>{feeInfo.feeLabel}</span>
-                            <span>+{feeInfo.platformFeeKrw.toLocaleString("ko-KR")}원</span>
-                          </div>
-                          <div className="flex justify-between border-t border-[#E6E5E0] pt-2.5 font-display text-[15px] font-extrabold text-[#0E0F10]">
-                            <span>총 결제 금액</span>
-                            <span>{feeInfo.totalKrw.toLocaleString("ko-KR")}원</span>
-                          </div>
+                        <div className="flex justify-between text-[#5A5D62]">
+                          <span>{feeInfo.feeLabel}</span>
+                          <span>+{feeInfo.platformFeeKrw.toLocaleString("ko-KR")}원</span>
                         </div>
-                      )}
+                        <div className="flex justify-between border-t border-[#E6E5E0] pt-2.5 font-display text-[15px] font-extrabold text-[#0E0F10]">
+                          <span>총 결제 금액</span>
+                          <span>{feeInfo.totalKrw.toLocaleString("ko-KR")}원</span>
+                        </div>
+                      </div>
 
                       <div className="grid grid-cols-2 gap-2 pt-1">
                         {PAYMENT_OPTIONS.map((pm) => (

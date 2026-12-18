@@ -40,6 +40,7 @@ import {
   getSessionSpecStamp,
   haversineKm,
 } from "@/lib/geo";
+import { usePgStatus } from "@/lib/usePgStatus";
 
 export type CoreAreaTab = "all" | "running" | "outdoor" | "hyrox" | "wellness";
 type SortMode = "soonest" | "urgent" | "popular" | "distance";
@@ -208,6 +209,7 @@ export function UnifiedSessionExplorer({
   } = useApp();
 
   const isDesktop = useIsDesktop();
+  const { pgActive } = usePgStatus();
   const [mountNowMs] = useState<number>(() => Date.now());
 
   const [areaTab, setAreaTab] = useState<CoreAreaTab>(
@@ -839,6 +841,11 @@ export function UnifiedSessionExplorer({
                       session.pricingType,
                       session.priceKrw
                     );
+                    const isPaymentUpcoming =
+                      !pgActive &&
+                      (session.pricingType === "paid" ||
+                        session.pricingType === "deposit") &&
+                      session.priceKrw > 0;
 
                     return (
                       <div key={session.id} id={`session-row-${session.id}`}>
@@ -892,8 +899,15 @@ export function UnifiedSessionExplorer({
                                   {microTag}
                                 </span>
                               </div>
-                              <span className="sm:hidden shrink-0 whitespace-nowrap font-display text-[13px] font-bold tabular-nums text-[#0E0F10]">
-                                {priceText}
+                              <span className="sm:hidden inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+                                <span className="font-display text-[13px] font-bold tabular-nums text-[#0E0F10]">
+                                  {priceText}
+                                </span>
+                                {isPaymentUpcoming && (
+                                  <span className="rounded-[4px] border border-[#DCDAD3] bg-[#F5F4F0] px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-[#5A5D62]">
+                                    오픈 예정
+                                  </span>
+                                )}
                               </span>
                             </div>
 
@@ -945,9 +959,19 @@ export function UnifiedSessionExplorer({
 
                           {/* Right: Pure Typographic Price & Status (Zero Gray Pill!) */}
                           <div className="hidden sm:flex shrink-0 flex-col items-end justify-between self-stretch py-1 pl-2">
-                            <span className="whitespace-nowrap font-display text-[15.5px] font-bold tabular-nums text-[#0E0F10]">
-                              {priceText}
-                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <span className="whitespace-nowrap font-display text-[15.5px] font-bold tabular-nums text-[#0E0F10]">
+                                {priceText}
+                              </span>
+                              {isPaymentUpcoming && (
+                                <span
+                                  data-testid="payment-upcoming-badge"
+                                  className="whitespace-nowrap rounded-[4px] border border-[#DCDAD3] bg-[#F5F4F0] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#5A5D62]"
+                                >
+                                  오픈 예정
+                                </span>
+                              )}
+                            </div>
 
                             <span
                               className={`whitespace-nowrap text-[11.5px] tabular-nums ${

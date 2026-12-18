@@ -21,7 +21,6 @@ import { useApp } from "@/lib/store";
 import {
   CORE_SPORT_CATEGORIES,
   DEFAULT_WAIVER_TEXT,
-  FeePayer,
   PILLAR_CONFIG,
   PricingType,
   SPORT_META_CONFIG,
@@ -33,6 +32,7 @@ import {
 import { PinPickerMap } from "@/components/PinPickerMap";
 import { ImageFramingModal } from "@/components/ImageFramingModal";
 import { calculateGuestFee, formatPriceLabel } from "@/lib/format";
+import { usePgStatus } from "@/lib/usePgStatus";
 
 const POSTER_PRESETS: Array<{ label: string; url: string; sport: SportCategory }> = [
   { label: "한강 러닝", url: "/posters/run-club.jpg", sport: "running" },
@@ -57,6 +57,7 @@ export default function NewSessionPage() {
   const [submitting, setSubmitting] = useState(false);
   const [pendingPosterFile, setPendingPosterFile] = useState<File | null>(null);
   const [uploadingPoster, setUploadingPoster] = useState(false);
+  const { pgActive } = usePgStatus();
 
   const myPastSessions = myHostProfile
     ? sessions.filter((s) => s.hostId === myHostProfile.id)
@@ -77,10 +78,8 @@ export default function NewSessionPage() {
   const [scheduleType, setScheduleType] = useState<ScheduleType>("short");
   const [recurrenceLabel, setRecurrenceLabel] = useState("총 4주 · 매주 목 19:30");
   const [approvalRequired, setApprovalRequired] = useState(false);
-  const [inviteCode, setInviteCode] = useState("");
   const [cancelDeadlineHours, setCancelDeadlineHours] = useState(24);
   const [pricingType, setPricingType] = useState<PricingType>("free");
-  const [feePayer, setFeePayer] = useState<FeePayer>("guest");
   const [priceKrw, setPriceKrw] = useState(0);
   const [posterUrl, setPosterUrl] = useState("/posters/run-club.jpg");
   const [title, setTitle] = useState("");
@@ -141,9 +140,11 @@ export default function NewSessionPage() {
     setScheduleType(past.scheduleType);
     setRecurrenceLabel(past.recurrenceLabel || "총 4주 · 매주 목 19:30");
     setApprovalRequired(past.approvalRequired);
-    setPricingType(past.pricingType === "sponsor" ? "free" : past.pricingType);
-    setFeePayer(past.feePayer ?? "guest");
-    setPriceKrw(past.pricingType === "sponsor" ? 0 : past.priceKrw);
+    const fallbackFree =
+      past.pricingType === "sponsor" ||
+      (!pgActive && (past.pricingType === "paid" || past.pricingType === "deposit"));
+    setPricingType(fallbackFree ? "free" : past.pricingType);
+    setPriceKrw(fallbackFree ? 0 : past.priceKrw);
     setRegion(past.region);
     setLocationName(past.locationName);
     if (typeof past.lat === "number" && typeof past.lng === "number") {
@@ -174,12 +175,22 @@ export default function NewSessionPage() {
       setPricingType("free");
       setPriceKrw(0);
     } else if (next === "class") {
-      setPricingType("paid");
-      setPriceKrw(35000);
+      if (pgActive) {
+        setPricingType("paid");
+        setPriceKrw(35000);
+      } else {
+        setPricingType("free");
+        setPriceKrw(0);
+      }
     } else {
       setScheduleType("regular");
-      setPricingType("deposit");
-      setPriceKrw(5000);
+      if (pgActive) {
+        setPricingType("deposit");
+        setPriceKrw(5000);
+      } else {
+        setPricingType("free");
+        setPriceKrw(0);
+      }
       setRecurrenceLabel("매주 목 20:00");
     }
   };
@@ -240,6 +251,12 @@ export default function NewSessionPage() {
             ? "crew_regular"
             : "influencer";
 
+      const effectivePricingType: PricingType =
+        !pgActive && (pricingType === "paid" || pricingType === "deposit")
+          ? "free"
+          : pricingType;
+      const effectivePriceKrw = effectivePricingType === "free" ? 0 : priceKrw;
+
       const created = await createSession({
         title: title.trim(),
         subtitle:
@@ -256,16 +273,16 @@ export default function NewSessionPage() {
         visibility: "public",
         approvalRequired,
         isSponsored: false,
-        inviteCode: inviteCode.trim(),
+        inviteCode: "",
         cancelDeadlineHours,
         recurrenceLabel: scheduleType === "regular" ? recurrenceLabel.trim() : "",
         occurrences: builtOccurrences,
-        pricingType,
-        feePayer: pricingType === "paid" ? feePayer : "guest",
-        priceKrw: pricingType === "free" ? 0 : priceKrw,
+        pricingType: effectivePricingType,
+        feePayer: "guest",
+        priceKrw: effectivePriceKrw,
         bankAccountNotice,
         refundPolicy:
-          pricingType === "deposit"
+          effectivePricingType === "deposit"
             ? "현장 체크인 시 보증금 100% 자동 환급 · 당일 취소/노쇼 환급 불가"
             : cancelDeadlineHours > 0
               ? `세션 시작 ${cancelDeadlineHours}시간 전까지 100% 환불 / 이후 환불 불가`
@@ -869,8 +886,8 @@ export default function NewSessionPage() {
               </div>
             </div>
 
-            {/* Simplified 3-Choice Pricing (Free / Deposit / Paid) */}
-            <div className="space-y-1.5">
+            {/* Simplified 3-Choice Pricing (Free / Deposit / Paid) with PG Review Gate */}
+            <div className="space-y-2.5">
               <p className="text-[12px] font-semibold text-[#5A5D62]">참가비 유형</p>
               <div className="grid grid-cols-3 gap-2">
                 {(
@@ -879,30 +896,58 @@ export default function NewSessionPage() {
                     { id: "deposit", label: "보증금" },
                     { id: "paid", label: "유료" },
                   ] as Array<{ id: PricingType; label: string }>
-                ).map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    data-testid={`pricing-btn-${p.id}`}
-                    onClick={() => {
-                      setPricingType(p.id);
-                      if (p.id === "free") setPriceKrw(0);
-                      else if (p.id === "deposit" && priceKrw === 0) setPriceKrw(5000);
-                      else if (p.id === "paid" && priceKrw === 0) setPriceKrw(30000);
-                    }}
-                    className={`rounded-[6px] border py-2.5 text-[12.5px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
-                      pricingType === p.id
-                        ? "border-[#0E0F10] bg-[#0E0F10] text-white"
-                        : "border-[#DCDAD3] bg-[#F5F4F0] text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                ))}
+                ).map((p) => {
+                  const lockedByPg = !pgActive && (p.id === "deposit" || p.id === "paid");
+                  const isActive = !lockedByPg && pricingType === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      data-testid={`pricing-btn-${p.id}`}
+                      aria-disabled={lockedByPg}
+                      onClick={() => {
+                        if (lockedByPg) {
+                          showToast("PG 심사 완료 후 오픈 예정입니다.", "dark");
+                          return;
+                        }
+                        setPricingType(p.id);
+                        if (p.id === "free") setPriceKrw(0);
+                        else if (p.id === "deposit" && priceKrw === 0) setPriceKrw(5000);
+                        else if (p.id === "paid" && priceKrw === 0) setPriceKrw(30000);
+                      }}
+                      className={`inline-flex items-center justify-center gap-1.5 rounded-[6px] border py-2.5 text-[12.5px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
+                        lockedByPg
+                          ? "cursor-not-allowed border-[#E6E5E0] bg-[#F5F4F0]/60 text-[#8E9298]"
+                          : isActive
+                            ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                            : "border-[#DCDAD3] bg-[#F5F4F0] text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
+                      }`}
+                    >
+                      <span>{p.label}</span>
+                      {lockedByPg && (
+                        <span className="rounded-[4px] border border-[#DCDAD3] bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#5A5D62]">
+                          준비중
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
+
+              {!pgActive && (
+                <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] px-3.5 py-3 text-[11.5px] leading-relaxed text-[#5A5D62]">
+                  <p className="inline-flex items-center gap-1.5 font-semibold text-[#0E0F10]">
+                    <span className="h-[5px] w-[5px] shrink-0 bg-[#E8451E]" aria-hidden="true" />
+                    결제 기능 PG 심사 진행 중
+                  </p>
+                  <p className="mt-1">
+                    유료 티켓(호스트 100% 정산 · 게스트 부담 7%/10%)과 노쇼 방지 보증금(수수료 0%)은 PG 심사 완료 즉시 오픈됩니다. 지금은 무료 세션 개설과 신청을 바로 이용할 수 있습니다.
+                  </p>
+                </div>
+              )}
             </div>
 
-            {(pricingType === "deposit" || pricingType === "paid") && (
+            {pgActive && (pricingType === "deposit" || pricingType === "paid") && (
               <div className="space-y-3">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
@@ -930,82 +975,32 @@ export default function NewSessionPage() {
                   </div>
                 </div>
 
-                {/* SweatPals-Style Fee Payer Toggle (Paid Sessions Only) */}
+                {/* Fixed Guest-Paid Model Summary & Real-time Preview (Paid Sessions Only) */}
                 {pricingType === "paid" && (
                   <div className="space-y-2.5 border-t border-[#E6E5E0] pt-3.5">
-                    <p className="text-[12px] font-bold text-[#0E0F10]">
-                      플랫폼 수수료 부담 주체 선택
+                    <p className="text-[12px] font-semibold text-[#5A5D62]">
+                      <strong className="font-bold text-[#0E0F10]">
+                        호스트 티켓가 100% 정산
+                      </strong>{" "}
+                      · 플랫폼 수수료 게스트 부담 (공유 링크 7% / 플랫폼 탐색 10%)
                     </p>
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      <button
-                        type="button"
-                        onClick={() => setFeePayer("guest")}
-                        className={`rounded-[6px] border p-3 text-left transition-colors ${
-                          feePayer === "guest"
-                            ? "border-[#0E0F10] bg-[#F5F4F0]"
-                            : "border-[#DCDAD3] bg-white hover:border-[#0E0F10]"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[12px] font-bold text-[#0E0F10]">
-                            게스트 부담 (기본 · 추천)
-                          </span>
-                          {feePayer === "guest" && (
-                            <span className="rounded-[4px] bg-[#0E0F10] px-2 py-0.5 text-[10px] font-bold text-white">
-                              100% 정산
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-1 text-[11px] leading-snug text-[#5A5D62]">
-                          호스트 티켓가 100% 정산 · 게스트 결제 시 5%(공유 링크) / 9%(플랫폼 탐색) 추가
-                        </p>
-                      </button>
 
-                      <button
-                        type="button"
-                        onClick={() => setFeePayer("host")}
-                        className={`rounded-[6px] border p-3 text-left transition-colors ${
-                          feePayer === "host"
-                            ? "border-[#0E0F10] bg-[#F5F4F0]"
-                            : "border-[#DCDAD3] bg-white hover:border-[#0E0F10]"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[12px] font-bold text-[#0E0F10]">
-                            호스트 부담 (표시가 포함)
-                          </span>
-                          {feePayer === "host" && (
-                            <span className="rounded-[4px] bg-[#0E0F10] px-2 py-0.5 text-[10px] font-bold text-white">
-                              게스트 0원
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-1 text-[11px] leading-snug text-[#5A5D62]">
-                          게스트는 표시 금액 그대로 결제(추가 수수료 0원) · 정산 시 5% / 9% 차감
-                        </p>
-                      </button>
-                    </div>
-
-                    {/* Real-time Transparent Preview */}
                     {priceKrw > 0 && (() => {
-                      const hostRefFee = calculateGuestFee("paid", priceKrw, "host_link", feePayer);
-                      const discoverFee = calculateGuestFee("paid", priceKrw, "discover", feePayer);
+                      const hostRefFee = calculateGuestFee("paid", priceKrw, "host_link");
+                      const discoverFee = calculateGuestFee("paid", priceKrw, "discover");
                       return (
                         <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] px-3.5 py-2.5 text-[11.5px] tabular-nums space-y-1 text-[#5A5D62]">
                           <div className="flex items-center justify-between gap-2">
-                            <span>게스트 예상 결제액 (공유 링크 5% / 탐색 9%)</span>
+                            <span>게스트 예상 결제액 (공유 링크 7% / 탐색 10%)</span>
                             <span className="font-grotesk font-bold text-[#0E0F10]">
-                              {feePayer === "host"
-                                ? `${priceKrw.toLocaleString("ko-KR")}원 동일`
-                                : `${hostRefFee.totalKrw.toLocaleString("ko-KR")}원 / ${discoverFee.totalKrw.toLocaleString("ko-KR")}원`}
+                              {hostRefFee.totalKrw.toLocaleString("ko-KR")}원 /{" "}
+                              {discoverFee.totalKrw.toLocaleString("ko-KR")}원
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-2">
                             <span>호스트 1인당 예상 정산액</span>
                             <span className="font-grotesk font-bold text-[#0E0F10]">
-                              {feePayer === "guest"
-                                ? `${priceKrw.toLocaleString("ko-KR")}원 (100% 정산)`
-                                : `${hostRefFee.hostPayoutKrw.toLocaleString("ko-KR")}원 / ${discoverFee.hostPayoutKrw.toLocaleString("ko-KR")}원`}
+                              {priceKrw.toLocaleString("ko-KR")}원 (100% 정산)
                             </span>
                           </div>
                         </div>
@@ -1016,49 +1011,20 @@ export default function NewSessionPage() {
               </div>
             )}
 
-            <div className="space-y-4">
-              <div>
-                <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
-                  취소 마감 기한
-                </label>
-                <select
-                  value={cancelDeadlineHours}
-                  onChange={(e) => setCancelDeadlineHours(Number(e.target.value))}
-                  className={inputCls}
-                >
-                  <option value={48}>세션 시작 48시간 전까지</option>
-                  <option value={24}>세션 시작 24시간 전까지 (권장)</option>
-                  <option value={12}>세션 시작 12시간 전까지</option>
-                  <option value={0}>마감 제한 없음</option>
-                </select>
-              </div>
-
-              <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4 space-y-2">
-                <label className="block text-[12.5px] font-bold text-[#0E0F10]">
-                  프라이빗 초대 코드 (지인 · 기존 멤버 전용 모집 시 선택)
-                </label>
-                <p className="text-[11.5px] leading-relaxed text-[#5A5D62]">
-                  설정한 코드(예: RAW2026)를 아는 사람만 신청할 수 있는 비공개 입장 잠금 기능입니다.
-                  <br />
-                  누구나 자유롭게 신청받는 공개 세션이라면 비워 두세요.
-                </p>
-                <input
-                  type="text"
-                  value={inviteCode}
-                  onChange={(e) => setInviteCode(e.target.value)}
-                  placeholder="비워두면 누구나 신청 가능 (예: RAW2026)"
-                  className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 py-2 text-[13px] font-mono text-[#0E0F10] placeholder:font-sans placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
-                />
-                {inviteCode.trim().length > 0 && (
-                  <span
-                    data-testid="invite-code-active-badge"
-                    className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#0E0F10] px-2.5 py-1 text-[11px] font-bold text-white"
-                  >
-                    <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
-                    비공개 초대 코드 활성화 · 코드 입력자만 신청 가능
-                  </span>
-                )}
-              </div>
+            <div>
+              <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
+                취소 마감 기한
+              </label>
+              <select
+                value={cancelDeadlineHours}
+                onChange={(e) => setCancelDeadlineHours(Number(e.target.value))}
+                className={inputCls}
+              >
+                <option value={48}>세션 시작 48시간 전까지</option>
+                <option value={24}>세션 시작 24시간 전까지 (권장)</option>
+                <option value={12}>세션 시작 12시간 전까지</option>
+                <option value={0}>마감 제한 없음</option>
+              </select>
             </div>
 
             <div>

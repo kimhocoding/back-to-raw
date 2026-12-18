@@ -40,29 +40,30 @@ export function formatPriceLabel(pricingType: PricingType, priceKrw: number): st
 
 export function formatPriceSubtext(
   pricingType: PricingType,
-  feePayer: FeePayer = "guest"
+  _feePayer: FeePayer = "guest"
 ): string {
+  void _feePayer;
   if (pricingType === "free") return "무료 오픈 세션";
   if (pricingType === "sponsor") return "브랜드 스폰서 · 무료 시착";
   if (pricingType === "deposit") return "참가비 0원 · 출석 시 100% 자동 환급";
-  if (feePayer === "host") return "표시가 그대로 결제 · 수수료 호스트 부담";
-  return "호스트 전액 정산 · 투명 간편결제";
+  return "호스트 100% 정산 · 수수료 게스트 부담";
 }
 
 export function calculateGuestFee(
   pricingType: PricingType,
   priceKrw: number,
   refType: AttributionRef,
-  feePayer: FeePayer = "guest"
+  _feePayer: FeePayer = "guest"
 ): {
   basePriceKrw: number;
-  feeRatePct: 0 | 5 | 9;
+  feeRatePct: 0 | 7 | 10;
   platformFeeKrw: number;
   totalKrw: number;
   hostPayoutKrw: number;
   feePayer: FeePayer;
   feeLabel: string;
 } {
+  void _feePayer;
   if (pricingType !== "paid" || priceKrw <= 0) {
     return {
       basePriceKrw: pricingType === "deposit" ? priceKrw : 0,
@@ -70,23 +71,12 @@ export function calculateGuestFee(
       platformFeeKrw: 0,
       totalKrw: pricingType === "deposit" ? priceKrw : 0,
       hostPayoutKrw: 0,
-      feePayer,
+      feePayer: "guest",
       feeLabel: pricingType === "deposit" ? "보증금 수수료 0%" : "무료",
     };
   }
-  const feeRatePct: 5 | 9 = refType === "host_link" ? 5 : 9;
+  const feeRatePct: 7 | 10 = refType === "host_link" ? 7 : 10;
   const platformFeeKrw = Math.round((priceKrw * feeRatePct) / 100);
-  if (feePayer === "host") {
-    return {
-      basePriceKrw: priceKrw,
-      feeRatePct,
-      platformFeeKrw,
-      totalKrw: priceKrw,
-      hostPayoutKrw: Math.max(0, priceKrw - platformFeeKrw),
-      feePayer: "host",
-      feeLabel: "플랫폼 수수료 호스트 부담 (추가 0원)",
-    };
-  }
   return {
     basePriceKrw: priceKrw,
     feeRatePct,
@@ -95,9 +85,9 @@ export function calculateGuestFee(
     hostPayoutKrw: priceKrw,
     feePayer: "guest",
     feeLabel:
-      feeRatePct === 5
-        ? "공유 링크 우대 수수료 (5%)"
-        : "플랫폼 탐색 수수료 (9%)",
+      feeRatePct === 7
+        ? "공유 링크 우대 수수료 (7%)"
+        : "플랫폼 탐색 수수료 (10%)",
   };
 }
 

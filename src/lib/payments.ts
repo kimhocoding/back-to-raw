@@ -1,6 +1,35 @@
 export const TOSS_TEST_CLIENT_KEY = "test_ck_D5GePWvyJnrK0W0k6q8gLzN97Eoq";
 export const TOSS_TEST_SECRET_KEY = "test_sk_zXLkKEypNArWmo50nX3lmeaxYG5R";
 
+const PG_REVIEW_STORAGE_KEY = "btr_pg_review";
+
+export function isPgEnabledByEnv(): boolean {
+  return process.env.NEXT_PUBLIC_PG_ENABLED === "true";
+}
+
+export function isPgReviewQueryActive(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const param = params.get("pg_review");
+    if (param === "1") {
+      window.sessionStorage.setItem(PG_REVIEW_STORAGE_KEY, "1");
+      return true;
+    }
+    if (param === "0") {
+      window.sessionStorage.removeItem(PG_REVIEW_STORAGE_KEY);
+      return false;
+    }
+    return window.sessionStorage.getItem(PG_REVIEW_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function isPgFeatureEnabled(reviewBypass = false): boolean {
+  return isPgEnabledByEnv() || reviewBypass;
+}
+
 export function getTossClientKey(): string {
   const configured = process.env.NEXT_PUBLIC_TOSS_CLIENT_KEY?.trim();
   return configured || TOSS_TEST_CLIENT_KEY;

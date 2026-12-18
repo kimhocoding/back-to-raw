@@ -398,7 +398,7 @@ function mapSessionRow(
     hasInviteCode: Boolean(row.has_invite_code),
     cancelDeadlineHours: Number(row.cancel_deadline_hours ?? 24),
     pricingType: row.pricing_type,
-    feePayer: (row.fee_payer === "host" ? "host" : "guest") as FeePayer,
+    feePayer: "guest" as FeePayer,
     priceKrw: Number(row.price_krw ?? 0),
     bankAccountNotice: row.bank_account_notice ?? "",
     refundPolicy: row.refund_policy ?? "",
@@ -1627,11 +1627,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             approval_required: Boolean(input.approvalRequired),
             is_sponsored: Boolean(input.isSponsored),
             recurrence_label: input.recurrenceLabel ?? "",
-            has_invite_code: Boolean(input.inviteCode?.trim()),
+            has_invite_code: false,
             cancel_deadline_hours: input.cancelDeadlineHours ?? 24,
             next_occurrence_at: input.startsAt,
             pricing_type: input.pricingType,
-            fee_payer: input.feePayer ?? "guest",
+            fee_payer: "guest",
             price_krw:
               input.pricingType === "free" || input.pricingType === "sponsor"
                 ? 0
@@ -1664,7 +1664,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           session_id: sessRow.id,
           openchat_url: input.openchatUrl,
           exact_meeting_note: input.exactMeetingNote,
-          invite_code: input.inviteCode?.trim() ?? "",
+          invite_code: "",
         });
 
         // If regular schedule, insert multi-week occurrences
@@ -1727,7 +1727,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         recurrenceLabel: origin.recurrenceLabel,
         cancelDeadlineHours: origin.cancelDeadlineHours,
         pricingType: origin.pricingType,
-        feePayer: origin.feePayer ?? "guest",
+        feePayer: "guest",
         priceKrw: origin.priceKrw,
         bankAccountNotice: origin.bankAccountNotice,
         refundPolicy: origin.refundPolicy,

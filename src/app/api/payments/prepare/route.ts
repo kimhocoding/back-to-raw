@@ -32,7 +32,19 @@ export async function POST(request: Request) {
       refType?: string;
       paymentMethod?: string;
       inviteCode?: string;
+      pgReview?: boolean;
     } | null;
+
+    if (process.env.NEXT_PUBLIC_PG_ENABLED !== "true" && !body?.pgReview) {
+      return NextResponse.json(
+        {
+          ok: false,
+          message:
+            "유료 및 보증금 결제 기능은 PG 심사 완료 후 정식 오픈됩니다. 현재 무료 세션만 신청 가능합니다.",
+        },
+        { status: 403 }
+      );
+    }
 
     if (!body?.sessionId) {
       return NextResponse.json(

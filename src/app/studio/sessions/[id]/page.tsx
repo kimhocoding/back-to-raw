@@ -258,20 +258,8 @@ export default function HostSessionConsolePage() {
   );
   const hostLinkCount = sessionRegs.filter((r) => r.refType === "host_link").length;
   const discoverCount = sessionRegs.filter((r) => r.refType !== "host_link").length;
-  const isHostFeeAbsorbed = session.feePayer === "host";
   const expectedHostPayout =
-    session.pricingType === "paid"
-      ? confirmedRegs.reduce((sum, r) => {
-          if (!isHostFeeAbsorbed) return sum + session.priceKrw;
-          const fee =
-            r.platformFeeKrw && r.platformFeeKrw > 0
-              ? r.platformFeeKrw
-              : Math.round(
-                  (session.priceKrw * (r.refType === "host_link" ? 5 : 9)) / 100
-                );
-          return sum + Math.max(0, session.priceKrw - fee);
-        }, 0)
-      : 0;
+    session.pricingType === "paid" ? confirmedRegs.length * session.priceKrw : 0;
 
   const audienceCount =
     noticeAudience === "all"
@@ -290,7 +278,7 @@ export default function HostSessionConsolePage() {
       ...(effectiveAnnouncement ? [`📢 공지: ${effectiveAnnouncement}`] : []),
       "",
       session.pricingType === "paid"
-        ? `👉 공유 링크 신청 (공유 우대 5%): ${url}`
+        ? `👉 공유 링크 신청 (공유 우대 7%): ${url}`
         : `👉 5초 만에 참여 신청: ${url}`,
     ];
     navigator.clipboard?.writeText(lines.join("\n"));
@@ -340,7 +328,9 @@ export default function HostSessionConsolePage() {
       r.applicantName,
       getStatusLabel(r.status, session, getWaitlistPosition(r.id)).label,
       r.selectedOption,
-      r.refType === "host_link" ? "공유링크(5%)" : "플랫폼탐색(9%)",
+      r.refType === "host_link"
+        ? `공유링크(${r.feeRatePct || 7}%)`
+        : `플랫폼탐색(${r.feeRatePct || 10}%)`,
       r.emergencyContact,
       r.checkinCode,
       `${r.applicantAttendanceRate}%`,
@@ -405,7 +395,7 @@ export default function HostSessionConsolePage() {
     const names = confirmedRegs.map((r) => `${r.applicantName}님`).slice(0, 5).join(", ");
     const feePitch =
       session.pricingType === "paid"
-        ? "다음 회차도 공유 링크(공유 우대 5%)로 바로 합류하세요."
+        ? "다음 회차도 공유 링크(공유 우대 7%)로 바로 합류하세요."
         : "다음 회차도 아래 링크로 5초 만에 합류하세요.";
     const msg = `[Back to Raw] 지난 세션 함께해 주셔서 감사했습니다! 🙌\n${feePitch}\n${session.title}\n👉 ${url}${
       names ? `\n(대상: ${names}${confirmedRegs.length > 5 ? ` 외 ${confirmedRegs.length - 5}명` : ""})` : ""
@@ -576,11 +566,7 @@ export default function HostSessionConsolePage() {
         <div className="col-span-2 sm:col-span-1 rounded-[6px] border border-[#0E0F10] bg-white p-4">
           <p className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#5A5D62]">
             <Wallet className="h-3.5 w-3.5 text-[#0E0F10]" />{" "}
-            {session.pricingType === "paid"
-              ? isHostFeeAbsorbed
-                ? "예상 순정산 (호스트 부담)"
-                : "예상 정산 (100%)"
-              : "정산 방식"}
+            {session.pricingType === "paid" ? "예상 정산 (100%)" : "정산 방식"}
           </p>
           <p className="mt-1 font-display text-[19px] font-extrabold tabular-nums text-[#0E0F10]">
             {session.pricingType === "paid"
@@ -591,7 +577,7 @@ export default function HostSessionConsolePage() {
           </p>
           {session.pricingType === "paid" && (
             <p className="mt-0.5 text-[10.5px] font-medium text-[#5A5D62]">
-              {isHostFeeAbsorbed ? "호스트 수수료 부담 반영" : "티켓가 100% 정산"}
+              티켓가 100% 정산 · 수수료 게스트 부담
             </p>
           )}
         </div>
@@ -990,7 +976,9 @@ export default function HostSessionConsolePage() {
                               : "border-[#E6E5E0] bg-white text-[#5A5D62]"
                           }`}
                         >
-                          {isHostLink ? "내 공유 링크 5%" : "플랫폼 탐색 9%"}
+                          {isHostLink
+                            ? `내 공유 링크 ${reg.feeRatePct || 7}%`
+                            : `플랫폼 탐색 ${reg.feeRatePct || 10}%`}
                         </span>
                         <span className="rounded-[4px] border border-[#E6E5E0] bg-[#F5F4F0] px-2 py-0.5 text-[10.5px] font-semibold tabular-nums text-[#0E0F10]">
                           {visitCount <= 1 ? "첫 참여 NEW" : `${visitCount}회차 단골`}

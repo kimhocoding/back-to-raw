@@ -375,7 +375,7 @@ export const SEED_SESSIONS: SessionItem[] = [
     isSponsored: false,
     recurrenceLabel: "",
     pricingType: "paid",
-    feePayer: "host",
+    feePayer: "guest",
     priceKrw: 28000,
     bankAccountNotice: "국민은행 084102-04-391021 (최유나)",
     refundPolicy: "세션 24시간 전까지 100% 환불 / 이후 환불 불가",

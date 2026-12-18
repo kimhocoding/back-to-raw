@@ -55,10 +55,10 @@ export default function TermsPage() {
             1. 호스트의 캘린더 개설, 세션 등록, 참가자 관리, 출석부 운영 등 기본 운영 도구 이용료는 월 0원(무료)입니다.
           </p>
           <p className="text-[#5A5D62]">
-            2. 유료 티켓 결제 시 플랫폼 이용 및 결제 처리 수수료가 적용됩니다. 호스트의 전용 공유 링크(<code className="rounded-[4px] bg-[#F5F4F0] px-1.5 py-0.5 font-mono text-[12px] text-[#0E0F10]">?ref=host</code>)를 통해 유입된 결제는 <strong className="font-bold text-[#0E0F10] tabular-nums">5%</strong>, 플랫폼 탐색을 통해 유입된 결제는 <strong className="font-bold text-[#0E0F10] tabular-nums">9%</strong>가 적용됩니다.
+            2. 유료 티켓 결제 시 플랫폼 이용 및 결제 처리 수수료가 적용됩니다. 호스트의 전용 공유 링크(<code className="rounded-[4px] bg-[#F5F4F0] px-1.5 py-0.5 font-mono text-[12px] text-[#0E0F10]">?ref=host</code>)를 통해 유입된 결제는 <strong className="font-bold text-[#0E0F10] tabular-nums">7%</strong>, 플랫폼 탐색을 통해 유입된 결제는 <strong className="font-bold text-[#0E0F10] tabular-nums">10%</strong>가 적용됩니다.
           </p>
           <p className="text-[#5A5D62]">
-            3. 호스트는 세션 개설 시 수수료 부담 주체(게스트 부담 또는 호스트 부담)를 선택할 수 있으며, 최종 결제 화면에 게스트가 부담하는 총 결제 금액이 투명하게 표시됩니다. 노쇼 방지 보증금 세션에는 별도의 플랫폼 수수료가 부과되지 않습니다.
+            3. 플랫폼 수수료는 게스트 부담을 원칙으로 하며, 호스트는 유료 티켓 가격의 100%를 정산받습니다. 최종 결제 화면에 게스트가 부담하는 총 결제 금액이 투명하게 표시되며, 노쇼 방지 보증금 세션의 플랫폼 수수료는 <strong className="font-bold text-[#0E0F10] tabular-nums">0%</strong>입니다.
           </p>
         </section>
 
