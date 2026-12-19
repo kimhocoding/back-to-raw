@@ -9,7 +9,7 @@ export async function GET(request: Request) {
   ).slice(0, 84);
   const badge = (searchParams.get("badge") || "SEOUL SESSION").slice(0, 28);
   const meta = (
-    searchParams.get("meta") || "back-to-raw.vercel.app · 호스트 평생 월 0원"
+    searchParams.get("meta") || "backtoraw.kr · 호스트 평생 월 0원"
   ).slice(0, 56);
 
   return new ImageResponse(
@@ -117,7 +117,7 @@ export async function GET(request: Request) {
               letterSpacing: "-0.01em",
             }}
           >
-            back-to-raw.vercel.app
+            backtoraw.kr
           </span>
         </div>
       </div>

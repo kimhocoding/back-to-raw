@@ -33,7 +33,7 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "https://back-to-raw.vercel.app"
+    process.env.NEXT_PUBLIC_SITE_URL || "https://backtoraw.kr"
   ),
   title: "Back to Raw — Return to Raw Energy",
   description:
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
     title: "Back to Raw — Return to Raw Energy",
     description:
       "인간은 가장 원초적인 모습으로 돌아갈 때, 가장 높은 수준의 에너지를 유지하게 된다.",
-    url: "https://back-to-raw.vercel.app",
+    url: process.env.NEXT_PUBLIC_SITE_URL || "https://backtoraw.kr",
     images: ["/api/og?title=Back+to+Raw&subtitle=Return+to+Raw+Energy"],
   },
 };

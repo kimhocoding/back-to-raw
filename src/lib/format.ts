@@ -169,7 +169,7 @@ export function buildGoogleCalendarUrl(session: SessionItem): string {
     text: `[Back to Raw] ${session.title}`,
     dates: `${fmt(start)}/${fmt(end)}`,
     location: `${session.locationName} (${session.region})`,
-    details: `${session.subtitle}\n\n세션 상세: https://back-to-raw.vercel.app/s/${session.slug}`,
+    details: `${session.subtitle}\n\n세션 상세: https://backtoraw.kr/s/${session.slug}`,
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }

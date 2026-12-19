@@ -244,7 +244,7 @@ export default function HostStudioPage() {
                 className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-1.5 font-mono text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
               >
                 <Copy className="h-3.5 w-3.5 text-[#5A5D62]" />
-                back-to-raw.vercel.app/@{myHostProfile.handle}
+                backtoraw.kr/@{myHostProfile.handle}
               </button>
               <Link
                 href={`/@${myHostProfile.handle}`}

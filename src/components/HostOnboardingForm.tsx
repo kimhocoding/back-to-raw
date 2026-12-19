@@ -301,7 +301,7 @@ export function HostOnboardingForm({
 
           <div className="flex items-center overflow-hidden rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] transition-colors focus-within:border-[#0E0F10] focus-within:bg-white">
             <span className="shrink-0 select-none border-r border-[#DCDAD3] bg-[#EEEDE8] px-3 py-2.5 font-mono text-[12px] text-[#5A5D62]">
-              back-to-raw.vercel.app/@
+              backtoraw.kr/@
             </span>
             <input
               type="text"
@@ -550,7 +550,7 @@ export function HostOnboardingForm({
                 {name.trim() || "호스트 · 크루명"}
               </h3>
               <p className="mt-0.5 font-mono text-[12px] text-[#8E9298]">
-                back-to-raw.vercel.app/@{cleanHandle || "your_handle"}
+                backtoraw.kr/@{cleanHandle || "your_handle"}
                 {instagramHandle.trim()
                   ? ` · @${instagramHandle.trim().replace(/^@+/, "")}`
                   : ""}
