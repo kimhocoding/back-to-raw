@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -24,6 +24,7 @@ import {
   PILLAR_CONFIG,
   SCHEDULE_TYPE_CONFIG,
   SPORT_META_CONFIG,
+  SessionPillar,
 } from "@/lib/types";
 import { HostOnboardingForm } from "@/components/HostOnboardingForm";
 import { StudioSubNav } from "@/components/StudioSubNav";
@@ -47,6 +48,11 @@ export default function HostStudioPage() {
         .filter((s) => s.hostId === myHostProfile.id)
         .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
     : [];
+  const [studioPillarFilter, setStudioPillarFilter] = useState<"all" | SessionPillar>("all");
+  const filteredMySessions =
+    studioPillarFilter === "all"
+      ? mySessions
+      : mySessions.filter((s) => s.pillar === studioPillarFilter);
 
   const mySessionIds = new Set(mySessions.map((s) => s.id));
   const myRegs = registrations.filter(
@@ -311,10 +317,54 @@ export default function HostStudioPage() {
 
       {/* My Sessions */}
       <section className="space-y-4">
-        <div className="border-b border-[#0E0F10] pb-2.5">
+        <div className="flex flex-col gap-3 border-b border-[#0E0F10] pb-3 sm:flex-row sm:items-end sm:justify-between">
           <h2 className="font-display text-[19px] font-extrabold tabular-nums text-[#0E0F10]">
-            내 세션 관리 ({mySessions.length})
+            내 세션 관리 ({filteredMySessions.length})
           </h2>
+
+          <div
+            role="tablist"
+            aria-label="내 세션 유형 필터"
+            className="inline-flex items-center rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-1 gap-1 self-start sm:self-auto"
+          >
+            {(
+              [
+                { id: "all", label: "전체" },
+                { id: "event", label: "이벤트" },
+                { id: "crew", label: "크루" },
+                { id: "class", label: "클래스" },
+              ] as Array<{ id: "all" | SessionPillar; label: string }>
+            ).map((tab) => {
+              const count =
+                tab.id === "all"
+                  ? mySessions.length
+                  : mySessions.filter((s) => s.pillar === tab.id).length;
+              const active = studioPillarFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setStudioPillarFilter(tab.id)}
+                  className={`inline-flex items-center gap-1 rounded-[4px] px-3 py-1 text-[12px] transition-colors ${
+                    active
+                      ? "bg-[#0E0F10] font-bold text-white"
+                      : "font-semibold text-[#5A5D62] hover:text-[#0E0F10]"
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={`font-grotesk text-[10.5px] tabular-nums ${
+                      active ? "text-white/75" : "text-[#8E9298]"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {mySessions.length === 0 ? (
@@ -333,9 +383,21 @@ export default function HostStudioPage() {
               <Plus className="h-4 w-4" /> 첫 세션 열기
             </Link>
           </div>
+        ) : filteredMySessions.length === 0 ? (
+          <div className="rounded-[8px] border border-[#E6E5E0] bg-[#F5F4F0] p-8 text-center">
+            <p className="text-[13.5px] font-bold text-[#0E0F10]">
+              선택한 유형의 세션이 아직 없습니다.
+            </p>
+            <Link
+              href="/studio/new"
+              className="mt-3 inline-flex items-center gap-1 rounded-[6px] bg-[#0E0F10] px-4 py-2 text-[12px] font-bold text-white hover:bg-[#E8451E]"
+            >
+              <Plus className="h-3.5 w-3.5" /> 새 세션 만들기
+            </Link>
+          </div>
         ) : (
           <div className="space-y-3">
-            {mySessions.map((session) => {
+            {filteredMySessions.map((session) => {
               const counts = getSessionCounts(session.id);
               const sport = SPORT_META_CONFIG[session.sportCategory];
               const pillar = PILLAR_CONFIG[session.pillar ?? "event"];
@@ -419,7 +481,11 @@ export default function HostStudioPage() {
                       href={`/studio/sessions/${session.id}`}
                       className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-4 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-[#E8451E]"
                     >
-                      콘솔 관리
+                      {session.pillar === "class"
+                        ? "수강생 · 코칭 관리"
+                        : session.pillar === "event"
+                          ? "명단 · 체크인 관리"
+                          : "콘솔 관리"}
                       <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>

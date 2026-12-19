@@ -70,6 +70,7 @@ export const SEED_HOSTS: HostProfile[] = [
     isRecruitingMembers: true,
     memberJoinQuestion: "최근 10K 기록(또는 평소 페이스)과 함께 달성하고 싶은 목표를 알려주세요.",
     memberCount: 24,
+    coachCredentials: ["페도티스트 3급", "슈피팅 · 보행 분석 2,000명+", "10K 39분대 · 풀코스 완주"],
   },
   {
     id: "host-ridge",
@@ -96,6 +97,7 @@ export const SEED_HOSTS: HostProfile[] = [
     isRecruitingMembers: true,
     memberJoinQuestion: "최근 등산/트레일 러닝 경험과 보유 중인 트레일화 여부를 알려주세요.",
     memberCount: 38,
+    coachCredentials: ["UTMB 100K 완주", "산악 안전 리더 자격", "서울 트레일 클리닉 50회+"],
   },
   {
     id: "host-kinetic",
@@ -122,6 +124,7 @@ export const SEED_HOSTS: HostProfile[] = [
     isRecruitingMembers: true,
     memberJoinQuestion: "HYROX 대회 목표(솔로/더블스)와 평소 러닝·근력 운동 빈도를 적어주세요.",
     memberCount: 19,
+    coachCredentials: ["HYROX 프로 디비전 완주", "NSCA-CSCS 공인 코치", "하이브리드 컨디셔닝 전문"],
   },
   {
     id: "host-flow",
@@ -148,6 +151,7 @@ export const SEED_HOSTS: HostProfile[] = [
     isRecruitingMembers: true,
     memberJoinQuestion: "주로 즐기는 스포츠 종목과 집중적으로 풀고 싶은 부위를 알려주세요.",
     memberCount: 16,
+    coachCredentials: ["물리치료 기반 모빌리티 코치", "요가 얼라이언스 RYT-500", "러너 리커버리 누적 40회+"],
   },
 ];
 

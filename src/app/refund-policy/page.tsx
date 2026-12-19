@@ -30,7 +30,7 @@ export default function RefundPolicyPage() {
           취소 및 환불 규정
         </h1>
         <p className="mt-2 font-grotesk text-[12.5px] tabular-nums text-[#8E9298]">
-          시행일: 2026년 12월 19일 · 전자상거래법 기준 준수
+          시행일: 2026년 12월 19일 · 운영사: {BUSINESS_INFO.name} ({BUSINESS_INFO.serviceName}) · 전자상거래법 기준 준수
         </p>
       </header>
 
@@ -111,7 +111,8 @@ export default function RefundPolicyPage() {
             4. 환불 소요 기간 및 문의
           </h2>
           <p className="text-[#5A5D62]">
-            토스페이·카카오페이·신용/체크카드 결제 취소는 즉시 PG사로 전송되며, 카드사 및 간편결제사 영업일 기준 <strong className="font-bold text-[#0E0F10] tabular-nums">1~3영업일</strong> 이내에 승인 취소 또는 계좌 환급이 완료됩니다. 환불 관련 문의는 {BUSINESS_INFO.supportEmail}로 연락해 주세요.
+            토스페이·카카오페이·신용/체크카드 결제 취소는 즉시 PG사로 전송되며, 카드사 및 간편결제사 영업일 기준 <strong className="font-bold text-[#0E0F10] tabular-nums">1~3영업일</strong> 이내에 승인 취소 또는 계좌 환급이 완료됩니다. 환불 관련 문의는 {BUSINESS_INFO.supportEmail}
+            {BUSINESS_INFO.supportPhone ? ` (${BUSINESS_INFO.supportPhone})` : ""}로 연락해 주세요.
           </p>
         </section>
       </article>

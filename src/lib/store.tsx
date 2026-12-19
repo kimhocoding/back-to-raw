@@ -10,6 +10,7 @@ import React, {
 } from "react";
 import {
   AttributionRef,
+  ClassDetails,
   CohostRole,
   CrewMember,
   CrewMemberRole,
@@ -31,6 +32,7 @@ import {
   SessionVisibility,
   SportCategory,
   SportMeta,
+  TicketTier,
   UserProfile,
 } from "./types";
 import { isPgEnabledByEnv } from "./payments";
@@ -138,6 +140,7 @@ export interface CreateHostProfileInput {
   isRecruitingMembers?: boolean;
   memberJoinQuestion?: string;
   crewChatUrl?: string;
+  coachCredentials?: string[];
 }
 
 export interface ReviewCrewMemberPatch {
@@ -185,6 +188,8 @@ export interface CreateSessionInput {
   allowWaitlist: boolean;
   waiverText: string;
   sportMeta: SessionItem["sportMeta"];
+  ticketTiers?: TicketTier[];
+  classDetails?: ClassDetails;
   customQuestionLabel?: string;
   openchatUrl: string;
   exactMeetingNote: string;
@@ -331,6 +336,11 @@ interface AppContextValue {
   ) => Promise<{ ok: boolean; message: string }>;
   leaveCrew: (hostId: string) => Promise<{ ok: boolean; message: string }>;
   getCrewMemberStats: (hostId: string, userId: string) => CrewMemberAttendanceStats;
+  saveCoachNote: (
+    registrationId: string,
+    coachNote: string,
+    coachVideoUrl?: string
+  ) => Promise<{ ok: boolean; message: string }>;
   addReview: (
     sessionId: string,
     hostId: string,
@@ -420,6 +430,9 @@ function mapHostRow(row: any): HostProfile {
         : Boolean(row.is_recruiting_members),
     memberJoinQuestion: row.member_join_question ?? "",
     memberCount: Number(row.member_count ?? 0),
+    coachCredentials: Array.isArray(row.coach_credentials)
+      ? row.coach_credentials.filter((x: unknown): x is string => typeof x === "string" && x.trim().length > 0)
+      : [],
   };
 }
 
@@ -497,6 +510,10 @@ function mapSessionRow(
     allowWaitlist: Boolean(row.allow_waitlist),
     waiverText: row.waiver_text ?? "",
     sportMeta: (row.sport_meta ?? {}) as SportMeta,
+    ticketTiers: Array.isArray(row.ticket_tiers) ? (row.ticket_tiers as TicketTier[]) : [],
+    classDetails: (row.class_details && typeof row.class_details === "object"
+      ? row.class_details
+      : {}) as ClassDetails,
     customQuestionLabel: row.custom_question_label || undefined,
     openchatUrl: priv?.openchat_url ?? "",
     exactMeetingNote: priv?.exact_meeting_note ?? "",
@@ -570,6 +587,9 @@ function mapRegistrationRow(row: any): RegistrationItem {
     paymentKey: row.payment_key || undefined,
     receiptUrl: row.receipt_url || undefined,
     refundStatus: (row.refund_status ?? "none") as "none" | "refunded" | "failed",
+    coachNote: row.coach_note ?? "",
+    coachVideoUrl: row.coach_video_url ?? "",
+    coachNoteUpdatedAt: row.coach_note_updated_at ?? null,
     createdAt: row.created_at,
   };
 }
@@ -584,6 +604,7 @@ function mapReviewRow(row: any): ReviewItem {
     authorName: row.author_name,
     rating: Number(row.rating ?? 5),
     content: row.content,
+    isVerifiedAttendance: Boolean(row.is_verified_attendance),
     createdAt: row.created_at,
   };
 }
@@ -1755,6 +1776,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             allow_waitlist: input.allowWaitlist,
             waiver_text: input.waiverText,
             sport_meta: input.sportMeta,
+            ticket_tiers: input.ticketTiers ?? [],
+            class_details: input.classDetails ?? {},
             custom_question_label: input.customQuestionLabel ?? "",
             host_announcement: "",
             status: "open",
@@ -1859,6 +1882,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         allowWaitlist: origin.allowWaitlist,
         waiverText: origin.waiverText,
         sportMeta: origin.sportMeta,
+        ticketTiers: shouldFallbackFree
+          ? (origin.ticketTiers ?? []).map((t) => ({ ...t, priceKrw: 0 }))
+          : origin.ticketTiers ?? [],
+        classDetails: origin.classDetails ?? {},
         customQuestionLabel: origin.customQuestionLabel,
         openchatUrl: origin.openchatUrl,
         exactMeetingNote: origin.exactMeetingNote,
@@ -1966,6 +1993,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             pace_range: input.paceRange?.trim() ?? "",
             is_recruiting_members: input.isRecruitingMembers ?? true,
             member_join_question: input.memberJoinQuestion?.trim() ?? "",
+            coach_credentials: (input.coachCredentials ?? [])
+              .map((c) => c.trim())
+              .filter(Boolean),
           })
           .select("*")
           .single();
@@ -2026,6 +2056,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         isRecruitingMembers: input.isRecruitingMembers ?? true,
         memberJoinQuestion: input.memberJoinQuestion?.trim() ?? "",
         memberCount: 0,
+        coachCredentials: (input.coachCredentials ?? [])
+          .map((c) => c.trim())
+          .filter(Boolean),
       };
       setState((prev) => ({
         ...prev,
@@ -2135,6 +2168,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         dbPatch.is_recruiting_members = patch.isRecruitingMembers;
       if (patch.memberJoinQuestion !== undefined)
         dbPatch.member_join_question = patch.memberJoinQuestion.trim();
+      if (patch.coachCredentials !== undefined)
+        dbPatch.coach_credentials = patch.coachCredentials
+          .map((c) => c.trim())
+          .filter(Boolean);
 
       const { error } = await supabase
         .from("hosts")
@@ -2422,35 +2459,117 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [state.sessions, state.occurrences, state.registrations, state.occurrenceCheckins]
   );
 
+  const saveCoachNote = useCallback(
+    async (
+      registrationId: string,
+      coachNote: string,
+      coachVideoUrl = ""
+    ): Promise<{ ok: boolean; message: string }> => {
+      if (isLiveMode) {
+        const supabase = createClient();
+        if (!supabase || !authUserId) {
+          return { ok: false, message: "로그인이 필요합니다." };
+        }
+        const { data, error } = await supabase.rpc("save_coach_note", {
+          p_registration_id: registrationId,
+          p_coach_note: coachNote.trim(),
+          p_coach_video_url: coachVideoUrl.trim(),
+        });
+        if (error || !data?.ok) {
+          const msg = error?.message || data?.message || "코칭 노트 저장에 실패했습니다.";
+          showToast(msg, "error");
+          return { ok: false, message: msg };
+        }
+        await refreshData();
+        const msg =
+          data.message || "1:1 코칭 노트가 저장되어 수강생의 내 일정 화면에 반영되었습니다.";
+        showToast(msg, "volt");
+        return { ok: true, message: msg };
+      }
+
+      const nowIso = new Date().toISOString();
+      setState((prev) => ({
+        ...prev,
+        registrations: prev.registrations.map((r) =>
+          r.id === registrationId
+            ? {
+                ...r,
+                coachNote: coachNote.trim(),
+                coachVideoUrl: coachVideoUrl.trim(),
+                coachNoteUpdatedAt: nowIso,
+              }
+            : r
+        ),
+      }));
+      const msg = "1:1 코칭 노트가 저장되었습니다.";
+      showToast(msg, "volt");
+      return { ok: true, message: msg };
+    },
+    [isLiveMode, authUserId, refreshData, showToast]
+  );
+
   const addReview = useCallback(
     async (sessionId: string, hostId: string, rating: number, content: string) => {
-      if (!content.trim() || !isLiveMode) return;
+      if (!content.trim()) return;
+      if (!isLiveMode) {
+        const verified = state.registrations.some(
+          (r) =>
+            r.userId === currentUser.id &&
+            r.status === "attended" &&
+            r.sessionId === sessionId
+        );
+        const newRev: ReviewItem = {
+          id: `rev-${Date.now()}`,
+          sessionId,
+          hostId,
+          userId: currentUser.id,
+          authorName: currentUser.displayName,
+          rating,
+          content: content.trim(),
+          isVerifiedAttendance: verified,
+          createdAt: new Date().toISOString(),
+        };
+        setState((prev) => ({ ...prev, reviews: [newRev, ...prev.reviews] }));
+        showToast(
+          verified ? "참여 인증 후기가 등록되었습니다!" : "소중한 후기가 등록되었습니다!",
+          "volt"
+        );
+        return;
+      }
+
       const supabase = createClient();
       if (!supabase || !authUserId) {
         openAuthModal("후기를 남기려면 먼저 로그인해 주세요.");
         return;
       }
-      const { error } = await supabase.from("reviews").insert({
-        session_id: sessionId,
-        host_id: hostId,
-        user_id: authUserId,
-        author_name: currentUser.displayName,
-        rating,
-        content: content.trim(),
+      const { data, error } = await supabase.rpc("submit_session_review", {
+        p_session_id: sessionId,
+        p_host_id: hostId,
+        p_rating: rating,
+        p_content: content.trim(),
       });
-      if (error) {
+      if (error || !data?.ok) {
         showToast(
-          error.message.includes("unique")
-            ? "이미 이 세션에 후기를 남기셨습니다."
-            : error.message,
+          error?.message || data?.message || "후기 등록에 실패했습니다.",
           "error"
         );
         return;
       }
       await refreshData();
-      showToast("소중한 후기가 호스트 프로필에 등록되었습니다!", "volt");
+      showToast(
+        data.message || "소중한 후기가 호스트 프로필에 등록되었습니다!",
+        "volt"
+      );
     },
-    [isLiveMode, authUserId, openAuthModal, currentUser, refreshData, showToast]
+    [
+      isLiveMode,
+      authUserId,
+      openAuthModal,
+      currentUser,
+      refreshData,
+      showToast,
+      state.registrations,
+    ]
   );
 
   // ============================================================
@@ -2668,6 +2787,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         reviewCrewMember,
         leaveCrew,
         getCrewMemberStats,
+        saveCoachNote,
         addReview,
         addOccurrence,
         toggleOccurrenceCheckin,

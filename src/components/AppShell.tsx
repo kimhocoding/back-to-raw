@@ -346,28 +346,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="space-y-1.5 text-[11px] leading-relaxed text-[#8E9298]">
             <p className="flex flex-wrap gap-x-3 gap-y-1">
               <span>
-                <strong className="font-semibold text-[#5A5D62]">상호명:</strong> {BUSINESS_INFO.name}
+                <strong className="font-semibold text-[#5A5D62]">상호명:</strong>{" "}
+                {BUSINESS_INFO.name} (서비스명: {BUSINESS_INFO.serviceName})
               </span>
               <span>
-                <strong className="font-semibold text-[#5A5D62]">대표:</strong> {BUSINESS_INFO.owner}
+                <strong className="font-semibold text-[#5A5D62]">대표:</strong>{" "}
+                {BUSINESS_INFO.owner}
               </span>
               <span className="tabular-nums">
-                <strong className="font-semibold text-[#5A5D62]">사업자등록번호:</strong> {BUSINESS_INFO.regNo}
+                <strong className="font-semibold text-[#5A5D62]">사업자등록번호:</strong>{" "}
+                {BUSINESS_INFO.regNo}
               </span>
               <span className="tabular-nums">
-                <strong className="font-semibold text-[#5A5D62]">통신판매업신고:</strong> {BUSINESS_INFO.ecommerceNo}
+                <strong className="font-semibold text-[#5A5D62]">통신판매업신고:</strong>{" "}
+                {BUSINESS_INFO.ecommerceNo}
               </span>
             </p>
             <p className="flex flex-wrap gap-x-3 gap-y-1">
               <span>
-                <strong className="font-semibold text-[#5A5D62]">주소:</strong> {BUSINESS_INFO.address}
+                <strong className="font-semibold text-[#5A5D62]">사업장 소재지:</strong>{" "}
+                {BUSINESS_INFO.address}
               </span>
               <span>
-                <strong className="font-semibold text-[#5A5D62]">고객센터:</strong> {BUSINESS_INFO.supportEmail}
+                <strong className="font-semibold text-[#5A5D62]">고객센터:</strong>{" "}
+                {BUSINESS_INFO.supportEmail}
+                {BUSINESS_INFO.supportPhone ? ` · ${BUSINESS_INFO.supportPhone}` : ""}
               </span>
             </p>
             <p className="pt-1 text-[10.5px] text-[#8E9298] break-keep">
-              {BUSINESS_INFO.name}는 통신판매중개자이며 통신판매의 당사자가 아닙니다. 개별 스포츠·아웃도어 세션의 기획, 진행, 현장 안전 및 환불 의무에 관한 책임은 각 호스트에게 있습니다.
+              {BUSINESS_INFO.name}({BUSINESS_INFO.serviceName})는 통신판매중개자이며 통신판매의 당사자가 아닙니다. 개별 스포츠·아웃도어 세션의 기획, 진행, 현장 안전 및 환불 의무에 관한 책임은 각 호스트에게 있습니다.
             </p>
           </div>
         </div>

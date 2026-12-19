@@ -387,6 +387,34 @@ export default function MyActivityPage() {
                         <span className="truncate">{session.locationName}</span>
                       </p>
                     </div>
+
+                    {/* 1:1 Coach Feedback Report (Class OS) */}
+                    {(reg.coachNote || reg.coachVideoUrl) && (
+                      <div
+                        data-testid="coach-feedback-report"
+                        className="mt-3.5 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-3.5 space-y-2"
+                      >
+                        <p className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-[0.05em] text-[#0E0F10]">
+                          <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
+                          코치 피드백 리포트
+                        </p>
+                        {reg.coachNote && (
+                          <p className="whitespace-pre-line text-[12.5px] leading-relaxed text-[#0E0F10] break-keep">
+                            {reg.coachNote}
+                          </p>
+                        )}
+                        {reg.coachVideoUrl && (
+                          <a
+                            href={reg.coachVideoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-[4px] border border-[#0E0F10] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#0E0F10] transition-colors hover:bg-[#0E0F10] hover:text-white"
+                          >
+                            주법 · 동작 영상 보기 <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="mt-4 flex flex-wrap gap-1.5 border-t border-[#E6E5E0] pt-3.5">

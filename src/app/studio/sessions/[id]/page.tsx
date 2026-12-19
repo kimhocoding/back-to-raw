@@ -54,6 +54,95 @@ interface ImportedGuestRow {
   note: string;
 }
 
+function CoachNoteInlineEditor({
+  registrationId,
+  initialNote,
+  initialVideoUrl,
+  defaultOpen,
+  onSave,
+}: {
+  registrationId: string;
+  initialNote: string;
+  initialVideoUrl: string;
+  defaultOpen: boolean;
+  onSave: (registrationId: string, note: string, videoUrl: string) => Promise<void>;
+}) {
+  const [open, setOpen] = useState(defaultOpen || Boolean(initialNote || initialVideoUrl));
+  const [note, setNote] = useState(initialNote);
+  const [videoUrl, setVideoUrl] = useState(initialVideoUrl);
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await onSave(registrationId, note, videoUrl);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!open) {
+    return (
+      <div className="pl-10 pt-1">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="inline-flex items-center gap-1 rounded-[4px] border border-[#DCDAD3] bg-[#F5F4F0] px-2.5 py-1 text-[11px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
+        >
+          + 1:1 코칭 노트 작성
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-testid="coach-note-editor"
+      className="ml-10 mt-2.5 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-3.5 space-y-2.5"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-[0.05em] text-[#0E0F10]">
+          <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
+          1:1 코칭 노트 (수강생 내 일정에 즉시 반영)
+        </p>
+        {!defaultOpen && (
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            className="text-[11px] font-medium text-[#8E9298] hover:text-[#0E0F10]"
+          >
+            접기
+          </button>
+        )}
+      </div>
+      <textarea
+        rows={2}
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        placeholder="착지·페이스·자세 피드백 및 홈루틴을 남겨주세요..."
+        className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-[12px] text-[#0E0F10] placeholder:text-[#8E9298] focus:border-[#0E0F10] focus:outline-none"
+      />
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <input
+          type="url"
+          value={videoUrl}
+          onChange={(e) => setVideoUrl(e.target.value)}
+          placeholder="주법 · 동작 분석 영상 URL (선택 · 유튜브/구글드라이브 등)"
+          className="flex-1 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-1.5 text-[12px] text-[#0E0F10] placeholder:text-[#8E9298] focus:border-[#0E0F10] focus:outline-none"
+        />
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => void handleSave()}
+          className="shrink-0 rounded-[6px] bg-[#0E0F10] px-3.5 py-1.5 text-[12px] font-bold text-white transition-colors hover:bg-[#E8451E] disabled:opacity-50"
+        >
+          {saving ? "저장 중..." : "코칭 노트 저장"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function HostSessionConsolePage() {
   const params = useParams<{ id: string }>();
   const sessionId = params.id;
@@ -75,6 +164,7 @@ export default function HostSessionConsolePage() {
     getSessionCounts,
     updateRegistrationStatus,
     updateSessionAnnouncement,
+    saveCoachNote,
     addOccurrence,
     toggleOccurrenceCheckin,
     createCohostInvite,
@@ -583,6 +673,54 @@ export default function HostSessionConsolePage() {
         </div>
       </div>
 
+      {/* Class Ticket Tiers Breakdown Strip */}
+      {session.pillar === "class" &&
+        session.ticketTiers &&
+        session.ticketTiers.length > 0 && (
+          <div
+            data-testid="console-tier-breakdown"
+            className="rounded-[8px] border border-[#E6E5E0] bg-white p-4 space-y-2.5"
+          >
+            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A5D62]">
+              수강권 · 티켓 티어별 신청 현황
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {session.ticketTiers.map((tier) => {
+                const tierCount = sessionRegs.filter(
+                  (r) =>
+                    r.selectedOption === tier.name &&
+                    (r.status === "confirmed" ||
+                      r.status === "attended" ||
+                      r.status === "pending_payment")
+                ).length;
+                return (
+                  <div
+                    key={tier.id}
+                    className="flex items-center justify-between gap-2 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] px-3.5 py-2.5 text-[12px] tabular-nums"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-[#0E0F10]">{tier.name}</p>
+                      <p className="text-[11px] text-[#5A5D62]">
+                        {tier.priceKrw.toLocaleString("ko-KR")}원
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-display text-[14px] font-extrabold text-[#0E0F10]">
+                      {tierCount}
+                      {tier.capacity > 0 ? (
+                        <span className="text-[12px] font-medium text-[#8E9298]">
+                          /{tier.capacity}명
+                        </span>
+                      ) : (
+                        "명"
+                      )}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
       {/* Console Primary Text Tabs + 2px #0E0F10 Underline */}
       <div className="flex items-center gap-6 overflow-x-auto border-b border-[#E6E5E0] no-scrollbar">
         <button
@@ -948,8 +1086,9 @@ export default function HostSessionConsolePage() {
                 return (
                   <div
                     key={reg.id}
-                    className="flex flex-col gap-4 rounded-[8px] border border-[#E6E5E0] bg-white p-4 sm:p-5 transition-colors hover:border-[#0E0F10] lg:flex-row lg:items-center lg:justify-between"
+                    className="rounded-[8px] border border-[#E6E5E0] bg-white p-4 sm:p-5 transition-colors hover:border-[#0E0F10] space-y-3"
                   >
+                  <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                     <div className="space-y-1.5 min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] bg-[#0E0F10] font-display text-[11px] font-bold text-white">
@@ -1081,6 +1220,19 @@ export default function HostSessionConsolePage() {
                         </button>
                       )}
                     </div>
+                  </div>
+                  {staff && (
+                    <CoachNoteInlineEditor
+                      key={`${reg.id}-${reg.coachNoteUpdatedAt ?? ""}`}
+                      registrationId={reg.id}
+                      initialNote={reg.coachNote ?? ""}
+                      initialVideoUrl={reg.coachVideoUrl ?? ""}
+                      defaultOpen={session.pillar === "class"}
+                      onSave={async (id, note, video) => {
+                        await saveCoachNote(id, note, video);
+                      }}
+                    />
+                  )}
                   </div>
                 );
               })}

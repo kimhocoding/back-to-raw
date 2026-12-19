@@ -110,6 +110,28 @@ export interface UserProfile {
   ownedHostId?: string;
 }
 
+export interface TicketTier {
+  id: string;
+  name: string;
+  priceKrw: number;
+  capacity: number;
+  description?: string;
+  sessionsCount?: number;
+}
+
+export interface ClassTimelineStep {
+  time: string;
+  title: string;
+  detail?: string;
+}
+
+export interface ClassDetails {
+  targetAudience?: string;
+  timeline?: ClassTimelineStep[];
+  includedItems?: string[];
+  bringItems?: string[];
+}
+
 export interface HostProfile {
   id: string;
   ownerId: string;
@@ -135,6 +157,7 @@ export interface HostProfile {
   isRecruitingMembers: boolean;
   memberJoinQuestion: string;
   memberCount: number;
+  coachCredentials: string[];
 }
 
 export interface SessionItem {
@@ -172,6 +195,8 @@ export interface SessionItem {
   allowWaitlist: boolean;
   waiverText: string;
   sportMeta: SportMeta;
+  ticketTiers?: TicketTier[];
+  classDetails?: ClassDetails;
   customQuestionLabel?: string;
   openchatUrl: string;
   exactMeetingNote: string;
@@ -233,6 +258,9 @@ export interface RegistrationItem {
   paymentKey?: string;
   receiptUrl?: string;
   refundStatus?: "none" | "refunded" | "failed";
+  coachNote?: string;
+  coachVideoUrl?: string;
+  coachNoteUpdatedAt?: string | null;
   waitlistPosition?: number;
   createdAt: string;
 }
@@ -245,6 +273,7 @@ export interface ReviewItem {
   authorName: string;
   rating: number;
   content: string;
+  isVerifiedAttendance?: boolean;
   createdAt: string;
 }
 

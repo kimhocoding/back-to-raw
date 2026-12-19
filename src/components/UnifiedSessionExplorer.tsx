@@ -56,9 +56,15 @@ const CORE_AREA_TABS: Array<{ id: CoreAreaTab; label: string }> = [
 const PILLAR_FILTERS: Array<{ id: "all" | SessionPillar; label: string }> = [
   { id: "all", label: "전체" },
   { id: "event", label: "이벤트" },
-  { id: "class", label: "클래스" },
   { id: "crew", label: "크루" },
+  { id: "class", label: "클래스" },
 ];
+
+const PILLAR_SUBTITLES: Record<SessionPillar, string> = {
+  event: "이번 주 서울에서 열리는 원데이 소셜런·팝업·체험 세션",
+  crew: "매주 함께 달리고 성장하는 서울 정기 크루 · 정회원/게스트 모집",
+  class: "전문 코치의 러닝 폼·트레일·하이록스·리커버리 체계적 커리큘럼",
+};
 
 const SCHEDULE_FILTERS: Array<{ id: "all" | ScheduleType; label: string }> = [
   { id: "all", label: "전체" },
@@ -240,6 +246,21 @@ export function UnifiedSessionExplorer({
       ),
     [sessions]
   );
+
+  const pillarCounts = useMemo(() => {
+    const counts: Record<"all" | SessionPillar, number> = {
+      all: openSessions.length,
+      event: 0,
+      crew: 0,
+      class: 0,
+    };
+    for (const s of openSessions) {
+      if (s.pillar === "event") counts.event += 1;
+      else if (s.pillar === "crew") counts.crew += 1;
+      else if (s.pillar === "class") counts.class += 1;
+    }
+    return counts;
+  }, [openSessions]);
 
   const areaCounts = useMemo(() => {
     const counts: Record<CoreAreaTab, number> = {
@@ -461,9 +482,59 @@ export function UnifiedSessionExplorer({
   return (
     <section id="discover" className="scroll-mt-20 space-y-6">
       {/* ============================================================ */}
-      {/* 1. SHARP ARCHITECTURAL CONTROL BAR (Zero Pills)              */}
+      {/* 1. 3-PILLAR PRIMARY SWITCHER + ARCHITECTURAL CONTROL BAR     */}
       {/* ============================================================ */}
       <div className="space-y-3 border-b border-[#E6E5E0] pb-3.5">
+        {/* Top Priority: Event · Crew · Class 3-Pillar Segment Switcher */}
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div
+            role="tablist"
+            aria-label="세션 유형 3대 축"
+            data-testid="pillar-switcher"
+            className="inline-flex w-full sm:w-auto items-center rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-1 gap-1"
+          >
+            {PILLAR_FILTERS.map((pf) => {
+              const active = pillarFilter === pf.id;
+              return (
+                <button
+                  key={pf.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  data-testid={`pillar-tab-${pf.id}`}
+                  onClick={() => setPillarFilter(pf.id)}
+                  className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 rounded-[4px] px-3.5 py-1.5 text-[12.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
+                    active
+                      ? "bg-[#0E0F10] font-bold text-white"
+                      : "font-semibold text-[#5A5D62] hover:text-[#0E0F10]"
+                  }`}
+                >
+                  {active && pf.id !== "all" && (
+                    <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
+                  )}
+                  <span>{pf.label}</span>
+                  <span
+                    className={`font-grotesk text-[11px] tabular-nums ${
+                      active ? "text-white/75" : "text-[#8E9298]"
+                    }`}
+                  >
+                    {pillarCounts[pf.id]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {pillarFilter !== "all" && (
+            <p
+              data-testid="pillar-editorial-subtitle"
+              className="text-[12.5px] font-medium text-[#5A5D62] break-keep"
+            >
+              {PILLAR_SUBTITLES[pillarFilter]}
+            </p>
+          )}
+        </div>
+
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {/* Left: 4 Core Area Tabs with Subtle Tabular Counts */}
           <div
@@ -837,15 +908,42 @@ export function UnifiedSessionExplorer({
                       .replace(/\s*\([^)]*\)\s*/g, " ")
                       .trim();
                     const isAboveFold = idx === 0 || (idx === 1 && rowIdx < 2);
-                    const priceText = formatPriceLabel(
-                      session.pricingType,
-                      session.priceKrw
-                    );
+                    const minTierPrice =
+                      session.pillar === "class" &&
+                      session.ticketTiers &&
+                      session.ticketTiers.length > 0
+                        ? Math.min(...session.ticketTiers.map((t) => t.priceKrw))
+                        : null;
+                    const priceText =
+                      minTierPrice !== null && session.pricingType === "paid"
+                        ? `${minTierPrice.toLocaleString("ko-KR")}원~`
+                        : formatPriceLabel(session.pricingType, session.priceKrw);
                     const isPaymentUpcoming =
                       !pgActive &&
                       (session.pricingType === "paid" ||
                         session.pricingType === "deposit") &&
-                      session.priceKrw > 0;
+                      (minTierPrice !== null ? minTierPrice > 0 : session.priceKrw > 0);
+                    const primaryCredential = host?.coachCredentials?.[0] ?? "";
+                    const pillarMetaLine =
+                      session.pillar === "crew"
+                        ? [
+                            session.visibility === "members_only"
+                              ? "정회원 전용"
+                              : "게스트 환영",
+                            host?.homeRegion || shortLocationName,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")
+                        : session.pillar === "class"
+                          ? [
+                              primaryCredential,
+                              session.scheduleType === "regular"
+                                ? "정기 커리큘럼"
+                                : `${session.durationMin}분 클래스`,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")
+                          : null;
 
                     return (
                       <div key={session.id} id={`session-row-${session.id}`}>
@@ -916,14 +1014,22 @@ export function UnifiedSessionExplorer({
                               {session.title}
                             </h3>
 
-                            {/* Line 3: Venue + GPS Distance */}
+                            {/* Line 3: Pillar-Tailored Meta (Event: Venue / Crew: Access+Hub / Class: Coach Credential+Format) */}
                             <div className="flex items-center gap-1.5 min-w-0 text-[12.5px] text-[#5A5D62]">
-                              <span className="truncate sm:hidden">
-                                {shortLocationName}
-                              </span>
-                              <span className="hidden truncate sm:inline">
-                                {session.locationName}
-                              </span>
+                              {pillarMetaLine ? (
+                                <span className="truncate font-medium text-[#5A5D62]">
+                                  {pillarMetaLine}
+                                </span>
+                              ) : (
+                                <>
+                                  <span className="truncate sm:hidden">
+                                    {shortLocationName}
+                                  </span>
+                                  <span className="hidden truncate sm:inline">
+                                    {session.locationName}
+                                  </span>
+                                </>
+                              )}
                               {distKm !== null && (
                                 <>
                                   <span aria-hidden="true" className="shrink-0 text-[#DCDAD3]">

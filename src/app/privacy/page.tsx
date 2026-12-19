@@ -29,7 +29,7 @@ export default function PrivacyPage() {
           개인정보처리방침
         </h1>
         <p className="mt-2 font-grotesk text-[12.5px] tabular-nums text-[#8E9298]">
-          시행일: 2026년 12월 19일 · 운영사: {BUSINESS_INFO.name}
+          시행일: 2026년 12월 19일 · 운영사: {BUSINESS_INFO.name} ({BUSINESS_INFO.serviceName})
         </p>
       </header>
 
@@ -107,8 +107,12 @@ export default function PrivacyPage() {
             회원은 언제든지 <Link href="/my" className="font-bold text-[#0E0F10] underline underline-offset-2">내 일정</Link> 화면에서 본인의 개인정보를 열람·수정할 수 있으며, 삭제 및 처리 정지를 요청할 수 있습니다.
           </p>
           <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4 text-[13px] text-[#5A5D62] space-y-1">
+            <p><strong className="font-bold text-[#0E0F10]">운영사:</strong> {BUSINESS_INFO.name} ({BUSINESS_INFO.serviceName})</p>
             <p><strong className="font-bold text-[#0E0F10]">개인정보 보호책임자:</strong> {BUSINESS_INFO.owner}</p>
-            <p><strong className="font-bold text-[#0E0F10]">문의 이메일:</strong> {BUSINESS_INFO.supportEmail}</p>
+            <p>
+              <strong className="font-bold text-[#0E0F10]">문의 이메일:</strong> {BUSINESS_INFO.supportEmail}
+              {BUSINESS_INFO.supportPhone ? ` · ${BUSINESS_INFO.supportPhone}` : ""}
+            </p>
           </div>
         </section>
       </article>

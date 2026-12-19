@@ -28,6 +28,10 @@ import {
   UserPlus,
   Navigation,
   Receipt,
+  Award,
+  Star,
+  Users,
+  Clock,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import {
@@ -74,6 +78,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
     openAuthModal,
     currentUser,
     registrations,
+    reviews,
     followedHostIds,
     crewMembers,
     getSessionBySlug,
@@ -89,6 +94,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
     toggleFollowHost,
     applyToSession,
     cancelMyRegistration,
+    addReview,
     showToast,
   } = useApp();
 
@@ -111,8 +117,11 @@ export function SessionDetailClient({ slug }: { slug: string }) {
       )
     : undefined;
 
-  const options =
-    session?.sportMeta.paceGroups && session.sportMeta.paceGroups.length > 0
+  const ticketTiers = session?.ticketTiers ?? [];
+  const hasTicketTiers = ticketTiers.length > 0;
+  const options = hasTicketTiers
+    ? ticketTiers.map((t) => t.name)
+    : session?.sportMeta.paceGroups && session.sportMeta.paceGroups.length > 0
       ? session.sportMeta.paceGroups
       : ["일반 참여"];
 
@@ -126,6 +135,8 @@ export function SessionDetailClient({ slug }: { slug: string }) {
   const [passOpen, setPassOpen] = useState(false);
   const [flashModalOpen, setFlashModalOpen] = useState(false);
   const [applying, setApplying] = useState(false);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewText, setReviewText] = useState("");
   const { pgActive, pgReviewBypass, pgEnabledByEnv } = usePgStatus();
 
   const selectedOption =
@@ -164,21 +175,36 @@ export function SessionDetailClient({ slug }: { slug: string }) {
     ? getStatusLabel(myReg.status, session, waitlistPos)
     : null;
 
+  const selectedTier = hasTicketTiers
+    ? ticketTiers.find((t) => t.name === selectedOption) ?? ticketTiers[0]
+    : undefined;
+  const activeBasePriceKrw = selectedTier
+    ? selectedTier.priceKrw
+    : session.priceKrw;
+
   const feeInfo = calculateGuestFee(
     session.pricingType,
-    session.priceKrw,
+    activeBasePriceKrw,
     attributionRef,
     "guest"
   );
   const needsPaymentMethod =
     session.pricingType === "paid" || session.pricingType === "deposit";
-  const isPaidOrDeposit = needsPaymentMethod && session.priceKrw > 0;
+  const isPaidOrDeposit = needsPaymentMethod && activeBasePriceKrw > 0;
   const isPgBlocked = isPaidOrDeposit && !pgActive;
   const isPgReviewPreview =
     isPaidOrDeposit && pgActive && !pgEnabledByEnv && pgReviewBypass;
   const cancelDeadlinePassed = myReg
     ? isCancelDeadlinePassed(session, myReg.status)
     : false;
+  const classDetails = session.classDetails ?? {};
+  const classReviews = reviews.filter(
+    (r) => r.sessionId === session.id || (host && r.hostId === host.id)
+  );
+  const headerPriceText =
+    hasTicketTiers && session.pricingType === "paid"
+      ? `${activeBasePriceKrw.toLocaleString("ko-KR")}원`
+      : formatPriceLabel(session.pricingType, activeBasePriceKrw);
 
   const isParentMember = Boolean(
     parentSession &&
@@ -211,6 +237,16 @@ export function SessionDetailClient({ slug }: { slug: string }) {
         (c) => c.registrationId === myReg.id && c.status === "present"
       ).length
     : 0;
+  const hasAttendedThisClass = Boolean(
+    myReg?.status === "attended" ||
+      (myReg && myPresentCount > 0) ||
+      registrations.some(
+        (r) =>
+          r.userId === currentUser.id &&
+          r.status === "attended" &&
+          r.sessionId === session.id
+      )
+  );
 
   const startDateObj = new Date(session.startsAt);
   const monthLabel = `${startDateObj.getMonth() + 1}월`;
@@ -263,7 +299,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
       const shouldUseTossPg =
         isLiveMode &&
         needsPaymentMethod &&
-        session.priceKrw > 0 &&
+        activeBasePriceKrw > 0 &&
         counts.spotsLeft > 0 &&
         paymentMethod !== "bank_transfer";
 
@@ -376,6 +412,13 @@ export function SessionDetailClient({ slug }: { slug: string }) {
     document
       .getElementById("registration-card")
       ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  const handleSubmitClassReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reviewText.trim() || !host) return;
+    await addReview(session.id, host.id, reviewRating, reviewText);
+    setReviewText("");
   };
 
   const secondaryBadge = session.isSponsored
@@ -774,7 +817,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                 {myReg ? "내 등록 현황" : "참여 신청"}
               </span>
               <span className="font-display text-[14px] font-bold tabular-nums text-[#0E0F10]">
-                {formatPriceLabel(session.pricingType, session.priceKrw)}
+                {headerPriceText}
                 <span className="ml-1.5 font-sans text-[11.5px] font-normal text-[#5A5D62]">
                   · {formatPriceSubtext(session.pricingType)}
                 </span>
@@ -964,7 +1007,57 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                 </div>
               ) : isPgBlocked ? (
                 <div className="space-y-4">
-                  {session.pricingType === "paid" && session.priceKrw > 0 && (
+                  {/* Allow browsing & comparing Ticket Tiers even while PG is under review */}
+                  {hasTicketTiers && (
+                    <div className="space-y-2 border-b border-[#E6E5E0] pb-4">
+                      <p className="text-[12px] font-semibold text-[#5A5D62]">
+                        수강권 · 티켓 티어 선택 (가격 미리보기)
+                      </p>
+                      <div className="space-y-2">
+                        {ticketTiers.map((tier) => {
+                          const active = selectedOption === tier.name;
+                          return (
+                            <button
+                              key={tier.id}
+                              type="button"
+                              data-testid={`ticket-tier-${tier.id}`}
+                              onClick={() => setSelectedOptionDraft(tier.name)}
+                              className={`w-full rounded-[6px] border p-3.5 text-left transition-colors ${
+                                active
+                                  ? "border-[#0E0F10] bg-[#F5F4F0]"
+                                  : "border-[#DCDAD3] bg-white hover:border-[#0E0F10]"
+                              }`}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="text-[13px] font-bold text-[#0E0F10]">
+                                    {tier.name}
+                                  </p>
+                                  {tier.description && (
+                                    <p className="mt-0.5 text-[11.5px] leading-snug text-[#5A5D62] break-keep">
+                                      {tier.description}
+                                    </p>
+                                  )}
+                                </div>
+                                <div className="shrink-0 text-right tabular-nums">
+                                  <p className="font-display text-[14px] font-extrabold text-[#0E0F10]">
+                                    {tier.priceKrw.toLocaleString("ko-KR")}원
+                                  </p>
+                                  {tier.capacity > 0 && (
+                                    <p className="text-[10.5px] text-[#8E9298]">
+                                      정원 {tier.capacity}명
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {session.pricingType === "paid" && activeBasePriceKrw > 0 && (
                     <div className="space-y-2.5 border-b border-[#E6E5E0] pb-4">
                       <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#0E0F10]">
@@ -984,7 +1077,11 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                       </div>
                       <div className="space-y-1.5 text-[12px] tabular-nums">
                         <div className="flex justify-between text-[#5A5D62]">
-                          <span>참가비 (호스트 100% 정산)</span>
+                          <span>
+                            {selectedTier
+                              ? `${selectedTier.name} (호스트 100% 정산)`
+                              : "참가비 (호스트 100% 정산)"}
+                          </span>
                           <span className="font-semibold text-[#0E0F10]">
                             {feeInfo.basePriceKrw.toLocaleString("ko-KR")}원
                           </span>
@@ -1001,14 +1098,14 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                     </div>
                   )}
 
-                  {session.pricingType === "deposit" && session.priceKrw > 0 && (
+                  {session.pricingType === "deposit" && activeBasePriceKrw > 0 && (
                     <div className="space-y-2 border-b border-[#E6E5E0] pb-4">
                       <div className="flex items-center justify-between gap-2 text-[12px] tabular-nums">
                         <span className="font-bold text-[#0E0F10]">
                           참가비 0원 · 노쇼 방지 보증금 (수수료 0%)
                         </span>
                         <span className="font-display font-bold text-[#0E0F10]">
-                          {session.priceKrw.toLocaleString("ko-KR")}원 (출석 시 100% 환급)
+                          {activeBasePriceKrw.toLocaleString("ko-KR")}원 (출석 시 100% 환급)
                         </span>
                       </div>
                       <p className="text-[11.5px] text-[#5A5D62]">
@@ -1041,27 +1138,71 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                 </div>
               ) : (
                 <form onSubmit={handleApply} className="divide-y divide-[#E6E5E0]">
-                  {/* 1. Option / Pace Selection */}
+                  {/* 1. Ticket Tier Cards (Class) OR Simple Option / Pace Selection */}
                   <div className="pb-4">
                     <label className="mb-2 block text-[12px] font-semibold text-[#5A5D62]">
-                      참여 그룹 / 옵션 선택
+                      {hasTicketTiers ? "수강권 · 티켓 티어 선택" : "참여 그룹 / 옵션 선택"}
                     </label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {options.map((opt) => (
-                        <button
-                          key={opt}
-                          type="button"
-                          onClick={() => setSelectedOptionDraft(opt)}
-                          className={`rounded-[6px] border px-3.5 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
-                            selectedOption === opt
-                              ? "border-[#0E0F10] bg-[#0E0F10] text-white"
-                              : "border-[#DCDAD3] bg-white text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
-                          }`}
-                        >
-                          {opt}
-                        </button>
-                      ))}
-                    </div>
+                    {hasTicketTiers ? (
+                      <div className="space-y-2">
+                        {ticketTiers.map((tier) => {
+                          const active = selectedOption === tier.name;
+                          return (
+                            <button
+                              key={tier.id}
+                              type="button"
+                              data-testid={`ticket-tier-${tier.id}`}
+                              onClick={() => setSelectedOptionDraft(tier.name)}
+                              className={`w-full rounded-[6px] border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
+                                active
+                                  ? "border-[#0E0F10] bg-[#F5F4F0]"
+                                  : "border-[#DCDAD3] bg-white hover:border-[#0E0F10]"
+                              }`}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="text-[13px] font-bold text-[#0E0F10]">
+                                    {tier.name}
+                                  </p>
+                                  {tier.description && (
+                                    <p className="mt-0.5 text-[11.5px] leading-snug text-[#5A5D62] break-keep">
+                                      {tier.description}
+                                    </p>
+                                  )}
+                                </div>
+                                <div className="shrink-0 text-right tabular-nums">
+                                  <p className="font-display text-[14px] font-extrabold text-[#0E0F10]">
+                                    {tier.priceKrw.toLocaleString("ko-KR")}원
+                                  </p>
+                                  {tier.capacity > 0 && (
+                                    <p className="text-[10.5px] text-[#8E9298]">
+                                      정원 {tier.capacity}명
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap gap-1.5">
+                        {options.map((opt) => (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => setSelectedOptionDraft(opt)}
+                            className={`rounded-[6px] border px-3.5 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
+                              selectedOption === opt
+                                ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                                : "border-[#DCDAD3] bg-white text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
+                            }`}
+                          >
+                            {opt}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {/* 2. Inputs (Custom Question / Emergency Contact) */}
@@ -1097,7 +1238,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                   </div>
 
                   {/* 3. Transparent Payment / Deposit Breakdown */}
-                  {session.pricingType === "paid" && session.priceKrw > 0 && (
+                  {session.pricingType === "paid" && activeBasePriceKrw > 0 && (
                     <div className="py-4 space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#0E0F10]">
@@ -1162,14 +1303,14 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                     </div>
                   )}
 
-                  {session.pricingType === "deposit" && session.priceKrw > 0 && (
+                  {session.pricingType === "deposit" && activeBasePriceKrw > 0 && (
                     <div className="py-4 space-y-3">
                       <div className="flex items-center justify-between gap-2 text-[12px] tabular-nums">
                         <span className="font-bold text-[#0E0F10]">
                           참가비 0원 · 노쇼 방지 보증금
                         </span>
                         <span className="font-display font-bold text-[#0E0F10]">
-                          {session.priceKrw.toLocaleString("ko-KR")}원 (출석 시 100% 환급)
+                          {activeBasePriceKrw.toLocaleString("ko-KR")}원 (출석 시 100% 환급)
                         </span>
                       </div>
                       <p className="text-[11.5px] text-[#5A5D62]">
@@ -1496,6 +1637,171 @@ export function SessionDetailClient({ slug }: { slug: string }) {
               {session.description}
             </p>
 
+            {/* 3-PILLAR TAILORED BLOCKS: CREW / CLASS */}
+            {session.pillar === "crew" && host && (
+              <div
+                data-testid="crew-pillar-summary"
+                className="rounded-[8px] border border-[#E6E5E0] bg-[#F5F4F0] p-5 space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#0E0F10]">
+                    <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
+                    CREW SUMMARY · 소속 크루 안내
+                  </p>
+                  <span className="font-grotesk text-[12px] font-bold tabular-nums text-[#0E0F10]">
+                    정회원 {host.memberCount}명
+                  </span>
+                </div>
+                <div className="grid gap-2 text-[12.5px] text-[#5A5D62] sm:grid-cols-3">
+                  {host.homeRegion && (
+                    <div>
+                      <span className="text-[11px] text-[#8E9298]">주 거점</span>
+                      <p className="font-semibold text-[#0E0F10]">{host.homeRegion}</p>
+                    </div>
+                  )}
+                  {host.regularSchedule && (
+                    <div>
+                      <span className="text-[11px] text-[#8E9298]">정기 일정</span>
+                      <p className="font-semibold tabular-nums text-[#0E0F10]">{host.regularSchedule}</p>
+                    </div>
+                  )}
+                  {host.paceRange && (
+                    <div>
+                      <span className="text-[11px] text-[#8E9298]">페이스 · 레벨</span>
+                      <p className="font-semibold tabular-nums text-[#0E0F10]">{host.paceRange}</p>
+                    </div>
+                  )}
+                </div>
+                <div className="pt-1">
+                  <Link
+                    href={`/@${host.handle}`}
+                    className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-4 py-2 text-[12.5px] font-bold text-white transition-colors hover:bg-[#E8451E]"
+                  >
+                    <Users className="h-3.5 w-3.5" /> 크루 홈 보기 · 정회원 가입 신청{" "}
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </div>
+            )}
+
+            {session.pillar === "class" && (
+              <div data-testid="class-os-sections" className="space-y-4">
+                {host && host.coachCredentials.length > 0 && (
+                  <div className="rounded-[8px] border border-[#E6E5E0] bg-[#F5F4F0] p-5 space-y-3">
+                    <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#0E0F10]">
+                      <Award className="h-3.5 w-3.5 text-[#E8451E]" />
+                      COACH CREDENTIALS · 담당 코치 전문 이력
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {host.coachCredentials.map((cred) => (
+                        <span
+                          key={cred}
+                          className="rounded-[4px] border border-[#DCDAD3] bg-white px-2.5 py-1 text-[12px] font-semibold text-[#0E0F10]"
+                        >
+                          {cred}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {classDetails.targetAudience && (
+                  <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-5 space-y-2">
+                    <p className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#8E9298]">
+                      추천 수강 대상
+                    </p>
+                    <p className="text-[14px] font-semibold leading-relaxed text-[#0E0F10] break-keep">
+                      {classDetails.targetAudience}
+                    </p>
+                  </div>
+                )}
+
+                {classDetails.timeline && classDetails.timeline.length > 0 && (
+                  <div className="overflow-hidden rounded-[8px] border border-[#E6E5E0] bg-white">
+                    <div className="border-b border-[#E6E5E0] bg-[#F5F4F0] px-5 py-3">
+                      <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#0E0F10]">
+                        <Clock className="h-3.5 w-3.5 text-[#5A5D62]" />
+                        CLASS TIMELINE · 수업 진행 타임라인
+                      </p>
+                    </div>
+                    <ol className="divide-y divide-[#E6E5E0]">
+                      {classDetails.timeline.map((step, idx) => (
+                        <li key={`${step.time}-${idx}`} className="flex items-start gap-4 px-5 py-3.5">
+                          <span className="mt-0.5 shrink-0 rounded-[4px] bg-[#0E0F10] px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-white">
+                            {step.time || `STEP ${idx + 1}`}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-[13.5px] font-bold text-[#0E0F10] break-keep">
+                              {step.title}
+                            </p>
+                            {step.detail && (
+                              <p className="mt-0.5 text-[12.5px] leading-relaxed text-[#5A5D62] break-keep">
+                                {step.detail}
+                              </p>
+                            )}
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+
+                {((classDetails.includedItems && classDetails.includedItems.length > 0) ||
+                  (classDetails.bringItems && classDetails.bringItems.length > 0)) && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {classDetails.includedItems && classDetails.includedItems.length > 0 && (
+                      <div className="rounded-[8px] border border-[#E6E5E0] bg-[#F5F4F0]/70 p-4 space-y-2">
+                        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.05em] text-[#0E0F10]">
+                          포함 사항
+                        </p>
+                        <ul className="space-y-1.5 text-[12.5px] text-[#0E0F10]">
+                          {classDetails.includedItems.map((item) => (
+                            <li key={item} className="flex items-start gap-1.5 break-keep">
+                              <span className="mt-0.5 font-bold text-[#E8451E]">✓</span>
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {classDetails.bringItems && classDetails.bringItems.length > 0 && (
+                      <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-4 space-y-2">
+                        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.05em] text-[#5A5D62]">
+                          개인 준비물
+                        </p>
+                        <ul className="space-y-1.5 text-[12.5px] text-[#5A5D62]">
+                          {classDetails.bringItems.map((item) => (
+                            <li key={item} className="flex items-start gap-1.5 break-keep">
+                              <span className="mt-0.5 text-[#0E0F10]">·</span>
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {session.pillar === "event" &&
+              classDetails.bringItems &&
+              classDetails.bringItems.length > 0 && (
+                <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0]/60 p-4 space-y-2">
+                  <p className="text-[11px] font-semibold text-[#5A5D62]">준비물</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {classDetails.bringItems.map((item) => (
+                      <span
+                        key={item}
+                        className="rounded-[4px] border border-[#DCDAD3] bg-white px-2.5 py-1 text-[12px] font-medium text-[#0E0F10]"
+                      >
+                        ✓ {item}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
             {/* Sport Specific Info Grid */}
             <div className="grid gap-2.5 pt-2 sm:grid-cols-2">
               {session.sportMeta.brandName && (
@@ -1594,6 +1900,109 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                 : ""}
             </p>
           </div>
+
+          {/* CLASS VERIFIED ATTENDANCE REVIEWS */}
+          {session.pillar === "class" && host && (
+            <section
+              data-testid="class-reviews-section"
+              className="rounded-[8px] border border-[#E6E5E0] bg-white p-5 space-y-4"
+            >
+              <div className="flex items-center justify-between border-b border-[#E6E5E0] pb-3">
+                <h2 className="font-display text-[17px] font-extrabold tabular-nums text-[#0E0F10]">
+                  수강생 참여 후기 ({classReviews.length})
+                </h2>
+                <span className="font-mono text-[11px] font-semibold text-[#5A5D62]">
+                  VERIFIED REVIEWS
+                </span>
+              </div>
+
+              {classReviews.length === 0 ? (
+                <p className="py-3 text-center text-[13px] text-[#5A5D62]">
+                  첫 수강 후기를 남겨보세요.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {classReviews.map((rev) => (
+                    <div
+                      key={rev.id}
+                      className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0]/60 p-4 space-y-1.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[13px] font-bold text-[#0E0F10]">
+                            {rev.authorName}
+                          </span>
+                          {rev.isVerifiedAttendance && (
+                            <span className="rounded-[4px] border border-[#0E0F10] bg-[#0E0F10] px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                              참여 인증 ✓
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-0.5">
+                          {Array.from({ length: rev.rating }).map((_, idx) => (
+                            <Star
+                              key={idx}
+                              className="h-3 w-3 fill-[#E8451E] text-[#E8451E]"
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      <p className="text-[13px] leading-relaxed text-[#5A5D62] break-keep">
+                        {rev.content}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {hasAttendedThisClass && (
+                <form
+                  onSubmit={(e) => void handleSubmitClassReview(e)}
+                  className="border-t border-[#E6E5E0] pt-4 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <label className="text-[12px] font-bold text-[#0E0F10]">
+                      참여 인증 후기 남기기
+                    </label>
+                    <div className="flex gap-1">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => setReviewRating(n)}
+                          aria-label={`별점 ${n}점`}
+                          className="p-0.5"
+                        >
+                          <Star
+                            className={`h-4 w-4 ${
+                              n <= reviewRating
+                                ? "fill-[#E8451E] text-[#E8451E]"
+                                : "text-[#DCDAD3]"
+                            }`}
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={reviewText}
+                      onChange={(e) => setReviewText(e.target.value)}
+                      placeholder="수업에서 배운 점과 코칭 피드백 소감을 남겨주세요..."
+                      className="flex-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3.5 py-2 text-[13px] text-[#0E0F10] placeholder:text-[#8E9298] focus:border-[#0E0F10] focus:bg-white focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      className="shrink-0 rounded-[6px] bg-[#0E0F10] px-4 py-2 text-[12.5px] font-bold text-white transition-colors hover:bg-[#E8451E]"
+                    >
+                      등록
+                    </button>
+                  </div>
+                </form>
+              )}
+            </section>
+          )}
         </div>
       </div>
 

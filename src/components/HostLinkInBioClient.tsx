@@ -516,6 +516,14 @@ export function HostLinkInBioClient({ handle }: { handle: string }) {
                   {SPORT_META_CONFIG[sp].label}
                 </span>
               ))}
+              {host.coachCredentials.map((cred) => (
+                <span
+                  key={cred}
+                  className="rounded-[4px] border border-[#DCDAD3] bg-white px-2.5 py-0.5 text-[11.5px] font-semibold text-[#0E0F10]"
+                >
+                  {cred}
+                </span>
+              ))}
             </div>
           </div>
         </div>
@@ -585,9 +593,16 @@ export function HostLinkInBioClient({ handle }: { handle: string }) {
               className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0]/60 p-4"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[13px] font-bold text-[#0E0F10]">
-                  {rev.authorName}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[13px] font-bold text-[#0E0F10]">
+                    {rev.authorName}
+                  </span>
+                  {rev.isVerifiedAttendance && (
+                    <span className="rounded-[4px] border border-[#0E0F10] bg-[#0E0F10] px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                      참여 인증 ✓
+                    </span>
+                  )}
+                </div>
                 <div className="flex items-center gap-0.5">
                   {Array.from({ length: rev.rating }).map((_, idx) => (
                     <Star

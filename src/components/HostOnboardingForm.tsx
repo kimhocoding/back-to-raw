@@ -107,6 +107,9 @@ export function HostOnboardingForm({
   const [memberJoinQuestion, setMemberJoinQuestion] = useState(
     initialProfile?.memberJoinQuestion ?? ""
   );
+  const [coachCredentialsText, setCoachCredentialsText] = useState(
+    (initialProfile?.coachCredentials ?? []).join(", ")
+  );
   const [crewChatUrlDraft, setCrewChatUrlDraft] = useState<string | null>(null);
   const crewChatUrl =
     crewChatUrlDraft ??
@@ -199,6 +202,11 @@ export function HostOnboardingForm({
       return;
     }
 
+    const parsedCredentials = coachCredentialsText
+      .split(/[,\n]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
     setSubmitting(true);
     if (mode === "create") {
       const res = await createHostProfile({
@@ -216,6 +224,7 @@ export function HostOnboardingForm({
         paceRange: paceRange.trim(),
         isRecruitingMembers,
         memberJoinQuestion: memberJoinQuestion.trim(),
+        coachCredentials: parsedCredentials,
         crewChatUrl: crewChatUrl.trim(),
       });
       setSubmitting(false);
@@ -240,6 +249,7 @@ export function HostOnboardingForm({
         paceRange: paceRange.trim(),
         isRecruitingMembers,
         memberJoinQuestion: memberJoinQuestion.trim(),
+        coachCredentials: parsedCredentials,
         crewChatUrl: crewChatUrl.trim(),
       });
       setSubmitting(false);
@@ -627,6 +637,20 @@ export function HostOnboardingForm({
               value={memberJoinQuestion}
               onChange={(e) => setMemberJoinQuestion(e.target.value)}
               placeholder="예: 평소 10K 페이스와 크루 참여 목표를 알려주세요"
+              className={inputCls}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-[12.5px] font-bold text-[#0E0F10]">
+              코치 자격 · 주요 이력{" "}
+              <span className="font-normal text-[#8E9298]">(클래스 상세에 표시 · 쉼표 구분)</span>
+            </label>
+            <input
+              type="text"
+              value={coachCredentialsText}
+              onChange={(e) => setCoachCredentialsText(e.target.value)}
+              placeholder="예: 페도티스트 3급, 풀코스 2:48, 슈피팅 2,000명+"
               className={inputCls}
             />
           </div>

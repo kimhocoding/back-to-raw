@@ -30,7 +30,7 @@ export default function TermsPage() {
           서비스 이용약관
         </h1>
         <p className="mt-2 font-grotesk text-[12.5px] tabular-nums text-[#8E9298]">
-          시행일: 2026년 12월 19일 · 운영사: {BUSINESS_INFO.name}
+          시행일: 2026년 12월 19일 · 운영사: {BUSINESS_INFO.name} ({BUSINESS_INFO.serviceName})
         </p>
       </header>
 
@@ -40,7 +40,7 @@ export default function TermsPage() {
             제1조 (목적 및 통신판매중개자의 지위)
           </h2>
           <p className="text-[#5A5D62]">
-            1. 본 약관은 {BUSINESS_INFO.name}(이하 &ldquo;회사&rdquo;)가 운영하는 Back to Raw 웹 플랫폼(이하 &ldquo;서비스&rdquo;)을 통해 호스트와 게스트 간 오프라인 스포츠·아웃도어 세션(이벤트·클래스·크루)을 개설, 신청, 결제 및 출석 관리함에 있어 회사와 회원 간의 권리, 의무 및 책임사항을 규정합니다.
+            1. 본 약관은 {BUSINESS_INFO.name}(서비스명: {BUSINESS_INFO.serviceName}, 이하 &ldquo;회사&rdquo;)가 운영하는 Back to Raw 웹 플랫폼(이하 &ldquo;서비스&rdquo;)을 통해 호스트와 게스트 간 오프라인 스포츠·아웃도어 세션(이벤트·클래스·크루)을 개설, 신청, 결제 및 출석 관리함에 있어 회사와 회원 간의 권리, 의무 및 책임사항을 규정합니다.
           </p>
           <p className="text-[#5A5D62]">
             2. 회사는 통신판매중개자이며 통신판매의 당사자가 아닙니다. 개별 세션의 기획, 진행, 현장 안전 관리 및 환불 정책 이행에 관한 책임은 해당 세션을 개설한 호스트에게 있습니다.
@@ -91,7 +91,8 @@ export default function TermsPage() {
             <Link href="/refund-policy" className="font-bold text-[#0E0F10] underline underline-offset-2 hover:text-[#E8451E]">
               취소 및 환불 규정
             </Link>
-            과 전자상거래 등에서의 소비자보호에 관한 법률을 따릅니다. 서비스 이용 관련 문의는 고객센터({BUSINESS_INFO.supportEmail})를 통해 접수할 수 있습니다.
+            과 전자상거래 등에서의 소비자보호에 관한 법률을 따릅니다. 서비스 이용 관련 문의는 고객센터({BUSINESS_INFO.supportEmail}
+            {BUSINESS_INFO.supportPhone ? ` · ${BUSINESS_INFO.supportPhone}` : ""})를 통해 접수할 수 있습니다.
           </p>
         </section>
       </article>
