@@ -49,6 +49,7 @@ import {
   formatPriceSubtext,
   formatSessionDate,
   formatTimeOnly,
+  getEffectiveSessionStart,
   getStatusLabel,
   isCancelDeadlinePassed,
 } from "@/lib/format";
@@ -137,6 +138,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
   const [applying, setApplying] = useState(false);
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewText, setReviewText] = useState("");
+  const [mountNowMs] = useState<number>(() => Date.now());
   const { pgActive, pgReviewBypass, pgEnabledByEnv } = usePgStatus();
 
   const selectedOption =
@@ -248,9 +250,20 @@ export function SessionDetailClient({ slug }: { slug: string }) {
       )
   );
 
-  const startDateObj = new Date(session.startsAt);
+  const effectiveStartsAt = getEffectiveSessionStart(session, mountNowMs);
+  const startDateObj = new Date(effectiveStartsAt);
   const monthLabel = `${startDateObj.getMonth() + 1}월`;
   const dayNum = startDateObj.getDate();
+
+  const hasMultiOccurrences =
+    session.scheduleType === "regular" || occurrences.length > 0;
+  const hasDayTimeline =
+    !hasMultiOccurrences &&
+    Boolean(classDetails.timeline && classDetails.timeline.length > 0);
+  const hasStructuredItems = Boolean(
+    (classDetails.includedItems && classDetails.includedItems.length > 0) ||
+      (classDetails.bringItems && classDetails.bringItems.length > 0)
+  );
 
   const isBeginnerFriendly =
     session.sportMeta.difficulty === "입문" ||
@@ -269,7 +282,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
         ? `👉 공유 링크 신청 (공유 우대 7%): ${shareUrl}`
         : `👉 5초 만에 참여 신청: ${shareUrl}`;
     const inviteText = `[Back to Raw] 같이 뛸래요? 🔥\n${session.title}\n📅 ${formatSessionDate(
-      session.startsAt
+      effectiveStartsAt
     )} · 📍 ${session.locationName}\n${ctaLine}`;
     navigator.clipboard?.writeText(inviteText);
     showToast("친구 초대 문구와 공유 링크가 복사되었습니다! 카톡에 바로 붙여넣으세요.", "volt");
@@ -711,10 +724,10 @@ export function SessionDetailClient({ slug }: { slug: string }) {
               </div>
               <div className="min-w-0">
                 <p className="text-[14px] font-bold tabular-nums text-[#0E0F10]">
-                  {formatSessionDate(session.startsAt)}
+                  {formatSessionDate(effectiveStartsAt)}
                 </p>
                 <p className="text-[13px] tabular-nums text-[#5A5D62]">
-                  {formatTimeOnly(session.startsAt)} 시작 · 약 {session.durationMin}분 소요
+                  {formatTimeOnly(effectiveStartsAt)} 시작 · 약 {session.durationMin}분 소요
                   {session.recurrenceLabel ? ` · ${session.recurrenceLabel}` : ""}
                 </p>
               </div>
@@ -810,6 +823,18 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                   PG REVIEW PREVIEW MODE
                 </span>
                 <span className="text-white/70">TOSS TEST FLOW ACTIVE</span>
+              </div>
+            )}
+            {session.pillar === "class" && host?.coachCredentials?.[0] && (
+              <div
+                data-testid="registration-coach-credential"
+                className="flex items-center gap-1.5 border-b border-[#E6E5E0] bg-white px-5 py-2 text-[11.5px] font-medium text-[#5A5D62]"
+              >
+                <Award className="h-3.5 w-3.5 shrink-0 text-[#E8451E]" />
+                <span className="truncate">
+                  <strong className="font-semibold text-[#0E0F10]">{host.name}</strong> ·{" "}
+                  {host.coachCredentials[0]}
+                </span>
               </div>
             )}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E5E0] bg-[#F5F4F0] px-5 py-3.5">
@@ -1456,14 +1481,17 @@ export function SessionDetailClient({ slug }: { slug: string }) {
             </div>
           )}
 
-          {/* REGULAR COURSE BOX: WEEKLY CURRICULUM & SCHEDULE + FLASH SUB-EVENTS */}
-          {session.scheduleType === "regular" && (
+          {/* UNIFIED SCHEDULE BLOCK: MULTI-OCCURRENCE SCHEDULE + FLASH SUB-EVENTS */}
+          {hasMultiOccurrences && (
             <div className="space-y-4">
-              <div className="overflow-hidden rounded-[8px] border border-[#E6E5E0] bg-white">
+              <div
+                data-testid="unified-occurrence-schedule"
+                className="overflow-hidden rounded-[8px] border border-[#E6E5E0] bg-white"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E5E0] bg-[#F5F4F0] px-5 py-3.5">
                   <div>
                     <span className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[#0E0F10]">
-                      <Repeat className="h-3.5 w-3.5 text-[#5A5D62]" /> 정기 코스 커리큘럼 & 회차별 일정
+                      <Repeat className="h-3.5 w-3.5 text-[#5A5D62]" /> 회차별 일정
                     </span>
                     {session.recurrenceLabel && (
                       <p className="mt-0.5 text-[11.5px] tabular-nums text-[#5A5D62]">
@@ -1550,6 +1578,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
               </div>
 
               {/* Linked Flash Sub-Events (번개 모임) Box */}
+              {session.scheduleType === "regular" && (
               <div className="overflow-hidden rounded-[8px] border border-[#E6E5E0] bg-white">
                 <div className="flex items-center justify-between gap-2 border-b border-[#E6E5E0] bg-[#F5F4F0] px-5 py-3.5">
                   <div>
@@ -1625,6 +1654,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                   )}
                 </div>
               </div>
+              )}
             </div>
           )}
 
@@ -1716,12 +1746,15 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                   </div>
                 )}
 
-                {classDetails.timeline && classDetails.timeline.length > 0 && (
-                  <div className="overflow-hidden rounded-[8px] border border-[#E6E5E0] bg-white">
+                {hasDayTimeline && classDetails.timeline && (
+                  <div
+                    data-testid="unified-day-timeline"
+                    className="overflow-hidden rounded-[8px] border border-[#E6E5E0] bg-white"
+                  >
                     <div className="border-b border-[#E6E5E0] bg-[#F5F4F0] px-5 py-3">
-                      <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#0E0F10]">
+                      <p className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[#0E0F10]">
                         <Clock className="h-3.5 w-3.5 text-[#5A5D62]" />
-                        CLASS TIMELINE · 수업 진행 타임라인
+                        당일 진행 순서
                       </p>
                     </div>
                     <ol className="divide-y divide-[#E6E5E0]">
@@ -1867,7 +1900,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                   </p>
                 </div>
               )}
-              {session.sportMeta.equipmentNote && (
+              {session.sportMeta.equipmentNote && !hasStructuredItems && (
                 <div className="sm:col-span-2 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0]/55 p-3.5">
                   <p className="text-[11px] font-medium text-[#8E9298]">시설 · 준비물</p>
                   <p className="mt-1 text-[13px] font-medium leading-relaxed text-[#0E0F10]">

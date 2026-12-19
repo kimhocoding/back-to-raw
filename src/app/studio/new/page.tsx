@@ -7,6 +7,9 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  ChevronDown,
+  ChevronUp,
+  Clock,
   ShieldCheck,
   Lock,
   Image as ImageIcon,
@@ -116,6 +119,7 @@ export default function NewSessionPage() {
   );
   const [openchatUrl, setOpenchatUrl] = useState("https://open.kakao.com/o/gBackToRaw");
   const [exactMeetingNote, setExactMeetingNote] = useState("");
+  const [waiverText, setWaiverText] = useState(DEFAULT_WAIVER_TEXT);
   const [targetAudience, setTargetAudience] = useState("");
   const [timelineSteps, setTimelineSteps] = useState<ClassTimelineStep[]>([
     { time: "00:00", title: "오프닝 · 워밍업 & 자세 체크", detail: "관절 가동성 활성화 및 오늘 목표 안내" },
@@ -126,6 +130,9 @@ export default function NewSessionPage() {
     "코치 1:1 피드백 리포트, 현장 보급"
   );
   const [bringItemsText, setBringItemsText] = useState("운동화, 개인 물통, 편한 운동복");
+  const [useMultiTiers, setUseMultiTiers] = useState(false);
+  const [showDetailAccordion, setShowDetailAccordion] = useState(false);
+  const [showAdvancedAccordion, setShowAdvancedAccordion] = useState(false);
   const [ticketTiers, setTicketTiers] = useState<TicketTier[]>([
     {
       id: "tier-single",
@@ -188,6 +195,7 @@ export default function NewSessionPage() {
     if (past.bankAccountNotice) setBankAccountNotice(past.bankAccountNotice);
     if (past.openchatUrl) setOpenchatUrl(past.openchatUrl);
     if (past.exactMeetingNote) setExactMeetingNote(past.exactMeetingNote);
+    if (past.waiverText) setWaiverText(past.waiverText);
     if (past.cancelDeadlineHours !== undefined)
       setCancelDeadlineHours(past.cancelDeadlineHours);
     if (past.classDetails?.targetAudience)
@@ -198,12 +206,29 @@ export default function NewSessionPage() {
       setIncludedItemsText(past.classDetails.includedItems.join(", "));
     if (past.classDetails?.bringItems?.length)
       setBringItemsText(past.classDetails.bringItems.join(", "));
-    if (past.ticketTiers?.length) setTicketTiers(past.ticketTiers);
+    if (past.ticketTiers?.length) {
+      setTicketTiers(past.ticketTiers);
+      setUseMultiTiers(true);
+    } else {
+      setUseMultiTiers(false);
+    }
+    const hasDetailData = Boolean(
+      past.scheduleType === "regular" ||
+        past.classDetails?.targetAudience ||
+        past.classDetails?.timeline?.length ||
+        past.classDetails?.includedItems?.length ||
+        past.classDetails?.bringItems?.length
+    );
+    if (hasDetailData) setShowDetailAccordion(true);
+    if (past.customQuestionLabel || past.openchatUrl || past.exactMeetingNote) {
+      setShowAdvancedAccordion(true);
+    }
     showToast(`"${past.title}" 설정을 1클릭 불러왔습니다! 날짜만 확인해 주세요.`, "volt");
   };
 
   const handlePillarChange = (next: SessionPillar) => {
     setPillar(next);
+    setUseMultiTiers(false);
     if (next === "event") {
       setScheduleType("short");
       setVisibility("public");
@@ -312,14 +337,17 @@ export default function NewSessionPage() {
         }))
         .filter((st) => st.title.length > 0);
       const cleanedTiers: TicketTier[] =
-        pillar === "class"
+        pillar === "class" &&
+        effectivePricingType === "paid" &&
+        pgActive &&
+        useMultiTiers
           ? ticketTiers
               .filter((t) => t.name.trim().length > 0)
               .map((t, idx) => ({
                 ...t,
                 id: t.id || `tier-${idx + 1}`,
                 name: t.name.trim(),
-                priceKrw: effectivePricingType === "free" ? 0 : Math.max(0, Number(t.priceKrw) || 0),
+                priceKrw: Math.max(0, Number(t.priceKrw) || 0),
                 capacity: Math.max(1, Number(t.capacity) || capacity),
               }))
           : [];
@@ -355,7 +383,7 @@ export default function NewSessionPage() {
           pillar === "class"
             ? {
                 targetAudience: targetAudience.trim() || undefined,
-                timeline: cleanedTimeline,
+                timeline: effectiveScheduleType === "short" ? cleanedTimeline : [],
                 includedItems: parsedIncludedItems,
                 bringItems: parsedBringItems,
               }
@@ -377,7 +405,7 @@ export default function NewSessionPage() {
         durationMin,
         capacity,
         allowWaitlist: true,
-        waiverText: DEFAULT_WAIVER_TEXT,
+        waiverText: waiverText.trim() || DEFAULT_WAIVER_TEXT,
         sportMeta: {
           paceGroups,
           distanceKm:
@@ -540,7 +568,13 @@ export default function NewSessionPage() {
                   {PILLAR_CONFIG[pillar].label} · {SPORT_META_CONFIG[sportCategory].label}
                 </span>
                 <span className="font-display font-extrabold tabular-nums text-[#0E0F10]">
-                  {formatPriceLabel(pricingType, priceKrw)}
+                  {pillar === "class" &&
+                  pricingType === "paid" &&
+                  pgActive &&
+                  useMultiTiers &&
+                  ticketTiers.length > 0
+                    ? `${Math.min(...ticketTiers.map((t) => Number(t.priceKrw) || 0)).toLocaleString("ko-KR")}원~`
+                    : formatPriceLabel(pricingType, priceKrw)}
                 </span>
               </div>
             </div>
@@ -663,7 +697,7 @@ export default function NewSessionPage() {
                 <div>
                   <p className="text-[12px] font-bold text-[#0E0F10]">2. 단기 / 정기 코스 구분</p>
                   <p className="text-[11.5px] text-[#5A5D62]">
-                    정기 선택 시 주차별 커리큘럼 · 회차별 출석부 · 번개 모임 개설이 활성화됩니다.
+                    정기 선택 시 회차별 일정 · 회차별 출석부 · 번개 모임 개설이 활성화됩니다.
                   </p>
                 </div>
                 <div className="inline-flex shrink-0 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-1">
@@ -845,359 +879,7 @@ export default function NewSessionPage() {
             </div>
           </div>
 
-          {/* CLASS OS BUILDER: Target Audience, Timeline, Included/Bring & Multi Ticket Tiers */}
-          {pillar === "class" && (
-            <div
-              data-testid="class-builder-section"
-              className="rounded-[8px] border border-[#E6E5E0] bg-white p-5 space-y-5"
-            >
-              <div>
-                <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#0E0F10]">
-                  <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
-                  CLASS OS · 클래스 커리큘럼 & 수강권 구성
-                </p>
-                <p className="mt-1 text-[12px] text-[#5A5D62]">
-                  추천 대상, 수업 타임라인, 다중 수강권 티어를 입력하면 클래스 상세페이지에 전문 코칭 레이아웃으로 자동 반영됩니다.
-                </p>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
-                  추천 수강 대상
-                </label>
-                <input
-                  type="text"
-                  value={targetAudience}
-                  onChange={(e) => setTargetAudience(e.target.value)}
-                  placeholder="예: 10K 55분 이하로 달릴 수 있으며 다운힐·업힐 주법을 배우고 싶은 러너"
-                  className={inputCls}
-                />
-              </div>
-
-              <div className="space-y-2.5 border-t border-[#E6E5E0] pt-4">
-                <div className="flex items-center justify-between">
-                  <p className="text-[12px] font-bold text-[#0E0F10]">수업 진행 타임라인</p>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setTimelineSteps((prev) => [
-                        ...prev,
-                        { time: "", title: "", detail: "" },
-                      ])
-                    }
-                    className="inline-flex items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-2.5 py-1 text-[11.5px] font-semibold text-[#0E0F10] hover:border-[#0E0F10]"
-                  >
-                    <Plus className="h-3 w-3" /> 단계 추가
-                  </button>
-                </div>
-                <div className="space-y-2">
-                  {timelineSteps.map((step, idx) => (
-                    <div
-                      key={idx}
-                      className="grid gap-2 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0]/60 p-3 sm:grid-cols-12"
-                    >
-                      <input
-                        type="text"
-                        value={step.time}
-                        onChange={(e) =>
-                          setTimelineSteps((prev) =>
-                            prev.map((item, i) =>
-                              i === idx ? { ...item, time: e.target.value } : item
-                            )
-                          )
-                        }
-                        placeholder="10:00"
-                        className="sm:col-span-2 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1.5 font-mono text-[12px] text-[#0E0F10]"
-                      />
-                      <input
-                        type="text"
-                        value={step.title}
-                        onChange={(e) =>
-                          setTimelineSteps((prev) =>
-                            prev.map((item, i) =>
-                              i === idx ? { ...item, title: e.target.value } : item
-                            )
-                          )
-                        }
-                        placeholder="단계명 (예: 워밍업 & 폼 체크)"
-                        className="sm:col-span-4 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#0E0F10]"
-                      />
-                      <div className="sm:col-span-6 flex items-center gap-1.5">
-                        <input
-                          type="text"
-                          value={step.detail ?? ""}
-                          onChange={(e) =>
-                            setTimelineSteps((prev) =>
-                              prev.map((item, i) =>
-                                i === idx ? { ...item, detail: e.target.value } : item
-                              )
-                            )
-                          }
-                          placeholder="세부 설명"
-                          className="flex-1 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1.5 text-[12px] text-[#5A5D62]"
-                        />
-                        {timelineSteps.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setTimelineSteps((prev) => prev.filter((_, i) => i !== idx))
-                            }
-                            aria-label="단계 삭제"
-                            className="rounded-[6px] p-1.5 text-[#8E9298] hover:text-[#E8451E]"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2 border-t border-[#E6E5E0] pt-4">
-                <div>
-                  <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
-                    포함 사항 (쉼표 구분)
-                  </label>
-                  <input
-                    type="text"
-                    value={includedItemsText}
-                    onChange={(e) => setIncludedItemsText(e.target.value)}
-                    placeholder="예: 1:1 영상 피드백, 보급 스틱, 샤워실"
-                    className={inputCls}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
-                    개인 준비물 (쉼표 구분)
-                  </label>
-                  <input
-                    type="text"
-                    value={bringItemsText}
-                    onChange={(e) => setBringItemsText(e.target.value)}
-                    placeholder="예: 러닝화, 물 500ml, 여벌 옷"
-                    className={inputCls}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2.5 border-t border-[#E6E5E0] pt-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-[12px] font-bold text-[#0E0F10]">
-                      다중 티켓 티어 설정 (1회 체험권 · 4주 패키지 · 얼리버드 등)
-                    </p>
-                    <p className="text-[11px] text-[#5A5D62]">
-                      {pgActive
-                        ? "티어별 가격과 정원은 서버에서 직접 검증되어 7%/10% 투명 결제에 반영됩니다."
-                        : "PG 심사 대기 중에는 티어 구성을 미리 설계해 둘 수 있으며, 개설 시 무료(0원)로 안전 저장됩니다."}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setTicketTiers((prev) => [
-                        ...prev,
-                        {
-                          id: `tier-${Date.now()}`,
-                          name: `${prev.length + 1}번 수강권`,
-                          priceKrw: pgActive ? 35000 : 0,
-                          capacity: 8,
-                          description: "",
-                          sessionsCount: 1,
-                        },
-                      ])
-                    }
-                    className="inline-flex shrink-0 items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-2.5 py-1 text-[11.5px] font-semibold text-[#0E0F10] hover:border-[#0E0F10]"
-                  >
-                    <Plus className="h-3 w-3" /> 티어 추가
-                  </button>
-                </div>
-
-                <div className="space-y-2">
-                  {ticketTiers.map((tier, idx) => (
-                    <div
-                      key={tier.id}
-                      className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0]/60 p-3 space-y-2"
-                    >
-                      <div className="grid gap-2 sm:grid-cols-12">
-                        <input
-                          type="text"
-                          value={tier.name}
-                          onChange={(e) =>
-                            setTicketTiers((prev) =>
-                              prev.map((item, i) =>
-                                i === idx ? { ...item, name: e.target.value } : item
-                              )
-                            )
-                          }
-                          placeholder="티어명 (예: 4주 정규 패키지)"
-                          className="sm:col-span-5 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#0E0F10]"
-                        />
-                        <input
-                          type="number"
-                          step={1000}
-                          min={0}
-                          disabled={!pgActive}
-                          value={pgActive ? tier.priceKrw : 0}
-                          onChange={(e) =>
-                            setTicketTiers((prev) =>
-                              prev.map((item, i) =>
-                                i === idx
-                                  ? { ...item, priceKrw: Number(e.target.value) }
-                                  : item
-                              )
-                            )
-                          }
-                          placeholder="가격(원)"
-                          className="sm:col-span-3 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1.5 text-[12px] tabular-nums text-[#0E0F10] disabled:bg-[#F5F4F0] disabled:text-[#8E9298]"
-                        />
-                        <div className="sm:col-span-4 flex items-center gap-1.5">
-                          <input
-                            type="number"
-                            min={1}
-                            value={tier.capacity}
-                            onChange={(e) =>
-                              setTicketTiers((prev) =>
-                                prev.map((item, i) =>
-                                  i === idx
-                                    ? { ...item, capacity: Number(e.target.value) }
-                                    : item
-                                )
-                              )
-                            }
-                            placeholder="정원"
-                            className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1.5 text-[12px] tabular-nums text-[#0E0F10]"
-                          />
-                          {ticketTiers.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setTicketTiers((prev) => prev.filter((_, i) => i !== idx))
-                              }
-                              aria-label="티어 삭제"
-                              className="rounded-[6px] p-1.5 text-[#8E9298] hover:text-[#E8451E]"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                      <input
-                        type="text"
-                        value={tier.description ?? ""}
-                        onChange={(e) =>
-                          setTicketTiers((prev) =>
-                            prev.map((item, i) =>
-                              i === idx ? { ...item, description: e.target.value } : item
-                            )
-                          )
-                        }
-                        placeholder="티어 혜택 요약 (예: 4회 수강 + 1:1 영상 피드백 포함)"
-                        className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1.5 text-[12px] text-[#5A5D62]"
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Event-Only Quick Bring Items */}
-          {pillar === "event" && (
-            <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-5">
-              <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
-                준비물 (선택 · 쉼표 구분)
-              </label>
-              <input
-                type="text"
-                value={bringItemsText}
-                onChange={(e) => setBringItemsText(e.target.value)}
-                placeholder="예: 러닝화, 개인 물통, 편한 운동복"
-                className={inputCls}
-              />
-            </div>
-          )}
-
-          {/* Regular Course Weekly Curriculum Builder (Crew & Regular Class Only) */}
-          {pillar !== "event" && scheduleType === "regular" && (
-            <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-5 space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <p className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#0E0F10]">
-                    <Repeat className="h-4 w-4 text-[#5A5D62]" /> 정기 코스 주차별 커리큘럼 & 일정
-                  </p>
-                  <p className="text-[11.5px] text-[#5A5D62]">
-                    개설 후 관리 콘솔에서 회차별 출석 체크와 번개 모임 추가가 가능합니다.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurriculum((prev) => [
-                      ...prev,
-                      {
-                        title: `${prev.length + 1}주차 · 정기 세션`,
-                        offsetDays: prev.length * 7,
-                      },
-                    ])
-                  }
-                  className="inline-flex shrink-0 items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-1.5 text-[11.5px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
-                >
-                  <Plus className="h-3 w-3" /> 회차 추가
-                </button>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-[11.5px] font-semibold text-[#5A5D62]">
-                  정기 일정 요약 라벨
-                </label>
-                <input
-                  type="text"
-                  value={recurrenceLabel}
-                  onChange={(e) => setRecurrenceLabel(e.target.value)}
-                  placeholder="예: 총 4주 · 매주 토 10:00 / 매주 목 20:00"
-                  className={inputCls}
-                />
-              </div>
-
-              <div className="space-y-2">
-                {curriculum.map((row, idx) => (
-                  <div key={idx} className="flex items-center gap-2">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] bg-[#0E0F10] font-grotesk text-[11px] font-bold tabular-nums text-white">
-                      W{idx + 1}
-                    </span>
-                    <input
-                      type="text"
-                      value={row.title}
-                      onChange={(e) =>
-                        setCurriculum((prev) =>
-                          prev.map((item, i) =>
-                            i === idx ? { ...item, title: e.target.value } : item
-                          )
-                        )
-                      }
-                      className="flex-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[12.5px] text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
-                    />
-                    {curriculum.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setCurriculum((prev) => prev.filter((_, i) => i !== idx))
-                        }
-                        className="rounded-[6px] p-1.5 text-[#8E9298] transition-colors hover:bg-[#E8451E]/[0.08] hover:text-[#E8451E]"
-                        aria-label="회차 삭제"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Event Options (Visibility + 2-Choice Approval + 3-Choice Pricing) */}
+          {/* Event Options (Visibility + 2-Choice Approval + 3-Choice Pricing + Multi-Tier inside Paid Class) */}
           <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-5 space-y-5">
             <p className="text-[13.5px] font-bold text-[#0E0F10]">모집 방식 · 참가비 설정</p>
 
@@ -1340,9 +1022,15 @@ export default function NewSessionPage() {
                           return;
                         }
                         setPricingType(p.id);
-                        if (p.id === "free") setPriceKrw(0);
-                        else if (p.id === "deposit" && priceKrw === 0) setPriceKrw(5000);
-                        else if (p.id === "paid" && priceKrw === 0) setPriceKrw(30000);
+                        if (p.id === "free") {
+                          setPriceKrw(0);
+                          setUseMultiTiers(false);
+                        } else if (p.id === "deposit") {
+                          setUseMultiTiers(false);
+                          if (priceKrw === 0) setPriceKrw(5000);
+                        } else if (p.id === "paid" && priceKrw === 0) {
+                          setPriceKrw(30000);
+                        }
                       }}
                       className={`inline-flex items-center justify-center gap-1.5 rounded-[6px] border py-2.5 text-[12.5px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
                         lockedByPg
@@ -1377,66 +1065,240 @@ export default function NewSessionPage() {
             </div>
 
             {pgActive && (pricingType === "deposit" || pricingType === "paid") && (
-              <div className="space-y-3">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
-                      금액 (원)
-                    </label>
-                    <input
-                      type="number"
-                      step={1000}
-                      value={priceKrw}
-                      onChange={(e) => setPriceKrw(Number(e.target.value))}
-                      className={`${inputCls} tabular-nums`}
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
-                      정산·계좌이체 안내
-                    </label>
-                    <input
-                      type="text"
-                      value={bankAccountNotice}
-                      onChange={(e) => setBankAccountNotice(e.target.value)}
-                      className={inputCls}
-                    />
-                  </div>
-                </div>
-
-                {/* Fixed Guest-Paid Model Summary & Real-time Preview (Paid Sessions Only) */}
-                {pricingType === "paid" && (
-                  <div className="space-y-2.5 border-t border-[#E6E5E0] pt-3.5">
-                    <p className="text-[12px] font-semibold text-[#5A5D62]">
-                      <strong className="font-bold text-[#0E0F10]">
-                        호스트 티켓가 100% 정산
-                      </strong>{" "}
-                      · 플랫폼 수수료 게스트 부담 (공유 링크 7% / 플랫폼 탐색 10%)
-                    </p>
-
-                    {priceKrw > 0 && (() => {
-                      const hostRefFee = calculateGuestFee("paid", priceKrw, "host_link");
-                      const discoverFee = calculateGuestFee("paid", priceKrw, "discover");
-                      return (
-                        <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] px-3.5 py-2.5 text-[11.5px] tabular-nums space-y-1 text-[#5A5D62]">
-                          <div className="flex items-center justify-between gap-2">
-                            <span>게스트 예상 결제액 (공유 링크 7% / 탐색 10%)</span>
-                            <span className="font-grotesk font-bold text-[#0E0F10]">
-                              {hostRefFee.totalKrw.toLocaleString("ko-KR")}원 /{" "}
-                              {discoverFee.totalKrw.toLocaleString("ko-KR")}원
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span>호스트 1인당 예상 정산액</span>
-                            <span className="font-grotesk font-bold text-[#0E0F10]">
-                              {priceKrw.toLocaleString("ko-KR")}원 (100% 정산)
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })()}
+              <div className="space-y-4">
+                {/* Single Price vs Multi Ticket Tiers Toggle (Paid Class + Active PG Only) */}
+                {pillar === "class" && pricingType === "paid" && (
+                  <div className="flex flex-col gap-2 border-t border-[#E6E5E0] pt-3.5 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-[12px] font-bold text-[#0E0F10]">수강권 가격 구성</p>
+                      <p className="text-[11px] text-[#5A5D62]">
+                        1회 체험권 · 4주 정규 패키지 등 여러 수강권을 제공하려면 다중 티어를 선택하세요.
+                      </p>
+                    </div>
+                    <div className="inline-flex shrink-0 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-1">
+                      <button
+                        type="button"
+                        data-testid="pricing-mode-single"
+                        onClick={() => setUseMultiTiers(false)}
+                        className={`rounded-[4px] px-3 py-1.5 text-[11.5px] font-semibold transition-colors ${
+                          !useMultiTiers
+                            ? "bg-[#0E0F10] text-white"
+                            : "text-[#5A5D62] hover:text-[#0E0F10]"
+                        }`}
+                      >
+                        단일 가격
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="pricing-mode-tiers"
+                        onClick={() => setUseMultiTiers(true)}
+                        className={`rounded-[4px] px-3 py-1.5 text-[11.5px] font-semibold transition-colors ${
+                          useMultiTiers
+                            ? "bg-[#0E0F10] text-white"
+                            : "text-[#5A5D62] hover:text-[#0E0F10]"
+                        }`}
+                      >
+                        다중 티켓 티어
+                      </button>
+                    </div>
                   </div>
                 )}
+
+                {pillar === "class" && pricingType === "paid" && useMultiTiers ? (
+                  <div data-testid="ticket-tiers-editor" className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[12px] font-bold text-[#0E0F10]">
+                        다중 티켓 티어 (1회 체험권 · 패키지 · 얼리버드 등)
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTicketTiers((prev) => [
+                            ...prev,
+                            {
+                              id: `tier-${Date.now()}`,
+                              name: `${prev.length + 1}번 수강권`,
+                              priceKrw: 35000,
+                              capacity: 8,
+                              description: "",
+                              sessionsCount: 1,
+                            },
+                          ])
+                        }
+                        className="inline-flex shrink-0 items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-2.5 py-1 text-[11.5px] font-semibold text-[#0E0F10] hover:border-[#0E0F10]"
+                      >
+                        <Plus className="h-3 w-3" /> 티어 추가
+                      </button>
+                    </div>
+
+                    <div className="space-y-2">
+                      {ticketTiers.map((tier, idx) => (
+                        <div
+                          key={tier.id}
+                          className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0]/60 p-3 space-y-2"
+                        >
+                          <div className="grid gap-2 sm:grid-cols-12">
+                            <input
+                              type="text"
+                              value={tier.name}
+                              onChange={(e) =>
+                                setTicketTiers((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx ? { ...item, name: e.target.value } : item
+                                  )
+                                )
+                              }
+                              placeholder="티어명 (예: 4주 정규 패키지)"
+                              className="sm:col-span-5 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#0E0F10]"
+                            />
+                            <input
+                              type="number"
+                              step={1000}
+                              min={0}
+                              value={tier.priceKrw}
+                              onChange={(e) =>
+                                setTicketTiers((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx
+                                      ? { ...item, priceKrw: Number(e.target.value) }
+                                      : item
+                                  )
+                                )
+                              }
+                              placeholder="가격(원)"
+                              className="sm:col-span-3 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1.5 text-[12px] tabular-nums text-[#0E0F10]"
+                            />
+                            <div className="sm:col-span-4 flex items-center gap-1.5">
+                              <input
+                                type="number"
+                                min={1}
+                                value={tier.capacity}
+                                onChange={(e) =>
+                                  setTicketTiers((prev) =>
+                                    prev.map((item, i) =>
+                                      i === idx
+                                        ? { ...item, capacity: Number(e.target.value) }
+                                        : item
+                                    )
+                                  )
+                                }
+                                placeholder="정원"
+                                className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1.5 text-[12px] tabular-nums text-[#0E0F10]"
+                              />
+                              {ticketTiers.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setTicketTiers((prev) => prev.filter((_, i) => i !== idx))
+                                  }
+                                  aria-label="티어 삭제"
+                                  className="rounded-[6px] p-1.5 text-[#8E9298] hover:text-[#E8451E]"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          <input
+                            type="text"
+                            value={tier.description ?? ""}
+                            onChange={(e) =>
+                              setTicketTiers((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx ? { ...item, description: e.target.value } : item
+                                )
+                              )
+                            }
+                            placeholder="티어 혜택 요약 (예: 4회 수강 + 1:1 영상 피드백 포함)"
+                            className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1.5 text-[12px] text-[#5A5D62]"
+                          />
+                        </div>
+                      ))}
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
+                        정산·계좌이체 안내
+                      </label>
+                      <input
+                        type="text"
+                        value={bankAccountNotice}
+                        onChange={(e) => setBankAccountNotice(e.target.value)}
+                        className={inputCls}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
+                        금액 (원)
+                      </label>
+                      <input
+                        type="number"
+                        step={1000}
+                        value={priceKrw}
+                        onChange={(e) => setPriceKrw(Number(e.target.value))}
+                        className={`${inputCls} tabular-nums`}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
+                        정산·계좌이체 안내
+                      </label>
+                      <input
+                        type="text"
+                        value={bankAccountNotice}
+                        onChange={(e) => setBankAccountNotice(e.target.value)}
+                        className={inputCls}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Fixed Guest-Paid Model Summary & Real-time Preview (Paid Sessions Only) */}
+                {pricingType === "paid" && (() => {
+                  const previewBasePrice =
+                    pillar === "class" && useMultiTiers && ticketTiers.length > 0
+                      ? Math.min(...ticketTiers.map((t) => Number(t.priceKrw) || 0))
+                      : priceKrw;
+                  return (
+                    <div className="space-y-2.5 border-t border-[#E6E5E0] pt-3.5">
+                      <p className="text-[12px] font-semibold text-[#5A5D62]">
+                        <strong className="font-bold text-[#0E0F10]">
+                          호스트 티켓가 100% 정산
+                        </strong>{" "}
+                        · 플랫폼 수수료 게스트 부담 (공유 링크 7% / 플랫폼 탐색 10%)
+                      </p>
+
+                      {previewBasePrice > 0 && (() => {
+                        const hostRefFee = calculateGuestFee("paid", previewBasePrice, "host_link");
+                        const discoverFee = calculateGuestFee("paid", previewBasePrice, "discover");
+                        return (
+                          <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] px-3.5 py-2.5 text-[11.5px] tabular-nums space-y-1 text-[#5A5D62]">
+                            <div className="flex items-center justify-between gap-2">
+                              <span>
+                                게스트 예상 결제액
+                                {pillar === "class" && useMultiTiers ? " (최저 티어 기준)" : ""}{" "}
+                                (공유 7% / 탐색 10%)
+                              </span>
+                              <span className="font-grotesk font-bold text-[#0E0F10]">
+                                {hostRefFee.totalKrw.toLocaleString("ko-KR")}원 /{" "}
+                                {discoverFee.totalKrw.toLocaleString("ko-KR")}원
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span>호스트 1인당 예상 정산액</span>
+                              <span className="font-grotesk font-bold text-[#0E0F10]">
+                                {previewBasePrice.toLocaleString("ko-KR")}원 (100% 정산)
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  );
+                })()}
               </div>
             )}
 
@@ -1455,118 +1317,434 @@ export default function NewSessionPage() {
                 <option value={0}>마감 제한 없음</option>
               </select>
             </div>
+          </div>
 
-            <div>
-              <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
-                선택 옵션 (쉼표로 구분 · 페이스 그룹/레벨 등)
-              </label>
-              <input
-                type="text"
-                value={paceGroupsText}
-                onChange={(e) => setPaceGroupsText(e.target.value)}
-                className={inputCls}
-              />
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              {(sportCategory === "running" || sportCategory === "trail") && (
-                <div>
-                  <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
-                    목표 거리 (km)
-                  </label>
-                  <input
-                    type="number"
-                    value={distanceKm}
-                    onChange={(e) => setDistanceKm(e.target.value)}
-                    className={`${inputCls} tabular-nums`}
-                  />
-                </div>
+          {/* ============================================================ */}
+          {/* ACCORDION 1 (OPTIONAL, COLLAPSED BY DEFAULT):                */}
+          {/* 세부 구성 · 준비물 · 진행 순서 설정 (선택)                    */}
+          {/* ============================================================ */}
+          <div className="overflow-hidden rounded-[8px] border border-[#E6E5E0] bg-white">
+            <button
+              type="button"
+              data-testid="accordion-detail-config"
+              aria-expanded={showDetailAccordion}
+              onClick={() => setShowDetailAccordion((v) => !v)}
+              className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-[#F5F4F0]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0E0F10]"
+            >
+              <div className="min-w-0">
+                <p className="text-[13.5px] font-bold text-[#0E0F10]">
+                  세부 구성 · 준비물 · 진행 순서 설정{" "}
+                  <span className="font-normal text-[#8E9298]">(선택)</span>
+                </p>
+                <p className="mt-0.5 truncate text-[11.5px] text-[#5A5D62]">
+                  {pillar === "event"
+                    ? "준비물 · 참여 그룹(페이스/레벨) · 거리/난이도 스펙"
+                    : pillar === "class" && scheduleType === "short"
+                      ? "추천 대상 · 당일 진행 순서 · 포함/준비물 · 스펙"
+                      : "회차별 일정(W1~W4) · 추천 대상 · 준비물 · 페이스/스펙"}
+                </p>
+              </div>
+              {showDetailAccordion ? (
+                <ChevronUp className="h-4 w-4 shrink-0 text-[#5A5D62]" />
+              ) : (
+                <ChevronDown className="h-4 w-4 shrink-0 text-[#5A5D62]" />
               )}
-              {(sportCategory === "trail" || sportCategory === "hiking") && (
-                <>
+            </button>
+
+            {showDetailAccordion && (
+              <div className="border-t border-[#E6E5E0] p-5 space-y-5">
+                {/* Class Target Audience & Included / Bring Items */}
+                {pillar === "class" && (
+                  <div className="space-y-4">
+                    <div>
+                      <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
+                        추천 수강 대상
+                      </label>
+                      <input
+                        type="text"
+                        value={targetAudience}
+                        onChange={(e) => setTargetAudience(e.target.value)}
+                        placeholder="예: 10K 55분 이하로 달릴 수 있으며 다운힐·업힐 주법을 배우고 싶은 러너"
+                        className={inputCls}
+                      />
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
+                          포함 사항 (쉼표 구분)
+                        </label>
+                        <input
+                          type="text"
+                          value={includedItemsText}
+                          onChange={(e) => setIncludedItemsText(e.target.value)}
+                          placeholder="예: 1:1 영상 피드백, 보급 스틱, 샤워실"
+                          className={inputCls}
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
+                          개인 준비물 (쉼표 구분)
+                        </label>
+                        <input
+                          type="text"
+                          value={bringItemsText}
+                          onChange={(e) => setBringItemsText(e.target.value)}
+                          placeholder="예: 러닝화, 물 500ml, 여벌 옷"
+                          className={inputCls}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Event-Only Quick Bring Items */}
+                {pillar === "event" && (
                   <div>
                     <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
-                      획득 고도 (m)
+                      준비물 (선택 · 쉼표 구분)
                     </label>
                     <input
-                      type="number"
-                      value={elevationGainM}
-                      onChange={(e) => setElevationGainM(e.target.value)}
-                      className={`${inputCls} tabular-nums`}
+                      type="text"
+                      value={bringItemsText}
+                      onChange={(e) => setBringItemsText(e.target.value)}
+                      placeholder="예: 러닝화, 개인 물통, 편한 운동복"
+                      className={inputCls}
                     />
                   </div>
+                )}
+
+                {/* MUTUALLY EXCLUSIVE SCHEDULE BLOCK 1: Short Class → 당일 진행 순서 */}
+                {pillar === "class" && scheduleType === "short" && (
+                  <div
+                    data-testid="builder-day-timeline"
+                    className="space-y-2.5 border-t border-[#E6E5E0] pt-4"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <p className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[#0E0F10]">
+                          <Clock className="h-3.5 w-3.5 text-[#5A5D62]" /> 당일 진행 순서
+                        </p>
+                        <p className="text-[11px] text-[#5A5D62]">
+                          1회 원데이 클래스의 시간대별 진행 흐름을 입력해 주세요.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTimelineSteps((prev) => [
+                            ...prev,
+                            { time: "", title: "", detail: "" },
+                          ])
+                        }
+                        className="inline-flex shrink-0 items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-2.5 py-1 text-[11.5px] font-semibold text-[#0E0F10] hover:border-[#0E0F10]"
+                      >
+                        <Plus className="h-3 w-3" /> 단계 추가
+                      </button>
+                    </div>
+                    <div className="space-y-2">
+                      {timelineSteps.map((step, idx) => (
+                        <div
+                          key={idx}
+                          className="grid gap-2 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0]/60 p-3 sm:grid-cols-12"
+                        >
+                          <input
+                            type="text"
+                            value={step.time}
+                            onChange={(e) =>
+                              setTimelineSteps((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx ? { ...item, time: e.target.value } : item
+                                )
+                              )
+                            }
+                            placeholder="10:00"
+                            className="sm:col-span-2 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1.5 font-mono text-[12px] text-[#0E0F10]"
+                          />
+                          <input
+                            type="text"
+                            value={step.title}
+                            onChange={(e) =>
+                              setTimelineSteps((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx ? { ...item, title: e.target.value } : item
+                                )
+                              )
+                            }
+                            placeholder="단계명 (예: 워밍업 & 폼 체크)"
+                            className="sm:col-span-4 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#0E0F10]"
+                          />
+                          <div className="sm:col-span-6 flex items-center gap-1.5">
+                            <input
+                              type="text"
+                              value={step.detail ?? ""}
+                              onChange={(e) =>
+                                setTimelineSteps((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx ? { ...item, detail: e.target.value } : item
+                                  )
+                                )
+                              }
+                              placeholder="세부 설명"
+                              className="flex-1 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1.5 text-[12px] text-[#5A5D62]"
+                            />
+                            {timelineSteps.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setTimelineSteps((prev) => prev.filter((_, i) => i !== idx))
+                                }
+                                aria-label="단계 삭제"
+                                className="rounded-[6px] p-1.5 text-[#8E9298] hover:text-[#E8451E]"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* MUTUALLY EXCLUSIVE SCHEDULE BLOCK 2: Regular Crew/Class → 회차별 일정 */}
+                {pillar !== "event" && scheduleType === "regular" && (
+                  <div
+                    data-testid="builder-regular-schedule"
+                    className={`space-y-3.5 ${pillar === "class" ? "border-t border-[#E6E5E0] pt-4" : ""}`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <p className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[#0E0F10]">
+                          <Repeat className="h-3.5 w-3.5 text-[#5A5D62]" /> 회차별 일정
+                        </p>
+                        <p className="text-[11px] text-[#5A5D62]">
+                          개설 후 관리 콘솔에서 회차별 출석 체크와 번개 모임 추가가 가능합니다.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCurriculum((prev) => [
+                            ...prev,
+                            {
+                              title: `${prev.length + 1}주차 · 정기 세션`,
+                              offsetDays: prev.length * 7,
+                            },
+                          ])
+                        }
+                        className="inline-flex shrink-0 items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-2.5 py-1 text-[11.5px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
+                      >
+                        <Plus className="h-3 w-3" /> 회차 추가
+                      </button>
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-[11.5px] font-semibold text-[#5A5D62]">
+                        정기 일정 요약 라벨
+                      </label>
+                      <input
+                        type="text"
+                        value={recurrenceLabel}
+                        onChange={(e) => setRecurrenceLabel(e.target.value)}
+                        placeholder="예: 총 4주 · 매주 토 10:00 / 매주 목 20:00"
+                        className={inputCls}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      {curriculum.map((row, idx) => (
+                        <div key={idx} className="flex items-center gap-2">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] bg-[#0E0F10] font-grotesk text-[11px] font-bold tabular-nums text-white">
+                            W{idx + 1}
+                          </span>
+                          <input
+                            type="text"
+                            value={row.title}
+                            onChange={(e) =>
+                              setCurriculum((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx ? { ...item, title: e.target.value } : item
+                                )
+                              )
+                            }
+                            className="flex-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[12.5px] text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
+                          />
+                          {curriculum.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCurriculum((prev) => prev.filter((_, i) => i !== idx))
+                              }
+                              className="rounded-[6px] p-1.5 text-[#8E9298] transition-colors hover:bg-[#E8451E]/[0.08] hover:text-[#E8451E]"
+                              aria-label="회차 삭제"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Sport-Specific Meta & Pace/Level Options */}
+                <div className="space-y-3 border-t border-[#E6E5E0] pt-4">
                   <div>
                     <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
-                      산행 난이도
+                      선택 옵션 (쉼표로 구분 · 페이스 그룹/레벨 등)
                     </label>
-                    <select
-                      value={difficulty}
-                      onChange={(e) =>
-                        setDifficulty(e.target.value as "입문" | "초중급" | "중급" | "상급")
-                      }
+                    <input
+                      type="text"
+                      value={paceGroupsText}
+                      onChange={(e) => setPaceGroupsText(e.target.value)}
                       className={inputCls}
-                    >
-                      <option value="입문">입문</option>
-                      <option value="초중급">초중급</option>
-                      <option value="중급">중급</option>
-                      <option value="상급">상급</option>
-                    </select>
+                    />
                   </div>
-                </>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {(sportCategory === "running" || sportCategory === "trail") && (
+                      <div>
+                        <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
+                          목표 거리 (km)
+                        </label>
+                        <input
+                          type="number"
+                          value={distanceKm}
+                          onChange={(e) => setDistanceKm(e.target.value)}
+                          className={`${inputCls} tabular-nums`}
+                        />
+                      </div>
+                    )}
+                    {(sportCategory === "trail" || sportCategory === "hiking") && (
+                      <>
+                        <div>
+                          <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
+                            획득 고도 (m)
+                          </label>
+                          <input
+                            type="number"
+                            value={elevationGainM}
+                            onChange={(e) => setElevationGainM(e.target.value)}
+                            className={`${inputCls} tabular-nums`}
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
+                            산행 난이도
+                          </label>
+                          <select
+                            value={difficulty}
+                            onChange={(e) =>
+                              setDifficulty(e.target.value as "입문" | "초중급" | "중급" | "상급")
+                            }
+                            className={inputCls}
+                          >
+                            <option value="입문">입문</option>
+                            <option value="초중급">초중급</option>
+                            <option value="중급">중급</option>
+                            <option value="상급">상급</option>
+                          </select>
+                        </div>
+                      </>
+                    )}
+                    {(sportCategory === "hyrox" || sportCategory === "wellness") && (
+                      <div>
+                        <label className="mb-1.5 block text-[12px] font-semibold tabular-nums text-[#5A5D62]">
+                          운동 강도 ({intensity}/5)
+                        </label>
+                        <input
+                          type="range"
+                          min={1}
+                          max={5}
+                          value={intensity}
+                          onChange={(e) => setIntensity(Number(e.target.value) as 1 | 2 | 3 | 4 | 5)}
+                          className="w-full accent-[#0E0F10]"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ============================================================ */}
+          {/* ACCORDION 2 (OPTIONAL, COLLAPSED BY DEFAULT):                */}
+          {/* 추가 설정 · 사전 질문 · 면책 · 오픈채팅 (선택)                */}
+          {/* ============================================================ */}
+          <div className="overflow-hidden rounded-[8px] border border-[#E6E5E0] bg-white">
+            <button
+              type="button"
+              data-testid="accordion-advanced-config"
+              aria-expanded={showAdvancedAccordion}
+              onClick={() => setShowAdvancedAccordion((v) => !v)}
+              className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-[#F5F4F0]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0E0F10]"
+            >
+              <div className="min-w-0">
+                <p className="text-[13.5px] font-bold text-[#0E0F10]">
+                  추가 설정 · 사전 질문 · 면책 · 오픈채팅{" "}
+                  <span className="font-normal text-[#8E9298]">(선택)</span>
+                </p>
+                <p className="mt-0.5 truncate text-[11.5px] text-[#5A5D62]">
+                  표준 안전 면책 동의서(Waiver)와 대기자 자동 승격이 기본 적용됩니다.
+                </p>
+              </div>
+              {showAdvancedAccordion ? (
+                <ChevronUp className="h-4 w-4 shrink-0 text-[#5A5D62]" />
+              ) : (
+                <ChevronDown className="h-4 w-4 shrink-0 text-[#5A5D62]" />
               )}
-              {(sportCategory === "hyrox" || sportCategory === "wellness") && (
+            </button>
+
+            {showAdvancedAccordion && (
+              <div className="border-t border-[#E6E5E0] p-5 space-y-4">
                 <div>
-                  <label className="mb-1.5 block text-[12px] font-semibold tabular-nums text-[#5A5D62]">
-                    운동 강도 ({intensity}/5)
+                  <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
+                    신청 시 사전 질문
                   </label>
                   <input
-                    type="range"
-                    min={1}
-                    max={5}
-                    value={intensity}
-                    onChange={(e) => setIntensity(Number(e.target.value) as 1 | 2 | 3 | 4 | 5)}
-                    className="w-full accent-[#0E0F10]"
+                    type="text"
+                    value={customQuestionLabel}
+                    onChange={(e) => setCustomQuestionLabel(e.target.value)}
+                    placeholder="예: 평소 10K 페이스 또는 운동 경험을 적어주세요"
+                    className={inputCls}
                   />
                 </div>
-              )}
-            </div>
 
-            <div>
-              <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
-                신청 시 추가 질문
-              </label>
-              <input
-                type="text"
-                value={customQuestionLabel}
-                onChange={(e) => setCustomQuestionLabel(e.target.value)}
-                className={inputCls}
-              />
-            </div>
+                <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4 space-y-2.5">
+                  <p className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#0E0F10]">
+                    <Lock className="h-3.5 w-3.5 text-[#5A5D62]" /> 확정자에게만 자동 공개
+                  </p>
+                  <input
+                    type="url"
+                    value={openchatUrl}
+                    onChange={(e) => setOpenchatUrl(e.target.value)}
+                    placeholder="카카오 오픈채팅 링크"
+                    className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 py-2 text-[13px] text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={exactMeetingNote}
+                    onChange={(e) => setExactMeetingNote(e.target.value)}
+                    placeholder="상세 집결 안내"
+                    className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 py-2 text-[13px] text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:outline-none"
+                  />
+                </div>
 
-            <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4 space-y-2.5">
-              <p className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#0E0F10]">
-                <Lock className="h-3.5 w-3.5 text-[#5A5D62]" /> 확정자에게만 자동 공개
-              </p>
-              <input
-                type="url"
-                value={openchatUrl}
-                onChange={(e) => setOpenchatUrl(e.target.value)}
-                placeholder="카카오 오픈채팅 링크"
-                className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 py-2 text-[13px] text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:outline-none"
-              />
-              <input
-                type="text"
-                value={exactMeetingNote}
-                onChange={(e) => setExactMeetingNote(e.target.value)}
-                placeholder="상세 집결 안내"
-                className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 py-2 text-[13px] text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:outline-none"
-              />
-            </div>
-
-            <div className="flex items-center gap-2 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] px-3.5 py-2.5 text-[12px] font-medium text-[#0E0F10]">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-[#5A5D62]" />
-              표준 안전 면책 동의서(Waiver)와 대기자 자동 승격이 기본 적용됩니다.
-            </div>
+                <div>
+                  <label className="mb-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-[#5A5D62]">
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#5A5D62]" />
+                    안전 면책 동의서(Waiver) 문구
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={waiverText}
+                    onChange={(e) => setWaiverText(e.target.value)}
+                    className={`${inputCls} text-[12px] leading-relaxed`}
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           <button

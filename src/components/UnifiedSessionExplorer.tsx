@@ -4,6 +4,8 @@ import React, { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   BadgeCheck,
+  ChevronDown,
+  ChevronUp,
   Clock,
   List,
   Loader2,
@@ -29,8 +31,11 @@ import {
   matchesRegionGroup,
 } from "@/lib/types";
 import {
+  formatDateShort,
   formatPriceLabel,
   formatTimeOnly,
+  getEffectiveSessionStart,
+  isPastSingleSession,
   matchesTimeSlot,
 } from "@/lib/format";
 import {
@@ -111,24 +116,6 @@ function useIsDesktop(): boolean | null {
     getDesktopSnapshot,
     getDesktopServerSnapshot
   );
-}
-
-/**
- * Returns the upcoming effective ISO timestamp for display/sorting.
- * For regular recurring sessions whose stored timestamp has already passed,
- * automatically rolls forward in 7-day increments to the next matching weekday & time.
- */
-function effectiveDate(s: SessionItem, nowMs: number): string {
-  const raw = s.nextOccurrenceAt || s.startsAt;
-  if (s.scheduleType !== "regular") return raw;
-  const d = new Date(raw);
-  if (Number.isNaN(d.getTime())) return raw;
-  let guard = 0;
-  while (d.getTime() < nowMs && guard < 52) {
-    d.setDate(d.getDate() + 7);
-    guard += 1;
-  }
-  return d.toISOString();
 }
 
 function sportToCoreAreaTab(sport?: "all" | SportCategory): CoreAreaTab {
@@ -238,6 +225,7 @@ export function UnifiedSessionExplorer({
   const [activeHub, setActiveHub] = useState<string>("all");
   const [mobileMode, setMobileMode] = useState<"list" | "map">("list");
   const [mapExpanded, setMapExpanded] = useState(false);
+  const [showPastSessions, setShowPastSessions] = useState(false);
 
   const openSessions = useMemo(
     () =>
@@ -247,30 +235,48 @@ export function UnifiedSessionExplorer({
     [sessions]
   );
 
+  const upcomingOpenSessions = useMemo(
+    () => openSessions.filter((s) => !isPastSingleSession(s, mountNowMs)),
+    [openSessions, mountNowMs]
+  );
+
+  const pastSingleOpenSessions = useMemo(
+    () => openSessions.filter((s) => isPastSingleSession(s, mountNowMs)),
+    [openSessions, mountNowMs]
+  );
+
   const pillarCounts = useMemo(() => {
     const counts: Record<"all" | SessionPillar, number> = {
-      all: openSessions.length,
+      all: upcomingOpenSessions.length,
       event: 0,
       crew: 0,
       class: 0,
     };
-    for (const s of openSessions) {
+    for (const s of upcomingOpenSessions) {
       if (s.pillar === "event") counts.event += 1;
       else if (s.pillar === "crew") counts.crew += 1;
       else if (s.pillar === "class") counts.class += 1;
     }
     return counts;
-  }, [openSessions]);
+  }, [upcomingOpenSessions]);
+
+  const pillarScopedUpcoming = useMemo(
+    () =>
+      pillarFilter === "all"
+        ? upcomingOpenSessions
+        : upcomingOpenSessions.filter((s) => s.pillar === pillarFilter),
+    [upcomingOpenSessions, pillarFilter]
+  );
 
   const areaCounts = useMemo(() => {
     const counts: Record<CoreAreaTab, number> = {
-      all: openSessions.length,
+      all: pillarScopedUpcoming.length,
       running: 0,
       outdoor: 0,
       hyrox: 0,
       wellness: 0,
     };
-    for (const s of openSessions) {
+    for (const s of pillarScopedUpcoming) {
       if (s.sportCategory === "running") counts.running += 1;
       else if (s.sportCategory === "trail" || s.sportCategory === "hiking")
         counts.outdoor += 1;
@@ -278,14 +284,14 @@ export function UnifiedSessionExplorer({
       else if (s.sportCategory === "wellness") counts.wellness += 1;
     }
     return counts;
-  }, [openSessions]);
+  }, [pillarScopedUpcoming]);
 
   const enrichedFiltered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const filtered = openSessions
+    const filtered = upcomingOpenSessions
       .map((session) => ({
         session,
-        displayIso: effectiveDate(session, mountNowMs),
+        displayIso: getEffectiveSessionStart(session, mountNowMs),
       }))
       .filter(({ session }) => matchesCoreAreaTab(session.sportCategory, areaTab))
       .filter(({ session }) =>
@@ -339,7 +345,7 @@ export function UnifiedSessionExplorer({
       return a.displayIso.localeCompare(b.displayIso);
     });
   }, [
-    openSessions,
+    upcomingOpenSessions,
     mountNowMs,
     areaTab,
     pillarFilter,
@@ -352,6 +358,48 @@ export function UnifiedSessionExplorer({
     userPos,
     getHostById,
     getSessionCounts,
+  ]);
+
+  const filteredPastSessions = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return pastSingleOpenSessions
+      .filter((session) => matchesCoreAreaTab(session.sportCategory, areaTab))
+      .filter((session) =>
+        pillarFilter === "all" ? true : session.pillar === pillarFilter
+      )
+      .filter((session) =>
+        matchesRegionGroup(session.region, session.locationName, regionFilter)
+      )
+      .filter((session) =>
+        scheduleFilter === "all" ? true : session.scheduleType === scheduleFilter
+      )
+      .filter((session) => matchesTimeSlot(session.startsAt, timeFilter))
+      .filter((session) => {
+        if (priceFilter === "all") return true;
+        return session.pricingType === priceFilter;
+      })
+      .filter((session) => {
+        if (!q) return true;
+        const host = getHostById(session.hostId);
+        return (
+          session.title.toLowerCase().includes(q) ||
+          session.subtitle.toLowerCase().includes(q) ||
+          session.region.toLowerCase().includes(q) ||
+          session.locationName.toLowerCase().includes(q) ||
+          (host?.name.toLowerCase().includes(q) ?? false)
+        );
+      })
+      .sort((a, b) => b.startsAt.localeCompare(a.startsAt));
+  }, [
+    pastSingleOpenSessions,
+    areaTab,
+    pillarFilter,
+    regionFilter,
+    scheduleFilter,
+    timeFilter,
+    priceFilter,
+    query,
+    getHostById,
   ]);
 
   const dateGroups = useMemo(
@@ -402,7 +450,6 @@ export function UnifiedSessionExplorer({
   };
 
   const activeFilterCount =
-    (pillarFilter !== "all" ? 1 : 0) +
     (regionFilter !== "all" ? 1 : 0) +
     (scheduleFilter !== "all" ? 1 : 0) +
     (timeFilter !== "all" ? 1 : 0) +
@@ -410,14 +457,6 @@ export function UnifiedSessionExplorer({
     (sortMode !== "soonest" ? 1 : 0);
 
   const activeChips: Array<{ id: string; label: string; clear: () => void }> = [];
-  if (pillarFilter !== "all") {
-    const p = PILLAR_FILTERS.find((x) => x.id === pillarFilter);
-    activeChips.push({
-      id: "pillar",
-      label: p?.label ?? pillarFilter,
-      clear: () => setPillarFilter("all"),
-    });
-  }
   if (regionFilter !== "all") {
     const r = REGION_GROUPS.find((x) => x.id === regionFilter);
     activeChips.push({
@@ -556,13 +595,19 @@ export function UnifiedSessionExplorer({
                   className={`relative inline-flex min-h-[40px] shrink-0 items-center gap-1.5 pb-1.5 text-[14px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] rounded-[4px] ${
                     active
                       ? "font-bold text-[#0E0F10]"
-                      : "font-medium text-[#5A5D62] hover:text-[#0E0F10]"
+                      : count === 0
+                        ? "font-medium text-[#B8BBC0] hover:text-[#5A5D62]"
+                        : "font-medium text-[#5A5D62] hover:text-[#0E0F10]"
                   }`}
                 >
                   <span>{tab.label}</span>
                   <span
                     className={`font-grotesk text-[11px] font-semibold tabular-nums ${
-                      active ? "text-[#0E0F10]" : "text-[#8E9298]"
+                      active
+                        ? "text-[#0E0F10]"
+                        : count === 0
+                          ? "text-[#C5C7CC]"
+                          : "text-[#8E9298]"
                     }`}
                   >
                     {count}
@@ -640,24 +685,6 @@ export function UnifiedSessionExplorer({
         {/* Collapsible Architectural Filter Drawer */}
         {drawerOpen && (
           <div className="rounded-[8px] border border-[#DCDAD3] bg-[#F5F4F0]/55 p-4 space-y-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="w-16 shrink-0 text-[11.5px] font-semibold text-[#5A5D62]">유형</span>
-              {PILLAR_FILTERS.map((pf) => (
-                <button
-                  key={pf.id}
-                  type="button"
-                  onClick={() => setPillarFilter(pf.id)}
-                  className={`min-h-[30px] rounded-[4px] border px-2.5 py-1 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
-                    pillarFilter === pf.id
-                      ? "border-[#0E0F10] bg-[#0E0F10] text-white"
-                      : "border-[#DCDAD3] bg-white text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
-                  }`}
-                >
-                  {pf.label}
-                </button>
-              ))}
-            </div>
-
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="w-16 shrink-0 inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#5A5D62]">
                 <MapPin aria-hidden="true" className="h-3 w-3" /> 거점
@@ -982,9 +1009,9 @@ export function UnifiedSessionExplorer({
 
                           {/* Center: Clean Swiss Typographic Hierarchy */}
                           <div className="min-w-0 flex-1 space-y-1.5">
-                            {/* Line 1: Time + Spec + Category (+ Mobile Pure-Typo Price) */}
+                            {/* Line 1: Time + Spec + Category (Never truncate 이벤트/크루/클래스 on 390px) */}
                             <div className="flex items-baseline justify-between gap-2">
-                              <div className="flex min-w-0 flex-nowrap items-baseline gap-x-2 overflow-hidden">
+                              <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
                                 <span className="shrink-0 whitespace-nowrap font-grotesk text-[12.5px] font-bold tabular-nums text-[#0E0F10]">
                                   {timeText}
                                 </span>
@@ -993,20 +1020,15 @@ export function UnifiedSessionExplorer({
                                     {specStamp}
                                   </span>
                                 )}
-                                <span className="truncate text-[11px] font-medium text-[#8E9298]">
+                                <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-[#5A5D62]">
                                   {microTag}
                                 </span>
                               </div>
-                              <span className="sm:hidden inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
-                                <span className="font-display text-[13px] font-bold tabular-nums text-[#0E0F10]">
-                                  {priceText}
+                              {spotsLeft > 0 && spotsLeft <= 4 && (
+                                <span className="sm:hidden shrink-0 whitespace-nowrap font-grotesk text-[11px] font-bold tabular-nums text-[#E8451E]">
+                                  잔여 {spotsLeft}석
                                 </span>
-                                {isPaymentUpcoming && (
-                                  <span className="rounded-[4px] border border-[#DCDAD3] bg-[#F5F4F0] px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-[#5A5D62]">
-                                    오픈 예정
-                                  </span>
-                                )}
-                              </span>
+                              )}
                             </div>
 
                             {/* Line 2: Title */}
@@ -1042,7 +1064,7 @@ export function UnifiedSessionExplorer({
                               )}
                             </div>
 
-                            {/* Line 4: Host + Mobile Urgent Status */}
+                            {/* Line 4: Host + Mobile Price & Upcoming Badge */}
                             <div className="flex items-center justify-between gap-2 text-[12px] text-[#8E9298]">
                               <span className="inline-flex min-w-0 items-center gap-1 font-medium">
                                 <span className="truncate">
@@ -1055,11 +1077,16 @@ export function UnifiedSessionExplorer({
                                   />
                                 )}
                               </span>
-                              {spotsLeft > 0 && spotsLeft <= 4 && (
-                                <span className="sm:hidden shrink-0 font-grotesk text-[11px] font-bold tabular-nums text-[#E8451E]">
-                                  잔여 {spotsLeft}석
+                              <span className="sm:hidden inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap">
+                                <span className="font-display text-[13px] font-bold tabular-nums text-[#0E0F10]">
+                                  {priceText}
                                 </span>
-                              )}
+                                {isPaymentUpcoming && (
+                                  <span className="rounded-[4px] border border-[#DCDAD3] bg-[#F5F4F0] px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-[#5A5D62]">
+                                    오픈 예정
+                                  </span>
+                                )}
+                              </span>
                             </div>
                           </div>
 
@@ -1104,6 +1131,72 @@ export function UnifiedSessionExplorer({
                 </div>
               </div>
             ))
+          )}
+
+          {/* Collapsible Past Single Sessions Archive (Hidden by Default) */}
+          {filteredPastSessions.length > 0 && (
+            <div className="border-t border-[#E6E5E0] pt-5">
+              <button
+                type="button"
+                data-testid="past-sessions-toggle"
+                aria-expanded={showPastSessions}
+                onClick={() => setShowPastSessions((v) => !v)}
+                className="inline-flex items-center gap-2 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3.5 py-2 text-[12.5px] font-semibold text-[#5A5D62] transition-colors hover:border-[#0E0F10] hover:text-[#0E0F10] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
+              >
+                <span className="tabular-nums">
+                  지난 세션 보기 ({filteredPastSessions.length})
+                </span>
+                {showPastSessions ? (
+                  <ChevronUp aria-hidden="true" className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
+                )}
+              </button>
+
+              {showPastSessions && (
+                <div className="mt-4 divide-y divide-[#E6E5E0] border-t border-[#E6E5E0]">
+                  {filteredPastSessions.map((session) => {
+                    const host = getHostById(session.hostId);
+                    const microTag = PILLAR_CONFIG[session.pillar].label;
+                    return (
+                      <Link
+                        key={session.id}
+                        href={`/s/${session.slug}`}
+                        className="group -mx-3 flex items-center gap-3.5 sm:gap-5 rounded-[6px] px-3 py-3.5 opacity-75 transition hover:bg-[#F5F4F0]/75 hover:opacity-100"
+                      >
+                        <div className="h-[72px] w-[96px] sm:h-[84px] sm:w-[112px] shrink-0 overflow-hidden rounded-[6px] bg-[#EEEDE8] grayscale-[30%]">
+                          <img
+                            src={session.posterUrl}
+                            alt={session.title}
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2 text-[11.5px]">
+                            <span className="shrink-0 whitespace-nowrap rounded-[4px] border border-[#DCDAD3] bg-[#F5F4F0] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#5A5D62]">
+                              종료
+                            </span>
+                            <span className="shrink-0 whitespace-nowrap font-grotesk font-semibold tabular-nums text-[#5A5D62]">
+                              {formatDateShort(session.startsAt)} {formatTimeOnly(session.startsAt)}
+                            </span>
+                            <span className="shrink-0 whitespace-nowrap text-[#8E9298]">
+                              {microTag}
+                            </span>
+                          </div>
+                          <p className="font-display text-[14.5px] sm:text-[15.5px] font-bold text-[#0E0F10] line-clamp-1 break-keep">
+                            {session.title}
+                          </p>
+                          <p className="truncate text-[12px] text-[#8E9298]">
+                            {session.locationName} · {host?.name ?? "호스트"}
+                          </p>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           )}
         </div>
 

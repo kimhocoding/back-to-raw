@@ -29,6 +29,46 @@ export function formatTimeOnly(iso: string): string {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
+/**
+ * Returns the effective display/sorting ISO timestamp for a session.
+ * - Regular recurring sessions (`scheduleType === "regular"`): uses future `nextOccurrenceAt`
+ *   if available, otherwise rolls forward in 7-day increments to the nearest upcoming matching weekday & time.
+ * - Single sessions (`scheduleType !== "regular"`): returns original `startsAt`.
+ */
+export function getEffectiveSessionStart(
+  session: Pick<SessionItem, "scheduleType" | "startsAt" | "nextOccurrenceAt">,
+  nowMs: number = Date.now()
+): string {
+  if (session.scheduleType !== "regular") {
+    return session.startsAt;
+  }
+  if (session.nextOccurrenceAt) {
+    const nextOcc = new Date(session.nextOccurrenceAt);
+    if (!Number.isNaN(nextOcc.getTime()) && nextOcc.getTime() >= nowMs) {
+      return nextOcc.toISOString();
+    }
+  }
+  const raw = session.nextOccurrenceAt || session.startsAt;
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return raw;
+  let guard = 0;
+  while (d.getTime() < nowMs && guard < 52) {
+    d.setDate(d.getDate() + 7);
+    guard += 1;
+  }
+  return d.toISOString();
+}
+
+export function isPastSingleSession(
+  session: Pick<SessionItem, "scheduleType" | "startsAt">,
+  nowMs: number = Date.now()
+): boolean {
+  if (session.scheduleType === "regular") return false;
+  const startMs = new Date(session.startsAt).getTime();
+  if (Number.isNaN(startMs)) return false;
+  return startMs < nowMs;
+}
+
 export function formatPriceLabel(pricingType: PricingType, priceKrw: number): string {
   if (pricingType === "free") return "FREE";
   if (pricingType === "sponsor") return "BRAND FREE";
