@@ -27,6 +27,7 @@ import {
   ScheduleType,
   SessionPillar,
   SessionType,
+  SessionVisibility,
   SportCategory,
 } from "@/lib/types";
 import { PinPickerMap } from "@/components/PinPickerMap";
@@ -76,6 +77,7 @@ export default function NewSessionPage() {
   const [sportCategory, setSportCategory] = useState<SportCategory>("running");
   const [pillar, setPillar] = useState<SessionPillar>("event");
   const [scheduleType, setScheduleType] = useState<ScheduleType>("short");
+  const [visibility, setVisibility] = useState<SessionVisibility>("public");
   const [recurrenceLabel, setRecurrenceLabel] = useState("총 4주 · 매주 목 19:30");
   const [approvalRequired, setApprovalRequired] = useState(false);
   const [cancelDeadlineHours, setCancelDeadlineHours] = useState(24);
@@ -138,6 +140,7 @@ export default function NewSessionPage() {
     setSportCategory(past.sportCategory);
     setPillar(past.pillar);
     setScheduleType(past.scheduleType);
+    setVisibility(past.visibility ?? "public");
     setRecurrenceLabel(past.recurrenceLabel || "총 4주 · 매주 목 19:30");
     setApprovalRequired(past.approvalRequired);
     const fallbackFree =
@@ -270,7 +273,7 @@ export default function NewSessionPage() {
         sessionType: mappedSessionType,
         pillar,
         scheduleType,
-        visibility: "public",
+        visibility,
         approvalRequired,
         isSponsored: false,
         inviteCode: "",
@@ -826,9 +829,65 @@ export default function NewSessionPage() {
             </div>
           )}
 
-          {/* Event Options (2-Choice Approval + 3-Choice Pricing) */}
+          {/* Event Options (Visibility + 2-Choice Approval + 3-Choice Pricing) */}
           <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-5 space-y-5">
             <p className="text-[13.5px] font-bold text-[#0E0F10]">모집 방식 · 참가비 설정</p>
+
+            {/* 2-Choice Visibility Cards (Public vs Crew Members Only) */}
+            <div className="space-y-2">
+              <p className="text-[12px] font-semibold text-[#5A5D62]">공개 범위</p>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <button
+                  type="button"
+                  data-testid="visibility-public"
+                  onClick={() => setVisibility("public")}
+                  className={`rounded-[6px] border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
+                    visibility === "public"
+                      ? "border-[#0E0F10] bg-[#F5F4F0]"
+                      : "border-[#DCDAD3] bg-white hover:border-[#0E0F10]"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[13px] font-bold text-[#0E0F10]">
+                      전체 공개 (누구나 · 게스트 환영)
+                    </span>
+                    {visibility === "public" && (
+                      <span className="inline-flex items-center gap-1 rounded-[4px] bg-[#0E0F10] px-2 py-0.5 text-[10px] font-bold text-white">
+                        <Check className="h-3 w-3 text-[#E8451E]" /> 선택됨
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#5A5D62]">
+                    서울 메인 탐색 피드와 지도에 노출되어 누구나 자유롭게 참여할 수 있습니다.
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="visibility-members-only"
+                  onClick={() => setVisibility("members_only")}
+                  className={`rounded-[6px] border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
+                    visibility === "members_only"
+                      ? "border-[#0E0F10] bg-[#F5F4F0]"
+                      : "border-[#DCDAD3] bg-white hover:border-[#0E0F10]"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[13px] font-bold text-[#0E0F10]">
+                      크루 정회원 전용
+                    </span>
+                    {visibility === "members_only" && (
+                      <span className="inline-flex items-center gap-1 rounded-[4px] bg-[#0E0F10] px-2 py-0.5 text-[10px] font-bold text-white">
+                        <Check className="h-3 w-3 text-[#E8451E]" /> 선택됨
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#5A5D62]">
+                    승인된 크루 정회원만 신청할 수 있으며, 크루 홈 캘린더와 전용 링크로 운영됩니다.
+                  </p>
+                </button>
+              </div>
+            </div>
 
             {/* Clear 2-Choice Approval Mode Cards */}
             <div className="space-y-2">

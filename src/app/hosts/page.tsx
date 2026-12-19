@@ -155,17 +155,25 @@ export default function HostsDirectoryPage() {
                   </div>
                 </div>
 
-                {/* Editorial Type & Open Session Signal (Below Cover, Zero Stickers) */}
+                {/* Editorial Type & Open Session / Recruiting Signal */}
                 <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11.5px] text-[#5A5D62]">
                   <span className="font-semibold text-[#5A5D62]">
                     {HOST_TYPE_LABELS[host.hostType]}
                   </span>
+                  {host.isRecruitingMembers && (
+                    <>
+                      <span className="text-[#DCDAD3]" aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-[#0E0F10]">
+                        <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
+                        신입 모집 중
+                      </span>
+                    </>
+                  )}
                   {openCount > 0 && (
                     <>
                       <span className="text-[#DCDAD3]" aria-hidden="true">·</span>
-                      <span className="inline-flex items-center gap-1 font-grotesk font-bold tabular-nums text-[#E8451E]">
-                        <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
-                        모집 중 {openCount}
+                      <span className="font-grotesk font-bold tabular-nums text-[#E8451E]">
+                        세션 {openCount}개 오픈
                       </span>
                     </>
                   )}
@@ -197,6 +205,15 @@ export default function HostsDirectoryPage() {
                   {host.bio}
                 </p>
 
+                {/* Crew Spec Meta Line (Home Region · Regular Schedule · Pace Range) */}
+                {(host.homeRegion || host.regularSchedule || host.paceRange) && (
+                  <p className="mt-2.5 truncate rounded-[4px] border border-[#E6E5E0] bg-[#F5F4F0] px-2.5 py-1.5 font-grotesk text-[11.5px] tabular-nums text-[#5A5D62]">
+                    {[host.homeRegion, host.regularSchedule, host.paceRange]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
+
                 {/* Primary Sports */}
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {host.primarySports.map((sp) => (
@@ -212,7 +229,10 @@ export default function HostsDirectoryPage() {
                 {/* Clean Hairline Footer */}
                 <div className="mt-auto pt-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6E5E0] pt-3.5">
-                    <div className="flex items-center gap-3 font-grotesk text-[12px] tabular-nums text-[#5A5D62]">
+                    <div className="flex flex-wrap items-center gap-3 font-grotesk text-[12px] tabular-nums text-[#5A5D62]">
+                      <span className="font-semibold text-[#0E0F10]">
+                        정회원 {host.memberCount}명
+                      </span>
                       <span>세션 {host.totalSessionsHosted}회</span>
                       <span>출석 {host.avgAttendanceRate}%</span>
                       <span>구독 {host.followerCount.toLocaleString("ko-KR")}</span>

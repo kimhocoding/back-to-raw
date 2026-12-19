@@ -26,6 +26,40 @@ export type FeePayer = "guest" | "host";
 
 export type HostType = "influencer" | "coach" | "crew" | "brand";
 
+export type CrewMemberStatus = "pending" | "active" | "inactive" | "rejected";
+export type CrewMemberRole = "leader" | "staff" | "pacer" | "member";
+
+export interface CrewMember {
+  id: string;
+  hostId: string;
+  userId: string;
+  memberName: string;
+  memberInitials: string;
+  status: CrewMemberStatus;
+  role: CrewMemberRole;
+  cohortLabel: string;
+  joinAnswer: string;
+  emergencyContact: string;
+  adminMemo: string;
+  joinedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const CREW_ROLE_LABELS: Record<CrewMemberRole, string> = {
+  leader: "크루장",
+  staff: "운영진",
+  pacer: "페이서",
+  member: "정회원",
+};
+
+export const CREW_STATUS_LABELS: Record<CrewMemberStatus, string> = {
+  pending: "가입 대기",
+  active: "정회원",
+  inactive: "휴면",
+  rejected: "거절",
+};
+
 export type RegistrationStatus =
   | "pending_payment"
   | "confirmed"
@@ -95,6 +129,12 @@ export interface HostProfile {
   totalSessionsHosted: number;
   avgAttendanceRate: number;
   followerCount: number;
+  homeRegion: string;
+  regularSchedule: string;
+  paceRange: string;
+  isRecruitingMembers: boolean;
+  memberJoinQuestion: string;
+  memberCount: number;
 }
 
 export interface SessionItem {

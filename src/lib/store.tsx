@@ -11,6 +11,9 @@ import React, {
 import {
   AttributionRef,
   CohostRole,
+  CrewMember,
+  CrewMemberRole,
+  CrewMemberStatus,
   FeePayer,
   HostProfile,
   HostType,
@@ -30,6 +33,7 @@ import {
   SportMeta,
   UserProfile,
 } from "./types";
+import { isPgEnabledByEnv } from "./payments";
 import {
   SEED_FOLLOWS,
   SEED_HOSTS,
@@ -76,6 +80,8 @@ interface PersistedState {
   registrations: RegistrationItem[];
   reviews: ReviewItem[];
   follows: Record<string, string[]>;
+  crewMembers: CrewMember[];
+  crewChatUrls: Record<string, string>;
 }
 
 export interface CreateOccurrenceInput {
@@ -126,6 +132,26 @@ export interface CreateHostProfileInput {
   primarySports: SportCategory[];
   coverUrl: string;
   bankInfo: string;
+  homeRegion?: string;
+  regularSchedule?: string;
+  paceRange?: string;
+  isRecruitingMembers?: boolean;
+  memberJoinQuestion?: string;
+  crewChatUrl?: string;
+}
+
+export interface ReviewCrewMemberPatch {
+  status: CrewMemberStatus;
+  role?: CrewMemberRole;
+  cohortLabel?: string;
+  adminMemo?: string;
+}
+
+export interface CrewMemberAttendanceStats {
+  thisMonthAttended: number;
+  totalAttended: number;
+  totalNoshow: number;
+  lastAttendedAt: string | null;
 }
 
 export interface CreateSessionInput {
@@ -219,6 +245,8 @@ interface AppContextValue {
   registrations: RegistrationItem[];
   reviews: ReviewItem[];
   followedHostIds: string[];
+  crewMembers: CrewMember[];
+  crewChatUrls: Record<string, string>;
   myHostProfile: HostProfile | undefined;
   coHostedSessions: SessionItem[];
   toast: ToastMessage | null;
@@ -288,10 +316,21 @@ interface AppContextValue {
   createSession: (input: CreateSessionInput) => Promise<SessionItem | null>;
   cloneSession: (sessionId: string) => Promise<SessionItem | null>;
   updateSessionAnnouncement: (sessionId: string, announcement: string) => Promise<void>;
-  updateHostProfile: (patch: Partial<HostProfile>) => Promise<{
+  updateHostProfile: (patch: Partial<HostProfile> & { crewChatUrl?: string }) => Promise<{
     ok: boolean;
     message: string;
   }>;
+  applyToCrew: (
+    hostId: string,
+    joinAnswer?: string,
+    emergencyContact?: string
+  ) => Promise<{ ok: boolean; message: string }>;
+  reviewCrewMember: (
+    memberId: string,
+    patch: ReviewCrewMemberPatch
+  ) => Promise<{ ok: boolean; message: string }>;
+  leaveCrew: (hostId: string) => Promise<{ ok: boolean; message: string }>;
+  getCrewMemberStats: (hostId: string, userId: string) => CrewMemberAttendanceStats;
   addReview: (
     sessionId: string,
     hostId: string,
@@ -332,6 +371,8 @@ const defaultDemoState: PersistedState = {
   registrations: SEED_REGISTRATIONS,
   reviews: SEED_REVIEWS,
   follows: SEED_FOLLOWS,
+  crewMembers: [],
+  crewChatUrls: {},
 };
 
 const emptyLiveState: PersistedState = {
@@ -345,6 +386,8 @@ const emptyLiveState: PersistedState = {
   registrations: [],
   reviews: [],
   follows: {},
+  crewMembers: [],
+  crewChatUrls: {},
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -368,7 +411,49 @@ function mapHostRow(row: any): HostProfile {
     totalSessionsHosted: Number(row.total_sessions_hosted ?? 0),
     avgAttendanceRate: Number(row.avg_attendance_rate ?? 100),
     followerCount: Number(row.follower_count ?? 0),
+    homeRegion: row.home_region ?? "",
+    regularSchedule: row.regular_schedule ?? "",
+    paceRange: row.pace_range ?? "",
+    isRecruitingMembers:
+      row.is_recruiting_members === undefined
+        ? true
+        : Boolean(row.is_recruiting_members),
+    memberJoinQuestion: row.member_join_question ?? "",
+    memberCount: Number(row.member_count ?? 0),
   };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapCrewMemberRow(row: any): CrewMember {
+  return {
+    id: row.id,
+    hostId: row.host_id,
+    userId: row.user_id,
+    memberName: row.member_name ?? "러너",
+    memberInitials: row.member_initials ?? "RW",
+    status: (row.status ?? "pending") as CrewMemberStatus,
+    role: (row.role ?? "member") as CrewMemberRole,
+    cohortLabel: row.cohort_label ?? "",
+    joinAnswer: row.join_answer ?? "",
+    emergencyContact: row.emergency_contact ?? "",
+    adminMemo: row.admin_memo ?? "",
+    joinedAt: row.joined_at ?? null,
+    createdAt: row.created_at ?? new Date().toISOString(),
+    updatedAt: row.updated_at ?? row.created_at ?? new Date().toISOString(),
+  };
+}
+
+function getKstYearMonth(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(d);
+  const y = parts.find((p) => p.type === "year")?.value ?? "";
+  const m = parts.find((p) => p.type === "month")?.value ?? "";
+  return y && m ? `${y}-${m}` : "";
 }
 
 function mapSessionRow(
@@ -616,6 +701,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       let cohosts: SessionCohostItem[] = [];
       let users: UserProfile[] = [];
       let follows: Record<string, string[]> = {};
+      let crewMembers: CrewMember[] = [];
+      const crewChatUrls: Record<string, string> = {};
 
       if (uid) {
         const [
@@ -626,6 +713,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           checkinsRes,
           cohostsRes,
           waitPosRes,
+          crewMembersRes,
+          hostPrivateRes,
         ] = await Promise.all([
           supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
           supabase
@@ -643,6 +732,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             .neq("status", "revoked")
             .order("created_at", { ascending: false }),
           supabase.rpc("get_my_waitlist_positions"),
+          supabase
+            .from("crew_members")
+            .select("*")
+            .order("created_at", { ascending: false }),
+          supabase.from("host_private_info").select("host_id, crew_chat_url"),
         ]);
 
         if (!mountedRef.current) return;
@@ -673,6 +767,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         });
         occurrenceCheckins = (checkinsRes.data ?? []).map(mapCheckinRow);
         cohosts = (cohostsRes.data ?? []).map(mapCohostRow);
+        crewMembers = (crewMembersRes.data ?? []).map(mapCrewMemberRow);
+        for (const hp of hostPrivateRes.data ?? []) {
+          if (hp.host_id && hp.crew_chat_url) {
+            crewChatUrls[hp.host_id] = hp.crew_chat_url;
+          }
+        }
         follows = {
           [uid]: (followsRes.data ?? []).map((f) => f.host_id),
         };
@@ -713,6 +813,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         registrations,
         reviews,
         follows,
+        crewMembers,
+        crewChatUrls,
       });
     } catch (err) {
       console.error("Failed to sync Supabase data:", err);
@@ -755,7 +857,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (raw) {
           const parsed = JSON.parse(raw) as PersistedState;
           if (parsed && Array.isArray(parsed.sessions) && Array.isArray(parsed.hosts)) {
-            setState(parsed);
+            setState({
+              ...defaultDemoState,
+              ...parsed,
+              crewMembers: Array.isArray(parsed.crewMembers) ? parsed.crewMembers : [],
+              crewChatUrls: parsed.crewChatUrls ?? {},
+            });
           }
         }
       } catch {
@@ -1711,8 +1818,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (!origin) return null;
       const nextDate = new Date(origin.startsAt);
       nextDate.setDate(nextDate.getDate() + 7);
+      const nowMs = Date.now();
+      while (nextDate.getTime() <= nowMs) {
+        nextDate.setDate(nextDate.getDate() + 7);
+      }
 
-      return createSession({
+      const pgEnabled = isPgEnabledByEnv();
+      const shouldFallbackFree =
+        !pgEnabled &&
+        (origin.pricingType === "paid" || origin.pricingType === "deposit");
+      const nextPricingType = shouldFallbackFree ? "free" : origin.pricingType;
+      const nextPriceKrw = shouldFallbackFree ? 0 : origin.priceKrw;
+
+      const created = await createSession({
         title: origin.title,
         subtitle: origin.subtitle,
         description: origin.description,
@@ -1726,9 +1844,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         isSponsored: origin.isSponsored,
         recurrenceLabel: origin.recurrenceLabel,
         cancelDeadlineHours: origin.cancelDeadlineHours,
-        pricingType: origin.pricingType,
+        pricingType: nextPricingType,
         feePayer: "guest",
-        priceKrw: origin.priceKrw,
+        priceKrw: nextPriceKrw,
         bankAccountNotice: origin.bankAccountNotice,
         refundPolicy: origin.refundPolicy,
         region: origin.region,
@@ -1745,8 +1863,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         openchatUrl: origin.openchatUrl,
         exactMeetingNote: origin.exactMeetingNote,
       });
+      if (created) {
+        const m = nextDate.getMonth() + 1;
+        const d = nextDate.getDate();
+        showToast(
+          `다음 주(${m}/${d}) 동일 요일·시간으로 새 세션이 발행되었습니다!`,
+          "volt"
+        );
+      }
+      return created;
     },
-    [state.sessions, createSession]
+    [state.sessions, createSession, showToast]
   );
 
   const updateSessionAnnouncement = useCallback(
@@ -1834,6 +1961,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             is_verified: false,
             is_founding_host: true,
             bank_info: cleanBank,
+            home_region: input.homeRegion?.trim() ?? "",
+            regular_schedule: input.regularSchedule?.trim() ?? "",
+            pace_range: input.paceRange?.trim() ?? "",
+            is_recruiting_members: input.isRecruitingMembers ?? true,
+            member_join_question: input.memberJoinQuestion?.trim() ?? "",
           })
           .select("*")
           .single();
@@ -1844,6 +1976,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             : `호스트 등록 중 오류가 발생했습니다: ${hostErr?.message ?? "알 수 없는 오류"}`;
           showToast(msg, "error");
           return { ok: false, message: msg };
+        }
+
+        if (input.crewChatUrl?.trim()) {
+          await supabase.from("host_private_info").upsert({
+            host_id: newHostRow.id,
+            crew_chat_url: input.crewChatUrl.trim(),
+            updated_at: new Date().toISOString(),
+          });
         }
 
         const mapped = mapHostRow(newHostRow);
@@ -1880,10 +2020,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         totalSessionsHosted: 0,
         avgAttendanceRate: 100,
         bankInfo: cleanBank,
+        homeRegion: input.homeRegion?.trim() ?? "",
+        regularSchedule: input.regularSchedule?.trim() ?? "",
+        paceRange: input.paceRange?.trim() ?? "",
+        isRecruitingMembers: input.isRecruitingMembers ?? true,
+        memberJoinQuestion: input.memberJoinQuestion?.trim() ?? "",
+        memberCount: 0,
       };
       setState((prev) => ({
         ...prev,
         hosts: [demoHost, ...prev.hosts],
+        crewChatUrls: input.crewChatUrl?.trim()
+          ? { ...prev.crewChatUrls, [demoHost.id]: input.crewChatUrl.trim() }
+          : prev.crewChatUrls,
         users: prev.users.map((u) =>
           u.id === currentUser.id ? { ...u, ownedHostId: demoHost.id } : u
         ),
@@ -1906,7 +2055,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const updateHostProfile = useCallback(
     async (
-      patch: Partial<HostProfile>
+      patch: Partial<HostProfile> & { crewChatUrl?: string }
     ): Promise<{ ok: boolean; message: string }> => {
       if (!myHostProfile) {
         return { ok: false, message: "호스트 프로필이 없습니다." };
@@ -1953,6 +2102,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 }
               : h
           ),
+          crewChatUrls:
+            patch.crewChatUrl !== undefined
+              ? { ...prev.crewChatUrls, [myHostProfile.id]: patch.crewChatUrl.trim() }
+              : prev.crewChatUrls,
         }));
         const msg = "호스트 링크인바이오 프로필이 저장되었습니다.";
         showToast(msg, "volt");
@@ -1974,6 +2127,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (patch.primarySports !== undefined) dbPatch.primary_sports = patch.primarySports;
       if (patch.coverUrl !== undefined) dbPatch.cover_url = patch.coverUrl;
       if (nextInitials !== undefined) dbPatch.avatar_initials = nextInitials;
+      if (patch.homeRegion !== undefined) dbPatch.home_region = patch.homeRegion.trim();
+      if (patch.regularSchedule !== undefined)
+        dbPatch.regular_schedule = patch.regularSchedule.trim();
+      if (patch.paceRange !== undefined) dbPatch.pace_range = patch.paceRange.trim();
+      if (patch.isRecruitingMembers !== undefined)
+        dbPatch.is_recruiting_members = patch.isRecruitingMembers;
+      if (patch.memberJoinQuestion !== undefined)
+        dbPatch.member_join_question = patch.memberJoinQuestion.trim();
 
       const { error } = await supabase
         .from("hosts")
@@ -1987,12 +2148,278 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         showToast(msg, "error");
         return { ok: false, message: msg };
       }
+
+      if (patch.crewChatUrl !== undefined) {
+        await supabase.from("host_private_info").upsert({
+          host_id: myHostProfile.id,
+          crew_chat_url: patch.crewChatUrl.trim(),
+          updated_at: new Date().toISOString(),
+        });
+      }
+
       await refreshData();
       const msg = "호스트 링크인바이오 프로필이 저장되었습니다.";
       showToast(msg, "volt");
       return { ok: true, message: msg };
     },
     [myHostProfile, isLiveMode, refreshData, showToast]
+  );
+
+  // ============================================================
+  // CREW OS v1: MEMBERSHIP, REVIEW, LEAVE & MONTHLY ATTENDANCE STATS
+  // ============================================================
+  const applyToCrew = useCallback(
+    async (
+      hostId: string,
+      joinAnswer = "",
+      emergencyContact = ""
+    ): Promise<{ ok: boolean; message: string }> => {
+      if (isLiveMode) {
+        const supabase = createClient();
+        if (!supabase || !authUserId) {
+          openAuthModal("크루 정회원 가입을 신청하려면 5초 로그인해 주세요.");
+          return { ok: false, message: "로그인이 필요합니다." };
+        }
+        const { data, error } = await supabase.rpc("apply_to_crew", {
+          p_host_id: hostId,
+          p_join_answer: joinAnswer.trim(),
+          p_emergency_contact: emergencyContact.trim(),
+        });
+        if (error || !data?.ok) {
+          const msg = error?.message || data?.message || "크루 가입 신청에 실패했습니다.";
+          showToast(msg, "error");
+          return { ok: false, message: msg };
+        }
+        await refreshData();
+        const msg =
+          data.message || "크루 가입 신청이 접수되었습니다. 크루장 승인 후 정회원이 됩니다.";
+        showToast(msg, "volt");
+        return { ok: true, message: msg };
+      }
+
+      // Demo fallback
+      const nowIso = new Date().toISOString();
+      setState((prev) => {
+        const exists = prev.crewMembers.find(
+          (m) => m.hostId === hostId && m.userId === currentUser.id
+        );
+        if (exists) {
+          return {
+            ...prev,
+            crewMembers: prev.crewMembers.map((m) =>
+              m.id === exists.id
+                ? {
+                    ...m,
+                    status: "pending",
+                    joinAnswer: joinAnswer.trim(),
+                    emergencyContact: emergencyContact.trim() || currentUser.emergencyContact,
+                    updatedAt: nowIso,
+                  }
+                : m
+            ),
+          };
+        }
+        const newMember: CrewMember = {
+          id: `cm-${Date.now()}`,
+          hostId,
+          userId: currentUser.id,
+          memberName: currentUser.displayName,
+          memberInitials: currentUser.avatarInitials,
+          status: "pending",
+          role: "member",
+          cohortLabel: "",
+          joinAnswer: joinAnswer.trim(),
+          emergencyContact: emergencyContact.trim() || currentUser.emergencyContact,
+          adminMemo: "",
+          joinedAt: null,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        };
+        return { ...prev, crewMembers: [newMember, ...prev.crewMembers] };
+      });
+      const msg = "크루 가입 신청이 접수되었습니다.";
+      showToast(msg, "volt");
+      return { ok: true, message: msg };
+    },
+    [isLiveMode, authUserId, openAuthModal, refreshData, showToast, currentUser]
+  );
+
+  const reviewCrewMember = useCallback(
+    async (
+      memberId: string,
+      patch: ReviewCrewMemberPatch
+    ): Promise<{ ok: boolean; message: string }> => {
+      if (isLiveMode) {
+        const supabase = createClient();
+        if (!supabase || !authUserId) {
+          return { ok: false, message: "로그인이 필요합니다." };
+        }
+        const { data, error } = await supabase.rpc("review_crew_member", {
+          p_member_id: memberId,
+          p_status: patch.status,
+          p_role: patch.role ?? null,
+          p_cohort_label: patch.cohortLabel ?? null,
+          p_admin_memo: patch.adminMemo ?? null,
+        });
+        if (error || !data?.ok) {
+          const msg = error?.message || data?.message || "멤버 정보 갱신에 실패했습니다.";
+          showToast(msg, "error");
+          return { ok: false, message: msg };
+        }
+        await refreshData();
+        const msg = data.message || "크루 멤버 정보가 저장되었습니다.";
+        showToast(msg, patch.status === "active" ? "volt" : "dark");
+        return { ok: true, message: msg };
+      }
+
+      // Demo fallback
+      const nowIso = new Date().toISOString();
+      setState((prev) => {
+        const target = prev.crewMembers.find((m) => m.id === memberId);
+        if (!target) return prev;
+        const nextMembers = prev.crewMembers.map((m) =>
+          m.id === memberId
+            ? {
+                ...m,
+                status: patch.status,
+                role: patch.role ?? m.role,
+                cohortLabel: patch.cohortLabel ?? m.cohortLabel,
+                adminMemo: patch.adminMemo ?? m.adminMemo,
+                joinedAt: patch.status === "active" && !m.joinedAt ? nowIso : m.joinedAt,
+                updatedAt: nowIso,
+              }
+            : m
+        );
+        const activeCount = nextMembers.filter(
+          (m) => m.hostId === target.hostId && m.status === "active"
+        ).length;
+        return {
+          ...prev,
+          crewMembers: nextMembers,
+          hosts: prev.hosts.map((h) =>
+            h.id === target.hostId ? { ...h, memberCount: activeCount } : h
+          ),
+        };
+      });
+      const msg = "크루 멤버 정보가 저장되었습니다.";
+      showToast(msg, patch.status === "active" ? "volt" : "dark");
+      return { ok: true, message: msg };
+    },
+    [isLiveMode, authUserId, refreshData, showToast]
+  );
+
+  const leaveCrew = useCallback(
+    async (hostId: string): Promise<{ ok: boolean; message: string }> => {
+      if (isLiveMode) {
+        const supabase = createClient();
+        if (!supabase || !authUserId) {
+          return { ok: false, message: "로그인이 필요합니다." };
+        }
+        const { data, error } = await supabase.rpc("leave_crew", {
+          p_host_id: hostId,
+        });
+        if (error || !data?.ok) {
+          const msg = error?.message || data?.message || "크루 탈퇴 처리에 실패했습니다.";
+          showToast(msg, "error");
+          return { ok: false, message: msg };
+        }
+        await refreshData();
+        const msg = data.message || "크루에서 탈퇴했습니다.";
+        showToast(msg, "dark");
+        return { ok: true, message: msg };
+      }
+
+      setState((prev) => {
+        const nextMembers = prev.crewMembers.map((m) =>
+          m.hostId === hostId && m.userId === currentUser.id
+            ? { ...m, status: "inactive" as CrewMemberStatus, updatedAt: new Date().toISOString() }
+            : m
+        );
+        const activeCount = nextMembers.filter(
+          (m) => m.hostId === hostId && m.status === "active"
+        ).length;
+        return {
+          ...prev,
+          crewMembers: nextMembers,
+          hosts: prev.hosts.map((h) =>
+            h.id === hostId ? { ...h, memberCount: activeCount } : h
+          ),
+        };
+      });
+      const msg = "크루에서 탈퇴했습니다.";
+      showToast(msg, "dark");
+      return { ok: true, message: msg };
+    },
+    [isLiveMode, authUserId, refreshData, showToast, currentUser.id]
+  );
+
+  const getCrewMemberStats = useCallback(
+    (hostId: string, userId: string): CrewMemberAttendanceStats => {
+      const currentYm = getKstYearMonth(new Date().toISOString());
+      const hostSessionMap = new Map<string, SessionItem>();
+      for (const s of state.sessions) {
+        if (s.hostId === hostId) hostSessionMap.set(s.id, s);
+      }
+      if (hostSessionMap.size === 0) {
+        return {
+          thisMonthAttended: 0,
+          totalAttended: 0,
+          totalNoshow: 0,
+          lastAttendedAt: null,
+        };
+      }
+
+      const occMap = new Map<string, SessionOccurrenceItem>();
+      for (const o of state.occurrences) {
+        if (hostSessionMap.has(o.sessionId)) occMap.set(o.id, o);
+      }
+
+      let thisMonthAttended = 0;
+      let totalAttended = 0;
+      let totalNoshow = 0;
+      let lastAttendedAt: string | null = null;
+
+      const recordAttended = (iso: string) => {
+        totalAttended += 1;
+        if (getKstYearMonth(iso) === currentYm) {
+          thisMonthAttended += 1;
+        }
+        if (!lastAttendedAt || iso > lastAttendedAt) {
+          lastAttendedAt = iso;
+        }
+      };
+
+      for (const reg of state.registrations) {
+        if (reg.userId !== userId) continue;
+        const sess = hostSessionMap.get(reg.sessionId);
+        if (!sess) continue;
+        if (reg.status === "attended") {
+          recordAttended(sess.startsAt);
+        } else if (reg.status === "noshow") {
+          totalNoshow += 1;
+        }
+      }
+
+      for (const chk of state.occurrenceCheckins) {
+        if (chk.userId !== userId) continue;
+        const sess = hostSessionMap.get(chk.sessionId);
+        if (!sess) continue;
+        if (chk.status === "present") {
+          const occ = occMap.get(chk.occurrenceId);
+          recordAttended(occ?.startsAt ?? sess.startsAt);
+        } else if (chk.status === "noshow") {
+          totalNoshow += 1;
+        }
+      }
+
+      return {
+        thisMonthAttended,
+        totalAttended,
+        totalNoshow,
+        lastAttendedAt,
+      };
+    },
+    [state.sessions, state.occurrences, state.registrations, state.occurrenceCheckins]
   );
 
   const addReview = useCallback(
@@ -2196,6 +2623,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         registrations: state.registrations,
         reviews: state.reviews,
         followedHostIds,
+        crewMembers: state.crewMembers,
+        crewChatUrls: state.crewChatUrls,
         myHostProfile,
         coHostedSessions,
         toast,
@@ -2235,6 +2664,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         cloneSession,
         updateSessionAnnouncement,
         updateHostProfile,
+        applyToCrew,
+        reviewCrewMember,
+        leaveCrew,
+        getCrewMemberStats,
         addReview,
         addOccurrence,
         toggleOccurrenceCheckin,

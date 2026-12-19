@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { HostOnboardingForm } from "@/components/HostOnboardingForm";
+import { StudioSubNav } from "@/components/StudioSubNav";
 
 export default function HostProfileSettingsPage() {
   const router = useRouter();
@@ -74,7 +75,9 @@ export default function HostProfileSettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1160px] px-4 pt-6 pb-24 sm:pt-8 sm:px-6 md:pb-12 space-y-6">
+    <div className="mx-auto max-w-[1160px] px-4 pt-6 pb-24 sm:px-6 md:pb-12 space-y-6">
+      <StudioSubNav active="profile" />
+
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6E5E0] pb-4">
         <div className="flex items-center gap-3">
           <Link

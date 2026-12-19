@@ -26,6 +26,7 @@ import {
   SPORT_META_CONFIG,
 } from "@/lib/types";
 import { HostOnboardingForm } from "@/components/HostOnboardingForm";
+import { StudioSubNav } from "@/components/StudioSubNav";
 
 export default function HostStudioPage() {
   const {
@@ -221,7 +222,9 @@ export default function HostStudioPage() {
   // STATE C: FULL HOST STUDIO DASHBOARD
   // ============================================================
   return (
-    <div className="mx-auto max-w-[1160px] px-4 pt-7 pb-24 sm:px-6 md:pb-12 space-y-8">
+    <div className="mx-auto max-w-[1160px] px-4 pt-6 pb-24 sm:px-6 md:pb-12 space-y-7">
+      <StudioSubNav active="sessions" />
+
       {/* Studio Header + KPI Grid */}
       <section className="rounded-[8px] border border-[#E6E5E0] bg-white p-6 sm:p-7">
         <div className="flex flex-col gap-5 border-b border-[#E6E5E0] pb-6 lg:flex-row lg:items-end lg:justify-between">
@@ -367,6 +370,11 @@ export default function HostStudioPage() {
                             session.priceKrw
                           )}
                         </span>
+                        {session.visibility === "members_only" && (
+                          <span className="rounded-[4px] border border-[#0E0F10] bg-[#0E0F10] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-white">
+                            정회원 전용
+                          </span>
+                        )}
                         {counts.pending > 0 && (
                           <span className="rounded-[4px] border border-[#E8451E]/30 bg-[#E8451E]/[0.08] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[#E8451E]">
                             대기·확인 {counts.pending}명
@@ -402,10 +410,10 @@ export default function HostStudioPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => cloneSession(session.id)}
+                      onClick={() => void cloneSession(session.id)}
                       className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
                     >
-                      <CopyPlus className="h-3.5 w-3.5 text-[#5A5D62]" /> +7일 복제
+                      <CopyPlus className="h-3.5 w-3.5 text-[#5A5D62]" /> +7일 다음 주 발행
                     </button>
                     <Link
                       href={`/studio/sessions/${session.id}`}

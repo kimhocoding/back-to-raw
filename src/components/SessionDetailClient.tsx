@@ -75,6 +75,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
     currentUser,
     registrations,
     followedHostIds,
+    crewMembers,
     getSessionBySlug,
     getSessionById,
     getHostById,
@@ -189,6 +190,18 @@ export function SessionDetailClient({ slug }: { slug: string }) {
             (r.status === "confirmed" || r.status === "attended")
         ))
   );
+  const isActiveCrewMember = crewMembers.some(
+    (m) =>
+      m.hostId === session.hostId &&
+      m.userId === currentUser.id &&
+      m.status === "active"
+  );
+  const isMembersOnlyBlocked =
+    session.visibility === "members_only" &&
+    !myReg &&
+    !isStaff &&
+    !isActiveCrewMember &&
+    !isParentMember;
 
   const myEligibleOccurrences = myReg
     ? occurrences.filter((o) => o.startsAt >= myReg.createdAt)
@@ -369,11 +382,9 @@ export function SessionDetailClient({ slug }: { slug: string }) {
     ? { label: "BRAND SPONSOR", cls: "bg-[#0E0F10] text-white border-[#0E0F10]" }
     : counts.spotsLeft <= 4 && counts.spotsLeft > 0
       ? { label: `잔여 ${counts.spotsLeft}석`, cls: "border-[#E8451E]/30 bg-[#E8451E]/[0.08] text-[#E8451E]" }
-      : session.visibility === "members_only"
-        ? { label: "멤버 전용", cls: "border-[#DCDAD3] bg-[#F5F4F0] text-[#0E0F10]" }
-        : session.approvalRequired
-          ? { label: "호스트 승인제", cls: "border-[#DCDAD3] bg-white text-[#5A5D62]" }
-          : null;
+      : session.approvalRequired
+        ? { label: "호스트 승인제", cls: "border-[#DCDAD3] bg-white text-[#5A5D62]" }
+        : null;
   const sessionCoords = getSessionCoords(session);
   const fillPercent = Math.min(
     100,
@@ -387,6 +398,14 @@ export function SessionDetailClient({ slug }: { slug: string }) {
         <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
         {pillar.label}
       </span>
+      {session.visibility === "members_only" && (
+        <span
+          data-testid="members-only-badge"
+          className="rounded-[4px] border border-[#0E0F10] bg-[#0E0F10] px-2 py-0.5 font-mono text-[10.5px] font-semibold tracking-[0.03em] text-white"
+        >
+          정회원 전용
+        </span>
+      )}
       <span className="font-grotesk text-[11.5px] font-semibold tracking-[0.02em] text-[#5A5D62]">
         {sport.label}
       </span>
@@ -478,7 +497,14 @@ export function SessionDetailClient({ slug }: { slug: string }) {
           </div>
         </div>
         {!myReg && (
-          isPgBlocked ? (
+          isMembersOnlyBlocked ? (
+            <Link
+              href={host ? `/@${host.handle}` : "/hosts"}
+              className="flex w-full items-center justify-center gap-1.5 rounded-[6px] bg-[#0E0F10] py-3 text-[13.5px] font-bold text-white transition-colors hover:bg-[#E8451E]"
+            >
+              정회원 전용 · 크루 가입 신청하기 <ArrowRight className="h-4 w-4" />
+            </Link>
+          ) : isPgBlocked ? (
             <button
               type="button"
               disabled
@@ -895,6 +921,46 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                       </button>
                     )}
                   </div>
+                </div>
+              ) : isMembersOnlyBlocked ? (
+                <div
+                  data-testid="members-only-gate"
+                  className="space-y-4"
+                >
+                  <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4 space-y-2">
+                    <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.05em] text-[#0E0F10]">
+                      <span className="h-[5px] w-[5px] shrink-0 bg-[#E8451E]" aria-hidden="true" />
+                      정회원 전용 세션
+                    </p>
+                    <p className="text-[14px] font-bold text-[#0E0F10] break-keep">
+                      이 세션은 {host?.name ?? "해당 크루"} 정회원 전용 세션입니다
+                    </p>
+                    <p className="text-[12.5px] leading-relaxed text-[#5A5D62] break-keep">
+                      크루 홈에서 정회원 가입을 신청하고 크루장 승인을 받으면 정회원 전용 세션과 오픈채팅을 바로 이용할 수 있습니다.
+                    </p>
+                  </div>
+
+                  <Link
+                    href={host ? `/@${host.handle}` : "/hosts"}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-[6px] bg-[#0E0F10] py-3.5 text-[14px] font-bold text-white transition-colors hover:bg-[#E8451E]"
+                  >
+                    크루 정회원 가입 신청하기 <ArrowRight className="h-4 w-4" />
+                  </Link>
+
+                  {isLiveMode && !isAuthenticated && (
+                    <p className="text-center text-[11.5px] text-[#8E9298]">
+                      이미 정회원이신가요?{" "}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openAuthModal("정회원 자격을 확인하려면 로그인해 주세요.")
+                        }
+                        className="font-semibold text-[#0E0F10] underline underline-offset-2 hover:text-[#E8451E]"
+                      >
+                        로그인하기
+                      </button>
+                    </p>
+                  )}
                 </div>
               ) : isPgBlocked ? (
                 <div className="space-y-4">

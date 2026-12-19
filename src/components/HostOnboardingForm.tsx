@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Image as ImageIcon,
   Loader2,
+  Lock,
   Save,
   Sparkles,
   Upload,
@@ -73,7 +74,8 @@ export function HostOnboardingForm({
   initialProfile,
   onComplete,
 }: HostOnboardingFormProps) {
-  const { hosts, createHostProfile, updateHostProfile, uploadPoster } = useApp();
+  const { hosts, crewChatUrls, createHostProfile, updateHostProfile, uploadPoster } =
+    useApp();
 
   const [name, setName] = useState(initialProfile?.name ?? "");
   const [handle, setHandle] = useState(initialProfile?.handle ?? "");
@@ -94,6 +96,21 @@ export function HostOnboardingForm({
     (initialProfile?.instagramHandle ?? "").replace(/^@+/, "")
   );
   const [bankInfo, setBankInfo] = useState(initialProfile?.bankInfo ?? "");
+  const [homeRegion, setHomeRegion] = useState(initialProfile?.homeRegion ?? "");
+  const [regularSchedule, setRegularSchedule] = useState(
+    initialProfile?.regularSchedule ?? ""
+  );
+  const [paceRange, setPaceRange] = useState(initialProfile?.paceRange ?? "");
+  const [isRecruitingMembers, setIsRecruitingMembers] = useState(
+    initialProfile?.isRecruitingMembers ?? true
+  );
+  const [memberJoinQuestion, setMemberJoinQuestion] = useState(
+    initialProfile?.memberJoinQuestion ?? ""
+  );
+  const [crewChatUrlDraft, setCrewChatUrlDraft] = useState<string | null>(null);
+  const crewChatUrl =
+    crewChatUrlDraft ??
+    (initialProfile ? crewChatUrls[initialProfile.id] ?? "" : "");
   const [pendingCoverFile, setPendingCoverFile] = useState<File | null>(null);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -194,6 +211,12 @@ export function HostOnboardingForm({
         primarySports,
         coverUrl,
         bankInfo: bankInfo.trim(),
+        homeRegion: homeRegion.trim(),
+        regularSchedule: regularSchedule.trim(),
+        paceRange: paceRange.trim(),
+        isRecruitingMembers,
+        memberJoinQuestion: memberJoinQuestion.trim(),
+        crewChatUrl: crewChatUrl.trim(),
       });
       setSubmitting(false);
       if (!res.ok) {
@@ -212,6 +235,12 @@ export function HostOnboardingForm({
         primarySports,
         coverUrl,
         bankInfo: bankInfo.trim(),
+        homeRegion: homeRegion.trim(),
+        regularSchedule: regularSchedule.trim(),
+        paceRange: paceRange.trim(),
+        isRecruitingMembers,
+        memberJoinQuestion: memberJoinQuestion.trim(),
+        crewChatUrl: crewChatUrl.trim(),
       });
       setSubmitting(false);
       if (!res.ok) {
@@ -504,6 +533,122 @@ export function HostOnboardingForm({
           </div>
         </div>
 
+        {/* 7. Crew OS Metadata (Optional — Displayed on /@handle Crew Home) */}
+        <div className="space-y-4 border-t border-[#E6E5E0] pt-5">
+          <div>
+            <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A5D62]">
+              <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
+              CREW OS · 크루 운영 정보 (선택 · 크루 홈에 표시)
+            </p>
+            <p className="mt-1 text-[12px] text-[#5A5D62] break-keep">
+              정기 러닝·트레일·아웃도어 크루를 운영한다면 거점·정기 일정·신입 모집 설정을 채워두세요.
+            </p>
+          </div>
+
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label className="block text-[12.5px] font-bold text-[#0E0F10]">
+                주 활동 거점
+              </label>
+              <input
+                type="text"
+                value={homeRegion}
+                onChange={(e) => setHomeRegion(e.target.value)}
+                placeholder="예: 반포 한강공원 · 잠수교"
+                className={inputCls}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[12.5px] font-bold text-[#0E0F10]">
+                정기 모임 일정
+              </label>
+              <input
+                type="text"
+                value={regularSchedule}
+                onChange={(e) => setRegularSchedule(e.target.value)}
+                placeholder="예: 매주 수 20:00 · 토 07:30"
+                className={inputCls}
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-3.5 sm:grid-cols-2 sm:items-end">
+            <div className="space-y-1.5">
+              <label className="block text-[12.5px] font-bold text-[#0E0F10]">
+                주요 페이스 · 레벨
+              </label>
+              <input
+                type="text"
+                value={paceRange}
+                onChange={(e) => setPaceRange(e.target.value)}
+                placeholder="예: 5'00&quot;~6'30&quot; · 초보 환영"
+                className={inputCls}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[12.5px] font-bold text-[#0E0F10]">
+                신입 크루원 모집
+              </label>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setIsRecruitingMembers(true)}
+                  className={`rounded-[6px] border py-2.5 text-[12px] font-bold transition-colors ${
+                    isRecruitingMembers
+                      ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                      : "border-[#DCDAD3] bg-[#F5F4F0] text-[#5A5D62] hover:border-[#0E0F10]"
+                  }`}
+                >
+                  모집 중 (ON)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsRecruitingMembers(false)}
+                  className={`rounded-[6px] border py-2.5 text-[12px] font-bold transition-colors ${
+                    !isRecruitingMembers
+                      ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                      : "border-[#DCDAD3] bg-[#F5F4F0] text-[#5A5D62] hover:border-[#0E0F10]"
+                  }`}
+                >
+                  모집 마감 (OFF)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-[12.5px] font-bold text-[#0E0F10]">
+              크루 가입 신청 질문
+            </label>
+            <input
+              type="text"
+              value={memberJoinQuestion}
+              onChange={(e) => setMemberJoinQuestion(e.target.value)}
+              placeholder="예: 평소 10K 페이스와 크루 참여 목표를 알려주세요"
+              className={inputCls}
+            />
+          </div>
+
+          <div className="space-y-1.5 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4">
+            <label className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[#0E0F10]">
+              <Lock className="h-3.5 w-3.5 text-[#5A5D62]" />
+              정회원 전용 오픈채팅 링크
+            </label>
+            <p className="text-[11.5px] leading-relaxed text-[#5A5D62]">
+              외부에 절대 공개되지 않으며, 크루장이 <strong className="font-semibold text-[#0E0F10]">승인한 정회원에게만 자동 공개</strong>됩니다.
+            </p>
+            <input
+              type="url"
+              value={crewChatUrl}
+              onChange={(e) => setCrewChatUrlDraft(e.target.value)}
+              placeholder="https://open.kakao.com/o/..."
+              className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 py-2 text-[13px] text-[#0E0F10] placeholder:text-[#8E9298] focus:border-[#0E0F10] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
+            />
+          </div>
+        </div>
+
         <button
           type="submit"
           disabled={submitting || uploadingCover}
@@ -572,9 +717,34 @@ export function HostOnboardingForm({
               ))}
             </div>
 
+            {(homeRegion.trim() || regularSchedule.trim() || paceRange.trim()) && (
+              <div className="mt-3.5 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] px-3 py-2.5 space-y-1 text-[11.5px] text-[#5A5D62]">
+                {homeRegion.trim() && (
+                  <p className="truncate">
+                    <span className="font-semibold text-[#0E0F10]">거점</span> · {homeRegion.trim()}
+                  </p>
+                )}
+                {regularSchedule.trim() && (
+                  <p className="truncate">
+                    <span className="font-semibold text-[#0E0F10]">정기</span> · {regularSchedule.trim()}
+                  </p>
+                )}
+                {paceRange.trim() && (
+                  <p className="truncate">
+                    <span className="font-semibold text-[#0E0F10]">페이스</span> · {paceRange.trim()}
+                  </p>
+                )}
+              </div>
+            )}
+
             <div className="mt-4 flex items-center justify-between border-t border-[#E6E5E0] pt-3 text-[11.5px] tabular-nums text-[#8E9298]">
-              <span>호스트 월 0원 · 티켓 100% 정산 선택</span>
-              <span className="font-mono font-bold text-[#0E0F10]">FOUNDING HOST</span>
+              <span>호스트 월 0원 · 티켓가 100% 정산</span>
+              <span className="inline-flex items-center gap-1.5 font-mono font-bold text-[#0E0F10]">
+                {isRecruitingMembers && (
+                  <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
+                )}
+                {isRecruitingMembers ? "신입 모집 중" : "FOUNDING HOST"}
+              </span>
             </div>
           </div>
         </div>
