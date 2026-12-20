@@ -46,7 +46,7 @@ import {
   SEED_SESSIONS,
   SEED_USERS,
 } from "./seed";
-import { generateCheckinCode, slugifyTitle } from "./format";
+import { generateCheckinCode, safeDecodeSlug, slugifyTitle } from "./format";
 import { createClient, isSupabaseConfigured } from "./supabase/client";
 
 const STORAGE_KEY = "back_to_raw_os_state_v21";
@@ -324,6 +324,7 @@ interface AppContextValue {
   }>;
   createSession: (input: CreateSessionInput) => Promise<SessionItem | null>;
   cloneSession: (sessionId: string) => Promise<SessionItem | null>;
+  deleteSession: (sessionId: string) => Promise<{ ok: boolean; message: string }>;
   updateSessionAnnouncement: (sessionId: string, announcement: string) => Promise<void>;
   updateHostProfile: (patch: Partial<HostProfile> & { crewChatUrl?: string }) => Promise<{
     ok: boolean;
@@ -1431,13 +1432,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const getHostByHandle = useCallback(
-    (handle: string) =>
-      state.hosts.find((h) => h.handle.toLowerCase() === handle.toLowerCase()),
+    (handle: string) => {
+      const normalized = safeDecodeSlug(handle).toLowerCase();
+      return state.hosts.find(
+        (h) => safeDecodeSlug(h.handle).toLowerCase() === normalized
+      );
+    },
     [state.hosts]
   );
 
   const getSessionBySlug = useCallback(
-    (slug: string) => state.sessions.find((s) => s.slug === slug),
+    (slug: string) => {
+      const normalized = safeDecodeSlug(slug);
+      return state.sessions.find((s) => safeDecodeSlug(s.slug) === normalized);
+    },
     [state.sessions]
   );
 
@@ -2090,6 +2098,84 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return created;
     },
     [state.sessions, createSession, showToast]
+  );
+
+  const deleteSession = useCallback(
+    async (sessionId: string): Promise<{ ok: boolean; message: string }> => {
+      if (isLiveMode) {
+        const supabase = createClient();
+        if (!supabase || !authUserId) {
+          openAuthModal("세션을 삭제하려면 먼저 로그인해 주세요.");
+          return { ok: false, message: "로그인이 필요합니다." };
+        }
+        const { data, error } = await supabase.rpc("delete_my_session", {
+          p_session_id: sessionId,
+        });
+        if (error) {
+          showToast(`세션 삭제 실패: ${error.message}`, "error");
+          return { ok: false, message: error.message };
+        }
+        const res = data as { ok: boolean; message?: string } | null;
+        if (!res?.ok) {
+          const msg = res?.message || "세션을 삭제할 수 없습니다.";
+          showToast(msg, "error");
+          return { ok: false, message: msg };
+        }
+        await refreshData();
+        const msg = res.message || "세션이 영구 삭제되었습니다.";
+        showToast(msg, "dark");
+        return { ok: true, message: msg };
+      }
+
+      const target = state.sessions.find((s) => s.id === sessionId);
+      if (!target) {
+        const msg = "삭제할 세션을 찾을 수 없습니다.";
+        showToast(msg, "error");
+        return { ok: false, message: msg };
+      }
+      if (!myHostProfile || target.hostId !== myHostProfile.id) {
+        const msg = "본인이 개설한 세션만 삭제할 수 있습니다.";
+        showToast(msg, "error");
+        return { ok: false, message: msg };
+      }
+      const activeOthers = state.registrations.filter(
+        (r) =>
+          r.sessionId === sessionId &&
+          r.userId !== currentUser.id &&
+          r.status !== "cancelled" &&
+          r.status !== "noshow"
+      );
+      if (activeOthers.length > 0) {
+        const msg = `현재 ${activeOthers.length}명의 참여자가 등록되어 있어 바로 삭제할 수 없습니다. 참여자를 먼저 취소 처리한 뒤 다시 시도해 주세요.`;
+        showToast(msg, "error");
+        return { ok: false, message: msg };
+      }
+
+      setState((prev) => ({
+        ...prev,
+        sessions: prev.sessions.filter((s) => s.id !== sessionId),
+        registrations: prev.registrations.filter((r) => r.sessionId !== sessionId),
+        occurrences: prev.occurrences.filter((o) => o.sessionId !== sessionId),
+        occurrenceCheckins: prev.occurrenceCheckins.filter(
+          (c) => c.sessionId !== sessionId
+        ),
+        cohosts: prev.cohosts.filter((c) => c.sessionId !== sessionId),
+      }));
+      const msg = "세션이 영구 삭제되었습니다.";
+      showToast(msg, "dark");
+      return { ok: true, message: msg };
+    },
+    [
+      isLiveMode,
+      authUserId,
+      openAuthModal,
+      refreshData,
+      showToast,
+      state.sessions,
+      state.registrations,
+      myHostProfile,
+      currentUser.id,
+    ]
   );
 
   const updateSessionAnnouncement = useCallback(
@@ -3108,6 +3194,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         createHostProfile,
         createSession,
         cloneSession,
+        deleteSession,
         updateSessionAnnouncement,
         updateHostProfile,
         applyToCrew,

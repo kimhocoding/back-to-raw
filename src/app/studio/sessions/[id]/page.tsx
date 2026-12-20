@@ -2,7 +2,7 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Check,
@@ -32,6 +32,7 @@ import {
   Receipt,
   Bell,
   Loader2,
+  X,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { formatSessionDate, getStatusLabel } from "@/lib/format";
@@ -43,6 +44,7 @@ import {
   SCHEDULE_TYPE_CONFIG,
 } from "@/lib/types";
 import { FlashEventModal } from "@/components/FlashEventModal";
+import { DateTimeSplitInput } from "@/components/DateTimeSplitInput";
 
 type ConsoleTab = "roster" | "matrix" | "flash" | "cohosts";
 type StatusFilter = "all" | "pending_payment" | "confirmed" | "waitlisted" | "attended";
@@ -147,6 +149,7 @@ function CoachNoteInlineEditor({
 
 export default function HostSessionConsolePage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const sessionId = params.id;
 
   const {
@@ -166,6 +169,7 @@ export default function HostSessionConsolePage() {
     getSessionCounts,
     updateRegistrationStatus,
     updateSessionAnnouncement,
+    deleteSession,
     saveCoachNote,
     sendSessionReminder,
     addOccurrence,
@@ -207,9 +211,11 @@ export default function HostSessionConsolePage() {
   const [inviteLabel, setInviteLabel] = useState("");
   const [lastInviteUrl, setLastInviteUrl] = useState("");
 
-  // Flash modal & D-Day reminder state
+  // Flash modal, D-Day reminder & session delete state
   const [flashModalOpen, setFlashModalOpen] = useState(false);
   const [sendingReminder, setSendingReminder] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deletingSession, setDeletingSession] = useState(false);
 
   const sessionRegs = useMemo(
     () =>
@@ -571,6 +577,19 @@ export default function HostSessionConsolePage() {
     }
   };
 
+  const handleConfirmDeleteSession = async () => {
+    setDeletingSession(true);
+    try {
+      const res = await deleteSession(session.id);
+      if (res.ok) {
+        setDeleteModalOpen(false);
+        router.push("/studio");
+      }
+    } finally {
+      setDeletingSession(false);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-[1160px] px-4 pt-7 pb-24 sm:px-6 md:pb-12 space-y-6">
       {/* Header Bar */}
@@ -639,6 +658,16 @@ export default function HostSessionConsolePage() {
           >
             세션 보기 <ExternalLink className="h-3 w-3" />
           </Link>
+          {owner && (
+            <button
+              type="button"
+              data-testid="console-delete-session-btn"
+              onClick={() => setDeleteModalOpen(true)}
+              className="inline-flex items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-[12px] font-semibold text-[#5A5D62] transition-colors hover:border-[#E8451E] hover:text-[#E8451E]"
+            >
+              <Trash2 className="h-3.5 w-3.5" /> 세션 삭제
+            </button>
+          )}
         </div>
       </div>
 
@@ -1398,22 +1427,24 @@ export default function HostSessionConsolePage() {
                 <Calendar className="h-4 w-4 text-[#5A5D62]" />
                 + 다음 회차(W{occurrences.length + 1}) 일정 추가
               </h3>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <input
-                  type="text"
-                  required
-                  value={newOccTitle}
-                  onChange={(e) => setNewOccTitle(e.target.value)}
-                  placeholder={`예: ${occurrences.length + 1}주차 · 10K 템포런 & 피드백`}
-                  className="rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[13px] text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
-                />
-                <input
-                  type="datetime-local"
-                  required
-                  value={newOccDate}
-                  onChange={(e) => setNewOccDate(e.target.value)}
-                  className="rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[13px] tabular-nums text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
-                />
+              <div className="space-y-3">
+                <div className="grid gap-3 md:grid-cols-12">
+                  <input
+                    type="text"
+                    required
+                    value={newOccTitle}
+                    onChange={(e) => setNewOccTitle(e.target.value)}
+                    placeholder={`예: ${occurrences.length + 1}주차 · 10K 템포런 & 피드백`}
+                    className="rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[13px] text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none md:col-span-5"
+                  />
+                  <DateTimeSplitInput
+                    idPrefix="occ-start"
+                    required
+                    value={newOccDate}
+                    onChange={setNewOccDate}
+                    className="md:col-span-7"
+                  />
+                </div>
                 <div className="flex gap-2">
                   <input
                     type="text"
@@ -1688,6 +1719,76 @@ export default function HostSessionConsolePage() {
           parentSession={session}
           onClose={() => setFlashModalOpen(false)}
         />
+      )}
+
+      {deleteModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="console-delete-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+          onClick={() => {
+            if (!deletingSession) setDeleteModalOpen(false);
+          }}
+        >
+          <div
+            className="w-full max-w-[420px] rounded-[8px] border border-[#0E0F10] bg-white p-6 space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-[#E6E5E0] pb-4">
+              <div>
+                <p className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#E8451E]">
+                  <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
+                  PERMANENT DELETE
+                </p>
+                <h2
+                  id="console-delete-modal-title"
+                  className="mt-1.5 font-display text-[18px] font-extrabold tracking-[-0.02em] text-[#0E0F10] break-keep"
+                >
+                  &ldquo;{session.title}&rdquo;을(를) 영구 삭제할까요?
+                </h2>
+              </div>
+              <button
+                type="button"
+                aria-label="닫기"
+                disabled={deletingSession}
+                onClick={() => setDeleteModalOpen(false)}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-[#E6E5E0] text-[#5A5D62] transition-colors hover:border-[#0E0F10] hover:text-[#0E0F10] disabled:opacity-40"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-3.5 text-[12.5px] leading-relaxed text-[#5A5D62] break-keep">
+              삭제 후에는 세션 정보·회차 일정·초대 링크를 복구할 수 없습니다. 활성 참여자나 결제 완료 건이 있으면 안전을 위해 삭제가 차단됩니다.
+            </div>
+
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={deletingSession}
+                onClick={() => setDeleteModalOpen(false)}
+                className="rounded-[6px] border border-[#DCDAD3] bg-white px-4 py-2 text-[12.5px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10] disabled:opacity-50"
+              >
+                취소
+              </button>
+              <button
+                type="button"
+                data-testid="console-confirm-delete-btn"
+                disabled={deletingSession}
+                onClick={() => void handleConfirmDeleteSession()}
+                className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#E8451E] px-4 py-2 text-[12.5px] font-bold text-white transition-colors hover:bg-[#0E0F10] disabled:opacity-50"
+              >
+                {deletingSession ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Trash2 className="h-3.5 w-3.5" />
+                )}
+                {deletingSession ? "삭제 중..." : "영구 삭제"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

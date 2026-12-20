@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SEED_HOSTS } from "@/lib/seed";
+import { safeDecodeSlug } from "@/lib/format";
 import { HostLinkInBioClient } from "@/components/HostLinkInBioClient";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -26,7 +27,8 @@ function getSiteUrl(): string {
   );
 }
 
-async function loadHostSeoData(handle: string): Promise<HostSeoData | null> {
+async function loadHostSeoData(rawHandle: string): Promise<HostSeoData | null> {
+  const decodedHandle = safeDecodeSlug(rawHandle);
   const supabase = await createServerSupabaseClient();
   if (supabase) {
     const { data } = await supabase
@@ -34,7 +36,7 @@ async function loadHostSeoData(handle: string): Promise<HostSeoData | null> {
       .select(
         "handle, name, tagline, bio, cover_url, instagram_handle, home_region, total_sessions_hosted, avg_attendance_rate"
       )
-      .ilike("handle", handle)
+      .ilike("handle", decodedHandle)
       .maybeSingle();
 
     if (data) {
@@ -53,7 +55,7 @@ async function loadHostSeoData(handle: string): Promise<HostSeoData | null> {
   }
 
   const seed = SEED_HOSTS.find(
-    (h) => h.handle.toLowerCase() === handle.toLowerCase()
+    (h) => safeDecodeSlug(h.handle).toLowerCase() === decodedHandle.toLowerCase()
   );
   if (!seed) return null;
   return {
@@ -71,8 +73,10 @@ async function loadHostSeoData(handle: string): Promise<HostSeoData | null> {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { handle } = await params;
-  const host = await loadHostSeoData(handle);
-  const canonicalHandle = host?.handle ?? handle;
+  const decodedHandle = safeDecodeSlug(handle);
+  const host = await loadHostSeoData(decodedHandle);
+  const canonicalHandle = host?.handle ?? decodedHandle;
+  const encodedHandle = encodeURIComponent(canonicalHandle);
   const title = host?.name
     ? `${host.name} (@${canonicalHandle})`
     : `@${canonicalHandle}`;
@@ -90,7 +94,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title,
     description: subtitle,
     alternates: {
-      canonical: `/@${canonicalHandle}`,
+      canonical: `/@${encodedHandle}`,
     },
     openGraph: {
       type: "profile",
@@ -98,7 +102,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       siteName: "Back to Raw",
       title: `${title} | Back to Raw`,
       description: subtitle,
-      url: `${getSiteUrl()}/@${canonicalHandle}`,
+      url: `${getSiteUrl()}/@${encodedHandle}`,
       images: [{ url: ogUrl, width: 1200, height: 630, alt: title }],
     },
     twitter: {
@@ -112,7 +116,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function HostPage({ params }: PageProps) {
   const { handle } = await params;
-  const host = await loadHostSeoData(handle);
+  const decodedHandle = safeDecodeSlug(handle);
+  const host = await loadHostSeoData(decodedHandle);
   const siteUrl = getSiteUrl();
 
   const sportsOrgJsonLd = host
@@ -120,7 +125,7 @@ export default async function HostPage({ params }: PageProps) {
         "@context": "https://schema.org",
         "@type": "SportsOrganization",
         name: host.name,
-        url: `${siteUrl}/@${host.handle}`,
+        url: `${siteUrl}/@${encodeURIComponent(host.handle)}`,
         description: host.tagline || host.bio,
         image: host.coverUrl.startsWith("http")
           ? host.coverUrl
@@ -146,7 +151,7 @@ export default async function HostPage({ params }: PageProps) {
           }}
         />
       )}
-      <HostLinkInBioClient handle={handle} />
+      <HostLinkInBioClient handle={decodedHandle} />
     </>
   );
 }

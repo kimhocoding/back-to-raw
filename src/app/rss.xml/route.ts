@@ -105,7 +105,7 @@ export async function GET() {
 
   const itemXml = items
     .map((item) => {
-      const link = `${siteUrl}/s/${item.slug}`;
+      const link = `${siteUrl}/s/${encodeURIComponent(item.slug)}`;
       const effectiveStart = getEffectiveSessionStart({
         scheduleType: item.scheduleType,
         startsAt: item.startsAt,

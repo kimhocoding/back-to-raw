@@ -10,13 +10,16 @@ import {
   CopyPlus,
   ExternalLink,
   Link2,
+  Loader2,
   Plus,
   Settings,
   ShieldCheck,
   Sparkles,
+  Trash2,
   TrendingUp,
   Users,
   Wallet,
+  X,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { formatPriceLabel, formatSessionDate } from "@/lib/format";
@@ -40,6 +43,7 @@ export default function HostStudioPage() {
     registrations,
     getSessionCounts,
     cloneSession,
+    deleteSession,
     showToast,
   } = useApp();
 
@@ -49,6 +53,8 @@ export default function HostStudioPage() {
         .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
     : [];
   const [studioPillarFilter, setStudioPillarFilter] = useState<"all" | SessionPillar>("all");
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const filteredMySessions =
     studioPillarFilter === "all"
       ? mySessions
@@ -76,9 +82,22 @@ export default function HostStudioPage() {
   };
 
   const copySessionLink = (slug: string) => {
-    const url = `${window.location.origin}/s/${slug}?ref=host`;
+    const url = `${window.location.origin}/s/${encodeURIComponent(slug)}?ref=host`;
     navigator.clipboard?.writeText(url);
     showToast("호스트 직결 세션 링크(?ref=host)가 복사되었습니다.", "dark");
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await deleteSession(deleteTarget.id);
+      if (res.ok) {
+        setDeleteTarget(null);
+      }
+    } finally {
+      setDeleting(false);
+    }
   };
 
   // ============================================================
@@ -477,6 +496,16 @@ export default function HostStudioPage() {
                     >
                       <CopyPlus className="h-3.5 w-3.5 text-[#5A5D62]" /> +7일 다음 주 발행
                     </button>
+                    <button
+                      type="button"
+                      data-testid={`studio-delete-session-${session.id}`}
+                      onClick={() =>
+                        setDeleteTarget({ id: session.id, title: session.title })
+                      }
+                      className="inline-flex items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-2 text-[12px] font-semibold text-[#5A5D62] transition-colors hover:border-[#E8451E] hover:text-[#E8451E]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> 삭제
+                    </button>
                     <Link
                       href={`/studio/sessions/${session.id}`}
                       className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-4 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-[#E8451E]"
@@ -553,6 +582,77 @@ export default function HostStudioPage() {
             })}
           </div>
         </section>
+      )}
+
+      {/* 2-Step Session Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="studio-delete-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+          onClick={() => {
+            if (!deleting) setDeleteTarget(null);
+          }}
+        >
+          <div
+            className="w-full max-w-[420px] rounded-[8px] border border-[#0E0F10] bg-white p-6 space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-[#E6E5E0] pb-4">
+              <div>
+                <p className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#E8451E]">
+                  <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
+                  PERMANENT DELETE
+                </p>
+                <h2
+                  id="studio-delete-modal-title"
+                  className="mt-1.5 font-display text-[18px] font-extrabold tracking-[-0.02em] text-[#0E0F10] break-keep"
+                >
+                  &ldquo;{deleteTarget.title}&rdquo;을(를) 영구 삭제할까요?
+                </h2>
+              </div>
+              <button
+                type="button"
+                aria-label="닫기"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-[#E6E5E0] text-[#5A5D62] transition-colors hover:border-[#0E0F10] hover:text-[#0E0F10] disabled:opacity-40"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-3.5 text-[12.5px] leading-relaxed text-[#5A5D62] break-keep">
+              삭제 후에는 세션 정보·회차 일정·초대 링크를 복구할 수 없습니다. 활성 참여자나 결제 완료 건이 있는 세션은 안전을 위해 삭제가 차단됩니다.
+            </div>
+
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="rounded-[6px] border border-[#DCDAD3] bg-white px-4 py-2 text-[12.5px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10] disabled:opacity-50"
+              >
+                취소
+              </button>
+              <button
+                type="button"
+                data-testid="studio-confirm-delete-btn"
+                disabled={deleting}
+                onClick={() => void handleConfirmDelete()}
+                className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#E8451E] px-4 py-2 text-[12.5px] font-bold text-white transition-colors hover:bg-[#0E0F10] disabled:opacity-50"
+              >
+                {deleting ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Trash2 className="h-3.5 w-3.5" />
+                )}
+                {deleting ? "삭제 중..." : "영구 삭제"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

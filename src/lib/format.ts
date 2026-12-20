@@ -213,7 +213,7 @@ export function buildGoogleCalendarUrl(session: SessionItem): string {
     text: `[Back to Raw] ${session.title}`,
     dates: `${fmt(start)}/${fmt(end)}`,
     location: `${session.locationName} (${session.region})`,
-    details: `${session.subtitle}\n\n세션 상세: https://backtoraw.kr/s/${session.slug}`,
+    details: `${session.subtitle}\n\n세션 상세: https://backtoraw.kr/s/${encodeURIComponent(session.slug)}`,
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
@@ -225,6 +225,15 @@ export function generateCheckinCode(): string {
     out += chars[Math.floor(Math.random() * chars.length)];
   }
   return out;
+}
+
+export function safeDecodeSlug(raw: string): string {
+  if (!raw) return "";
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
 }
 
 export function slugifyTitle(title: string): string {

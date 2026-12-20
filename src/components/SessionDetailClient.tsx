@@ -74,6 +74,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
     refParam === "host" ? "host_link" : "discover";
 
   const {
+    loadingLive,
     isLiveMode,
     isAuthenticated,
     openAuthModal,
@@ -148,6 +149,15 @@ export function SessionDetailClient({ slug }: { slug: string }) {
   const emergencyContact = emergencyContactDraft ?? currentUser.emergencyContact;
 
   if (!session || !counts) {
+    if (isLiveMode && loadingLive) {
+      return (
+        <div className="mx-auto max-w-3xl px-4 py-20 text-center">
+          <p className="text-[14px] font-medium text-[#5A5D62]">
+            세션 정보를 불러오는 중...
+          </p>
+        </div>
+      );
+    }
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center">
         <h1 className="font-display text-xl font-bold text-[#0E0F10]">

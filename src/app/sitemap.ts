@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
 
+export const dynamic = "force-dynamic";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl =
     process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") ||
@@ -41,7 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     const sessionEntries: MetadataRoute.Sitemap = (sessionsRes.data ?? []).map(
       (s) => ({
-        url: `${siteUrl}/s/${s.slug}`,
+        url: `${siteUrl}/s/${encodeURIComponent(s.slug)}`,
         lastModified: s.updated_at ? new Date(s.updated_at) : undefined,
         changeFrequency: "daily",
         priority: 0.8,
@@ -50,7 +52,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     const hostEntries: MetadataRoute.Sitemap = (hostsRes.data ?? []).map(
       (h) => ({
-        url: `${siteUrl}/@${h.handle}`,
+        url: `${siteUrl}/@${encodeURIComponent(h.handle)}`,
         lastModified: h.updated_at ? new Date(h.updated_at) : undefined,
         changeFrequency: "weekly",
         priority: 0.75,

@@ -4,6 +4,7 @@ import { SEED_HOSTS, SEED_SESSIONS } from "@/lib/seed";
 import {
   formatSessionDate,
   getEffectiveSessionStart,
+  safeDecodeSlug,
 } from "@/lib/format";
 import { SessionDetailClient } from "@/components/SessionDetailClient";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -48,7 +49,8 @@ function getSiteUrl(): string {
   );
 }
 
-async function loadSessionSeoData(slug: string): Promise<SessionSeoData | null> {
+async function loadSessionSeoData(rawSlug: string): Promise<SessionSeoData | null> {
+  const decodedSlug = safeDecodeSlug(rawSlug);
   const supabase = await createServerSupabaseClient();
   if (supabase) {
     const { data } = await supabase
@@ -56,7 +58,7 @@ async function loadSessionSeoData(slug: string): Promise<SessionSeoData | null> 
       .select(
         "slug, title, subtitle, description, poster_url, sport_category, starts_at, schedule_type, next_occurrence_at, duration_min, region, location_name, lat, lng, pricing_type, price_krw, ticket_tiers, status, hosts(name, handle)"
       )
-      .eq("slug", slug)
+      .eq("slug", decodedSlug)
       .maybeSingle();
 
     if (data) {
@@ -90,7 +92,7 @@ async function loadSessionSeoData(slug: string): Promise<SessionSeoData | null> 
     }
   }
 
-  const seed = SEED_SESSIONS.find((s) => s.slug === slug);
+  const seed = SEED_SESSIONS.find((s) => safeDecodeSlug(s.slug) === decodedSlug);
   if (!seed) return null;
   const seedHost = SEED_HOSTS.find((h) => h.id === seed.hostId);
   return {
@@ -119,12 +121,14 @@ async function loadSessionSeoData(slug: string): Promise<SessionSeoData | null> 
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const data = await loadSessionSeoData(slug);
+  const decodedSlug = safeDecodeSlug(slug);
+  const encodedSlug = encodeURIComponent(decodedSlug);
+  const data = await loadSessionSeoData(decodedSlug);
 
   if (!data) {
     return {
       title: "세션 상세",
-      alternates: { canonical: `/s/${slug}` },
+      alternates: { canonical: `/s/${encodedSlug}` },
     };
   }
 
@@ -149,7 +153,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: data.title,
     description: richDescription,
     alternates: {
-      canonical: `/s/${slug}`,
+      canonical: `/s/${encodedSlug}`,
     },
     openGraph: {
       type: "website",
@@ -157,7 +161,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       siteName: "Back to Raw",
       title: `${data.title} | Back to Raw`,
       description: richDescription,
-      url: `${getSiteUrl()}/s/${slug}`,
+      url: `${getSiteUrl()}/s/${encodedSlug}`,
       images: [{ url: ogUrl, width: 1200, height: 630, alt: data.title }],
     },
     twitter: {
@@ -171,7 +175,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function SessionDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const seo = await loadSessionSeoData(slug);
+  const decodedSlug = safeDecodeSlug(slug);
+  const encodedSlug = encodeURIComponent(decodedSlug);
+  const seo = await loadSessionSeoData(decodedSlug);
   const siteUrl = getSiteUrl();
 
   let sportsEventJsonLd: Record<string, unknown> | null = null;
@@ -193,6 +199,7 @@ export default async function SessionDetailPage({ params }: PageProps) {
     const absolutePoster = seo.posterUrl.startsWith("http")
       ? seo.posterUrl
       : `${siteUrl}${seo.posterUrl.startsWith("/") ? "" : "/"}${seo.posterUrl}`;
+    const canonicalSessionUrl = `${siteUrl}/s/${encodeURIComponent(seo.slug)}`;
 
     sportsEventJsonLd = {
       "@context": "https://schema.org",
@@ -207,7 +214,7 @@ export default async function SessionDetailPage({ params }: PageProps) {
           : "https://schema.org/EventScheduled",
       eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
       image: [absolutePoster],
-      url: `${siteUrl}/s/${seo.slug}`,
+      url: canonicalSessionUrl || `${siteUrl}/s/${encodedSlug}`,
       location: {
         "@type": "Place",
         name: seo.locationName,
@@ -229,7 +236,9 @@ export default async function SessionDetailPage({ params }: PageProps) {
       organizer: {
         "@type": "SportsOrganization",
         name: seo.hostName,
-        ...(seo.hostHandle ? { url: `${siteUrl}/@${seo.hostHandle}` } : {}),
+        ...(seo.hostHandle
+          ? { url: `${siteUrl}/@${encodeURIComponent(seo.hostHandle)}` }
+          : {}),
       },
       offers: {
         "@type": "Offer",
@@ -239,7 +248,7 @@ export default async function SessionDetailPage({ params }: PageProps) {
           seo.status === "open"
             ? "https://schema.org/InStock"
             : "https://schema.org/SoldOut",
-        url: `${siteUrl}/s/${seo.slug}`,
+        url: canonicalSessionUrl || `${siteUrl}/s/${encodedSlug}`,
       },
     };
   }
@@ -261,7 +270,7 @@ export default async function SessionDetailPage({ params }: PageProps) {
           </div>
         }
       >
-        <SessionDetailClient slug={slug} />
+        <SessionDetailClient slug={decodedSlug} />
       </Suspense>
     </>
   );

@@ -37,6 +37,7 @@ import {
 } from "@/lib/types";
 import { PinPickerMap } from "@/components/PinPickerMap";
 import { ImageFramingModal } from "@/components/ImageFramingModal";
+import { DateTimeSplitInput } from "@/components/DateTimeSplitInput";
 import { calculateGuestFee, formatPriceLabel } from "@/lib/format";
 import { usePgStatus } from "@/lib/usePgStatus";
 
@@ -768,19 +769,21 @@ export default function NewSessionPage() {
           {/* Date, Time & Location Card */}
           <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-5 space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="session-start-date"
+                  className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]"
+                >
                   시작 일시 <span className="text-[#E8451E]">*</span>
                 </label>
-                <input
-                  type="datetime-local"
+                <DateTimeSplitInput
+                  idPrefix="session-start"
                   required
                   value={startsAtLocal}
-                  onChange={(e) => setStartsAtLocal(e.target.value)}
-                  className={`${inputCls} tabular-nums`}
+                  onChange={setStartsAtLocal}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:col-span-2">
                 <div>
                   <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
                     소요(분)
