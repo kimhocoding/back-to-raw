@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Link2,
   Loader2,
+  Pencil,
   Plus,
   Settings,
   ShieldCheck,
@@ -487,6 +488,13 @@ export default function HostStudioPage() {
                     >
                       <Copy className="h-3.5 w-3.5 text-[#5A5D62]" /> 링크
                     </button>
+                    <Link
+                      href={`/studio/new?edit=${session.id}`}
+                      data-testid={`studio-edit-session-${session.id}`}
+                      className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
+                    >
+                      <Pencil className="h-3.5 w-3.5 text-[#5A5D62]" /> 수정
+                    </Link>
                     <button
                       type="button"
                       data-testid={`studio-delete-session-${session.id}`}

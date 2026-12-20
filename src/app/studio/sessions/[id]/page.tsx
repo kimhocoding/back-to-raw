@@ -32,6 +32,7 @@ import {
   Receipt,
   Bell,
   Loader2,
+  Pencil,
   X,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
@@ -657,6 +658,15 @@ export default function HostSessionConsolePage() {
           >
             세션 보기 <ExternalLink className="h-3 w-3" />
           </Link>
+          {manager && (
+            <Link
+              href={`/studio/new?edit=${session.id}`}
+              data-testid="console-edit-session-btn"
+              className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
+            >
+              <Pencil className="h-3.5 w-3.5 text-[#5A5D62]" /> 세션 수정
+            </Link>
+          )}
           {owner && (
             <button
               type="button"

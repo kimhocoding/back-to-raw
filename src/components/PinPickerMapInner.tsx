@@ -131,7 +131,11 @@ export default function PinPickerMapInner({
     if (!map || !marker) return;
     marker.setLngLat([lng, lat]);
     try {
-      map.easeTo({ center: [lng, lat], duration: 350 });
+      map.easeTo({
+        center: [lng, lat],
+        zoom: Math.max(map.getZoom(), 15),
+        duration: 400,
+      });
     } catch {
       // ignore
     }

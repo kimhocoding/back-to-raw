@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -19,8 +19,9 @@ import {
   Plus,
   Trash2,
   MapPin,
+  Search,
 } from "lucide-react";
-import { useApp } from "@/lib/store";
+import { CreateSessionInput, useApp } from "@/lib/store";
 import {
   CORE_SPORT_CATEGORIES,
   ClassTimelineStep,
@@ -29,6 +30,7 @@ import {
   PricingType,
   SPORT_META_CONFIG,
   ScheduleType,
+  SessionItem,
   SessionPillar,
   SessionType,
   SessionVisibility,
@@ -41,6 +43,15 @@ import { DurationSplitInput } from "@/components/DurationSplitInput";
 import { calculateGuestFee, formatPriceLabel } from "@/lib/format";
 import { usePgStatus } from "@/lib/usePgStatus";
 
+interface PlaceSearchItem {
+  name: string;
+  address: string;
+  region: string;
+  lat: number;
+  lng: number;
+  category?: string;
+}
+
 const POSTER_PRESETS: Array<{ label: string; url: string; sport: SportCategory }> = [
   { label: "한강 러닝", url: "/posters/run-club.jpg", sport: "running" },
   { label: "트레일 능선", url: "/posters/trail-run.jpg", sport: "trail" },
@@ -49,7 +60,27 @@ const POSTER_PRESETS: Array<{ label: string; url: string; sport: SportCategory }
   { label: "리커버리", url: "/posters/wellness.jpg", sport: "wellness" },
 ];
 
-export default function NewSessionPage() {
+function buildDefaultStartLocal(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 3);
+  d.setHours(19, 30, 0, 0);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
+    d.getHours()
+  )}:${pad(d.getMinutes())}`;
+}
+
+function toLocalDateTimeInputValue(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return buildDefaultStartLocal();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
+    d.getHours()
+  )}:${pad(d.getMinutes())}`;
+}
+
+function SessionEditorForm({ editSession }: { editSession?: SessionItem }) {
+  const isEditMode = Boolean(editSession);
   const router = useRouter();
   const {
     isLiveMode,
@@ -58,7 +89,9 @@ export default function NewSessionPage() {
     myHostProfile,
     sessions,
     getOccurrencesBySessionId,
+    isSessionOwner,
     createSession,
+    updateSession,
     uploadPoster,
     showToast,
   } = useApp();
@@ -67,71 +100,196 @@ export default function NewSessionPage() {
   const [uploadingPoster, setUploadingPoster] = useState(false);
   const { pgActive } = usePgStatus();
 
+  const isOwnerOfEdited = editSession ? isSessionOwner(editSession.id) : true;
+
   const myPastSessions = myHostProfile
     ? sessions.filter((s) => s.hostId === myHostProfile.id)
     : [];
 
-  const defaultStart = () => {
-    const d = new Date();
-    d.setDate(d.getDate() + 3);
-    d.setHours(19, 30, 0, 0);
-    const pad = (n: number) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
-      d.getHours()
-    )}:${pad(d.getMinutes())}`;
+  const initPricingType: PricingType = editSession
+    ? editSession.pricingType === "sponsor"
+      ? "free"
+      : editSession.pricingType
+    : "free";
+
+  const [sportCategory, setSportCategory] = useState<SportCategory>(
+    editSession?.sportCategory ?? "running"
+  );
+  const [pillar, setPillar] = useState<SessionPillar>(editSession?.pillar ?? "event");
+  const [scheduleType, setScheduleType] = useState<ScheduleType>(
+    editSession?.scheduleType ?? "short"
+  );
+  const [visibility, setVisibility] = useState<SessionVisibility>(
+    editSession?.visibility ?? "public"
+  );
+  const [recurrenceLabel, setRecurrenceLabel] = useState(
+    editSession?.recurrenceLabel ?? ""
+  );
+  const [approvalRequired, setApprovalRequired] = useState(
+    editSession?.approvalRequired ?? false
+  );
+  const [cancelDeadlineHours, setCancelDeadlineHours] = useState(
+    editSession?.cancelDeadlineHours ?? 24
+  );
+  const [pricingType, setPricingType] = useState<PricingType>(initPricingType);
+  const [priceKrw, setPriceKrw] = useState(
+    initPricingType === "free" ? 0 : editSession?.priceKrw ?? 0
+  );
+  const [posterUrl, setPosterUrl] = useState(
+    editSession?.posterUrl ?? "/posters/run-club.jpg"
+  );
+  const [title, setTitle] = useState(editSession?.title ?? "");
+  const [subtitle, setSubtitle] = useState(editSession?.subtitle ?? "");
+  const [description, setDescription] = useState(editSession?.description ?? "");
+  const [region, setRegion] = useState(editSession?.region ?? "서울·한강");
+  const [locationName, setLocationName] = useState(editSession?.locationName ?? "");
+  const [lat, setLat] = useState<number>(
+    typeof editSession?.lat === "number" ? editSession.lat : 37.5444
+  );
+  const [lng, setLng] = useState<number>(
+    typeof editSession?.lng === "number" ? editSession.lng : 127.0374
+  );
+  const [showPinPicker, setShowPinPicker] = useState(false);
+
+  // Place search state (Kakao Local -> OSM Nominatim fallback)
+  const [placeQuery, setPlaceQuery] = useState("");
+  const [placeResults, setPlaceResults] = useState<PlaceSearchItem[]>([]);
+  const [placeSearching, setPlaceSearching] = useState(false);
+  const [placeSearched, setPlaceSearched] = useState(false);
+
+  const [startsAtLocal, setStartsAtLocal] = useState(() =>
+    editSession ? toLocalDateTimeInputValue(editSession.startsAt) : buildDefaultStartLocal()
+  );
+  const [durationMin, setDurationMin] = useState(editSession?.durationMin ?? 90);
+  const [capacity, setCapacity] = useState(editSession?.capacity ?? 16);
+  const [curriculum, setCurriculum] = useState<Array<{ title: string; offsetDays: number }>>([]);
+  const [paceGroupsText, setPaceGroupsText] = useState(
+    editSession?.sportMeta.paceGroups?.length
+      ? editSession.sportMeta.paceGroups.join(", ")
+      : ""
+  );
+  const [distanceKm, setDistanceKm] = useState(
+    editSession?.sportMeta.distanceKm ? String(editSession.sportMeta.distanceKm) : ""
+  );
+  const [elevationGainM, setElevationGainM] = useState(
+    editSession?.sportMeta.elevationGainM
+      ? String(editSession.sportMeta.elevationGainM)
+      : ""
+  );
+  const [difficulty, setDifficulty] = useState<"" | "입문" | "초중급" | "중급" | "상급">(
+    editSession?.sportMeta.difficulty ?? ""
+  );
+  const [intensity, setIntensity] = useState<"" | "1" | "2" | "3" | "4" | "5">(
+    editSession?.sportMeta.intensity
+      ? (String(editSession.sportMeta.intensity) as "1" | "2" | "3" | "4" | "5")
+      : ""
+  );
+  const [customQuestionLabel, setCustomQuestionLabel] = useState(
+    editSession?.customQuestionLabel ?? ""
+  );
+  const [bankAccountNotice, setBankAccountNotice] = useState(
+    editSession?.bankAccountNotice ?? myHostProfile?.bankInfo ?? ""
+  );
+  const [openchatUrl, setOpenchatUrl] = useState(editSession?.openchatUrl ?? "");
+  const [exactMeetingNote, setExactMeetingNote] = useState(
+    editSession?.exactMeetingNote ?? ""
+  );
+  const [waiverText, setWaiverText] = useState(
+    editSession?.waiverText || DEFAULT_WAIVER_TEXT
+  );
+  const [targetAudience, setTargetAudience] = useState(
+    editSession?.classDetails?.targetAudience ?? ""
+  );
+  const [timelineSteps, setTimelineSteps] = useState<ClassTimelineStep[]>(
+    editSession?.classDetails?.timeline?.length ? editSession.classDetails.timeline : []
+  );
+  const [includedItemsText, setIncludedItemsText] = useState(
+    editSession?.classDetails?.includedItems?.length
+      ? editSession.classDetails.includedItems.join(", ")
+      : ""
+  );
+  const [bringItemsText, setBringItemsText] = useState(
+    editSession?.classDetails?.bringItems?.length
+      ? editSession.classDetails.bringItems.join(", ")
+      : ""
+  );
+  const [useMultiTiers, setUseMultiTiers] = useState(
+    Boolean(editSession?.ticketTiers && editSession.ticketTiers.length > 0)
+  );
+  const [showDetailAccordion, setShowDetailAccordion] = useState(() =>
+    Boolean(
+      editSession &&
+        (editSession.recurrenceLabel ||
+          editSession.sportMeta.paceGroups?.length ||
+          editSession.sportMeta.distanceKm ||
+          editSession.sportMeta.elevationGainM ||
+          editSession.sportMeta.difficulty ||
+          editSession.sportMeta.intensity ||
+          editSession.classDetails?.targetAudience ||
+          editSession.classDetails?.timeline?.length ||
+          editSession.classDetails?.includedItems?.length ||
+          editSession.classDetails?.bringItems?.length)
+    )
+  );
+  const [showAdvancedAccordion, setShowAdvancedAccordion] = useState(() =>
+    Boolean(
+      editSession &&
+        (editSession.customQuestionLabel ||
+          editSession.openchatUrl ||
+          editSession.exactMeetingNote)
+    )
+  );
+  const [ticketTiers, setTicketTiers] = useState<TicketTier[]>(
+    editSession?.ticketTiers && editSession.ticketTiers.length > 0
+      ? editSession.ticketTiers
+      : [
+          {
+            id: "tier-single",
+            name: "1회 체험 수강권",
+            priceKrw: 35000,
+            capacity: 10,
+            description: "원데이 실전 코칭 1회 + 1:1 피드백 노트",
+            sessionsCount: 1,
+          },
+        ]
+  );
+
+  const handlePlaceSearch = async () => {
+    const q = placeQuery.trim();
+    if (q.length < 2) {
+      showToast("2글자 이상 장소명을 입력해 주세요.", "dark");
+      return;
+    }
+    setPlaceSearching(true);
+    try {
+      const res = await fetch(`/api/places/search?q=${encodeURIComponent(q)}`);
+      if (!res.ok) {
+        showToast("장소 검색 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.", "error");
+        return;
+      }
+      const data = (await res.json()) as {
+        ok: boolean;
+        items?: PlaceSearchItem[];
+      };
+      setPlaceResults(data.items ?? []);
+      setPlaceSearched(true);
+    } catch {
+      showToast("장소 검색 중 네트워크 오류가 발생했습니다.", "error");
+    } finally {
+      setPlaceSearching(false);
+    }
   };
 
-  const [sportCategory, setSportCategory] = useState<SportCategory>("running");
-  const [pillar, setPillar] = useState<SessionPillar>("event");
-  const [scheduleType, setScheduleType] = useState<ScheduleType>("short");
-  const [visibility, setVisibility] = useState<SessionVisibility>("public");
-  const [recurrenceLabel, setRecurrenceLabel] = useState("");
-  const [approvalRequired, setApprovalRequired] = useState(false);
-  const [cancelDeadlineHours, setCancelDeadlineHours] = useState(24);
-  const [pricingType, setPricingType] = useState<PricingType>("free");
-  const [priceKrw, setPriceKrw] = useState(0);
-  const [posterUrl, setPosterUrl] = useState("/posters/run-club.jpg");
-  const [title, setTitle] = useState("");
-  const [subtitle, setSubtitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [region, setRegion] = useState("서울·한강");
-  const [locationName, setLocationName] = useState("");
-  const [lat, setLat] = useState<number>(37.5444);
-  const [lng, setLng] = useState<number>(127.0374);
-  const [showPinPicker, setShowPinPicker] = useState(false);
-  const [startsAtLocal, setStartsAtLocal] = useState(defaultStart);
-  const [durationMin, setDurationMin] = useState(90);
-  const [capacity, setCapacity] = useState(16);
-  const [curriculum, setCurriculum] = useState<Array<{ title: string; offsetDays: number }>>([]);
-  const [paceGroupsText, setPaceGroupsText] = useState("");
-  const [distanceKm, setDistanceKm] = useState("");
-  const [elevationGainM, setElevationGainM] = useState("");
-  const [difficulty, setDifficulty] = useState<"" | "입문" | "초중급" | "중급" | "상급">("");
-  const [intensity, setIntensity] = useState<"" | "1" | "2" | "3" | "4" | "5">("");
-  const [customQuestionLabel, setCustomQuestionLabel] = useState("");
-  const [bankAccountNotice, setBankAccountNotice] = useState(
-    myHostProfile?.bankInfo || ""
-  );
-  const [openchatUrl, setOpenchatUrl] = useState("");
-  const [exactMeetingNote, setExactMeetingNote] = useState("");
-  const [waiverText, setWaiverText] = useState(DEFAULT_WAIVER_TEXT);
-  const [targetAudience, setTargetAudience] = useState("");
-  const [timelineSteps, setTimelineSteps] = useState<ClassTimelineStep[]>([]);
-  const [includedItemsText, setIncludedItemsText] = useState("");
-  const [bringItemsText, setBringItemsText] = useState("");
-  const [useMultiTiers, setUseMultiTiers] = useState(false);
-  const [showDetailAccordion, setShowDetailAccordion] = useState(false);
-  const [showAdvancedAccordion, setShowAdvancedAccordion] = useState(false);
-  const [ticketTiers, setTicketTiers] = useState<TicketTier[]>([
-    {
-      id: "tier-single",
-      name: "1회 체험 수강권",
-      priceKrw: 35000,
-      capacity: 10,
-      description: "원데이 실전 코칭 1회 + 1:1 피드백 노트",
-      sessionsCount: 1,
-    },
-  ]);
+  const handleSelectPlace = (item: PlaceSearchItem) => {
+    setLat(item.lat);
+    setLng(item.lng);
+    setLocationName(item.name);
+    if (item.region) setRegion(item.region);
+    setShowPinPicker(true);
+    setPlaceResults([]);
+    setPlaceSearched(false);
+    showToast(`지도 핀이 "${item.name}" 위치로 설정되었습니다.`, "volt");
+  };
 
   const paceGroupsPlaceholder =
     sportCategory === "hiking"
@@ -381,7 +539,7 @@ export default function NewSessionPage() {
               }))
           : [];
 
-      const created = await createSession({
+      const payload: CreateSessionInput = {
         title: title.trim(),
         subtitle: subtitle.trim(),
         description: description.trim(),
@@ -396,9 +554,10 @@ export default function NewSessionPage() {
         inviteCode: "",
         cancelDeadlineHours,
         recurrenceLabel: effectiveScheduleType === "regular" ? recurrenceLabel.trim() : "",
-        occurrences: effectiveScheduleType === "regular" ? builtOccurrences : [],
+        occurrences:
+          !isEditMode && effectiveScheduleType === "regular" ? builtOccurrences : [],
         pricingType: effectivePricingType,
-        feePayer: "guest",
+        feePayer: "guest" as const,
         priceKrw:
           cleanedTiers.length > 0 && effectivePricingType === "paid"
             ? Math.min(...cleanedTiers.map((t) => t.priceKrw))
@@ -463,10 +622,18 @@ export default function NewSessionPage() {
         customQuestionLabel: customQuestionLabel.trim() || undefined,
         openchatUrl: openchatUrl.trim(),
         exactMeetingNote: exactMeetingNote.trim(),
-      });
+      };
 
-      if (created) {
-        router.push(`/studio/sessions/${created.id}`);
+      if (isEditMode && editSession) {
+        const res = await updateSession(editSession.id, payload);
+        if (res.ok) {
+          router.push(`/studio/sessions/${editSession.id}`);
+        }
+      } else {
+        const created = await createSession(payload);
+        if (created) {
+          router.push(`/studio/sessions/${created.id}`);
+        }
       }
     } finally {
       setSubmitting(false);
@@ -476,54 +643,9 @@ export default function NewSessionPage() {
   const inputCls =
     "w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3.5 py-2.5 text-[13px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]";
 
-  // Prevent input loss by gating logged-out visitors before they fill out the form
-  if (isLiveMode && !isAuthenticated) {
-    return (
-      <div className="mx-auto max-w-lg px-4 pt-16 pb-24 sm:px-6 text-center">
-        <div
-          data-testid="studio-new-login-gate"
-          className="rounded-[8px] border border-[#E6E5E0] bg-white p-8 sm:p-10"
-        >
-          <p className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A5D62]">
-            <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
-            호스트 OS · 평생 월 0원
-          </p>
-          <h1 className="mt-3 font-display text-[23px] font-extrabold tracking-[-0.03em] text-[#0E0F10] break-keep">
-            세션을 열기 전에 5초 로그인해 주세요
-          </h1>
-          <p className="mt-2 text-[13.5px] leading-relaxed text-[#5A5D62] break-keep">
-            작성 중인 세션 내용이 사라지지 않도록 먼저 로그인한 뒤, 나만의{" "}
-            <code className="rounded-[4px] border border-[#DCDAD3] bg-[#F5F4F0] px-1.5 py-0.5 font-mono text-[12px] text-[#0E0F10]">
-              /@handle
-            </code>{" "}
-            캘린더로 세션을 안전하게 개설해 드립니다.
-          </p>
-          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
-            <button
-              type="button"
-              onClick={() =>
-                openAuthModal("세션을 개설하려면 먼저 5초 로그인해 주세요.")
-              }
-              className="inline-flex items-center justify-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-6 py-3 text-[14px] font-bold text-white transition-colors hover:bg-[#E8451E]"
-            >
-              5초 로그인하고 시작하기
-              <ArrowRight className="h-4 w-4" />
-            </button>
-            <Link
-              href="/studio"
-              className="inline-flex items-center justify-center rounded-[6px] border border-[#DCDAD3] bg-white px-5 py-3 text-[13px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
-            >
-              호스트 혜택 먼저 보기
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="mx-auto max-w-[1160px] px-4 pt-6 pb-24 sm:px-6 md:pb-12">
-      {isAuthenticated && !myHostProfile && (
+      {!isEditMode && isAuthenticated && !myHostProfile && (
         <div
           data-testid="studio-new-host-banner"
           className="mb-6 flex flex-col gap-3 rounded-[8px] border border-[#0E0F10] bg-[#0E0F10] px-4 py-3.5 text-white sm:flex-row sm:items-center sm:justify-between"
@@ -551,23 +673,25 @@ export default function NewSessionPage() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#0E0F10] pb-4">
         <div className="flex items-center gap-3">
           <Link
-            href="/studio"
-            aria-label="호스트 스튜디오로 돌아가기"
+            href={isEditMode && editSession ? `/studio/sessions/${editSession.id}` : "/studio"}
+            aria-label={isEditMode ? "세션 콘솔로 돌아가기" : "호스트 스튜디오로 돌아가기"}
             className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[#DCDAD3] bg-white text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div>
             <p className="text-[11.5px] font-medium text-[#5A5D62]">
-              {myHostProfile?.name ?? "신규 호스트"} 캘린더 · 월 0원
+              {isEditMode && editSession
+                ? `기존 공유 링크(/s/${editSession.slug})는 그대로 유지됩니다`
+                : `${myHostProfile?.name ?? "신규 호스트"} 캘린더 · 월 0원`}
             </p>
             <h1 className="font-display text-[22px] font-extrabold tracking-[-0.03em] text-[#0E0F10]">
-              새 세션 만들기
+              {isEditMode ? "세션 수정" : "새 세션 만들기"}
             </h1>
           </div>
         </div>
 
-        {myPastSessions.length > 0 && (
+        {!isEditMode && myPastSessions.length > 0 && (
           <select
             defaultValue=""
             onChange={(e) => {
@@ -864,6 +988,90 @@ export default function NewSessionPage() {
                   className={inputCls}
                 />
               </div>
+            </div>
+
+            {/* Place Search -> Auto Map Pin Drop */}
+            <div className="space-y-2 border-t border-[#E6E5E0] pt-3.5">
+              <label
+                htmlFor="place-search-input"
+                className="block text-[12px] font-semibold text-[#5A5D62]"
+              >
+                장소 검색으로 지도 핀 자동 찍기
+              </label>
+              <div className="flex gap-2">
+                <div className="relative flex-1 min-w-0">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8E9298]" />
+                  <input
+                    id="place-search-input"
+                    type="text"
+                    value={placeQuery}
+                    onChange={(e) => setPlaceQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        void handlePlaceSearch();
+                      }
+                    }}
+                    placeholder="역, 공원, 산 입구, 스튜디오명 검색 (예: 서울숲역, 반포 한강공원)"
+                    className={`${inputCls} pl-8.5`}
+                  />
+                </div>
+                <button
+                  type="button"
+                  data-testid="place-search-btn"
+                  disabled={placeSearching}
+                  onClick={() => void handlePlaceSearch()}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-4 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#E8451E] disabled:opacity-60"
+                >
+                  {placeSearching ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Search className="h-3.5 w-3.5" />
+                  )}
+                  검색
+                </button>
+              </div>
+
+              {placeResults.length > 0 && (
+                <div
+                  data-testid="place-search-results"
+                  className="overflow-hidden rounded-[6px] border border-[#0E0F10]/20 bg-white divide-y divide-[#E6E5E0]"
+                >
+                  {placeResults.map((item, idx) => (
+                    <button
+                      key={`${item.name}-${item.lat}-${item.lng}-${idx}`}
+                      type="button"
+                      onClick={() => handleSelectPlace(item)}
+                      className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[#F5F4F0]"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate text-[13px] font-bold text-[#0E0F10]">
+                            {item.name}
+                          </span>
+                          {item.category && (
+                            <span className="shrink-0 rounded-[4px] border border-[#E6E5E0] bg-[#F5F4F0] px-1.5 py-0.5 text-[10px] font-medium text-[#5A5D62]">
+                              {item.category}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 truncate text-[11.5px] text-[#5A5D62]">
+                          {item.address || item.region}
+                        </p>
+                      </div>
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-[4px] border border-[#DCDAD3] bg-white px-2 py-1 text-[11px] font-semibold text-[#0E0F10]">
+                        <MapPin className="h-3 w-3 text-[#E8451E]" /> 핀 찍기
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {placeSearched && placeResults.length === 0 && (
+                <p className="rounded-[6px] border border-dashed border-[#DCDAD3] bg-[#F5F4F0]/50 px-3.5 py-2.5 text-[12px] text-[#5A5D62]">
+                  검색 결과가 없습니다. 다른 키워드로 검색하거나 아래 지도를 열어 직접 핀을 찍어주세요.
+                </p>
+              )}
             </div>
 
             {/* 5-Second Map Pin Picker */}
@@ -1559,21 +1767,23 @@ export default function NewSessionPage() {
                           개설 후 관리 콘솔에서 회차별 출석 체크와 번개 모임 추가가 가능합니다.
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setCurriculum((prev) => [
-                            ...prev,
-                            {
-                              title: "",
-                              offsetDays: prev.length * 7,
-                            },
-                          ])
-                        }
-                        className="inline-flex shrink-0 items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-2.5 py-1 text-[11.5px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
-                      >
-                        <Plus className="h-3 w-3" /> 회차 추가
-                      </button>
+                      {!isEditMode && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCurriculum((prev) => [
+                              ...prev,
+                              {
+                                title: "",
+                                offsetDays: prev.length * 7,
+                              },
+                            ])
+                          }
+                          className="inline-flex shrink-0 items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-2.5 py-1 text-[11.5px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
+                        >
+                          <Plus className="h-3 w-3" /> 회차 추가
+                        </button>
+                      )}
                     </div>
 
                     <div>
@@ -1589,7 +1799,11 @@ export default function NewSessionPage() {
                       />
                     </div>
 
-                    {curriculum.length === 0 ? (
+                    {isEditMode ? (
+                      <p className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] px-3.5 py-3 text-[12px] leading-relaxed text-[#5A5D62]">
+                        이미 등록된 회차 일정과 출석 기록은 그대로 보존됩니다. 새 회차 추가·출석 체크는 세션 운영 콘솔에서 관리할 수 있습니다.
+                      </p>
+                    ) : curriculum.length === 0 ? (
                       <p className="rounded-[6px] border border-dashed border-[#DCDAD3] bg-[#F5F4F0]/50 px-3.5 py-3 text-[12px] text-[#8E9298]">
                         등록된 회차가 없습니다. 필요한 경우 우측 &ldquo;+ 회차 추가&rdquo;를 눌러 주차별 일정을 추가해 주세요.
                       </p>
@@ -1772,19 +1986,26 @@ export default function NewSessionPage() {
                   <p className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#0E0F10]">
                     <Lock className="h-3.5 w-3.5 text-[#5A5D62]" /> 확정자에게만 자동 공개
                   </p>
+                  {isEditMode && !isOwnerOfEdited && (
+                    <p className="text-[11.5px] text-[#8E9298]">
+                      오픈채팅·상세 집결 안내는 대표 호스트만 수정할 수 있습니다.
+                    </p>
+                  )}
                   <input
                     type="url"
+                    disabled={isEditMode && !isOwnerOfEdited}
                     value={openchatUrl}
                     onChange={(e) => setOpenchatUrl(e.target.value)}
                     placeholder="https://open.kakao.com/o/..."
-                    className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 py-2 text-[13px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:outline-none"
+                    className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 py-2 text-[13px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:outline-none disabled:opacity-60"
                   />
                   <input
                     type="text"
+                    disabled={isEditMode && !isOwnerOfEdited}
                     value={exactMeetingNote}
                     onChange={(e) => setExactMeetingNote(e.target.value)}
                     placeholder="예: 정문 앞 15분 전 집결 · 짐 보관 가능"
-                    className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 py-2 text-[13px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:outline-none"
+                    className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 py-2 text-[13px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:outline-none disabled:opacity-60"
                   />
                 </div>
 
@@ -1810,7 +2031,13 @@ export default function NewSessionPage() {
             className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#0E0F10] py-3.5 text-[15px] font-bold text-white transition-colors hover:bg-[#E8451E] active:scale-[0.99] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            {submitting ? "세션 오픈 중..." : "세션 만들기"}
+            {submitting
+              ? isEditMode
+                ? "변경사항 저장 중..."
+                : "세션 오픈 중..."
+              : isEditMode
+                ? "변경사항 저장"
+                : "세션 만들기"}
           </button>
         </div>
       </form>
@@ -1825,5 +2052,156 @@ export default function NewSessionPage() {
         onConfirm={handleConfirmFramedPoster}
       />
     </div>
+  );
+}
+
+function NewOrEditSessionRouter() {
+  const searchParams = useSearchParams();
+  const editId = searchParams.get("edit");
+  const {
+    hydrated,
+    loadingLive,
+    isLiveMode,
+    isAuthenticated,
+    openAuthModal,
+    getSessionById,
+    canManageSession,
+  } = useApp();
+
+  if (isLiveMode && !isAuthenticated) {
+    return (
+      <div className="mx-auto max-w-lg px-4 pt-16 pb-24 sm:px-6 text-center">
+        <div
+          data-testid="studio-new-login-gate"
+          className="rounded-[8px] border border-[#E6E5E0] bg-white p-8 sm:p-10"
+        >
+          <p className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5A5D62]">
+            <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
+            호스트 OS · 평생 월 0원
+          </p>
+          <h1 className="mt-3 font-display text-[23px] font-extrabold tracking-[-0.03em] text-[#0E0F10] break-keep">
+            {editId
+              ? "세션을 수정하려면 먼저 로그인해 주세요"
+              : "세션을 열기 전에 5초 로그인해 주세요"}
+          </h1>
+          <p className="mt-2 text-[13.5px] leading-relaxed text-[#5A5D62] break-keep">
+            작성 중인 세션 내용이 사라지지 않도록 먼저 로그인한 뒤, 나만의{" "}
+            <code className="rounded-[4px] border border-[#DCDAD3] bg-[#F5F4F0] px-1.5 py-0.5 font-mono text-[12px] text-[#0E0F10]">
+              /@handle
+            </code>{" "}
+            캘린더로 세션을 안전하게 관리해 드립니다.
+          </p>
+          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+            <button
+              type="button"
+              onClick={() =>
+                openAuthModal(
+                  editId
+                    ? "세션을 수정하려면 먼저 5초 로그인해 주세요."
+                    : "세션을 개설하려면 먼저 5초 로그인해 주세요."
+                )
+              }
+              className="inline-flex items-center justify-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-6 py-3 text-[14px] font-bold text-white transition-colors hover:bg-[#E8451E]"
+            >
+              5초 로그인하고 시작하기
+              <ArrowRight className="h-4 w-4" />
+            </button>
+            <Link
+              href="/studio"
+              className="inline-flex items-center justify-center rounded-[6px] border border-[#DCDAD3] bg-white px-5 py-3 text-[13px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
+            >
+              스튜디오로 돌아가기
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (editId) {
+    const editSession = getSessionById(editId);
+    if (!editSession) {
+      if (!hydrated || (isLiveMode && loadingLive)) {
+        return (
+          <div className="mx-auto max-w-3xl px-4 py-20 text-center">
+            <p className="text-[14px] font-medium text-[#5A5D62]">
+              수정할 세션 정보를 불러오는 중...
+            </p>
+          </div>
+        );
+      }
+      return (
+        <div className="mx-auto max-w-xl px-4 py-20 text-center">
+          <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-8 space-y-4">
+            <h1 className="font-display text-[20px] font-extrabold text-[#0E0F10]">
+              수정할 세션을 찾을 수 없습니다
+            </h1>
+            <p className="text-[13.5px] text-[#5A5D62]">
+              삭제되었거나 잘못된 세션 주소입니다.
+            </p>
+            <Link
+              href="/studio"
+              className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#E8451E]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" /> 스튜디오로 돌아가기
+            </Link>
+          </div>
+        </div>
+      );
+    }
+
+    if (!canManageSession(editSession.id)) {
+      return (
+        <div className="mx-auto max-w-xl px-4 py-20 text-center">
+          <div
+            data-testid="studio-edit-forbidden"
+            className="rounded-[8px] border border-[#E6E5E0] bg-white p-8 space-y-4"
+          >
+            <p className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[#E8451E]">
+              <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
+              ACCESS RESTRICTED
+            </p>
+            <h1 className="font-display text-[20px] font-extrabold text-[#0E0F10] break-keep">
+              세션 수정 권한이 없습니다
+            </h1>
+            <p className="text-[13.5px] leading-relaxed text-[#5A5D62] break-keep">
+              이 세션의 대표 호스트 또는 매니저 권한을 가진 공동 운영진만 정보를 수정할 수 있습니다.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+              <Link
+                href="/studio"
+                className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#E8451E]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" /> 스튜디오로
+              </Link>
+              <Link
+                href={`/s/${editSession.slug}`}
+                className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-white px-4 py-2.5 text-[13px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
+              >
+                세션 페이지 보기
+              </Link>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return <SessionEditorForm key={editSession.id} editSession={editSession} />;
+  }
+
+  return <SessionEditorForm key="create-new" />;
+}
+
+export default function NewSessionPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-[1160px] px-4 py-20 text-center text-[14px] text-[#5A5D62]">
+          세션 편집기를 불러오는 중...
+        </div>
+      }
+    >
+      <NewOrEditSessionRouter />
+    </Suspense>
   );
 }

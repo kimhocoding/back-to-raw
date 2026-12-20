@@ -323,6 +323,10 @@ interface AppContextValue {
     message: string;
   }>;
   createSession: (input: CreateSessionInput) => Promise<SessionItem | null>;
+  updateSession: (
+    sessionId: string,
+    input: CreateSessionInput
+  ) => Promise<{ ok: boolean; session?: SessionItem; message: string }>;
   cloneSession: (sessionId: string) => Promise<SessionItem | null>;
   deleteSession: (sessionId: string) => Promise<{ ok: boolean; message: string }>;
   updateSessionAnnouncement: (sessionId: string, announcement: string) => Promise<void>;
@@ -2032,6 +2036,191 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [isLiveMode, authUserId, openAuthModal, myHostProfile, currentUser, refreshData, showToast]
   );
 
+  const updateSession = useCallback(
+    async (
+      sessionId: string,
+      input: CreateSessionInput
+    ): Promise<{ ok: boolean; session?: SessionItem; message: string }> => {
+      const existing = state.sessions.find((s) => s.id === sessionId);
+
+      if (isLiveMode) {
+        const supabase = createClient();
+        if (!supabase || !authUserId) {
+          openAuthModal("세션을 수정하려면 먼저 로그인해 주세요.");
+          return { ok: false, message: "로그인이 필요합니다." };
+        }
+
+        const existingOccs = state.occurrences.filter((o) => o.sessionId === sessionId);
+        const shouldSyncNextOcc =
+          input.scheduleType !== "regular" || existingOccs.length === 0;
+
+        const updatePayload: Record<string, unknown> = {
+          title: input.title,
+          subtitle: input.subtitle,
+          description: input.description,
+          poster_url: input.posterUrl,
+          sport_category: input.sportCategory,
+          session_type: input.sessionType,
+          pillar: input.pillar,
+          schedule_type: input.scheduleType,
+          visibility: input.visibility ?? "public",
+          approval_required: Boolean(input.approvalRequired),
+          recurrence_label: input.recurrenceLabel ?? "",
+          cancel_deadline_hours: input.cancelDeadlineHours ?? 24,
+          pricing_type: input.pricingType,
+          fee_payer: "guest",
+          price_krw:
+            input.pricingType === "free" || input.pricingType === "sponsor"
+              ? 0
+              : input.priceKrw,
+          bank_account_notice: input.bankAccountNotice,
+          refund_policy: input.refundPolicy,
+          region: input.region,
+          location_name: input.locationName,
+          lat: input.lat ?? null,
+          lng: input.lng ?? null,
+          starts_at: input.startsAt,
+          duration_min: input.durationMin,
+          capacity: input.capacity,
+          allow_waitlist: input.allowWaitlist,
+          waiver_text: input.waiverText,
+          sport_meta: input.sportMeta,
+          ticket_tiers: input.ticketTiers ?? [],
+          class_details: input.classDetails ?? {},
+          custom_question_label: input.customQuestionLabel ?? "",
+          updated_at: new Date().toISOString(),
+        };
+        if (shouldSyncNextOcc) {
+          updatePayload.next_occurrence_at = input.startsAt;
+        }
+
+        const { data: sessRow, error: sessErr } = await supabase
+          .from("sessions")
+          .update(updatePayload)
+          .eq("id", sessionId)
+          .select("*")
+          .single();
+
+        if (sessErr || !sessRow) {
+          const msg = `세션 수정 오류: ${sessErr?.message ?? "권한이 없거나 세션을 찾을 수 없습니다."}`;
+          showToast(msg, "error");
+          return { ok: false, message: msg };
+        }
+
+        let privWarning = false;
+        const ownerOfSession = Boolean(
+          myHostProfile && existing && existing.hostId === myHostProfile.id
+        );
+        if (ownerOfSession) {
+          const { error: privErr } = await supabase
+            .from("session_private_info")
+            .upsert({
+              session_id: sessionId,
+              openchat_url: input.openchatUrl,
+              exact_meeting_note: input.exactMeetingNote,
+            });
+          if (privErr) {
+            console.error(
+              "[Back to Raw] session_private_info upsert error (updateSession):",
+              privErr.message,
+              privErr
+            );
+            privWarning = true;
+          }
+        }
+
+        await refreshData();
+        const mapped = mapSessionRow(
+          sessRow,
+          new Map([
+            [
+              sessRow.id,
+              {
+                openchat_url: ownerOfSession
+                  ? input.openchatUrl
+                  : existing?.openchatUrl ?? "",
+                exact_meeting_note: ownerOfSession
+                  ? input.exactMeetingNote
+                  : existing?.exactMeetingNote ?? "",
+              },
+            ],
+          ])
+        );
+        if (privWarning) {
+          const msg =
+            "세션 기본 정보는 수정되었으나 오픈채팅·상세 집결 안내 저장에 실패했습니다. 다시 시도해 주세요.";
+          showToast(msg, "error");
+          return { ok: true, session: mapped, message: msg };
+        }
+        const msg = "세션 정보가 수정되었습니다.";
+        showToast(msg, "volt");
+        return { ok: true, session: mapped, message: msg };
+      }
+
+      if (!existing) {
+        const msg = "수정할 세션을 찾을 수 없습니다.";
+        showToast(msg, "error");
+        return { ok: false, message: msg };
+      }
+
+      const updated: SessionItem = {
+        ...existing,
+        title: input.title,
+        subtitle: input.subtitle,
+        description: input.description,
+        posterUrl: input.posterUrl,
+        sportCategory: input.sportCategory,
+        sessionType: input.sessionType,
+        pillar: input.pillar,
+        scheduleType: input.scheduleType,
+        visibility: input.visibility ?? "public",
+        approvalRequired: Boolean(input.approvalRequired),
+        recurrenceLabel: input.recurrenceLabel ?? "",
+        cancelDeadlineHours: input.cancelDeadlineHours ?? 24,
+        pricingType: input.pricingType,
+        feePayer: "guest",
+        priceKrw:
+          input.pricingType === "free" || input.pricingType === "sponsor"
+            ? 0
+            : input.priceKrw,
+        bankAccountNotice: input.bankAccountNotice,
+        refundPolicy: input.refundPolicy,
+        region: input.region,
+        locationName: input.locationName,
+        lat: input.lat ?? null,
+        lng: input.lng ?? null,
+        startsAt: input.startsAt,
+        durationMin: input.durationMin,
+        capacity: input.capacity,
+        allowWaitlist: input.allowWaitlist,
+        waiverText: input.waiverText,
+        sportMeta: input.sportMeta,
+        ticketTiers: input.ticketTiers ?? [],
+        classDetails: input.classDetails ?? {},
+        customQuestionLabel: input.customQuestionLabel ?? "",
+        openchatUrl: input.openchatUrl,
+        exactMeetingNote: input.exactMeetingNote,
+      };
+      setState((prev) => ({
+        ...prev,
+        sessions: prev.sessions.map((s) => (s.id === sessionId ? updated : s)),
+      }));
+      const msg = "세션 정보가 수정되었습니다.";
+      showToast(msg, "volt");
+      return { ok: true, session: updated, message: msg };
+    },
+    [
+      state.sessions,
+      state.occurrences,
+      isLiveMode,
+      authUserId,
+      openAuthModal,
+      myHostProfile,
+      refreshData,
+      showToast,
+    ]
+  );
+
   const cloneSession = useCallback(
     async (sessionId: string): Promise<SessionItem | null> => {
       const origin = state.sessions.find((s) => s.id === sessionId);
@@ -3193,6 +3382,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updateRegistrationStatus,
         createHostProfile,
         createSession,
+        updateSession,
         cloneSession,
         deleteSession,
         updateSessionAnnouncement,
