@@ -1,9 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
-import {
-  buildNotificationEmail,
-  sendResendEmail,
-} from "@/lib/notifications";
+import { dispatchSmartNotification } from "@/lib/alimtalk";
 import { getEffectiveSessionStart } from "@/lib/format";
 import { ScheduleType } from "@/lib/types";
 
@@ -79,19 +76,25 @@ export async function GET(request: Request) {
         ok: true,
         dueSessions: 0,
         sentCount: 0,
+        alimtalkCount: 0,
+        emailCount: 0,
         skippedNoKey: 0,
         failedCount: 0,
       });
     }
 
     let sentCount = 0;
+    let alimtalkCount = 0;
+    let emailCount = 0;
     let skippedNoKey = 0;
     let failedCount = 0;
 
     for (const sess of dueSessions) {
       const { data: regs } = await admin
         .from("registrations")
-        .select("id, user_id, applicant_name, checkin_code, selected_option")
+        .select(
+          "id, user_id, applicant_name, emergency_contact, checkin_code, selected_option"
+        )
         .eq("session_id", sess.id)
         .eq("status", "confirmed");
 
@@ -112,56 +115,69 @@ export async function GET(request: Request) {
       const userIds = Array.from(new Set(regs.map((r) => r.user_id)));
       const { data: profiles } = await admin
         .from("profiles")
-        .select("id, email")
+        .select("id, email, emergency_contact")
         .in("id", userIds);
 
-      const emailMap = new Map<string, string>(
-        (profiles ?? []).map((p) => [p.id as string, (p.email as string) || ""])
+      const profileMap = new Map<string, { email: string; phone: string }>(
+        (profiles ?? []).map((p) => [
+          p.id as string,
+          {
+            email: (p.email as string) || "",
+            phone: (p.emergency_contact as string) || "",
+          },
+        ])
       );
 
       for (const reg of regs) {
         if (alreadySentIds.has(reg.id)) continue;
-        let recipientEmail = emailMap.get(reg.user_id) || "";
+        const prof = profileMap.get(reg.user_id);
+        let recipientEmail = prof?.email || "";
+        const recipientPhone =
+          (reg.emergency_contact as string)?.trim() || prof?.phone || "";
         if (!recipientEmail) {
           const { data: authUser } = await admin.auth.admin.getUserById(reg.user_id);
           recipientEmail = authUser?.user?.email || "";
         }
 
-        const emailContent = buildNotificationEmail({
-          eventType: "dday_reminder",
-          recipientName: reg.applicant_name || "러너",
-          sessionTitle: sess.title,
-          sessionSlug: sess.slug,
-          sessionId: sess.id,
-          startsAt: sess.starts_at,
-          scheduleType: (sess.schedule_type ?? "short") as ScheduleType,
-          nextOccurrenceAt: sess.next_occurrence_at,
-          locationName: sess.location_name,
-          region: sess.region,
-          checkinCode: reg.checkin_code,
-          selectedOption: reg.selected_option,
+        const result = await dispatchSmartNotification({
+          payload: {
+            eventType: "dday_reminder",
+            recipientName: reg.applicant_name || "러너",
+            sessionTitle: sess.title,
+            sessionSlug: sess.slug,
+            sessionId: sess.id,
+            startsAt: sess.starts_at,
+            scheduleType: (sess.schedule_type ?? "short") as ScheduleType,
+            nextOccurrenceAt: sess.next_occurrence_at,
+            locationName: sess.location_name,
+            region: sess.region,
+            checkinCode: reg.checkin_code,
+            selectedOption: reg.selected_option,
+          },
+          email: recipientEmail,
+          phone: recipientPhone,
         });
 
-        const sendRes = await sendResendEmail({
-          to: recipientEmail,
-          subject: emailContent.subject,
-          html: emailContent.html,
-        });
-
-        if (sendRes.status === "sent") sentCount += 1;
-        else if (sendRes.status === "skipped_no_key") skippedNoKey += 1;
-        else failedCount += 1;
+        if (result.status === "sent") {
+          sentCount += 1;
+          if (result.channel === "alimtalk") alimtalkCount += 1;
+          else emailCount += 1;
+        } else if (result.status === "skipped_no_key") {
+          skippedNoKey += 1;
+        } else {
+          failedCount += 1;
+        }
 
         await admin.from("notification_logs").insert({
           session_id: sess.id,
           registration_id: reg.id,
           recipient_user_id: reg.user_id,
-          recipient_email: recipientEmail,
-          channel: "email",
+          recipient_email: result.recipientContact,
+          channel: result.channel,
           event_type: "dday_reminder",
-          status: sendRes.status,
-          subject: emailContent.subject,
-          error_message: sendRes.errorMessage ?? "",
+          status: result.status,
+          subject: result.subject,
+          error_message: result.errorMessage,
         });
       }
     }
@@ -170,6 +186,8 @@ export async function GET(request: Request) {
       ok: true,
       dueSessions: dueSessions.length,
       sentCount,
+      alimtalkCount,
+      emailCount,
       skippedNoKey,
       failedCount,
     });

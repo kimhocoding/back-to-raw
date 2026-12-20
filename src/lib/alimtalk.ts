@@ -1,0 +1,220 @@
+import { createHmac, randomBytes } from "crypto";
+import { formatSessionDate, getEffectiveSessionStart } from "./format";
+import {
+  EmailTemplatePayload,
+  NotificationEventType,
+  NotificationSendStatus,
+  buildNotificationEmail,
+  sendResendEmail,
+} from "./notifications";
+
+const TEMPLATE_ENV_MAP: Partial<Record<NotificationEventType, string>> = {
+  registration_confirmed: "SOLAPI_TPL_CONFIRMED",
+  registration_pending: "SOLAPI_TPL_PENDING",
+  status_approved: "SOLAPI_TPL_APPROVED",
+  status_cancelled: "SOLAPI_TPL_CANCELLED",
+  dday_reminder: "SOLAPI_TPL_REMINDER",
+};
+
+/**
+ * Normalizes a Korean mobile phone number to digits-only 01x format.
+ * Returns null if invalid.
+ */
+export function normalizeKoreanPhone(raw?: string | null): string | null {
+  if (!raw) return null;
+  let digits = raw.replace(/[^\d]/g, "");
+  if (digits.startsWith("8210")) {
+    digits = `0${digits.slice(2)}`;
+  } else if (digits.startsWith("8201")) {
+    digits = digits.slice(2);
+  }
+  return /^01[016789]\d{7,8}$/.test(digits) ? digits : null;
+}
+
+function buildSolapiAuthHeader(apiKey: string, apiSecret: string): string {
+  const date = new Date().toISOString();
+  const salt = randomBytes(16).toString("hex");
+  const signature = createHmac("sha256", apiSecret)
+    .update(date + salt)
+    .digest("hex");
+  return `HMAC-SHA256 apiKey=${apiKey}, date=${date}, salt=${salt}, signature=${signature}`;
+}
+
+function getTemplateIdForEvent(eventType: NotificationEventType): string | null {
+  const envKey = TEMPLATE_ENV_MAP[eventType];
+  if (!envKey) return null;
+  const val = process.env[envKey]?.trim();
+  return val ? val : null;
+}
+
+export async function sendSolapiAlimtalk(params: {
+  phone?: string | null;
+  payload: EmailTemplatePayload;
+}): Promise<{
+  ok: boolean;
+  skipped?: boolean;
+  reason?: string;
+  normalizedPhone?: string;
+}> {
+  const normalizedPhone = normalizeKoreanPhone(params.phone);
+  if (!normalizedPhone) {
+    return { ok: false, skipped: true, reason: "invalid_or_empty_phone" };
+  }
+
+  const apiKey = process.env.SOLAPI_API_KEY?.trim();
+  const apiSecret = process.env.SOLAPI_API_SECRET?.trim();
+  const pfId = process.env.SOLAPI_PFID?.trim();
+  const senderRaw = process.env.SOLAPI_SENDER_PHONE?.trim() || "";
+  const senderPhone = senderRaw.replace(/[^\d]/g, "");
+  const templateId = getTemplateIdForEvent(params.payload.eventType);
+
+  if (!apiKey || !apiSecret || !pfId || !senderPhone || !templateId) {
+    return {
+      ok: false,
+      skipped: true,
+      reason: "solapi_env_or_template_not_configured",
+      normalizedPhone,
+    };
+  }
+
+  const origin = (process.env.NEXT_PUBLIC_SITE_URL || "https://backtoraw.kr").replace(
+    /\/+$/,
+    ""
+  );
+  const effectiveStart = getEffectiveSessionStart({
+    scheduleType: params.payload.scheduleType ?? "short",
+    startsAt: params.payload.startsAt,
+    nextOccurrenceAt: params.payload.nextOccurrenceAt,
+  });
+  const dateLabel = formatSessionDate(effectiveStart);
+  const venueText = params.payload.region
+    ? `${params.payload.locationName} (${params.payload.region})`
+    : params.payload.locationName;
+  const linkUrl =
+    params.payload.eventType === "status_cancelled"
+      ? `${origin}/s/${params.payload.sessionSlug}`
+      : `${origin}/my`;
+
+  const variables: Record<string, string> = {
+    "#{이름}": params.payload.recipientName || "러너",
+    "#{세션명}": params.payload.sessionTitle,
+    "#{일시}": dateLabel,
+    "#{장소}": venueText,
+    "#{체크인코드}": params.payload.checkinCode || "-",
+    "#{링크}": linkUrl,
+  };
+
+  try {
+    const res = await fetch("https://api.solapi.com/messages/v4/send", {
+      method: "POST",
+      headers: {
+        Authorization: buildSolapiAuthHeader(apiKey, apiSecret),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        message: {
+          to: normalizedPhone,
+          from: senderPhone,
+          kakaoOptions: {
+            pfId,
+            templateId,
+            variables,
+          },
+        },
+      }),
+    });
+
+    if (!res.ok) {
+      const errJson = (await res.json().catch(() => ({}))) as {
+        errorMessage?: string;
+        message?: string;
+      };
+      return {
+        ok: false,
+        skipped: false,
+        reason: errJson.errorMessage || errJson.message || `Solapi HTTP ${res.status}`,
+        normalizedPhone,
+      };
+    }
+
+    return { ok: true, normalizedPhone };
+  } catch (err) {
+    return {
+      ok: false,
+      skipped: false,
+      reason: err instanceof Error ? err.message : "Solapi 네트워크 오류",
+      normalizedPhone,
+    };
+  }
+}
+
+/**
+ * Dual-channel smart dispatcher:
+ * 1) Attempts Kakao Alimtalk (Solapi v4) first if phone & Solapi template are configured.
+ * 2) Automatically falls back to Resend Email if Alimtalk is unconfigured or fails.
+ */
+export async function dispatchSmartNotification(params: {
+  payload: EmailTemplatePayload;
+  email?: string | null;
+  phone?: string | null;
+}): Promise<{
+  channel: "alimtalk" | "email";
+  status: NotificationSendStatus;
+  subject: string;
+  recipientContact: string;
+  errorMessage: string;
+}> {
+  const emailContent = buildNotificationEmail(params.payload);
+
+  // 1. Try Kakao Alimtalk first
+  const alimtalkRes = await sendSolapiAlimtalk({
+    phone: params.phone,
+    payload: params.payload,
+  });
+
+  if (alimtalkRes.ok) {
+    return {
+      channel: "alimtalk",
+      status: "sent",
+      subject: emailContent.subject,
+      recipientContact: alimtalkRes.normalizedPhone || params.email || "",
+      errorMessage: "",
+    };
+  }
+
+  // 2. Fallback to Resend Email
+  const emailTo = params.email?.trim() || "";
+  if (emailTo) {
+    const emailRes = await sendResendEmail({
+      to: emailTo,
+      subject: emailContent.subject,
+      html: emailContent.html,
+    });
+    return {
+      channel: "email",
+      status: emailRes.status,
+      subject: emailContent.subject,
+      recipientContact: emailTo,
+      errorMessage: emailRes.errorMessage ?? "",
+    };
+  }
+
+  // Neither phone Alimtalk nor email could send
+  if (alimtalkRes.skipped) {
+    return {
+      channel: "email",
+      status: "skipped_no_key",
+      subject: emailContent.subject,
+      recipientContact: alimtalkRes.normalizedPhone || "",
+      errorMessage: alimtalkRes.reason || "수신 이메일 및 알림톡 설정 없음",
+    };
+  }
+
+  return {
+    channel: "alimtalk",
+    status: "failed",
+    subject: emailContent.subject,
+    recipientContact: alimtalkRes.normalizedPhone || "",
+    errorMessage: alimtalkRes.reason || "알림톡 발송 실패",
+  };
+}

@@ -52,6 +52,7 @@ export function AuthForm({
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const [canResendEmail, setCanResendEmail] = useState(false);
+  const [kakaoLoading, setKakaoLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [notice, setNotice] = useState<{ type: "ok" | "error"; text: string } | null>(
     initialError ? { type: "error", text: initialError } : null
@@ -61,6 +62,19 @@ export function AuthForm({
     setAuthTab(next);
     setNotice(null);
     setCanResendEmail(false);
+  };
+
+  const handleKakaoLogin = async () => {
+    setNotice(null);
+    setKakaoLoading(true);
+    try {
+      const res = await signInWithOAuth("kakao", nextPath);
+      if (!res.ok) {
+        setNotice({ type: "error", text: res.message });
+      }
+    } finally {
+      setKakaoLoading(false);
+    }
   };
 
   const handleGoogleLogin = async () => {
@@ -156,12 +170,32 @@ export function AuthForm({
         </div>
       )}
 
-      {/* Google 1-Click OAuth Login */}
+      {/* Kakao & Google 1-Click OAuth Login */}
       {isLiveMode && (
         <div className="space-y-2.5">
           <button
             type="button"
-            disabled={googleLoading || loading}
+            data-testid="kakao-login-btn"
+            disabled={kakaoLoading || googleLoading || loading}
+            onClick={handleKakaoLogin}
+            className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#FEE500] py-2.5 text-[13.5px] font-bold text-[#191919] transition-colors hover:bg-[#F5DC00] active:scale-[0.99] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
+          >
+            {kakaoLoading ? (
+              <Loader2 className="h-4 w-4 animate-spin text-[#191919]" />
+            ) : (
+              <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="#191919"
+                  d="M12 3C6.477 3 2 6.463 2 10.735c0 2.748 1.825 5.16 4.572 6.535-.199.742-.723 2.69-.828 3.106-.13.516.189.509.398.37.164-.109 2.607-1.771 3.662-2.487.705.1 1.437.152 2.196.152 5.523 0 10-3.463 10-7.676C22 6.463 17.523 3 12 3z"
+                />
+              </svg>
+            )}
+            카카오로 1초 시작하기
+          </button>
+
+          <button
+            type="button"
+            disabled={googleLoading || kakaoLoading || loading}
             onClick={handleGoogleLogin}
             className="flex w-full items-center justify-center gap-2.5 rounded-[6px] border border-[#DCDAD3] bg-white py-2.5 text-[13px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10] hover:bg-[#F5F4F0] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
           >
@@ -402,7 +436,7 @@ export function AuthForm({
 
         <button
           type="submit"
-          disabled={loading || googleLoading}
+          disabled={loading || googleLoading || kakaoLoading}
           className="flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#0E0F10] py-3 text-[14px] font-bold text-white transition-colors hover:bg-[#E8451E] active:scale-[0.99] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
         >
           {loading && <Loader2 className="h-4 w-4 animate-spin" />}

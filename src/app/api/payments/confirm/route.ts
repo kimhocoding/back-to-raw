@@ -5,7 +5,7 @@ import {
   getTossSecretKey,
   mapTossMethodToLocal,
 } from "@/lib/payments";
-import { buildNotificationEmail, sendResendEmail } from "@/lib/notifications";
+import { dispatchSmartNotification } from "@/lib/alimtalk";
 import { ScheduleType } from "@/lib/types";
 
 async function cancelTossPayment(
@@ -267,12 +267,14 @@ export async function POST(request: Request) {
             host_name?: string;
             host_owner_id?: string | null;
             host_email?: string;
+            host_phone?: string;
           };
           registration?: {
             id: string;
             user_id: string;
             applicant_name: string;
             email: string;
+            emergency_contact?: string;
             checkin_code?: string;
             selected_option?: string;
           };
@@ -281,43 +283,10 @@ export async function POST(request: Request) {
         const sess = target.session;
         const reg = target.registration;
 
-        const guestMail = buildNotificationEmail({
-          eventType,
-          recipientName: reg.applicant_name || "러너",
-          sessionTitle: sess.title,
-          sessionSlug: sess.slug,
-          sessionId: sess.id,
-          startsAt: sess.starts_at,
-          scheduleType: sess.schedule_type,
-          nextOccurrenceAt: sess.next_occurrence_at,
-          locationName: sess.location_name,
-          region: sess.region,
-          hostName: sess.host_name,
-          checkinCode: reg.checkin_code,
-          selectedOption: reg.selected_option,
-        });
-        const gRes = await sendResendEmail({
-          to: reg.email,
-          subject: guestMail.subject,
-          html: guestMail.html,
-        });
-        await supabase.from("notification_logs").insert({
-          session_id: sess.id,
-          registration_id: reg.id,
-          recipient_user_id: reg.user_id,
-          recipient_email: reg.email,
-          channel: "email",
-          event_type: eventType,
-          status: gRes.status,
-          subject: guestMail.subject,
-          error_message: gRes.errorMessage ?? "",
-        });
-
-        if (sess.host_email && sess.host_owner_id && sess.host_owner_id !== reg.user_id) {
-          const hostMail = buildNotificationEmail({
-            eventType: "host_new_applicant",
-            recipientName: sess.host_name || "호스트",
-            applicantName: reg.applicant_name || "러너",
+        const gRes = await dispatchSmartNotification({
+          payload: {
+            eventType,
+            recipientName: reg.applicant_name || "러너",
             sessionTitle: sess.title,
             sessionSlug: sess.slug,
             sessionId: sess.id,
@@ -329,22 +298,57 @@ export async function POST(request: Request) {
             hostName: sess.host_name,
             checkinCode: reg.checkin_code,
             selectedOption: reg.selected_option,
-          });
-          const hRes = await sendResendEmail({
-            to: sess.host_email,
-            subject: hostMail.subject,
-            html: hostMail.html,
+          },
+          email: reg.email,
+          phone: reg.emergency_contact,
+        });
+        await supabase.from("notification_logs").insert({
+          session_id: sess.id,
+          registration_id: reg.id,
+          recipient_user_id: reg.user_id,
+          recipient_email: gRes.recipientContact,
+          channel: gRes.channel,
+          event_type: eventType,
+          status: gRes.status,
+          subject: gRes.subject,
+          error_message: gRes.errorMessage,
+        });
+
+        if (
+          (sess.host_email || sess.host_phone) &&
+          sess.host_owner_id &&
+          sess.host_owner_id !== reg.user_id
+        ) {
+          const hRes = await dispatchSmartNotification({
+            payload: {
+              eventType: "host_new_applicant",
+              recipientName: sess.host_name || "호스트",
+              applicantName: reg.applicant_name || "러너",
+              sessionTitle: sess.title,
+              sessionSlug: sess.slug,
+              sessionId: sess.id,
+              startsAt: sess.starts_at,
+              scheduleType: sess.schedule_type,
+              nextOccurrenceAt: sess.next_occurrence_at,
+              locationName: sess.location_name,
+              region: sess.region,
+              hostName: sess.host_name,
+              checkinCode: reg.checkin_code,
+              selectedOption: reg.selected_option,
+            },
+            email: sess.host_email,
+            phone: sess.host_phone,
           });
           await supabase.from("notification_logs").insert({
             session_id: sess.id,
             registration_id: reg.id,
             recipient_user_id: sess.host_owner_id,
-            recipient_email: sess.host_email,
-            channel: "email",
+            recipient_email: hRes.recipientContact,
+            channel: hRes.channel,
             event_type: "host_new_applicant",
             status: hRes.status,
-            subject: hostMail.subject,
-            error_message: hRes.errorMessage ?? "",
+            subject: hRes.subject,
+            error_message: hRes.errorMessage,
           });
         }
       })().catch(() => {});

@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import {
-  NotificationEventType,
-  buildNotificationEmail,
-  sendResendEmail,
-} from "@/lib/notifications";
+import { NotificationEventType } from "@/lib/notifications";
+import { dispatchSmartNotification } from "@/lib/alimtalk";
 import { ScheduleType } from "@/lib/types";
 
 interface DispatchSessionInfo {
@@ -19,6 +16,7 @@ interface DispatchSessionInfo {
   host_name?: string;
   host_owner_id?: string | null;
   host_email?: string;
+  host_phone?: string;
 }
 
 interface DispatchRegInfo {
@@ -26,6 +24,7 @@ interface DispatchRegInfo {
   user_id: string;
   applicant_name: string;
   email: string;
+  emergency_contact?: string;
   checkin_code?: string;
   selected_option?: string;
   status?: string;
@@ -36,6 +35,7 @@ interface DispatchTargetRow {
   user_id: string;
   applicant_name: string;
   email: string;
+  emergency_contact?: string;
   checkin_code?: string;
   selected_option?: string;
 }
@@ -142,6 +142,8 @@ export async function POST(request: Request) {
         return NextResponse.json({
           ok: true,
           sentCount: 0,
+          alimtalkCount: 0,
+          emailCount: 0,
           skippedNoKey: 0,
           failedCount: 0,
           message: "발송할 확정 참가자가 없거나 이미 모두 리마인더를 받았습니다.",
@@ -149,63 +151,78 @@ export async function POST(request: Request) {
       }
 
       let sentCount = 0;
+      let alimtalkCount = 0;
+      let emailCount = 0;
       let skippedNoKey = 0;
       let failedCount = 0;
       const sess = payload.session;
 
       for (const target of targets) {
-        const emailContent = buildNotificationEmail({
-          eventType: "dday_reminder",
-          recipientName: target.applicant_name || "러너",
-          sessionTitle: sess.title,
-          sessionSlug: sess.slug,
-          sessionId: sess.id,
-          startsAt: sess.starts_at,
-          scheduleType: sess.schedule_type,
-          nextOccurrenceAt: sess.next_occurrence_at,
-          locationName: sess.location_name,
-          region: sess.region,
-          hostName: sess.host_name,
-          checkinCode: target.checkin_code,
-          selectedOption: target.selected_option,
+        const result = await dispatchSmartNotification({
+          payload: {
+            eventType: "dday_reminder",
+            recipientName: target.applicant_name || "러너",
+            sessionTitle: sess.title,
+            sessionSlug: sess.slug,
+            sessionId: sess.id,
+            startsAt: sess.starts_at,
+            scheduleType: sess.schedule_type,
+            nextOccurrenceAt: sess.next_occurrence_at,
+            locationName: sess.location_name,
+            region: sess.region,
+            hostName: sess.host_name,
+            checkinCode: target.checkin_code,
+            selectedOption: target.selected_option,
+          },
+          email: target.email,
+          phone: target.emergency_contact,
         });
 
-        const sendRes = await sendResendEmail({
-          to: target.email,
-          subject: emailContent.subject,
-          html: emailContent.html,
-        });
-
-        if (sendRes.status === "sent") sentCount += 1;
-        else if (sendRes.status === "skipped_no_key") skippedNoKey += 1;
-        else failedCount += 1;
+        if (result.status === "sent") {
+          sentCount += 1;
+          if (result.channel === "alimtalk") alimtalkCount += 1;
+          else emailCount += 1;
+        } else if (result.status === "skipped_no_key") {
+          skippedNoKey += 1;
+        } else {
+          failedCount += 1;
+        }
 
         const { error: logErr } = await supabase.from("notification_logs").insert({
           session_id: sess.id,
           registration_id: target.registration_id,
           recipient_user_id: target.user_id,
-          recipient_email: target.email,
-          channel: "email",
+          recipient_email: result.recipientContact,
+          channel: result.channel,
           event_type: "dday_reminder",
-          status: sendRes.status,
-          subject: emailContent.subject,
-          error_message: sendRes.errorMessage ?? "",
+          status: result.status,
+          subject: result.subject,
+          error_message: result.errorMessage,
         });
         if (logErr) {
           console.error("[notifications/send] log insert error:", logErr.message);
         }
       }
 
+      const channelSummary =
+        alimtalkCount > 0 && emailCount > 0
+          ? `알림톡 ${alimtalkCount}건 · 이메일 ${emailCount}건`
+          : alimtalkCount > 0
+            ? `알림톡 ${alimtalkCount}건`
+            : `이메일 ${emailCount}건`;
+
       const message =
         skippedNoKey > 0 && sentCount === 0
-          ? `확정 참가자 ${skippedNoKey}명의 리마인더가 기록되었습니다. (RESEND_API_KEY 설정 시 실제 이메일 발송)`
-          : `확정 참가자 ${sentCount}명에게 D-Day 이메일 리마인더를 발송했습니다.${
+          ? `확정 참가자 ${skippedNoKey}명의 리마인더가 기록되었습니다. (SOLAPI/RESEND 키 설정 시 즉시 발송)`
+          : `확정 참가자 ${sentCount}명에게 D-Day 리마인더(${channelSummary})를 발송했습니다.${
               failedCount > 0 ? ` (실패 ${failedCount}건)` : ""
             }`;
 
       return NextResponse.json({
         ok: true,
         sentCount,
+        alimtalkCount,
+        emailCount,
         skippedNoKey,
         failedCount,
         message,
@@ -263,7 +280,6 @@ export async function POST(request: Request) {
     const sess = payload.session;
     const reg = payload.registration;
 
-    // Additional staff guard for host-triggered status updates
     if (eventType === "status_approved" || eventType === "status_cancelled") {
       const isSelf = reg.user_id === user.id;
       if (!isSelf) {
@@ -286,56 +302,11 @@ export async function POST(request: Request) {
       }
     }
 
-    // 1) Guest notification
-    const guestEmailContent = buildNotificationEmail({
-      eventType,
-      recipientName: reg.applicant_name || "러너",
-      sessionTitle: sess.title,
-      sessionSlug: sess.slug,
-      sessionId: sess.id,
-      startsAt: sess.starts_at,
-      scheduleType: sess.schedule_type,
-      nextOccurrenceAt: sess.next_occurrence_at,
-      locationName: sess.location_name,
-      region: sess.region,
-      hostName: sess.host_name,
-      checkinCode: reg.checkin_code,
-      selectedOption: reg.selected_option,
-    });
-
-    const guestRes = await sendResendEmail({
-      to: reg.email,
-      subject: guestEmailContent.subject,
-      html: guestEmailContent.html,
-    });
-
-    const { error: guestLogErr } = await supabase.from("notification_logs").insert({
-      session_id: sess.id,
-      registration_id: reg.id,
-      recipient_user_id: reg.user_id,
-      recipient_email: reg.email,
-      channel: "email",
-      event_type: eventType,
-      status: guestRes.status,
-      subject: guestEmailContent.subject,
-      error_message: guestRes.errorMessage ?? "",
-    });
-    if (guestLogErr) {
-      console.error("[notifications/send] guest log insert error:", guestLogErr.message);
-    }
-
-    // 2) Host notification on new application (registration_confirmed / registration_pending)
-    let hostStatus: string | undefined;
-    if (
-      (eventType === "registration_confirmed" || eventType === "registration_pending") &&
-      sess.host_email &&
-      sess.host_owner_id &&
-      sess.host_owner_id !== reg.user_id
-    ) {
-      const hostEmailContent = buildNotificationEmail({
-        eventType: "host_new_applicant",
-        recipientName: sess.host_name || "호스트",
-        applicantName: reg.applicant_name || "러너",
+    // 1) Guest notification (Alimtalk first → Email automatic fallback)
+    const guestResult = await dispatchSmartNotification({
+      payload: {
+        eventType,
+        recipientName: reg.applicant_name || "러너",
         sessionTitle: sess.title,
         sessionSlug: sess.slug,
         sessionId: sess.id,
@@ -347,25 +318,66 @@ export async function POST(request: Request) {
         hostName: sess.host_name,
         checkinCode: reg.checkin_code,
         selectedOption: reg.selected_option,
-      });
+      },
+      email: reg.email,
+      phone: reg.emergency_contact,
+    });
 
-      const hostRes = await sendResendEmail({
-        to: sess.host_email,
-        subject: hostEmailContent.subject,
-        html: hostEmailContent.html,
+    const { error: guestLogErr } = await supabase.from("notification_logs").insert({
+      session_id: sess.id,
+      registration_id: reg.id,
+      recipient_user_id: reg.user_id,
+      recipient_email: guestResult.recipientContact,
+      channel: guestResult.channel,
+      event_type: eventType,
+      status: guestResult.status,
+      subject: guestResult.subject,
+      error_message: guestResult.errorMessage,
+    });
+    if (guestLogErr) {
+      console.error("[notifications/send] guest log insert error:", guestLogErr.message);
+    }
+
+    // 2) Host notification on new application
+    let hostStatus: string | undefined;
+    if (
+      (eventType === "registration_confirmed" || eventType === "registration_pending") &&
+      (sess.host_email || sess.host_phone) &&
+      sess.host_owner_id &&
+      sess.host_owner_id !== reg.user_id
+    ) {
+      const hostResult = await dispatchSmartNotification({
+        payload: {
+          eventType: "host_new_applicant",
+          recipientName: sess.host_name || "호스트",
+          applicantName: reg.applicant_name || "러너",
+          sessionTitle: sess.title,
+          sessionSlug: sess.slug,
+          sessionId: sess.id,
+          startsAt: sess.starts_at,
+          scheduleType: sess.schedule_type,
+          nextOccurrenceAt: sess.next_occurrence_at,
+          locationName: sess.location_name,
+          region: sess.region,
+          hostName: sess.host_name,
+          checkinCode: reg.checkin_code,
+          selectedOption: reg.selected_option,
+        },
+        email: sess.host_email,
+        phone: sess.host_phone,
       });
-      hostStatus = hostRes.status;
+      hostStatus = hostResult.status;
 
       const { error: hostLogErr } = await supabase.from("notification_logs").insert({
         session_id: sess.id,
         registration_id: reg.id,
         recipient_user_id: sess.host_owner_id,
-        recipient_email: sess.host_email,
-        channel: "email",
+        recipient_email: hostResult.recipientContact,
+        channel: hostResult.channel,
         event_type: "host_new_applicant",
-        status: hostRes.status,
-        subject: hostEmailContent.subject,
-        error_message: hostRes.errorMessage ?? "",
+        status: hostResult.status,
+        subject: hostResult.subject,
+        error_message: hostResult.errorMessage,
       });
       if (hostLogErr) {
         console.error("[notifications/send] host log insert error:", hostLogErr.message);
@@ -374,7 +386,8 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       ok: true,
-      status: guestRes.status,
+      channel: guestResult.channel,
+      status: guestResult.status,
       hostStatus,
     });
   } catch (err) {

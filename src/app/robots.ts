@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/sessions", "/hosts", "/s/", "/host/", "/@", "/terms", "/privacy", "/refund-policy"],
+        allow: ["/", "/sessions", "/hosts", "/s/", "/host/", "/@", "/rss.xml", "/terms", "/privacy", "/refund-policy"],
         disallow: ["/studio", "/studio/*", "/my", "/api/*", "/payments", "/payments/*", "/auth/*", "/invite/*"],
       },
     ],

@@ -1249,7 +1249,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
 
                     <div>
                       <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
-                        비상연락처 (안전 사고 대비 · 호스트에게만 공개)
+                        비상연락처 (안전 사고 대비 · 확정/리마인더 알림톡 수신)
                       </label>
                       <input
                         type="tel"

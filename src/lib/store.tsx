@@ -275,7 +275,7 @@ interface AppContextValue {
   requestPasswordReset: (email: string) => Promise<AuthResult>;
   updatePassword: (newPassword: string) => Promise<AuthResult>;
   signInWithOAuth: (
-    provider: "google",
+    provider: "google" | "kakao",
     nextPath?: string
   ) => Promise<AuthResult>;
   updateMyProfile: (patch: {
@@ -1260,12 +1260,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signInWithOAuth = useCallback(
-    async (provider: "google", nextPath = "/"): Promise<AuthResult> => {
+    async (provider: "google" | "kakao", nextPath = "/"): Promise<AuthResult> => {
       const supabase = createClient();
       if (!supabase) return { ok: false, message: "Supabase가 설정되지 않았습니다." };
       const origin = window.location.origin;
       const safeNext =
         nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/";
+      // Do NOT hardcode scopes (prevents Kakao KOE205 when account_email is not approved yet)
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
@@ -1273,9 +1274,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         },
       });
       if (error) {
+        const lower = error.message.toLowerCase();
+        if (lower.includes("unsupported provider") || lower.includes("not enabled")) {
+          return {
+            ok: false,
+            message:
+              provider === "kakao"
+                ? "카카오 로그인 연동이 아직 활성화되지 않았습니다. Google 또는 이메일로 로그인해 주세요."
+                : "Google 로그인 연동이 아직 활성화되지 않았습니다. 이메일로 로그인해 주세요.",
+          };
+        }
         return { ok: false, message: error.message };
       }
-      return { ok: true, message: "Google 로그인 페이지로 이동합니다." };
+      return {
+        ok: true,
+        message:
+          provider === "kakao"
+            ? "카카오 로그인 페이지로 이동합니다."
+            : "Google 로그인 페이지로 이동합니다.",
+      };
     },
     []
   );
