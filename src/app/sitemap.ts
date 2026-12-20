@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
+import { getSupabaseEnv } from "@/lib/supabase/client";
 
 export const dynamic = "force-dynamic";
 
@@ -17,10 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteUrl}/refund-policy`, changeFrequency: "monthly", priority: 0.3 },
   ];
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const { url: supabaseUrl, key: supabaseKey } = getSupabaseEnv();
 
   if (!supabaseUrl || !supabaseKey) {
     return staticRoutes;
