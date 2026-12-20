@@ -20,7 +20,6 @@ import {
   MapPin,
   Calendar,
   Activity,
-  Image as ImageIcon,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import {
@@ -29,7 +28,6 @@ import {
   SPORT_META_CONFIG,
 } from "@/lib/types";
 import { TimelineSessionRow } from "./TimelineSessionRow";
-import { StoryPosterModal } from "./StoryPosterModal";
 
 export function HostLinkInBioClient({ handle }: { handle: string }) {
   const {
@@ -59,7 +57,6 @@ export function HostLinkInBioClient({ handle }: { handle: string }) {
   const [joinAnswer, setJoinAnswer] = useState("");
   const [joinContactDraft, setJoinContactDraft] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
-  const [storyModalOpen, setStoryModalOpen] = useState(false);
 
   const joinContact = joinContactDraft ?? currentUser.emergencyContact;
 
@@ -205,15 +202,6 @@ export function HostLinkInBioClient({ handle }: { handle: string }) {
                   <SlidersHorizontal className="h-3.5 w-3.5" /> 스튜디오 관리
                 </Link>
               )}
-
-              <button
-                type="button"
-                data-testid="host-story-poster-btn"
-                onClick={() => setStoryModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 py-2 text-[12.5px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
-              >
-                <ImageIcon className="h-3.5 w-3.5 text-[#5A5D62]" /> 인스타 스토리 카드
-              </button>
 
               <button
                 type="button"
@@ -676,14 +664,6 @@ export function HostLinkInBioClient({ handle }: { handle: string }) {
           </div>
         </form>
       </section>
-
-      {storyModalOpen && (
-        <StoryPosterModal
-          mode="host"
-          host={host}
-          onClose={() => setStoryModalOpen(false)}
-        />
-      )}
     </div>
   );
 }

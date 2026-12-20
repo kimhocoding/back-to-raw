@@ -17,7 +17,6 @@ import {
   TrendingUp,
   Users,
   Wallet,
-  Image as ImageIcon,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { formatPriceLabel, formatSessionDate } from "@/lib/format";
@@ -29,7 +28,6 @@ import {
 } from "@/lib/types";
 import { HostOnboardingForm } from "@/components/HostOnboardingForm";
 import { StudioSubNav } from "@/components/StudioSubNav";
-import { StoryPosterModal } from "@/components/StoryPosterModal";
 
 export default function HostStudioPage() {
   const {
@@ -51,7 +49,6 @@ export default function HostStudioPage() {
         .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
     : [];
   const [studioPillarFilter, setStudioPillarFilter] = useState<"all" | SessionPillar>("all");
-  const [storyModalOpen, setStoryModalOpen] = useState(false);
   const filteredMySessions =
     studioPillarFilter === "all"
       ? mySessions
@@ -264,14 +261,6 @@ export default function HostStudioPage() {
               >
                 캘린더 보기 <ExternalLink className="h-3 w-3" />
               </Link>
-              <button
-                type="button"
-                data-testid="studio-story-poster-btn"
-                onClick={() => setStoryModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
-              >
-                <ImageIcon className="h-3.5 w-3.5 text-[#5A5D62]" /> 인스타 스토리 카드
-              </button>
               <Link
                 href="/studio/profile"
                 className="inline-flex items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
@@ -564,14 +553,6 @@ export default function HostStudioPage() {
             })}
           </div>
         </section>
-      )}
-
-      {storyModalOpen && (
-        <StoryPosterModal
-          mode="host"
-          host={myHostProfile}
-          onClose={() => setStoryModalOpen(false)}
-        />
       )}
     </div>
   );

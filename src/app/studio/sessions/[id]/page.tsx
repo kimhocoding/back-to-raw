@@ -31,7 +31,6 @@ import {
   TrendingUp,
   Receipt,
   Bell,
-  Image as ImageIcon,
   Loader2,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
@@ -44,7 +43,6 @@ import {
   SCHEDULE_TYPE_CONFIG,
 } from "@/lib/types";
 import { FlashEventModal } from "@/components/FlashEventModal";
-import { StoryPosterModal } from "@/components/StoryPosterModal";
 
 type ConsoleTab = "roster" | "matrix" | "flash" | "cohosts";
 type StatusFilter = "all" | "pending_payment" | "confirmed" | "waitlisted" | "attended";
@@ -157,7 +155,6 @@ export default function HostSessionConsolePage() {
     openAuthModal,
     registrations,
     getSessionById,
-    getHostById,
     getOccurrencesBySessionId,
     getCheckinsBySessionId,
     getCohostsBySessionId,
@@ -210,9 +207,8 @@ export default function HostSessionConsolePage() {
   const [inviteLabel, setInviteLabel] = useState("");
   const [lastInviteUrl, setLastInviteUrl] = useState("");
 
-  // Flash modal & Story poster modal & D-Day reminder state
+  // Flash modal & D-Day reminder state
   const [flashModalOpen, setFlashModalOpen] = useState(false);
-  const [storyModalOpen, setStoryModalOpen] = useState(false);
   const [sendingReminder, setSendingReminder] = useState(false);
 
   const sessionRegs = useMemo(
@@ -345,7 +341,6 @@ export default function HostSessionConsolePage() {
   const schedule = SCHEDULE_TYPE_CONFIG[session.scheduleType ?? "short"];
   const isRegular = session.scheduleType === "regular";
 
-  const sessionHost = getHostById(session.hostId);
   const counts = getSessionCounts(session.id);
   const occurrences = getOccurrencesBySessionId(session.id);
   const checkins = getCheckinsBySessionId(session.id);
@@ -623,14 +618,6 @@ export default function HostSessionConsolePage() {
               <Bell className="h-3.5 w-3.5 text-[#E8451E]" />
             )}
             D-Day 리마인더 발송
-          </button>
-          <button
-            type="button"
-            data-testid="open-session-story-poster-btn"
-            onClick={() => setStoryModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
-          >
-            <ImageIcon className="h-3.5 w-3.5 text-[#5A5D62]" /> 인스타 스토리 카드
           </button>
           <button
             type="button"
@@ -1700,15 +1687,6 @@ export default function HostSessionConsolePage() {
         <FlashEventModal
           parentSession={session}
           onClose={() => setFlashModalOpen(false)}
-        />
-      )}
-
-      {storyModalOpen && (
-        <StoryPosterModal
-          mode="session"
-          session={session}
-          host={sessionHost}
-          onClose={() => setStoryModalOpen(false)}
         />
       )}
     </div>
