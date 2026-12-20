@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Clock,
   Copy,
-  CopyPlus,
   ExternalLink,
   Link2,
   Loader2,
@@ -42,7 +41,6 @@ export default function HostStudioPage() {
     sessions,
     registrations,
     getSessionCounts,
-    cloneSession,
     deleteSession,
     showToast,
   } = useApp();
@@ -488,13 +486,6 @@ export default function HostStudioPage() {
                       className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
                     >
                       <Copy className="h-3.5 w-3.5 text-[#5A5D62]" /> 링크
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void cloneSession(session.id)}
-                      className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
-                    >
-                      <CopyPlus className="h-3.5 w-3.5 text-[#5A5D62]" /> +7일 다음 주 발행
                     </button>
                     <button
                       type="button"

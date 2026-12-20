@@ -44,7 +44,6 @@ import {
   SCHEDULE_TYPE_CONFIG,
 } from "@/lib/types";
 import { FlashEventModal } from "@/components/FlashEventModal";
-import { DateTimeSplitInput } from "@/components/DateTimeSplitInput";
 
 type ConsoleTab = "roster" | "matrix" | "flash" | "cohosts";
 type StatusFilter = "all" | "pending_payment" | "confirmed" | "waitlisted" | "attended";
@@ -1427,24 +1426,22 @@ export default function HostSessionConsolePage() {
                 <Calendar className="h-4 w-4 text-[#5A5D62]" />
                 + 다음 회차(W{occurrences.length + 1}) 일정 추가
               </h3>
-              <div className="space-y-3">
-                <div className="grid gap-3 md:grid-cols-12">
-                  <input
-                    type="text"
-                    required
-                    value={newOccTitle}
-                    onChange={(e) => setNewOccTitle(e.target.value)}
-                    placeholder={`예: ${occurrences.length + 1}주차 · 10K 템포런 & 피드백`}
-                    className="rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[13px] text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none md:col-span-5"
-                  />
-                  <DateTimeSplitInput
-                    idPrefix="occ-start"
-                    required
-                    value={newOccDate}
-                    onChange={setNewOccDate}
-                    className="md:col-span-7"
-                  />
-                </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <input
+                  type="text"
+                  required
+                  value={newOccTitle}
+                  onChange={(e) => setNewOccTitle(e.target.value)}
+                  placeholder={`예: ${occurrences.length + 1}주차 · 10K 템포런 & 피드백`}
+                  className="rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[13px] text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
+                />
+                <input
+                  type="datetime-local"
+                  required
+                  value={newOccDate}
+                  onChange={(e) => setNewOccDate(e.target.value)}
+                  className="rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[13px] tabular-nums text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
+                />
                 <div className="flex gap-2">
                   <input
                     type="text"

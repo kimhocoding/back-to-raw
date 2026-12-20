@@ -29,6 +29,15 @@ export function formatTimeOnly(iso: string): string {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
+export function formatDurationKo(minutes: number): string {
+  const safe = Math.max(0, Math.round(minutes || 0));
+  const h = Math.floor(safe / 60);
+  const m = safe % 60;
+  if (h > 0 && m > 0) return `${h}시간 ${m}분`;
+  if (h > 0) return `${h}시간`;
+  return `${m}분`;
+}
+
 /**
  * Returns the effective display/sorting ISO timestamp for a session.
  * - Regular recurring sessions (`scheduleType === "regular"`): uses future `nextOccurrenceAt`

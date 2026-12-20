@@ -37,7 +37,7 @@ import {
 } from "@/lib/types";
 import { PinPickerMap } from "@/components/PinPickerMap";
 import { ImageFramingModal } from "@/components/ImageFramingModal";
-import { DateTimeSplitInput } from "@/components/DateTimeSplitInput";
+import { DurationSplitInput } from "@/components/DurationSplitInput";
 import { calculateGuestFee, formatPriceLabel } from "@/lib/format";
 import { usePgStatus } from "@/lib/usePgStatus";
 
@@ -57,6 +57,7 @@ export default function NewSessionPage() {
     openAuthModal,
     myHostProfile,
     sessions,
+    getOccurrencesBySessionId,
     createSession,
     uploadPoster,
     showToast,
@@ -84,7 +85,7 @@ export default function NewSessionPage() {
   const [pillar, setPillar] = useState<SessionPillar>("event");
   const [scheduleType, setScheduleType] = useState<ScheduleType>("short");
   const [visibility, setVisibility] = useState<SessionVisibility>("public");
-  const [recurrenceLabel, setRecurrenceLabel] = useState("총 4주 · 매주 목 19:30");
+  const [recurrenceLabel, setRecurrenceLabel] = useState("");
   const [approvalRequired, setApprovalRequired] = useState(false);
   const [cancelDeadlineHours, setCancelDeadlineHours] = useState(24);
   const [pricingType, setPricingType] = useState<PricingType>("free");
@@ -101,36 +102,23 @@ export default function NewSessionPage() {
   const [startsAtLocal, setStartsAtLocal] = useState(defaultStart);
   const [durationMin, setDurationMin] = useState(90);
   const [capacity, setCapacity] = useState(16);
-  const [curriculum, setCurriculum] = useState<Array<{ title: string; offsetDays: number }>>([
-    { title: "1주차 · 오리엔테이션 & 기본 폼 체크", offsetDays: 0 },
-    { title: "2주차 · 페이스 감각 & 템포 훈련", offsetDays: 7 },
-    { title: "3주차 · 인터벌 · 강도 업그레이드", offsetDays: 14 },
-    { title: "4주차 · 실전 테스트 & 리커버리 피드백", offsetDays: 21 },
-  ]);
-  const [paceGroupsText, setPaceGroupsText] = useState("4:30/km, 5:00/km, 5:30/km");
-  const [distanceKm, setDistanceKm] = useState("8");
-  const [elevationGainM, setElevationGainM] = useState("500");
-  const [difficulty, setDifficulty] = useState<"입문" | "초중급" | "중급" | "상급">("초중급");
-  const [intensity, setIntensity] = useState<1 | 2 | 3 | 4 | 5>(4);
-  const [customQuestionLabel, setCustomQuestionLabel] = useState(
-    "목표 페이스 또는 운동 경험을 간단히 적어주세요"
-  );
+  const [curriculum, setCurriculum] = useState<Array<{ title: string; offsetDays: number }>>([]);
+  const [paceGroupsText, setPaceGroupsText] = useState("");
+  const [distanceKm, setDistanceKm] = useState("");
+  const [elevationGainM, setElevationGainM] = useState("");
+  const [difficulty, setDifficulty] = useState<"" | "입문" | "초중급" | "중급" | "상급">("");
+  const [intensity, setIntensity] = useState<"" | "1" | "2" | "3" | "4" | "5">("");
+  const [customQuestionLabel, setCustomQuestionLabel] = useState("");
   const [bankAccountNotice, setBankAccountNotice] = useState(
-    myHostProfile?.bankInfo || "토스뱅크 1000-0000-0000 (예금주: 호스트명)"
+    myHostProfile?.bankInfo || ""
   );
-  const [openchatUrl, setOpenchatUrl] = useState("https://open.kakao.com/o/gBackToRaw");
+  const [openchatUrl, setOpenchatUrl] = useState("");
   const [exactMeetingNote, setExactMeetingNote] = useState("");
   const [waiverText, setWaiverText] = useState(DEFAULT_WAIVER_TEXT);
   const [targetAudience, setTargetAudience] = useState("");
-  const [timelineSteps, setTimelineSteps] = useState<ClassTimelineStep[]>([
-    { time: "00:00", title: "오프닝 · 워밍업 & 자세 체크", detail: "관절 가동성 활성화 및 오늘 목표 안내" },
-    { time: "00:20", title: "핵심 테크닉 드릴 & 실전 훈련", detail: "개인별 폼 교정과 구간 페이스 실습" },
-    { time: "01:10", title: "쿨다운 · Q&A & 1:1 피드백 안내", detail: "수업 후 내 일정 코칭 노트 공유" },
-  ]);
-  const [includedItemsText, setIncludedItemsText] = useState(
-    "코치 1:1 피드백 리포트, 현장 보급"
-  );
-  const [bringItemsText, setBringItemsText] = useState("운동화, 개인 물통, 편한 운동복");
+  const [timelineSteps, setTimelineSteps] = useState<ClassTimelineStep[]>([]);
+  const [includedItemsText, setIncludedItemsText] = useState("");
+  const [bringItemsText, setBringItemsText] = useState("");
   const [useMultiTiers, setUseMultiTiers] = useState(false);
   const [showDetailAccordion, setShowDetailAccordion] = useState(false);
   const [showAdvancedAccordion, setShowAdvancedAccordion] = useState(false);
@@ -145,33 +133,33 @@ export default function NewSessionPage() {
     },
   ]);
 
+  const paceGroupsPlaceholder =
+    sportCategory === "hiking"
+      ? "예: 입문 산행 그룹, 중급 템포 그룹"
+      : sportCategory === "hyrox"
+        ? "예: 솔로 오픈, 더블스 2인 로테이션, 입문 스케일링"
+        : sportCategory === "wellness"
+          ? "예: 러너 리커버리, 전신 모빌리티"
+          : "예: 5분 페이스, 5분 30초 페이스, 6분 페이스";
+
   const handleSportChange = (next: SportCategory) => {
     setSportCategory(next);
     const match = POSTER_PRESETS.find((p) => p.sport === next);
     if (match) setPosterUrl(match.url);
-    if (next === "hiking") {
-      setPaceGroupsText("입문 산행 그룹, 중급 템포 그룹");
-    } else if (next === "hyrox") {
-      setPaceGroupsText("솔로 오픈, 더블스 2인 로테이션, 입문 스케일링");
-    } else if (next === "wellness") {
-      setPaceGroupsText("러너 리커버리, 전신 모빌리티");
-    } else {
-      setPaceGroupsText("4:30/km, 5:00/km, 5:30/km, 6:00/km");
-    }
   };
 
   const handleLoadFromPastSession = (pastId: string) => {
     const past = myPastSessions.find((s) => s.id === pastId);
     if (!past) return;
     setTitle(past.title);
-    setSubtitle(past.subtitle);
-    setDescription(past.description);
+    setSubtitle(past.subtitle ?? "");
+    setDescription(past.description ?? "");
     setPosterUrl(past.posterUrl);
     setSportCategory(past.sportCategory);
     setPillar(past.pillar);
     setScheduleType(past.scheduleType);
     setVisibility(past.visibility ?? "public");
-    setRecurrenceLabel(past.recurrenceLabel || "총 4주 · 매주 목 19:30");
+    setRecurrenceLabel(past.recurrenceLabel ?? "");
     setApprovalRequired(past.approvalRequired);
     const fallbackFree =
       past.pricingType === "sponsor" ||
@@ -184,29 +172,62 @@ export default function NewSessionPage() {
       setLat(past.lat);
       setLng(past.lng);
     }
-    setDurationMin(past.durationMin);
+    setDurationMin(past.durationMin || 90);
     setCapacity(past.capacity);
-    if (past.sportMeta.paceGroups?.length) {
-      setPaceGroupsText(past.sportMeta.paceGroups.join(", "));
+    setPaceGroupsText(
+      past.sportMeta.paceGroups?.length ? past.sportMeta.paceGroups.join(", ") : ""
+    );
+    setDistanceKm(
+      past.sportMeta.distanceKm ? String(past.sportMeta.distanceKm) : ""
+    );
+    setElevationGainM(
+      past.sportMeta.elevationGainM ? String(past.sportMeta.elevationGainM) : ""
+    );
+    setDifficulty(past.sportMeta.difficulty ?? "");
+    setIntensity(
+      past.sportMeta.intensity
+        ? (String(past.sportMeta.intensity) as "1" | "2" | "3" | "4" | "5")
+        : ""
+    );
+    setCustomQuestionLabel(past.customQuestionLabel ?? "");
+    setBankAccountNotice(past.bankAccountNotice || myHostProfile?.bankInfo || "");
+    setOpenchatUrl(past.openchatUrl ?? "");
+    setExactMeetingNote(past.exactMeetingNote ?? "");
+    setWaiverText(past.waiverText || DEFAULT_WAIVER_TEXT);
+    setCancelDeadlineHours(past.cancelDeadlineHours ?? 24);
+    setTargetAudience(past.classDetails?.targetAudience ?? "");
+    setTimelineSteps(
+      past.classDetails?.timeline?.length ? past.classDetails.timeline : []
+    );
+    setIncludedItemsText(
+      past.classDetails?.includedItems?.length
+        ? past.classDetails.includedItems.join(", ")
+        : ""
+    );
+    setBringItemsText(
+      past.classDetails?.bringItems?.length
+        ? past.classDetails.bringItems.join(", ")
+        : ""
+    );
+    const pastOccs = getOccurrencesBySessionId(past.id);
+    if (past.scheduleType === "regular" && pastOccs.length > 0) {
+      const baseMs = new Date(pastOccs[0].startsAt).getTime();
+      setCurriculum(
+        pastOccs.map((occ, idx) => {
+          const diffDays = Number.isNaN(baseMs)
+            ? idx * 7
+            : Math.max(
+                0,
+                Math.round(
+                  (new Date(occ.startsAt).getTime() - baseMs) / (1000 * 60 * 60 * 24)
+                )
+              );
+          return { title: occ.title, offsetDays: diffDays };
+        })
+      );
+    } else {
+      setCurriculum([]);
     }
-    if (past.sportMeta.distanceKm) setDistanceKm(String(past.sportMeta.distanceKm));
-    if (past.sportMeta.elevationGainM)
-      setElevationGainM(String(past.sportMeta.elevationGainM));
-    if (past.customQuestionLabel) setCustomQuestionLabel(past.customQuestionLabel);
-    if (past.bankAccountNotice) setBankAccountNotice(past.bankAccountNotice);
-    if (past.openchatUrl) setOpenchatUrl(past.openchatUrl);
-    if (past.exactMeetingNote) setExactMeetingNote(past.exactMeetingNote);
-    if (past.waiverText) setWaiverText(past.waiverText);
-    if (past.cancelDeadlineHours !== undefined)
-      setCancelDeadlineHours(past.cancelDeadlineHours);
-    if (past.classDetails?.targetAudience)
-      setTargetAudience(past.classDetails.targetAudience);
-    if (past.classDetails?.timeline?.length)
-      setTimelineSteps(past.classDetails.timeline);
-    if (past.classDetails?.includedItems?.length)
-      setIncludedItemsText(past.classDetails.includedItems.join(", "));
-    if (past.classDetails?.bringItems?.length)
-      setBringItemsText(past.classDetails.bringItems.join(", "));
     if (past.ticketTiers?.length) {
       setTicketTiers(past.ticketTiers);
       setUseMultiTiers(true);
@@ -214,16 +235,22 @@ export default function NewSessionPage() {
       setUseMultiTiers(false);
     }
     const hasDetailData = Boolean(
-      past.scheduleType === "regular" ||
+      past.recurrenceLabel ||
+        pastOccs.length > 0 ||
+        past.sportMeta.paceGroups?.length ||
+        past.sportMeta.distanceKm ||
+        past.sportMeta.elevationGainM ||
+        past.sportMeta.difficulty ||
+        past.sportMeta.intensity ||
         past.classDetails?.targetAudience ||
         past.classDetails?.timeline?.length ||
         past.classDetails?.includedItems?.length ||
         past.classDetails?.bringItems?.length
     );
-    if (hasDetailData) setShowDetailAccordion(true);
-    if (past.customQuestionLabel || past.openchatUrl || past.exactMeetingNote) {
-      setShowAdvancedAccordion(true);
-    }
+    setShowDetailAccordion(hasDetailData);
+    setShowAdvancedAccordion(
+      Boolean(past.customQuestionLabel || past.openchatUrl || past.exactMeetingNote)
+    );
     showToast(`"${past.title}" 설정을 1클릭 불러왔습니다! 날짜만 확인해 주세요.`, "volt");
   };
 
@@ -253,7 +280,6 @@ export default function NewSessionPage() {
         setPricingType("free");
         setPriceKrw(0);
       }
-      setRecurrenceLabel("매주 목 20:00");
     }
   };
 
@@ -295,15 +321,17 @@ export default function NewSessionPage() {
       const baseStart = new Date(startsAtLocal);
       const builtOccurrences =
         scheduleType === "regular"
-          ? curriculum.map((item) => {
-              const d = new Date(baseStart);
-              d.setDate(d.getDate() + item.offsetDays);
-              return {
-                title: item.title,
-                startsAt: d.toISOString(),
-                locationNote: locationName.trim(),
-              };
-            })
+          ? curriculum
+              .filter((item) => item.title.trim().length > 0)
+              .map((item) => {
+                const d = new Date(baseStart);
+                d.setDate(d.getDate() + item.offsetDays);
+                return {
+                  title: item.title.trim(),
+                  startsAt: d.toISOString(),
+                  locationNote: locationName.trim(),
+                };
+              })
           : [];
 
       const mappedSessionType: SessionType =
@@ -355,12 +383,8 @@ export default function NewSessionPage() {
 
       const created = await createSession({
         title: title.trim(),
-        subtitle:
-          subtitle.trim() ||
-          `${PILLAR_CONFIG[pillar].label} · ${SPORT_META_CONFIG[sportCategory].label} · ${region}`,
-        description:
-          description.trim() ||
-          "Back to Raw와 함께 원초적 에너지를 되찾는 실전 세션입니다.",
+        subtitle: subtitle.trim(),
+        description: description.trim(),
         posterUrl,
         sportCategory,
         sessionType: mappedSessionType,
@@ -383,15 +407,23 @@ export default function NewSessionPage() {
         classDetails:
           pillar === "class"
             ? {
-                targetAudience: targetAudience.trim() || undefined,
-                timeline: effectiveScheduleType === "short" ? cleanedTimeline : [],
-                includedItems: parsedIncludedItems,
-                bringItems: parsedBringItems,
+                ...(targetAudience.trim()
+                  ? { targetAudience: targetAudience.trim() }
+                  : {}),
+                ...(effectiveScheduleType === "short" && cleanedTimeline.length > 0
+                  ? { timeline: cleanedTimeline }
+                  : {}),
+                ...(parsedIncludedItems.length > 0
+                  ? { includedItems: parsedIncludedItems }
+                  : {}),
+                ...(parsedBringItems.length > 0
+                  ? { bringItems: parsedBringItems }
+                  : {}),
               }
             : pillar === "event" && parsedBringItems.length > 0
               ? { bringItems: parsedBringItems }
               : {},
-        bankAccountNotice,
+        bankAccountNotice: bankAccountNotice.trim(),
         refundPolicy:
           effectivePricingType === "deposit"
             ? "현장 체크인 시 보증금 100% 자동 환급 · 당일 취소/노쇼 환급 불가"
@@ -418,20 +450,19 @@ export default function NewSessionPage() {
               ? Number(elevationGainM) || undefined
               : undefined,
           difficulty:
-            sportCategory === "trail" || sportCategory === "hiking"
+            (sportCategory === "trail" || sportCategory === "hiking") && difficulty
               ? difficulty
               : undefined,
           environment:
             sportCategory === "hyrox" || sportCategory === "wellness" ? "실내" : "실외",
           intensity:
-            sportCategory === "hyrox" || sportCategory === "wellness"
-              ? intensity
+            (sportCategory === "hyrox" || sportCategory === "wellness") && intensity
+              ? (Number(intensity) as 1 | 2 | 3 | 4 | 5)
               : undefined,
         },
         customQuestionLabel: customQuestionLabel.trim() || undefined,
         openchatUrl: openchatUrl.trim(),
-        exactMeetingNote:
-          exactMeetingNote.trim() || `${locationName.trim()} 정문 앞 15분 전 집결`,
+        exactMeetingNote: exactMeetingNote.trim(),
       });
 
       if (created) {
@@ -769,49 +800,47 @@ export default function NewSessionPage() {
           {/* Date, Time & Location Card */}
           <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-5 space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <label
-                  htmlFor="session-start-date"
-                  className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]"
-                >
+              <div>
+                <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
                   시작 일시 <span className="text-[#E8451E]">*</span>
                 </label>
-                <DateTimeSplitInput
-                  idPrefix="session-start"
+                <input
+                  type="datetime-local"
                   required
                   value={startsAtLocal}
-                  onChange={setStartsAtLocal}
+                  onChange={(e) => setStartsAtLocal(e.target.value)}
+                  className={`${inputCls} tabular-nums`}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-2 sm:col-span-2">
-                <div>
-                  <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
-                    소요(분)
-                  </label>
-                  <input
-                    type="number"
-                    min={30}
-                    max={480}
-                    value={durationMin}
-                    onChange={(e) => setDurationMin(Number(e.target.value))}
-                    className={`${inputCls} tabular-nums`}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
-                    정원(명)
-                  </label>
-                  <input
-                    type="number"
-                    min={2}
-                    max={200}
-                    value={capacity}
-                    onChange={(e) => setCapacity(Number(e.target.value))}
-                    className={`${inputCls} tabular-nums`}
-                  />
-                </div>
-              </div>
               <div>
+                <label
+                  htmlFor="session-duration-hours"
+                  className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]"
+                >
+                  소요시간
+                </label>
+                <DurationSplitInput
+                  idPrefix="session-duration"
+                  value={durationMin}
+                  onChange={setDurationMin}
+                />
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-12">
+              <div className="sm:col-span-3">
+                <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
+                  정원(명)
+                </label>
+                <input
+                  type="number"
+                  min={2}
+                  max={200}
+                  value={capacity}
+                  onChange={(e) => setCapacity(Number(e.target.value))}
+                  className={`${inputCls} tabular-nums`}
+                />
+              </div>
+              <div className="sm:col-span-4">
                 <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
                   지역
                 </label>
@@ -822,7 +851,7 @@ export default function NewSessionPage() {
                   className={inputCls}
                 />
               </div>
-              <div>
+              <div className="sm:col-span-5">
                 <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
                   집결지명 <span className="text-[#E8451E]">*</span>
                 </label>
@@ -1227,6 +1256,7 @@ export default function NewSessionPage() {
                         type="text"
                         value={bankAccountNotice}
                         onChange={(e) => setBankAccountNotice(e.target.value)}
+                        placeholder="예: 은행명 계좌번호 (예금주명)"
                         className={inputCls}
                       />
                     </div>
@@ -1253,6 +1283,7 @@ export default function NewSessionPage() {
                         type="text"
                         value={bankAccountNotice}
                         onChange={(e) => setBankAccountNotice(e.target.value)}
+                        placeholder="예: 은행명 계좌번호 (예금주명)"
                         className={inputCls}
                       />
                     </div>
@@ -1444,53 +1475,57 @@ export default function NewSessionPage() {
                         <Plus className="h-3 w-3" /> 단계 추가
                       </button>
                     </div>
-                    <div className="space-y-2">
-                      {timelineSteps.map((step, idx) => (
-                        <div
-                          key={idx}
-                          className="grid gap-2 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0]/60 p-3 sm:grid-cols-12"
-                        >
-                          <input
-                            type="text"
-                            value={step.time}
-                            onChange={(e) =>
-                              setTimelineSteps((prev) =>
-                                prev.map((item, i) =>
-                                  i === idx ? { ...item, time: e.target.value } : item
-                                )
-                              )
-                            }
-                            placeholder="10:00"
-                            className="sm:col-span-2 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1.5 font-mono text-[12px] text-[#0E0F10]"
-                          />
-                          <input
-                            type="text"
-                            value={step.title}
-                            onChange={(e) =>
-                              setTimelineSteps((prev) =>
-                                prev.map((item, i) =>
-                                  i === idx ? { ...item, title: e.target.value } : item
-                                )
-                              )
-                            }
-                            placeholder="단계명 (예: 워밍업 & 폼 체크)"
-                            className="sm:col-span-4 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#0E0F10]"
-                          />
-                          <div className="sm:col-span-6 flex items-center gap-1.5">
+                    {timelineSteps.length === 0 ? (
+                      <p className="rounded-[6px] border border-dashed border-[#DCDAD3] bg-[#F5F4F0]/50 px-3.5 py-3 text-[12px] text-[#8E9298]">
+                        등록된 진행 순서가 없습니다. 필요한 경우 우측 &ldquo;+ 단계 추가&rdquo;를 눌러 입력해 주세요.
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {timelineSteps.map((step, idx) => (
+                          <div
+                            key={idx}
+                            className="grid gap-2 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0]/60 p-3 sm:grid-cols-12"
+                          >
                             <input
                               type="text"
-                              value={step.detail ?? ""}
+                              value={step.time}
                               onChange={(e) =>
                                 setTimelineSteps((prev) =>
                                   prev.map((item, i) =>
-                                    i === idx ? { ...item, detail: e.target.value } : item
+                                    i === idx ? { ...item, time: e.target.value } : item
                                   )
                                 )
                               }
-                              placeholder="세부 설명"
-                              className="flex-1 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1.5 text-[12px] text-[#5A5D62]"
+                              placeholder="10:00"
+                              className="sm:col-span-2 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1.5 font-mono text-[12px] text-[#0E0F10]"
                             />
-                            {timelineSteps.length > 1 && (
+                            <input
+                              type="text"
+                              value={step.title}
+                              onChange={(e) =>
+                                setTimelineSteps((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx ? { ...item, title: e.target.value } : item
+                                  )
+                                )
+                              }
+                              placeholder="단계명 (예: 워밍업 & 폼 체크)"
+                              className="sm:col-span-4 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1.5 text-[12px] font-semibold text-[#0E0F10]"
+                            />
+                            <div className="sm:col-span-6 flex items-center gap-1.5">
+                              <input
+                                type="text"
+                                value={step.detail ?? ""}
+                                onChange={(e) =>
+                                  setTimelineSteps((prev) =>
+                                    prev.map((item, i) =>
+                                      i === idx ? { ...item, detail: e.target.value } : item
+                                    )
+                                  )
+                                }
+                                placeholder="세부 설명"
+                                className="flex-1 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1.5 text-[12px] text-[#5A5D62]"
+                              />
                               <button
                                 type="button"
                                 onClick={() =>
@@ -1501,11 +1536,11 @@ export default function NewSessionPage() {
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
-                            )}
+                            </div>
                           </div>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -1530,7 +1565,7 @@ export default function NewSessionPage() {
                           setCurriculum((prev) => [
                             ...prev,
                             {
-                              title: `${prev.length + 1}주차 · 정기 세션`,
+                              title: "",
                               offsetDays: prev.length * 7,
                             },
                           ])
@@ -1549,30 +1584,35 @@ export default function NewSessionPage() {
                         type="text"
                         value={recurrenceLabel}
                         onChange={(e) => setRecurrenceLabel(e.target.value)}
-                        placeholder="예: 총 4주 · 매주 토 10:00 / 매주 목 20:00"
+                        placeholder="예: 매주 목 19:30 · 총 4주"
                         className={inputCls}
                       />
                     </div>
 
-                    <div className="space-y-2">
-                      {curriculum.map((row, idx) => (
-                        <div key={idx} className="flex items-center gap-2">
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] bg-[#0E0F10] font-grotesk text-[11px] font-bold tabular-nums text-white">
-                            W{idx + 1}
-                          </span>
-                          <input
-                            type="text"
-                            value={row.title}
-                            onChange={(e) =>
-                              setCurriculum((prev) =>
-                                prev.map((item, i) =>
-                                  i === idx ? { ...item, title: e.target.value } : item
+                    {curriculum.length === 0 ? (
+                      <p className="rounded-[6px] border border-dashed border-[#DCDAD3] bg-[#F5F4F0]/50 px-3.5 py-3 text-[12px] text-[#8E9298]">
+                        등록된 회차가 없습니다. 필요한 경우 우측 &ldquo;+ 회차 추가&rdquo;를 눌러 주차별 일정을 추가해 주세요.
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {curriculum.map((row, idx) => (
+                          <div key={idx} className="flex items-center gap-2">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] bg-[#0E0F10] font-grotesk text-[11px] font-bold tabular-nums text-white">
+                              W{idx + 1}
+                            </span>
+                            <input
+                              type="text"
+                              value={row.title}
+                              onChange={(e) =>
+                                setCurriculum((prev) =>
+                                  prev.map((item, i) =>
+                                    i === idx ? { ...item, title: e.target.value } : item
+                                  )
                                 )
-                              )
-                            }
-                            className="flex-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[12.5px] text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
-                          />
-                          {curriculum.length > 1 && (
+                              }
+                              placeholder={`예: ${idx + 1}주차 · 핵심 훈련 & 피드백`}
+                              className="flex-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[12.5px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
+                            />
                             <button
                               type="button"
                               onClick={() =>
@@ -1583,10 +1623,10 @@ export default function NewSessionPage() {
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
-                          )}
-                        </div>
-                      ))}
-                    </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -1600,6 +1640,7 @@ export default function NewSessionPage() {
                       type="text"
                       value={paceGroupsText}
                       onChange={(e) => setPaceGroupsText(e.target.value)}
+                      placeholder={paceGroupsPlaceholder}
                       className={inputCls}
                     />
                   </div>
@@ -1614,6 +1655,7 @@ export default function NewSessionPage() {
                           type="number"
                           value={distanceKm}
                           onChange={(e) => setDistanceKm(e.target.value)}
+                          placeholder="예: 8"
                           className={`${inputCls} tabular-nums`}
                         />
                       </div>
@@ -1628,6 +1670,7 @@ export default function NewSessionPage() {
                             type="number"
                             value={elevationGainM}
                             onChange={(e) => setElevationGainM(e.target.value)}
+                            placeholder="예: 500"
                             className={`${inputCls} tabular-nums`}
                           />
                         </div>
@@ -1638,10 +1681,13 @@ export default function NewSessionPage() {
                           <select
                             value={difficulty}
                             onChange={(e) =>
-                              setDifficulty(e.target.value as "입문" | "초중급" | "중급" | "상급")
+                              setDifficulty(
+                                e.target.value as "" | "입문" | "초중급" | "중급" | "상급"
+                              )
                             }
                             className={inputCls}
                           >
+                            <option value="">선택 안 함</option>
                             <option value="입문">입문</option>
                             <option value="초중급">초중급</option>
                             <option value="중급">중급</option>
@@ -1653,16 +1699,24 @@ export default function NewSessionPage() {
                     {(sportCategory === "hyrox" || sportCategory === "wellness") && (
                       <div>
                         <label className="mb-1.5 block text-[12px] font-semibold tabular-nums text-[#5A5D62]">
-                          운동 강도 ({intensity}/5)
+                          운동 강도
                         </label>
-                        <input
-                          type="range"
-                          min={1}
-                          max={5}
+                        <select
                           value={intensity}
-                          onChange={(e) => setIntensity(Number(e.target.value) as 1 | 2 | 3 | 4 | 5)}
-                          className="w-full accent-[#0E0F10]"
-                        />
+                          onChange={(e) =>
+                            setIntensity(
+                              e.target.value as "" | "1" | "2" | "3" | "4" | "5"
+                            )
+                          }
+                          className={inputCls}
+                        >
+                          <option value="">선택 안 함</option>
+                          <option value="1">1 / 5 (가벼운 리커버리)</option>
+                          <option value="2">2 / 5 (편안한 유산소)</option>
+                          <option value="3">3 / 5 (보통 강도)</option>
+                          <option value="4">4 / 5 (고강도 훈련)</option>
+                          <option value="5">5 / 5 (최고 강도 · 시뮬레이션)</option>
+                        </select>
                       </div>
                     )}
                   </div>
@@ -1709,7 +1763,7 @@ export default function NewSessionPage() {
                     type="text"
                     value={customQuestionLabel}
                     onChange={(e) => setCustomQuestionLabel(e.target.value)}
-                    placeholder="예: 평소 10K 페이스 또는 운동 경험을 적어주세요"
+                    placeholder="예: 목표 페이스 또는 운동 경험을 간단히 적어주세요"
                     className={inputCls}
                   />
                 </div>
@@ -1722,15 +1776,15 @@ export default function NewSessionPage() {
                     type="url"
                     value={openchatUrl}
                     onChange={(e) => setOpenchatUrl(e.target.value)}
-                    placeholder="카카오 오픈채팅 링크"
-                    className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 py-2 text-[13px] text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:outline-none"
+                    placeholder="https://open.kakao.com/o/..."
+                    className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 py-2 text-[13px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:outline-none"
                   />
                   <input
                     type="text"
                     value={exactMeetingNote}
                     onChange={(e) => setExactMeetingNote(e.target.value)}
-                    placeholder="상세 집결 안내"
-                    className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 py-2 text-[13px] text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:outline-none"
+                    placeholder="예: 정문 앞 15분 전 집결 · 짐 보관 가능"
+                    className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 py-2 text-[13px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:outline-none"
                   />
                 </div>
 

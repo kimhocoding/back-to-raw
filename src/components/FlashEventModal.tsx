@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { X, Zap, Lock, Globe, Loader2 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { SessionItem, SessionVisibility } from "@/lib/types";
-import { DateTimeSplitInput } from "@/components/DateTimeSplitInput";
+import { DurationSplitInput } from "@/components/DurationSplitInput";
 
 interface FlashEventModalProps {
   parentSession: SessionItem;
@@ -158,22 +158,45 @@ export function FlashEventModal({ parentSession, onClose }: FlashEventModalProps
             />
           </div>
 
-          <div>
-            <label
-              htmlFor="flash-start-date"
-              className="mb-1.5 block text-[12px] font-semibold text-[#0E0F10]"
-            >
-              일시
-            </label>
-            <DateTimeSplitInput
-              idPrefix="flash-start"
-              required
-              value={startsAtLocal}
-              onChange={setStartsAtLocal}
-            />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-[12px] font-semibold text-[#0E0F10]">
+                일시
+              </label>
+              <input
+                type="datetime-local"
+                required
+                value={startsAtLocal}
+                onChange={(e) => setStartsAtLocal(e.target.value)}
+                className="w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[13px] tabular-nums text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-[12px] font-semibold text-[#0E0F10]">
+                소요시간
+              </label>
+              <DurationSplitInput
+                idPrefix="flash-duration"
+                maxHours={12}
+                value={durationMin}
+                onChange={setDurationMin}
+              />
+            </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="sm:col-span-2">
+              <label className="mb-1.5 block text-[12px] font-semibold text-[#0E0F10]">
+                집결 장소
+              </label>
+              <input
+                type="text"
+                required
+                value={locationName}
+                onChange={(e) => setLocationName(e.target.value)}
+                className="w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3.5 py-2 text-[13px] text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
+              />
+            </div>
             <div>
               <label className="mb-1.5 block text-[12px] font-semibold text-[#0E0F10]">
                 정원 (명)
@@ -187,32 +210,6 @@ export function FlashEventModal({ parentSession, onClose }: FlashEventModalProps
                 className="w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[13px] tabular-nums text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
               />
             </div>
-            <div>
-              <label className="mb-1.5 block text-[12px] font-semibold text-[#0E0F10]">
-                소요 시간 (분)
-              </label>
-              <input
-                type="number"
-                min={30}
-                max={360}
-                value={durationMin}
-                onChange={(e) => setDurationMin(Number(e.target.value))}
-                className="w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[13px] tabular-nums text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-[12px] font-semibold text-[#0E0F10]">
-              집결 장소
-            </label>
-            <input
-              type="text"
-              required
-              value={locationName}
-              onChange={(e) => setLocationName(e.target.value)}
-              className="w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3.5 py-2 text-[13px] text-[#0E0F10] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
-            />
           </div>
 
           <div>

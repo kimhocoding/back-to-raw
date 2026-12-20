@@ -45,6 +45,7 @@ import {
   buildKakaoMapUrl,
   buildNaverMapUrl,
   calculateGuestFee,
+  formatDurationKo,
   formatPriceLabel,
   formatPriceSubtext,
   formatSessionDate,
@@ -121,10 +122,12 @@ export function SessionDetailClient({ slug }: { slug: string }) {
 
   const ticketTiers = session?.ticketTiers ?? [];
   const hasTicketTiers = ticketTiers.length > 0;
+  const hasPaceGroups = (session?.sportMeta.paceGroups?.length ?? 0) > 0;
+  const hasSelectableOptions = hasTicketTiers || hasPaceGroups;
   const options = hasTicketTiers
     ? ticketTiers.map((t) => t.name)
-    : session?.sportMeta.paceGroups && session.sportMeta.paceGroups.length > 0
-      ? session.sportMeta.paceGroups
+    : hasPaceGroups
+      ? session!.sportMeta.paceGroups!
       : ["일반 참여"];
 
   // Derived-state pattern (zero set-state-in-effect lint errors)
@@ -550,9 +553,11 @@ export function SessionDetailClient({ slug }: { slug: string }) {
         <h1 className="font-display text-[26px] font-extrabold leading-[1.16] tracking-[-0.035em] text-[#0E0F10] break-keep">
           {session.title}
         </h1>
-        <p className="break-keep text-[14px] leading-relaxed text-[#5A5D62]">
-          {session.subtitle}
-        </p>
+        {session.subtitle.trim() && (
+          <p className="break-keep text-[14px] leading-relaxed text-[#5A5D62]">
+            {session.subtitle}
+          </p>
+        )}
         <div className="overflow-hidden rounded-[8px] border border-[#E6E5E0] bg-[#EEEDE8]">
           <div className="aspect-[4/3] w-full bg-[#EEEDE8]">
             <img
@@ -693,9 +698,11 @@ export function SessionDetailClient({ slug }: { slug: string }) {
             <h1 className="mt-3 font-display text-[32px] xl:text-[36px] font-extrabold leading-[1.15] tracking-[-0.035em] text-[#0E0F10] break-keep">
               {session.title}
             </h1>
-            <p className="mt-2.5 break-keep text-[15px] leading-relaxed text-[#5A5D62]">
-              {session.subtitle}
-            </p>
+            {session.subtitle.trim() && (
+              <p className="mt-2.5 break-keep text-[15px] leading-relaxed text-[#5A5D62]">
+                {session.subtitle}
+              </p>
+            )}
           </div>
 
           {/* Restrained Inline Barrier-Relief Meta Line */}
@@ -737,7 +744,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                   {formatSessionDate(effectiveStartsAt)}
                 </p>
                 <p className="text-[13px] tabular-nums text-[#5A5D62]">
-                  {formatTimeOnly(effectiveStartsAt)} 시작 · 약 {session.durationMin}분 소요
+                  {formatTimeOnly(effectiveStartsAt)} 시작 · 약 {formatDurationKo(session.durationMin)} 소요
                   {session.recurrenceLabel ? ` · ${session.recurrenceLabel}` : ""}
                 </p>
               </div>
@@ -788,11 +795,11 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                   <span className="font-semibold">상세 집결 안내: </span>
                   {session.exactMeetingNote}
                 </p>
-              ) : (
+              ) : !(isConfirmed || isStaff) ? (
                 <p className="pl-14 text-[11.5px] text-[#8E9298]">
                   세부 집결지와 오픈채팅 링크는 참여 확정 즉시 안전하게 공개됩니다.
                 </p>
-              )}
+              ) : null}
 
               {/* Compact 156px Monochrome Positron Mini Pin Map */}
               <div className="pt-1.5">
@@ -868,10 +875,22 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                         <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0E0F10]" />
                         {myStatusInfo.label}
                       </p>
-                      <p className="mt-0.5 text-[12px] tabular-nums text-[#5A5D62]">
-                        선택 옵션: {myReg.selectedOption}
-                        {myReg.feeRatePct ? ` · 플랫폼 수수료 ${myReg.feeRatePct}%` : ""}
-                      </p>
+                      {(hasSelectableOptions ||
+                        myReg.selectedOption !== "일반 참여" ||
+                        Boolean(myReg.feeRatePct)) && (
+                        <p className="mt-0.5 text-[12px] tabular-nums text-[#5A5D62]">
+                          {hasSelectableOptions || myReg.selectedOption !== "일반 참여"
+                            ? `선택 옵션: ${myReg.selectedOption}`
+                            : ""}
+                          {myReg.feeRatePct
+                            ? `${
+                                hasSelectableOptions || myReg.selectedOption !== "일반 참여"
+                                  ? " · "
+                                  : ""
+                              }플랫폼 수수료 ${myReg.feeRatePct}%`
+                            : ""}
+                        </p>
+                      )}
                     </div>
                     <span className="shrink-0 rounded-[4px] border border-[#DCDAD3] bg-white px-2.5 py-1 font-mono text-[12px] font-bold tabular-nums text-[#0E0F10]">
                       {myReg.checkinCode}
@@ -921,7 +940,9 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                     <div className="rounded-[6px] border border-[#0E0F10] bg-white p-4 space-y-3">
                       <p className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#0E0F10]">
                         <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
-                        확정자 전용 안내가 열렸습니다
+                        {session.exactMeetingNote || session.openchatUrl
+                          ? "확정자 전용 안내가 열렸습니다"
+                          : "참여가 확정되었습니다"}
                       </p>
                       {session.exactMeetingNote && (
                         <p className="text-[13px] leading-relaxed text-[#0E0F10]">
@@ -1173,75 +1194,77 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                 </div>
               ) : (
                 <form onSubmit={handleApply} className="divide-y divide-[#E6E5E0]">
-                  {/* 1. Ticket Tier Cards (Class) OR Simple Option / Pace Selection */}
-                  <div className="pb-4">
-                    <label className="mb-2 block text-[12px] font-semibold text-[#5A5D62]">
-                      {hasTicketTiers ? "수강권 · 티켓 티어 선택" : "참여 그룹 / 옵션 선택"}
-                    </label>
-                    {hasTicketTiers ? (
-                      <div className="space-y-2">
-                        {ticketTiers.map((tier) => {
-                          const active = selectedOption === tier.name;
-                          return (
+                  {/* 1. Ticket Tier Cards (Class) OR Simple Option / Pace Selection (Hidden when empty) */}
+                  {hasSelectableOptions && (
+                    <div className="pb-4">
+                      <label className="mb-2 block text-[12px] font-semibold text-[#5A5D62]">
+                        {hasTicketTiers ? "수강권 · 티켓 티어 선택" : "참여 그룹 / 옵션 선택"}
+                      </label>
+                      {hasTicketTiers ? (
+                        <div className="space-y-2">
+                          {ticketTiers.map((tier) => {
+                            const active = selectedOption === tier.name;
+                            return (
+                              <button
+                                key={tier.id}
+                                type="button"
+                                data-testid={`ticket-tier-${tier.id}`}
+                                onClick={() => setSelectedOptionDraft(tier.name)}
+                                className={`w-full rounded-[6px] border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
+                                  active
+                                    ? "border-[#0E0F10] bg-[#F5F4F0]"
+                                    : "border-[#DCDAD3] bg-white hover:border-[#0E0F10]"
+                                }`}
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <p className="text-[13px] font-bold text-[#0E0F10]">
+                                      {tier.name}
+                                    </p>
+                                    {tier.description && (
+                                      <p className="mt-0.5 text-[11.5px] leading-snug text-[#5A5D62] break-keep">
+                                        {tier.description}
+                                      </p>
+                                    )}
+                                  </div>
+                                  <div className="shrink-0 text-right tabular-nums">
+                                    <p className="font-display text-[14px] font-extrabold text-[#0E0F10]">
+                                      {tier.priceKrw.toLocaleString("ko-KR")}원
+                                    </p>
+                                    {tier.capacity > 0 && (
+                                      <p className="text-[10.5px] text-[#8E9298]">
+                                        정원 {tier.capacity}명
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap gap-1.5">
+                          {options.map((opt) => (
                             <button
-                              key={tier.id}
+                              key={opt}
                               type="button"
-                              data-testid={`ticket-tier-${tier.id}`}
-                              onClick={() => setSelectedOptionDraft(tier.name)}
-                              className={`w-full rounded-[6px] border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
-                                active
-                                  ? "border-[#0E0F10] bg-[#F5F4F0]"
-                                  : "border-[#DCDAD3] bg-white hover:border-[#0E0F10]"
+                              onClick={() => setSelectedOptionDraft(opt)}
+                              className={`rounded-[6px] border px-3.5 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
+                                selectedOption === opt
+                                  ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                                  : "border-[#DCDAD3] bg-white text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
                               }`}
                             >
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="min-w-0">
-                                  <p className="text-[13px] font-bold text-[#0E0F10]">
-                                    {tier.name}
-                                  </p>
-                                  {tier.description && (
-                                    <p className="mt-0.5 text-[11.5px] leading-snug text-[#5A5D62] break-keep">
-                                      {tier.description}
-                                    </p>
-                                  )}
-                                </div>
-                                <div className="shrink-0 text-right tabular-nums">
-                                  <p className="font-display text-[14px] font-extrabold text-[#0E0F10]">
-                                    {tier.priceKrw.toLocaleString("ko-KR")}원
-                                  </p>
-                                  {tier.capacity > 0 && (
-                                    <p className="text-[10.5px] text-[#8E9298]">
-                                      정원 {tier.capacity}명
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
+                              {opt}
                             </button>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div className="flex flex-wrap gap-1.5">
-                        {options.map((opt) => (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => setSelectedOptionDraft(opt)}
-                            className={`rounded-[6px] border px-3.5 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
-                              selectedOption === opt
-                                ? "border-[#0E0F10] bg-[#0E0F10] text-white"
-                                : "border-[#DCDAD3] bg-white text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
-                            }`}
-                          >
-                            {opt}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* 2. Inputs (Custom Question / Emergency Contact) */}
-                  <div className="py-4 space-y-3.5">
+                  <div className={`${hasSelectableOptions ? "py-4" : "pb-4"} space-y-3.5`}>
                     {session.customQuestionLabel && (
                       <div>
                         <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
@@ -1670,12 +1693,16 @@ export function SessionDetailClient({ slug }: { slug: string }) {
 
           {/* About Event Section */}
           <div className="space-y-4 pt-2">
-            <h2 className="border-b border-[#E6E5E0] pb-2 font-grotesk text-[11.5px] font-bold uppercase tracking-[0.06em] text-[#8E9298]">
-              세션 소개
-            </h2>
-            <p className="whitespace-pre-line break-keep text-[15px] leading-[1.75] text-[#0E0F10]">
-              {session.description}
-            </p>
+            {session.description.trim() && (
+              <div className="space-y-3">
+                <h2 className="border-b border-[#E6E5E0] pb-2 font-grotesk text-[11.5px] font-bold uppercase tracking-[0.06em] text-[#8E9298]">
+                  세션 소개
+                </h2>
+                <p className="whitespace-pre-line break-keep text-[15px] leading-[1.75] text-[#0E0F10]">
+                  {session.description}
+                </p>
+              </div>
+            )}
 
             {/* 3-PILLAR TAILORED BLOCKS: CREW / CLASS */}
             {session.pillar === "crew" && host && (
@@ -1846,6 +1873,15 @@ export function SessionDetailClient({ slug }: { slug: string }) {
               )}
 
             {/* Sport Specific Info Grid */}
+            {(session.sportMeta.brandName ||
+              session.sportMeta.distanceKm ||
+              session.sportMeta.elevationGainM ||
+              session.sportMeta.difficulty ||
+              session.sportMeta.intensity ||
+              session.sportMeta.routeNote ||
+              (session.sportMeta.equipmentNote && !hasStructuredItems) ||
+              (session.sportMeta.gearChecklist &&
+                session.sportMeta.gearChecklist.length > 0)) && (
             <div className="grid gap-2.5 pt-2 sm:grid-cols-2">
               {session.sportMeta.brandName && (
                 <div className="sm:col-span-2 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4">
@@ -1935,6 +1971,7 @@ export function SessionDetailClient({ slug }: { slug: string }) {
                   </div>
                 )}
             </div>
+            )}
 
             <p className="pt-2 text-[12px] tabular-nums text-[#8E9298]">
               취소·환불 규정: {session.refundPolicy}
