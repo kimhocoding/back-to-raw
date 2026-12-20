@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { buildTossAuthHeader, getTossSecretKey } from "@/lib/payments";
+import { getEffectiveSessionStart } from "@/lib/format";
+import { ScheduleType } from "@/lib/types";
 
 export async function POST(request: Request) {
   try {
@@ -71,10 +73,16 @@ export async function POST(request: Request) {
     const isSelf = reg.user_id === user.id;
     let isStaff = false;
     if (!isSelf) {
-      const { data: staffCheck } = await supabase.rpc("is_session_staff", {
-        p_session_id: reg.session_id,
-        p_user_id: user.id,
-      });
+      const { data: staffCheck, error: staffErr } = await supabase.rpc(
+        "is_session_staff",
+        {
+          p_session_id: reg.session_id,
+          p_uid: user.id,
+        }
+      );
+      if (staffErr) {
+        console.error("[payments/cancel] is_session_staff error:", staffErr);
+      }
       isStaff = Boolean(staffCheck);
     }
 
@@ -89,14 +97,19 @@ export async function POST(request: Request) {
     if (isSelf && !isStaff && reg.status === "confirmed") {
       const { data: sessionRow } = await supabase
         .from("sessions")
-        .select("starts_at, cancel_deadline_hours")
+        .select("starts_at, schedule_type, next_occurrence_at, cancel_deadline_hours")
         .eq("id", reg.session_id)
         .maybeSingle();
 
       const deadlineHours = Number(sessionRow?.cancel_deadline_hours ?? 0);
       if (sessionRow?.starts_at && deadlineHours > 0) {
+        const effectiveStartIso = getEffectiveSessionStart({
+          scheduleType: (sessionRow.schedule_type ?? "short") as ScheduleType,
+          startsAt: sessionRow.starts_at,
+          nextOccurrenceAt: sessionRow.next_occurrence_at ?? undefined,
+        });
         const deadlineMs =
-          new Date(sessionRow.starts_at).getTime() - deadlineHours * 60 * 60 * 1000;
+          new Date(effectiveStartIso).getTime() - deadlineHours * 60 * 60 * 1000;
         if (Date.now() > deadlineMs) {
           return NextResponse.json(
             {

@@ -166,14 +166,18 @@ export function getStatusLabel(
 }
 
 export function isCancelDeadlinePassed(
-  session: Pick<SessionItem, "startsAt" | "cancelDeadlineHours">,
+  session: Pick<
+    SessionItem,
+    "startsAt" | "scheduleType" | "nextOccurrenceAt" | "cancelDeadlineHours"
+  >,
   status: RegistrationStatus
 ): boolean {
   if (status !== "confirmed") return false;
   const deadlineHours = session.cancelDeadlineHours ?? 0;
   if (deadlineHours <= 0) return false;
+  const effectiveStartIso = getEffectiveSessionStart(session);
   const deadlineMs =
-    new Date(session.startsAt).getTime() - deadlineHours * 60 * 60 * 1000;
+    new Date(effectiveStartIso).getTime() - deadlineHours * 60 * 60 * 1000;
   return Date.now() > deadlineMs;
 }
 
@@ -200,7 +204,7 @@ export function buildKakaoMapUrl(locationName: string, region: string): string {
 }
 
 export function buildGoogleCalendarUrl(session: SessionItem): string {
-  const start = new Date(session.startsAt);
+  const start = new Date(getEffectiveSessionStart(session));
   const end = new Date(start.getTime() + session.durationMin * 60 * 1000);
   const fmt = (dt: Date) =>
     dt.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");

@@ -691,6 +691,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       if (!mountedRef.current) return;
 
+      for (const [tableName, res] of [
+        ["hosts", hostsRes],
+        ["sessions", sessionsRes],
+        ["session_occurrences", occurrencesRes],
+        ["reviews", reviewsRes],
+        ["get_session_public_stats", statsRes],
+      ] as const) {
+        if (res.error) {
+          console.error(
+            `[Back to Raw] Supabase sync error (${tableName}):`,
+            res.error.message,
+            res.error
+          );
+        }
+      }
+
       const authUser = userRes.data?.user ?? null;
       const uid = authUser?.id ?? null;
       setAuthUserId(uid);
@@ -761,6 +777,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ]);
 
         if (!mountedRef.current) return;
+
+        for (const [tableName, res] of [
+          ["profiles", profileRes],
+          ["registrations", regsRes],
+          ["follows", followsRes],
+          ["session_private_info", privRes],
+          ["occurrence_checkins", checkinsRes],
+          ["session_cohosts", cohostsRes],
+          ["get_my_waitlist_positions", waitPosRes],
+          ["crew_members", crewMembersRes],
+          ["host_private_info", hostPrivateRes],
+        ] as const) {
+          if (res.error) {
+            console.error(
+              `[Back to Raw] Supabase sync error (${tableName}):`,
+              res.error.message,
+              res.error
+            );
+          }
+        }
 
         if (privRes.data) {
           privateMap = new Map(
@@ -1312,10 +1348,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return null;
       }
       const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-      const filePath = `${authUserId}/${Date.now()}.${ext}`;
+      const filePath = `${authUserId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
       const { error } = await supabase.storage
         .from("posters")
-        .upload(filePath, file, { upsert: true });
+        .upload(filePath, file, { upsert: false });
       if (error) {
         showToast(`포스터 업로드 실패: ${error.message}`, "error");
         return null;
@@ -1556,6 +1592,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
         // Trigger automatic PG refund if paid via TossPayments
         let refunded = false;
+        let refundFailedMsg: string | null = null;
         if (targetReg?.paymentKey && targetReg.refundStatus !== "refunded") {
           const cancelRes = await fetch("/api/payments/cancel", {
             method: "POST",
@@ -1565,15 +1602,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               reason: "참가자 본인 세션 신청 취소",
             }),
           }).catch(() => null);
-          if (cancelRes?.ok) {
-            const cancelJson = (await cancelRes.json().catch(() => ({}))) as {
-              refunded?: boolean;
-            };
+          const cancelJson = cancelRes
+            ? ((await cancelRes.json().catch(() => ({}))) as {
+                ok?: boolean;
+                refunded?: boolean;
+                message?: string;
+              })
+            : {};
+          if (!cancelRes?.ok || cancelJson.ok === false) {
+            refundFailedMsg = cancelJson.message || "고객센터/호스트 문의 필요";
+            console.error(
+              "[Back to Raw] PG auto-refund failed (cancelMyRegistration):",
+              refundFailedMsg
+            );
+          } else {
             refunded = Boolean(cancelJson.refunded);
           }
         }
 
         await refreshData();
+        if (refundFailedMsg) {
+          showToast(
+            `처리는 완료되었으나 PG 자동 환불에 실패했습니다. (${refundFailedMsg})`,
+            "error"
+          );
+          return;
+        }
         showToast(
           res.promoted_name
             ? res.promoted_status === "pending_payment"
@@ -1631,6 +1685,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
         // Auto-refund PG payment on host cancellation OR 100% deposit return on attendance check-in
         let pgRefunded = false;
+        let pgRefundFailedMsg: string | null = null;
         const shouldAutoRefundDeposit =
           nextStatus === "attended" && targetSession?.pricingType === "deposit";
         const shouldAutoRefundCancel = nextStatus === "cancelled";
@@ -1650,15 +1705,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 : "호스트 취소 및 전액 환불 처리",
             }),
           }).catch(() => null);
-          if (cancelRes?.ok) {
-            const cancelJson = (await cancelRes.json().catch(() => ({}))) as {
-              refunded?: boolean;
-            };
+          const cancelJson = cancelRes
+            ? ((await cancelRes.json().catch(() => ({}))) as {
+                ok?: boolean;
+                refunded?: boolean;
+                message?: string;
+              })
+            : {};
+          if (!cancelRes?.ok || cancelJson.ok === false) {
+            pgRefundFailedMsg = cancelJson.message || "고객센터/호스트 문의 필요";
+            console.error(
+              "[Back to Raw] PG auto-refund failed (updateRegistrationStatus):",
+              pgRefundFailedMsg
+            );
+          } else {
             pgRefunded = Boolean(cancelJson.refunded);
           }
         }
 
         await refreshData();
+        if (pgRefundFailedMsg) {
+          showToast(
+            `처리는 완료되었으나 PG 자동 환불에 실패했습니다. (${pgRefundFailedMsg})`,
+            "error"
+          );
+          return;
+        }
         const toastMap: Record<RegistrationStatus, string> = {
           confirmed: "입금/참여가 1클릭 확정되었습니다! 오픈채팅 링크가 해제됩니다.",
           attended: pgRefunded
@@ -1790,12 +1862,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           return null;
         }
 
-        await supabase.from("session_private_info").upsert({
+        const partialWarnings: string[] = [];
+
+        const { error: privErr } = await supabase.from("session_private_info").upsert({
           session_id: sessRow.id,
           openchat_url: input.openchatUrl,
           exact_meeting_note: input.exactMeetingNote,
           invite_code: "",
         });
+        if (privErr) {
+          console.error(
+            "[Back to Raw] session_private_info upsert error:",
+            privErr.message,
+            privErr
+          );
+          partialWarnings.push("오픈채팅·상세 집결 안내");
+        }
 
         // If regular schedule, insert multi-week occurrences
         if (
@@ -1811,11 +1893,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             location_note: occ.locationNote?.trim() || input.locationName,
             status: "scheduled",
           }));
-          await supabase.from("session_occurrences").insert(occRows);
+          const { error: occErr } = await supabase
+            .from("session_occurrences")
+            .insert(occRows);
+          if (occErr) {
+            console.error(
+              "[Back to Raw] session_occurrences insert error:",
+              occErr.message,
+              occErr
+            );
+            partialWarnings.push("회차별 일정");
+          }
         }
 
         await refreshData();
-        showToast("새 코스가 실서버에 즉시 오픈되었습니다!", "volt");
+        if (partialWarnings.length > 0) {
+          showToast(
+            `세션은 개설되었으나 일부 정보(${partialWarnings.join(", ")}) 저장에 실패했습니다. 운영 콘솔에서 확인해 주세요.`,
+            "error"
+          );
+        } else {
+          showToast("새 코스가 실서버에 즉시 오픈되었습니다!", "volt");
+        }
         return mapSessionRow(
           sessRow,
           new Map([
@@ -2008,18 +2107,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           return { ok: false, message: msg };
         }
 
+        let crewChatWarn = false;
         if (input.crewChatUrl?.trim()) {
-          await supabase.from("host_private_info").upsert({
+          const { error: hostPrivErr } = await supabase.from("host_private_info").upsert({
             host_id: newHostRow.id,
             crew_chat_url: input.crewChatUrl.trim(),
             updated_at: new Date().toISOString(),
           });
+          if (hostPrivErr) {
+            console.error(
+              "[Back to Raw] host_private_info upsert error (createHostProfile):",
+              hostPrivErr.message,
+              hostPrivErr
+            );
+            crewChatWarn = true;
+          }
         }
 
         const mapped = mapHostRow(newHostRow);
         await refreshData();
-        const successMsg = `축하합니다! /@${cleanHandle} 호스트 캘린더가 개설되었습니다. 이제 첫 세션을 열어보세요!`;
-        showToast(successMsg, "volt");
+        const successMsg = crewChatWarn
+          ? `/@${cleanHandle} 호스트 등록은 완료되었으나 크루 오픈채팅 링크 저장에 실패했습니다. 프로필 설정에서 다시 저장해 주세요.`
+          : `축하합니다! /@${cleanHandle} 호스트 캘린더가 개설되었습니다. 이제 첫 세션을 열어보세요!`;
+        showToast(successMsg, crewChatWarn ? "error" : "volt");
         return { ok: true, host: mapped, message: successMsg };
       }
 
@@ -2187,11 +2297,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (patch.crewChatUrl !== undefined) {
-        await supabase.from("host_private_info").upsert({
+        const { error: hostPrivErr } = await supabase.from("host_private_info").upsert({
           host_id: myHostProfile.id,
           crew_chat_url: patch.crewChatUrl.trim(),
           updated_at: new Date().toISOString(),
         });
+        if (hostPrivErr) {
+          console.error(
+            "[Back to Raw] host_private_info upsert error (updateHostProfile):",
+            hostPrivErr.message,
+            hostPrivErr
+          );
+          const msg = `프로필은 저장되었으나 크루 오픈채팅 링크 저장에 실패했습니다: ${hostPrivErr.message}`;
+          showToast(msg, "error");
+          await refreshData();
+          return { ok: false, message: msg };
+        }
       }
 
       await refreshData();

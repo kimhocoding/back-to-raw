@@ -19,6 +19,7 @@ import {
 import { useApp } from "@/lib/store";
 import {
   formatSessionDate,
+  getEffectiveSessionStart,
   getStatusLabel,
   buildGoogleCalendarUrl,
   isCancelDeadlinePassed,
@@ -44,6 +45,7 @@ export default function MyActivityPage() {
   } = useApp();
 
   const [statusTab, setStatusTab] = useState<"all" | "confirmed" | "pending" | "waitlisted">("all");
+  const [mountNowMs] = useState<number>(() => Date.now());
 
   const [editingProfile, setEditingProfile] = useState(false);
   const [editName, setEditName] = useState("");
@@ -317,6 +319,7 @@ export default function MyActivityPage() {
               );
               const isConfirmed =
                 reg.status === "confirmed" || reg.status === "attended";
+              const effectiveStartsAt = getEffectiveSessionStart(session, mountNowMs);
               const cancelClosed = isCancelDeadlinePassed(session, reg.status);
 
               return (
@@ -380,7 +383,7 @@ export default function MyActivityPage() {
                     <div className="mt-3 space-y-1 text-[12px] tabular-nums text-[#5A5D62]">
                       <p className="flex items-center gap-1.5">
                         <Calendar className="h-3.5 w-3.5 shrink-0 text-[#8E9298]" />
-                        <span className="truncate">{formatSessionDate(session.startsAt)}</span>
+                        <span className="truncate">{formatSessionDate(effectiveStartsAt)}</span>
                       </p>
                       <p className="flex items-center gap-1.5">
                         <MapPin className="h-3.5 w-3.5 shrink-0 text-[#8E9298]" />
