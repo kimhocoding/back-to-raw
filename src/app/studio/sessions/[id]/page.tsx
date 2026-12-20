@@ -30,6 +30,9 @@ import {
   Wallet,
   TrendingUp,
   Receipt,
+  Bell,
+  Image as ImageIcon,
+  Loader2,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { formatSessionDate, getStatusLabel } from "@/lib/format";
@@ -41,6 +44,7 @@ import {
   SCHEDULE_TYPE_CONFIG,
 } from "@/lib/types";
 import { FlashEventModal } from "@/components/FlashEventModal";
+import { StoryPosterModal } from "@/components/StoryPosterModal";
 
 type ConsoleTab = "roster" | "matrix" | "flash" | "cohosts";
 type StatusFilter = "all" | "pending_payment" | "confirmed" | "waitlisted" | "attended";
@@ -153,6 +157,7 @@ export default function HostSessionConsolePage() {
     openAuthModal,
     registrations,
     getSessionById,
+    getHostById,
     getOccurrencesBySessionId,
     getCheckinsBySessionId,
     getCohostsBySessionId,
@@ -165,6 +170,7 @@ export default function HostSessionConsolePage() {
     updateRegistrationStatus,
     updateSessionAnnouncement,
     saveCoachNote,
+    sendSessionReminder,
     addOccurrence,
     toggleOccurrenceCheckin,
     createCohostInvite,
@@ -204,8 +210,10 @@ export default function HostSessionConsolePage() {
   const [inviteLabel, setInviteLabel] = useState("");
   const [lastInviteUrl, setLastInviteUrl] = useState("");
 
-  // Flash modal
+  // Flash modal & Story poster modal & D-Day reminder state
   const [flashModalOpen, setFlashModalOpen] = useState(false);
+  const [storyModalOpen, setStoryModalOpen] = useState(false);
+  const [sendingReminder, setSendingReminder] = useState(false);
 
   const sessionRegs = useMemo(
     () =>
@@ -337,6 +345,7 @@ export default function HostSessionConsolePage() {
   const schedule = SCHEDULE_TYPE_CONFIG[session.scheduleType ?? "short"];
   const isRegular = session.scheduleType === "regular";
 
+  const sessionHost = getHostById(session.hostId);
   const counts = getSessionCounts(session.id);
   const occurrences = getOccurrencesBySessionId(session.id);
   const checkins = getCheckinsBySessionId(session.id);
@@ -558,6 +567,15 @@ export default function HostSessionConsolePage() {
     }
   };
 
+  const handleSendReminder = async () => {
+    setSendingReminder(true);
+    try {
+      await sendSessionReminder(session.id);
+    } finally {
+      setSendingReminder(false);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-[1160px] px-4 pt-7 pb-24 sm:px-6 md:pb-12 space-y-6">
       {/* Header Bar */}
@@ -592,6 +610,28 @@ export default function HostSessionConsolePage() {
         </div>
 
         <div className="flex flex-wrap gap-2 shrink-0">
+          <button
+            type="button"
+            data-testid="send-dday-reminder-btn"
+            disabled={sendingReminder}
+            onClick={() => void handleSendReminder()}
+            className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10] disabled:opacity-50"
+          >
+            {sendingReminder ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#5A5D62]" />
+            ) : (
+              <Bell className="h-3.5 w-3.5 text-[#E8451E]" />
+            )}
+            D-Day 리마인더 발송
+          </button>
+          <button
+            type="button"
+            data-testid="open-session-story-poster-btn"
+            onClick={() => setStoryModalOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
+          >
+            <ImageIcon className="h-3.5 w-3.5 text-[#5A5D62]" /> 인스타 스토리 카드
+          </button>
           <button
             type="button"
             onClick={copyKakaoNotice}
@@ -1660,6 +1700,15 @@ export default function HostSessionConsolePage() {
         <FlashEventModal
           parentSession={session}
           onClose={() => setFlashModalOpen(false)}
+        />
+      )}
+
+      {storyModalOpen && (
+        <StoryPosterModal
+          mode="session"
+          session={session}
+          host={sessionHost}
+          onClose={() => setStoryModalOpen(false)}
         />
       )}
     </div>

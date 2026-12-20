@@ -16,6 +16,8 @@ import {
   CrewMemberRole,
   CrewMemberStatus,
   FeePayer,
+  HostPayoutAccount,
+  HostPayoutTaxType,
   HostProfile,
   HostType,
   OccurrenceCheckinItem,
@@ -84,6 +86,7 @@ interface PersistedState {
   follows: Record<string, string[]>;
   crewMembers: CrewMember[];
   crewChatUrls: Record<string, string>;
+  hostPayoutAccount: HostPayoutAccount | null;
 }
 
 export interface CreateOccurrenceInput {
@@ -252,6 +255,7 @@ interface AppContextValue {
   followedHostIds: string[];
   crewMembers: CrewMember[];
   crewChatUrls: Record<string, string>;
+  hostPayoutAccount: HostPayoutAccount | null;
   myHostProfile: HostProfile | undefined;
   coHostedSessions: SessionItem[];
   toast: ToastMessage | null;
@@ -341,6 +345,16 @@ interface AppContextValue {
     coachNote: string,
     coachVideoUrl?: string
   ) => Promise<{ ok: boolean; message: string }>;
+  saveHostPayoutAccount: (input: {
+    bankName: string;
+    accountNumber: string;
+    accountHolder: string;
+    taxType: HostPayoutTaxType;
+    payoutMemo?: string;
+  }) => Promise<{ ok: boolean; message: string }>;
+  sendSessionReminder: (
+    sessionId: string
+  ) => Promise<{ ok: boolean; message: string; sentCount?: number; skippedNoKey?: number }>;
   addReview: (
     sessionId: string,
     hostId: string,
@@ -383,6 +397,7 @@ const defaultDemoState: PersistedState = {
   follows: SEED_FOLLOWS,
   crewMembers: [],
   crewChatUrls: {},
+  hostPayoutAccount: null,
 };
 
 const emptyLiveState: PersistedState = {
@@ -398,6 +413,7 @@ const emptyLiveState: PersistedState = {
   follows: {},
   crewMembers: [],
   crewChatUrls: {},
+  hostPayoutAccount: null,
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -740,6 +756,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       let follows: Record<string, string[]> = {};
       let crewMembers: CrewMember[] = [];
       const crewChatUrls: Record<string, string> = {};
+      let hostPayoutAccount: HostPayoutAccount | null = null;
 
       if (uid) {
         const [
@@ -835,6 +852,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         };
 
         const ownedHost = hosts.find((h) => h.ownerId === uid);
+        if (ownedHost) {
+          const payoutRes = await supabase
+            .from("host_payout_accounts")
+            .select("*")
+            .eq("host_id", ownedHost.id)
+            .maybeSingle();
+          if (payoutRes.error) {
+            console.error(
+              "[Back to Raw] Supabase sync error (host_payout_accounts):",
+              payoutRes.error.message,
+              payoutRes.error
+            );
+          } else if (payoutRes.data) {
+            hostPayoutAccount = {
+              hostId: payoutRes.data.host_id,
+              bankName: payoutRes.data.bank_name ?? "",
+              accountNumber: payoutRes.data.account_number ?? "",
+              accountHolder: payoutRes.data.account_holder ?? "",
+              taxType: (payoutRes.data.tax_type ?? "individual") as HostPayoutTaxType,
+              payoutMemo: payoutRes.data.payout_memo ?? "",
+              updatedAt: payoutRes.data.updated_at ?? new Date().toISOString(),
+            };
+          }
+        }
         if (profileRes.data) {
           users = [mapProfileRow(profileRes.data, ownedHost?.id)];
         } else if (authUser) {
@@ -872,6 +913,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         follows,
         crewMembers,
         crewChatUrls,
+        hostPayoutAccount,
       });
     } catch (err) {
       console.error("Failed to sync Supabase data:", err);
@@ -1534,7 +1576,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           showToast(error.message, "error");
           return { ok: false, message: error.message };
         }
-        const res = data as { ok: boolean; status?: string; message: string };
+        const res = data as {
+          ok: boolean;
+          status?: string;
+          registration_id?: string;
+          message: string;
+        };
+        if (res.ok && (res.status === "confirmed" || res.status === "pending_payment")) {
+          void fetch("/api/notifications/send", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              eventType:
+                res.status === "confirmed"
+                  ? "registration_confirmed"
+                  : "registration_pending",
+              registrationId: res.registration_id,
+              sessionId: input.sessionId,
+            }),
+          }).catch(() => {});
+        }
         await refreshData();
         showToast(res.message, res.ok ? (res.status === "confirmed" ? "volt" : "dark") : "error");
         return { ok: res.ok, message: res.message };
@@ -1721,6 +1782,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           } else {
             pgRefunded = Boolean(cancelJson.refunded);
           }
+        }
+
+        if (nextStatus === "confirmed" || nextStatus === "cancelled") {
+          void fetch("/api/notifications/send", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              eventType:
+                nextStatus === "confirmed" ? "status_approved" : "status_cancelled",
+              registrationId,
+            }),
+          }).catch(() => {});
         }
 
         await refreshData();
@@ -2832,6 +2905,121 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [authUserId, openAuthModal, refreshData, showToast]
   );
 
+  const saveHostPayoutAccount = useCallback(
+    async (input: {
+      bankName: string;
+      accountNumber: string;
+      accountHolder: string;
+      taxType: HostPayoutTaxType;
+      payoutMemo?: string;
+    }): Promise<{ ok: boolean; message: string }> => {
+      if (!myHostProfile) {
+        const msg = "먼저 호스트 프로필을 등록해 주세요.";
+        showToast(msg, "error");
+        return { ok: false, message: msg };
+      }
+      const bankName = input.bankName.trim();
+      const accountNumber = input.accountNumber.trim();
+      const accountHolder = input.accountHolder.trim();
+      const payoutMemo = input.payoutMemo?.trim() ?? "";
+
+      if (!bankName || !accountNumber || !accountHolder) {
+        const msg = "은행명, 계좌번호, 예금주를 모두 입력해 주세요.";
+        showToast(msg, "error");
+        return { ok: false, message: msg };
+      }
+
+      const nowIso = new Date().toISOString();
+      if (isLiveMode) {
+        const supabase = createClient();
+        if (!supabase || !authUserId) {
+          openAuthModal("정산 계좌를 저장하려면 로그인해 주세요.");
+          return { ok: false, message: "로그인이 필요합니다." };
+        }
+        const { error } = await supabase.from("host_payout_accounts").upsert({
+          host_id: myHostProfile.id,
+          bank_name: bankName,
+          account_number: accountNumber,
+          account_holder: accountHolder,
+          tax_type: input.taxType,
+          payout_memo: payoutMemo,
+          updated_at: nowIso,
+        });
+        if (error) {
+          console.error("[Back to Raw] host_payout_accounts upsert error:", error.message, error);
+          const msg = `정산 계좌 저장 실패: ${error.message}`;
+          showToast(msg, "error");
+          return { ok: false, message: msg };
+        }
+        await refreshData();
+        const msg = "정산 계좌가 호스트 전용 보안 테이블에 안전하게 저장되었습니다.";
+        showToast(msg, "volt");
+        return { ok: true, message: msg };
+      }
+
+      setState((prev) => ({
+        ...prev,
+        hostPayoutAccount: {
+          hostId: myHostProfile.id,
+          bankName,
+          accountNumber,
+          accountHolder,
+          taxType: input.taxType,
+          payoutMemo,
+          updatedAt: nowIso,
+        },
+      }));
+      const msg = "정산 계좌가 저장되었습니다.";
+      showToast(msg, "volt");
+      return { ok: true, message: msg };
+    },
+    [myHostProfile, isLiveMode, authUserId, openAuthModal, refreshData, showToast]
+  );
+
+  const sendSessionReminder = useCallback(
+    async (
+      sessionId: string
+    ): Promise<{ ok: boolean; message: string; sentCount?: number; skippedNoKey?: number }> => {
+      if (!isLiveMode) {
+        const msg = "데모 모드에서는 리마인더 발송을 시뮬레이션합니다.";
+        showToast(msg, "dark");
+        return { ok: true, message: msg, sentCount: 0, skippedNoKey: 0 };
+      }
+      try {
+        const res = await fetch("/api/notifications/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ eventType: "dday_reminder", sessionId }),
+        });
+        const json = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          message?: string;
+          sentCount?: number;
+          skippedNoKey?: number;
+        };
+        if (!res.ok || !json.ok) {
+          const msg = json.message || "D-Day 리마인더 발송에 실패했습니다.";
+          showToast(msg, "error");
+          return { ok: false, message: msg };
+        }
+        const msg = json.message || "D-Day 리마인더를 발송했습니다.";
+        showToast(msg, (json.sentCount ?? 0) > 0 ? "volt" : "dark");
+        return {
+          ok: true,
+          message: msg,
+          sentCount: json.sentCount,
+          skippedNoKey: json.skippedNoKey,
+        };
+      } catch (err) {
+        const msg =
+          err instanceof Error ? err.message : "리마인더 발송 중 네트워크 오류가 발생했습니다.";
+        showToast(msg, "error");
+        return { ok: false, message: msg };
+      }
+    },
+    [isLiveMode, showToast]
+  );
+
   const resetDemoData = useCallback(() => {
     if (isLiveMode) {
       void refreshData();
@@ -2865,6 +3053,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         followedHostIds,
         crewMembers: state.crewMembers,
         crewChatUrls: state.crewChatUrls,
+        hostPayoutAccount: state.hostPayoutAccount,
         myHostProfile,
         coHostedSessions,
         toast,
@@ -2909,6 +3098,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         leaveCrew,
         getCrewMemberStats,
         saveCoachNote,
+        saveHostPayoutAccount,
+        sendSessionReminder,
         addReview,
         addOccurrence,
         toggleOccurrenceCheckin,

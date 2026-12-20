@@ -26,6 +26,24 @@ export type FeePayer = "guest" | "host";
 
 export type HostType = "influencer" | "coach" | "crew" | "brand";
 
+export type HostPayoutTaxType = "individual" | "sole_proprietor" | "corporate";
+
+export const HOST_PAYOUT_TAX_LABELS: Record<HostPayoutTaxType, string> = {
+  individual: "개인 (프리랜서 · 일반)",
+  sole_proprietor: "개인사업자",
+  corporate: "법인사업자",
+};
+
+export interface HostPayoutAccount {
+  hostId: string;
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+  taxType: HostPayoutTaxType;
+  payoutMemo: string;
+  updatedAt: string;
+}
+
 export type CrewMemberStatus = "pending" | "active" | "inactive" | "rejected";
 export type CrewMemberRole = "leader" | "staff" | "pacer" | "member";
 

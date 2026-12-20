@@ -2,13 +2,13 @@
 
 import React from "react";
 import Link from "next/link";
-import { Calendar, Settings, Users } from "lucide-react";
+import { Calendar, Settings, Users, Wallet } from "lucide-react";
 import { useApp } from "@/lib/store";
 
 export function StudioSubNav({
   active,
 }: {
-  active: "sessions" | "members" | "profile";
+  active: "sessions" | "members" | "payouts" | "profile";
 }) {
   const { myHostProfile, crewMembers } = useApp();
 
@@ -19,7 +19,7 @@ export function StudioSubNav({
     : 0;
 
   const tabs: Array<{
-    id: "sessions" | "members" | "profile";
+    id: "sessions" | "members" | "payouts" | "profile";
     href: string;
     label: string;
     icon: React.ReactNode;
@@ -37,6 +37,12 @@ export function StudioSubNav({
       label: "크루 멤버 · 출석부",
       icon: <Users className="h-3.5 w-3.5" />,
       badge: pendingCount,
+    },
+    {
+      id: "payouts",
+      href: "/studio/payouts",
+      label: "정산",
+      icon: <Wallet className="h-3.5 w-3.5" />,
     },
     {
       id: "profile",

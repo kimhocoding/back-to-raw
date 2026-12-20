@@ -5,6 +5,8 @@ import {
   getTossSecretKey,
   mapTossMethodToLocal,
 } from "@/lib/payments";
+import { buildNotificationEmail, sendResendEmail } from "@/lib/notifications";
+import { ScheduleType } from "@/lib/types";
 
 async function cancelTossPayment(
   paymentKey: string,
@@ -236,6 +238,117 @@ export async function POST(request: Request) {
       .select("title")
       .eq("id", order.session_id)
       .maybeSingle();
+
+    // Non-blocking email notification dispatch (never slows down payment confirmation)
+    if (completeRes.registration_id) {
+      const eventType =
+        completeRes.status === "pending_payment"
+          ? "registration_pending"
+          : "registration_confirmed";
+      void (async () => {
+        const { data: dispatchData } = await supabase.rpc(
+          "get_notification_dispatch_targets",
+          {
+            p_session_id: order.session_id,
+            p_registration_id: completeRes.registration_id,
+          }
+        );
+        const target = (dispatchData ?? {}) as {
+          ok?: boolean;
+          session?: {
+            id: string;
+            slug: string;
+            title: string;
+            starts_at: string;
+            schedule_type?: ScheduleType;
+            next_occurrence_at?: string | null;
+            location_name: string;
+            region?: string;
+            host_name?: string;
+            host_owner_id?: string | null;
+            host_email?: string;
+          };
+          registration?: {
+            id: string;
+            user_id: string;
+            applicant_name: string;
+            email: string;
+            checkin_code?: string;
+            selected_option?: string;
+          };
+        };
+        if (!target.ok || !target.session || !target.registration) return;
+        const sess = target.session;
+        const reg = target.registration;
+
+        const guestMail = buildNotificationEmail({
+          eventType,
+          recipientName: reg.applicant_name || "러너",
+          sessionTitle: sess.title,
+          sessionSlug: sess.slug,
+          sessionId: sess.id,
+          startsAt: sess.starts_at,
+          scheduleType: sess.schedule_type,
+          nextOccurrenceAt: sess.next_occurrence_at,
+          locationName: sess.location_name,
+          region: sess.region,
+          hostName: sess.host_name,
+          checkinCode: reg.checkin_code,
+          selectedOption: reg.selected_option,
+        });
+        const gRes = await sendResendEmail({
+          to: reg.email,
+          subject: guestMail.subject,
+          html: guestMail.html,
+        });
+        await supabase.from("notification_logs").insert({
+          session_id: sess.id,
+          registration_id: reg.id,
+          recipient_user_id: reg.user_id,
+          recipient_email: reg.email,
+          channel: "email",
+          event_type: eventType,
+          status: gRes.status,
+          subject: guestMail.subject,
+          error_message: gRes.errorMessage ?? "",
+        });
+
+        if (sess.host_email && sess.host_owner_id && sess.host_owner_id !== reg.user_id) {
+          const hostMail = buildNotificationEmail({
+            eventType: "host_new_applicant",
+            recipientName: sess.host_name || "호스트",
+            applicantName: reg.applicant_name || "러너",
+            sessionTitle: sess.title,
+            sessionSlug: sess.slug,
+            sessionId: sess.id,
+            startsAt: sess.starts_at,
+            scheduleType: sess.schedule_type,
+            nextOccurrenceAt: sess.next_occurrence_at,
+            locationName: sess.location_name,
+            region: sess.region,
+            hostName: sess.host_name,
+            checkinCode: reg.checkin_code,
+            selectedOption: reg.selected_option,
+          });
+          const hRes = await sendResendEmail({
+            to: sess.host_email,
+            subject: hostMail.subject,
+            html: hostMail.html,
+          });
+          await supabase.from("notification_logs").insert({
+            session_id: sess.id,
+            registration_id: reg.id,
+            recipient_user_id: sess.host_owner_id,
+            recipient_email: sess.host_email,
+            channel: "email",
+            event_type: "host_new_applicant",
+            status: hRes.status,
+            subject: hostMail.subject,
+            error_message: hRes.errorMessage ?? "",
+          });
+        }
+      })().catch(() => {});
+    }
 
     return NextResponse.json({
       ok: true,
