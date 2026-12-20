@@ -110,7 +110,7 @@ const siteJsonLd = [
     name: "Back to Raw (백투로우)",
     alternateName: "사주로",
     url: SITE_URL,
-    logo: `${SITE_URL}/api/og?title=Back+to+Raw&subtitle=Return+to+Raw+Energy`,
+    logo: `${SITE_URL}/icons/icon-512.png`,
     email: "support@backtoraw.kr",
     description: DEFAULT_DESCRIPTION,
   },
