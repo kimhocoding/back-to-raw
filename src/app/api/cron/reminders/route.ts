@@ -36,9 +36,15 @@ export async function GET(request: Request) {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
+    const reqUrl = new URL(request.url);
+    const windowMode = reqUrl.searchParams.get("window") || "24h";
     const nowMs = Date.now();
-    const windowStartMs = nowMs + 2 * 60 * 60 * 1000;
-    const windowEndMs = nowMs + 4 * 60 * 60 * 1000;
+    const windowStartMs =
+      windowMode === "3h" ? nowMs + 2 * 60 * 60 * 1000 : nowMs;
+    const windowEndMs =
+      windowMode === "3h"
+        ? nowMs + 4 * 60 * 60 * 1000
+        : nowMs + 24 * 60 * 60 * 1000;
 
     const { data: openSessions, error: sessErr } = await admin
       .from("sessions")
