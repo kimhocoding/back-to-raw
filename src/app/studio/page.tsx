@@ -10,13 +10,13 @@ import {
   ExternalLink,
   Link2,
   Loader2,
+  MoreHorizontal,
   Pencil,
   Plus,
   Settings,
   ShieldCheck,
   Sparkles,
   Trash2,
-  TrendingUp,
   Users,
   Wallet,
   X,
@@ -52,6 +52,7 @@ export default function HostStudioPage() {
         .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
     : [];
   const [studioPillarFilter, setStudioPillarFilter] = useState<"all" | SessionPillar>("all");
+  const [openMenuSessionId, setOpenMenuSessionId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
   const filteredMySessions =
@@ -297,35 +298,33 @@ export default function HostStudioPage() {
           </Link>
         </div>
 
-        {/* KPI Cards */}
-        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4">
-            <p className="text-[11.5px] font-medium text-[#5A5D62]">운영 중인 세션</p>
-            <p className="mt-1 font-display text-[24px] font-extrabold tabular-nums text-[#0E0F10]">
+        {/* Slim Horizontal KPI Strip (Zero Gray Box Clutter) */}
+        <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-[#E6E5E0] py-4 sm:grid-cols-4">
+          <div>
+            <p className="text-[11px] font-medium text-[#8E9298]">운영 중인 세션</p>
+            <p className="mt-0.5 font-display text-[22px] font-extrabold tabular-nums text-[#0E0F10]">
               {mySessions.length}
             </p>
           </div>
-          <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4">
-            <p className="text-[11.5px] font-medium text-[#5A5D62]">참여 확정</p>
-            <p className="mt-1 font-display text-[24px] font-extrabold tabular-nums text-[#0E0F10]">
+          <div>
+            <p className="text-[11px] font-medium text-[#8E9298]">참여 확정</p>
+            <p className="mt-0.5 font-display text-[22px] font-extrabold tabular-nums text-[#0E0F10]">
               {totalConfirmed}명
             </p>
           </div>
-          <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4">
-            <p className="text-[11.5px] font-medium text-[#5A5D62]">입금·승인 대기</p>
+          <div>
+            <p className="text-[11px] font-medium text-[#8E9298]">입금·승인 대기</p>
             <p
-              className={`mt-1 font-display text-[24px] font-extrabold tabular-nums ${
+              className={`mt-0.5 font-display text-[22px] font-extrabold tabular-nums ${
                 totalPending > 0 ? "text-[#E8451E]" : "text-[#0E0F10]"
               }`}
             >
               {totalPending}명
             </p>
           </div>
-          <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4">
-            <p className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[#5A5D62]">
-              <TrendingUp className="h-3.5 w-3.5" /> 유입 출처
-            </p>
-            <p className="mt-1.5 font-display text-[15px] font-extrabold tabular-nums text-[#0E0F10]">
+          <div>
+            <p className="text-[11px] font-medium text-[#8E9298]">유입 출처</p>
+            <p className="mt-1 font-display text-[15px] font-extrabold tabular-nums text-[#0E0F10]">
               내 링크 {fromHostLink} · 탐색{" "}
               <span className="text-[#E8451E]">+{fromDiscover}</span>
             </p>
@@ -414,73 +413,69 @@ export default function HostStudioPage() {
             </Link>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-[#E6E5E0]">
             {filteredMySessions.map((session) => {
               const counts = getSessionCounts(session.id);
               const sport = SPORT_META_CONFIG[session.sportCategory];
               const pillar = PILLAR_CONFIG[session.pillar ?? "event"];
               const schedule =
                 SCHEDULE_TYPE_CONFIG[session.scheduleType ?? "short"];
+              const isMenuOpen = openMenuSessionId === session.id;
 
               return (
                 <div
                   key={session.id}
-                  className="flex flex-col gap-4 rounded-[8px] border border-[#E6E5E0] bg-white p-4 sm:p-5 transition-colors hover:border-[#0E0F10] lg:flex-row lg:items-center lg:justify-between"
+                  className="flex flex-col gap-3.5 py-4 first:pt-2 sm:py-5 lg:flex-row lg:items-center lg:justify-between"
                 >
-                  <div className="flex items-start gap-4 min-w-0">
+                  <div className="flex items-start gap-3.5 min-w-0">
                     <img
                       src={session.posterUrl}
                       alt={session.title}
-                      className="h-[66px] w-[88px] shrink-0 rounded-[6px] border border-[#E6E5E0] object-cover bg-[#EEEDE8]"
+                      className="h-[60px] w-[80px] sm:h-[66px] sm:w-[88px] shrink-0 rounded-[6px] border border-[#E6E5E0] object-cover bg-[#EEEDE8]"
                     />
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-[4px] border border-[#DCDAD3] bg-[#F5F4F0] px-2 py-0.5 text-[11px] font-semibold text-[#0E0F10]">
+                      {/* Light 1-Line Text Meta + Max 1 Alert/Special Badge */}
+                      <div className="flex flex-wrap items-center gap-2 text-[11.5px] text-[#5A5D62]">
+                        <span className="font-semibold text-[#0E0F10]">
                           {pillar.label}
+                          {session.scheduleType === "regular" ? ` · ${schedule.badge}` : ""}
                         </span>
-                        <span className="rounded-[4px] border border-[#E6E5E0] bg-white px-2 py-0.5 text-[11px] font-medium text-[#5A5D62]">
-                          {schedule.badge}
+                        <span className="text-[#DCDAD3]" aria-hidden="true">·</span>
+                        <span>{sport.label}</span>
+                        <span className="text-[#DCDAD3]" aria-hidden="true">·</span>
+                        <span className="font-grotesk font-bold tabular-nums text-[#0E0F10]">
+                          {formatPriceLabel(session.pricingType, session.priceKrw)}
                         </span>
-                        <span className="rounded-[4px] bg-[#F5F4F0] px-2 py-0.5 text-[11px] font-medium text-[#5A5D62]">
-                          {sport.label}
-                        </span>
-                        <span className="rounded-[4px] bg-[#F5F4F0] px-2 py-0.5 font-grotesk text-[11px] font-bold tabular-nums text-[#0E0F10]">
-                          {formatPriceLabel(
-                            session.pricingType,
-                            session.priceKrw
-                          )}
-                        </span>
-                        {session.visibility === "members_only" && (
-                          <span className="rounded-[4px] border border-[#0E0F10] bg-[#0E0F10] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-white">
+                        {counts.pending > 0 ? (
+                          <span className="rounded-[4px] border border-[#E8451E]/30 bg-[#E8451E]/[0.08] px-1.5 py-0.5 text-[10.5px] font-bold tabular-nums text-[#E8451E]">
+                            대기 {counts.pending}명
+                          </span>
+                        ) : session.visibility === "members_only" ? (
+                          <span className="rounded-[4px] bg-[#0E0F10] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
                             정회원 전용
                           </span>
-                        )}
-                        {counts.pending > 0 && (
-                          <span className="rounded-[4px] border border-[#E8451E]/30 bg-[#E8451E]/[0.08] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[#E8451E]">
-                            대기·확인 {counts.pending}명
-                          </span>
-                        )}
+                        ) : null}
                       </div>
 
-                      <h3 className="mt-1.5 font-display text-[16px] font-extrabold text-[#0E0F10] break-keep">
+                      <h3 className="mt-1 font-display text-[16px] font-extrabold leading-snug text-[#0E0F10] break-keep">
                         {session.title}
                       </h3>
 
-                      <div className="mt-1 flex flex-wrap items-center gap-3 text-[12px] tabular-nums text-[#5A5D62]">
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] tabular-nums text-[#5A5D62]">
                         <span className="inline-flex items-center gap-1">
                           <Clock className="h-3.5 w-3.5 text-[#8E9298]" />{" "}
                           {formatSessionDate(session.startsAt)}
                         </span>
                         <span className="inline-flex items-center gap-1">
                           <Users className="h-3.5 w-3.5 text-[#8E9298]" /> 확정{" "}
-                          {counts.confirmed}/{session.capacity} · 대기{" "}
-                          {counts.waitlisted} · 출석 {counts.attended}
+                          {counts.confirmed}/{session.capacity} · 출석 {counts.attended}
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {/* Clean 2-Button + Overflow Menu Action Bar (Never wraps messily on 390px) */}
+                  <div className="flex items-center gap-2 shrink-0 pl-[94px] sm:pl-[102px] lg:pl-0">
                     <button
                       type="button"
                       onClick={() => copySessionLink(session.slug)}
@@ -488,34 +483,57 @@ export default function HostStudioPage() {
                     >
                       <Copy className="h-3.5 w-3.5 text-[#5A5D62]" /> 링크
                     </button>
-                    <Link
-                      href={`/studio/new?edit=${session.id}`}
-                      data-testid={`studio-edit-session-${session.id}`}
-                      className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
-                    >
-                      <Pencil className="h-3.5 w-3.5 text-[#5A5D62]" /> 수정
-                    </Link>
-                    <button
-                      type="button"
-                      data-testid={`studio-delete-session-${session.id}`}
-                      onClick={() =>
-                        setDeleteTarget({ id: session.id, title: session.title })
-                      }
-                      className="inline-flex items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-2 text-[12px] font-semibold text-[#5A5D62] transition-colors hover:border-[#E8451E] hover:text-[#E8451E]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" /> 삭제
-                    </button>
+
                     <Link
                       href={`/studio/sessions/${session.id}`}
                       className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-4 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-[#E8451E]"
                     >
-                      {session.pillar === "class"
-                        ? "수강생 · 코칭 관리"
-                        : session.pillar === "event"
-                          ? "명단 · 체크인 관리"
-                          : "콘솔 관리"}
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      관리 <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
+
+                    <div className="relative">
+                      <button
+                        type="button"
+                        aria-label="세션 더보기 메뉴"
+                        aria-expanded={isMenuOpen}
+                        onClick={() =>
+                          setOpenMenuSessionId(isMenuOpen ? null : session.id)
+                        }
+                        className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-[6px] border border-[#DCDAD3] bg-white text-[#5A5D62] transition-colors hover:border-[#0E0F10] hover:text-[#0E0F10]"
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                      </button>
+
+                      {isMenuOpen && (
+                        <>
+                          <div
+                            className="fixed inset-0 z-30"
+                            onClick={() => setOpenMenuSessionId(null)}
+                          />
+                          <div className="absolute right-0 z-40 mt-1.5 w-36 overflow-hidden rounded-[6px] border border-[#DCDAD3] bg-white py-1 shadow-[0_12px_28px_-12px_rgba(14,15,16,0.22)]">
+                            <Link
+                              href={`/studio/new?edit=${session.id}`}
+                              data-testid={`studio-edit-session-${session.id}`}
+                              onClick={() => setOpenMenuSessionId(null)}
+                              className="flex w-full items-center gap-2 px-3 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:bg-[#F5F4F0]"
+                            >
+                              <Pencil className="h-3.5 w-3.5 text-[#5A5D62]" /> 세션 수정
+                            </Link>
+                            <button
+                              type="button"
+                              data-testid={`studio-delete-session-${session.id}`}
+                              onClick={() => {
+                                setOpenMenuSessionId(null);
+                                setDeleteTarget({ id: session.id, title: session.title });
+                              }}
+                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-[12px] font-semibold text-[#5A5D62] transition-colors hover:bg-[#E8451E]/[0.08] hover:text-[#E8451E]"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" /> 세션 삭제
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </div>
                 </div>
               );

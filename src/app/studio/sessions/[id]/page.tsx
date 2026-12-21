@@ -27,12 +27,12 @@ import {
   Download,
   Upload,
   Send,
-  Wallet,
-  TrendingUp,
   Receipt,
   Bell,
   Loader2,
   Pencil,
+  ChevronDown,
+  MoreHorizontal,
   X,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
@@ -211,11 +211,15 @@ export default function HostSessionConsolePage() {
   const [inviteLabel, setInviteLabel] = useState("");
   const [lastInviteUrl, setLastInviteUrl] = useState("");
 
-  // Flash modal, D-Day reminder & session delete state
+  // Flash modal, D-Day reminder, dropdowns & session delete state
   const [flashModalOpen, setFlashModalOpen] = useState(false);
   const [sendingReminder, setSendingReminder] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deletingSession, setDeletingSession] = useState(false);
+  const [shareMenuOpen, setShareMenuOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
+  const [announcementOpen, setAnnouncementOpen] = useState(false);
 
   const sessionRegs = useMemo(
     () =>
@@ -623,107 +627,177 @@ export default function HostSessionConsolePage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 shrink-0">
-          <button
-            type="button"
-            data-testid="send-dday-reminder-btn"
-            disabled={sendingReminder}
-            onClick={() => void handleSendReminder()}
-            className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10] disabled:opacity-50"
-          >
-            {sendingReminder ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#5A5D62]" />
-            ) : (
-              <Bell className="h-3.5 w-3.5 text-[#E8451E]" />
-            )}
-            D-Day 리마인더 발송
-          </button>
-          <button
-            type="button"
-            onClick={copyKakaoNotice}
-            className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
-          >
-            <MessageSquare className="h-3.5 w-3.5 text-[#5A5D62]" /> 카톡 공지
-          </button>
-          <button
-            type="button"
-            onClick={copyGroupedRoster}
-            className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-3.5 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-[#E8451E]"
-          >
-            <ClipboardList className="h-3.5 w-3.5" /> 조 편성표 복사
-          </button>
-          <Link
-            href={`/s/${session.slug}`}
-            className="inline-flex items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
-          >
-            세션 보기 <ExternalLink className="h-3 w-3" />
-          </Link>
-          {manager && (
-            <Link
-              href={`/studio/new?edit=${session.id}`}
-              data-testid="console-edit-session-btn"
-              className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
-            >
-              <Pencil className="h-3.5 w-3.5 text-[#5A5D62]" /> 세션 수정
-            </Link>
-          )}
-          {owner && (
+        {/* Header 2-Control Dropdown Bar (공유·알림 ▾ + ⋯ 더보기) */}
+        <div className="flex items-center gap-2 shrink-0">
+          {/* 1. Share & Notify Dropdown */}
+          <div className="relative">
             <button
               type="button"
-              data-testid="console-delete-session-btn"
-              onClick={() => setDeleteModalOpen(true)}
-              className="inline-flex items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-[12px] font-semibold text-[#5A5D62] transition-colors hover:border-[#E8451E] hover:text-[#E8451E]"
+              data-testid="console-share-menu-btn"
+              aria-expanded={shareMenuOpen}
+              onClick={() => {
+                setShareMenuOpen((v) => !v);
+                setMoreMenuOpen(false);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-3.5 py-2 text-[12px] font-semibold text-white transition-colors hover:bg-[#E8451E]"
             >
-              <Trash2 className="h-3.5 w-3.5" /> 세션 삭제
+              <Bell className="h-3.5 w-3.5" />
+              공유 · 알림
+              <ChevronDown className="h-3.5 w-3.5 opacity-80" />
             </button>
+
+            {shareMenuOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-30"
+                  onClick={() => setShareMenuOpen(false)}
+                />
+                <div className="absolute right-0 z-40 mt-1.5 w-52 overflow-hidden rounded-[6px] border border-[#DCDAD3] bg-white py-1 shadow-[0_12px_28px_-12px_rgba(14,15,16,0.22)]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShareMenuOpen(false);
+                      copyKakaoNotice();
+                    }}
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[12px] font-semibold text-[#0E0F10] transition-colors hover:bg-[#F5F4F0]"
+                  >
+                    <MessageSquare className="h-3.5 w-3.5 text-[#5A5D62]" /> 카톡 공지 복사
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShareMenuOpen(false);
+                      copyGroupedRoster();
+                    }}
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[12px] font-semibold text-[#0E0F10] transition-colors hover:bg-[#F5F4F0]"
+                  >
+                    <ClipboardList className="h-3.5 w-3.5 text-[#5A5D62]" /> 조 편성표 복사
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="send-dday-reminder-btn"
+                    disabled={sendingReminder}
+                    onClick={() => {
+                      setShareMenuOpen(false);
+                      void handleSendReminder();
+                    }}
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[12px] font-semibold text-[#0E0F10] transition-colors hover:bg-[#F5F4F0] disabled:opacity-50"
+                  >
+                    {sendingReminder ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#5A5D62]" />
+                    ) : (
+                      <Bell className="h-3.5 w-3.5 text-[#E8451E]" />
+                    )}
+                    D-Day 리마인더 발송
+                  </button>
+                  <div className="my-1 border-t border-[#E6E5E0]" />
+                  <Link
+                    href={`/s/${session.slug}`}
+                    onClick={() => setShareMenuOpen(false)}
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2 text-[12px] font-semibold text-[#5A5D62] transition-colors hover:bg-[#F5F4F0] hover:text-[#0E0F10]"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" /> 세션 페이지 보기
+                  </Link>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* 2. More Overflow Dropdown (Edit / Delete) */}
+          {(manager || owner) && (
+            <div className="relative">
+              <button
+                type="button"
+                data-testid="console-more-menu-btn"
+                aria-label="세션 관리 더보기"
+                aria-expanded={moreMenuOpen}
+                onClick={() => {
+                  setMoreMenuOpen((v) => !v);
+                  setShareMenuOpen(false);
+                }}
+                className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-[6px] border border-[#DCDAD3] bg-white text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </button>
+
+              {moreMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-30"
+                    onClick={() => setMoreMenuOpen(false)}
+                  />
+                  <div className="absolute right-0 z-40 mt-1.5 w-40 overflow-hidden rounded-[6px] border border-[#DCDAD3] bg-white py-1 shadow-[0_12px_28px_-12px_rgba(14,15,16,0.22)]">
+                    {manager && (
+                      <Link
+                        href={`/studio/new?edit=${session.id}`}
+                        data-testid="console-edit-session-btn"
+                        onClick={() => setMoreMenuOpen(false)}
+                        className="flex w-full items-center gap-2 px-3.5 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:bg-[#F5F4F0]"
+                      >
+                        <Pencil className="h-3.5 w-3.5 text-[#5A5D62]" /> 세션 수정
+                      </Link>
+                    )}
+                    {owner && (
+                      <button
+                        type="button"
+                        data-testid="console-delete-session-btn"
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          setDeleteModalOpen(true);
+                        }}
+                        className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-[12px] font-semibold text-[#5A5D62] transition-colors hover:bg-[#E8451E]/[0.08] hover:text-[#E8451E]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> 세션 삭제
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
           )}
         </div>
       </div>
 
-      {/* KPI Row: Confirmed / Pending / Waitlist / Attribution / Expected Host Payout */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4">
-          <p className="text-[11.5px] font-medium text-[#5A5D62]">확정</p>
-          <p className="mt-1 font-display text-[22px] font-extrabold tabular-nums text-[#0E0F10]">
+      {/* Slim 1-Line Horizontal KPI Metric Strip */}
+      <div className="grid grid-cols-2 gap-x-6 gap-y-3 border-b border-[#E6E5E0] pb-5 sm:grid-cols-4">
+        <div>
+          <p className="text-[11px] font-medium text-[#8E9298]">확정</p>
+          <p className="mt-0.5 font-display text-[22px] font-extrabold tabular-nums text-[#0E0F10]">
             {counts.confirmed}
             <span className="text-[14px] font-medium text-[#8E9298]">/{session.capacity}</span>
           </p>
+          <p className="mt-0.5 text-[11px] tabular-nums text-[#8E9298]">
+            공유 {hostLinkCount} · 탐색 <span className="text-[#E8451E]">+{discoverCount}</span>
+          </p>
         </div>
-        <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4">
-          <p className="text-[11.5px] font-medium text-[#5A5D62]">
+        <div>
+          <p className="text-[11px] font-medium text-[#8E9298]">
             {session.approvalRequired && (session.pricingType === "free" || session.pricingType === "sponsor")
-              ? "승인 대기"
-              : "입금·승인 대기"}
+              ? "승인 대기 · 대기자"
+              : "확인 대기 · 대기자"}
           </p>
           <p
-            className={`mt-1 font-display text-[22px] font-extrabold tabular-nums ${
+            className={`mt-0.5 font-display text-[22px] font-extrabold tabular-nums ${
               counts.pending > 0 ? "text-[#E8451E]" : "text-[#0E0F10]"
             }`}
           >
             {counts.pending}
+            <span className="text-[13px] font-medium text-[#8E9298]">
+              {" "}· 대기 {counts.waitlisted}
+            </span>
           </p>
         </div>
-        <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4">
-          <p className="text-[11.5px] font-medium text-[#5A5D62]">대기자</p>
-          <p className="mt-1 font-display text-[22px] font-extrabold tabular-nums text-[#0E0F10]">
-            {counts.waitlisted}
+        <div>
+          <p className="text-[11px] font-medium text-[#8E9298]">현장 출석</p>
+          <p className="mt-0.5 font-display text-[22px] font-extrabold tabular-nums text-[#0E0F10]">
+            {counts.attended}명
           </p>
         </div>
-        <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4">
-          <p className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[#5A5D62]">
-            <TrendingUp className="h-3.5 w-3.5" /> 유입 출처
+        <div>
+          <p className="text-[11px] font-medium text-[#8E9298]">
+            {session.pricingType === "paid" ? "예상 정산 (100%)" : "정산"}
           </p>
-          <p className="mt-1.5 font-display text-[14px] font-extrabold tabular-nums text-[#0E0F10]">
-            공유 {hostLinkCount} · 탐색{" "}
-            <span className="text-[#E8451E]">+{discoverCount}</span>
-          </p>
-        </div>
-        <div className="col-span-2 sm:col-span-1 rounded-[6px] border border-[#0E0F10] bg-white p-4">
-          <p className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#5A5D62]">
-            <Wallet className="h-3.5 w-3.5 text-[#0E0F10]" />{" "}
-            {session.pricingType === "paid" ? "예상 정산 (100%)" : "정산 방식"}
-          </p>
-          <p className="mt-1 font-display text-[19px] font-extrabold tabular-nums text-[#0E0F10]">
+          <p className="mt-0.5 font-display text-[20px] font-extrabold tabular-nums text-[#0E0F10]">
             {session.pricingType === "paid"
               ? `${expectedHostPayout.toLocaleString("ko-KR")}원`
               : session.pricingType === "deposit"
@@ -731,8 +805,8 @@ export default function HostSessionConsolePage() {
                 : "무료 운영"}
           </p>
           {session.pricingType === "paid" && (
-            <p className="mt-0.5 text-[10.5px] font-medium text-[#5A5D62]">
-              티켓가 100% 정산 · 수수료 게스트 부담
+            <p className="mt-0.5 text-[10.5px] text-[#8E9298]">
+              수수료 게스트 부담
             </p>
           )}
         </div>
@@ -874,82 +948,108 @@ export default function HostSessionConsolePage() {
       {/* ============================================================ */}
       {activeTab === "roster" && (
         <div className="space-y-5">
-          {/* Targeted Bulk Announcement + Alimtalk/Push Preview */}
+          {/* Collapsible 1-Line Announcement Bar (Default Collapsed -> Roster Immediately Above-the-Fold) */}
           {manager && (
-            <form
-              onSubmit={handleSaveAnnouncement}
-              className="rounded-[8px] border border-[#E6E5E0] bg-white p-4 space-y-3"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-[13px] font-bold text-[#0E0F10]">
-                  <Megaphone className="h-4 w-4 text-[#E8451E]" />
-                  일괄 공지 · 알림톡/푸시 발송
+            <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0]/70">
+              <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                <div className="flex items-center gap-2 min-w-0 text-[12.5px]">
+                  <Megaphone className="h-3.5 w-3.5 shrink-0 text-[#E8451E]" />
+                  <span className="shrink-0 font-bold text-[#0E0F10]">현장 공지:</span>
+                  <span className="truncate text-[#5A5D62]">
+                    {session.hostAnnouncement || "등록된 현장 공지가 없습니다."}
+                  </span>
                 </div>
-                <div className="inline-flex items-center gap-1 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-0.5 text-[11.5px] font-semibold">
-                  {(
-                    [
-                      { id: "all", label: "전체" },
-                      { id: "confirmed", label: "확정자만" },
-                      { id: "waitlisted", label: "대기자만" },
-                    ] as Array<{ id: NoticeAudience; label: string }>
-                  ).map((aud) => (
-                    <button
-                      key={aud.id}
-                      type="button"
-                      onClick={() => setNoticeAudience(aud.id)}
-                      className={`rounded-[4px] px-2.5 py-1 transition-colors ${
-                        noticeAudience === aud.id
-                          ? "bg-[#0E0F10] text-white"
-                          : "text-[#5A5D62] hover:text-[#0E0F10]"
-                      }`}
-                    >
-                      {aud.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <input
-                  type="text"
-                  value={effectiveAnnouncement}
-                  onChange={(e) => setAnnouncementDraft(e.target.value)}
-                  placeholder="참가자들에게 띄울 현장 공지(우천 여부, 집결 팁 등)를 입력하세요..."
-                  className="flex-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3.5 py-2 text-[13px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
-                />
                 <button
                   type="button"
-                  onClick={() => setShowNoticePreview((v) => !v)}
-                  className="shrink-0 rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
+                  onClick={() => setAnnouncementOpen((v) => !v)}
+                  className="shrink-0 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
                 >
-                  미리보기
-                </button>
-                <button
-                  type="submit"
-                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-4 py-2 text-[12px] font-semibold tabular-nums text-white transition-colors hover:bg-[#E8451E]"
-                >
-                  <Send className="h-3.5 w-3.5" /> 공지 반영 ({audienceCount}명)
+                  {announcementOpen
+                    ? "닫기"
+                    : session.hostAnnouncement
+                      ? "공지 수정"
+                      : "공지 작성"}
                 </button>
               </div>
 
-              {showNoticePreview && (
-                <div className="rounded-r-[6px] border border-[#E6E5E0] border-l-2 border-l-[#E8451E] bg-[#F5F4F0] p-3.5 text-[12px] text-[#0E0F10] space-y-1">
-                  <p className="text-[11px] font-bold tabular-nums text-[#5A5D62]">
-                    알림톡 · 웹 푸시 발송 미리보기 (대상:{" "}
-                    {noticeAudience === "all"
-                      ? "전체 신청자"
-                      : noticeAudience === "confirmed"
-                        ? "확정자"
-                        : "대기자"}{" "}
-                    {audienceCount}명)
-                  </p>
-                  <p className="font-bold">[Back to Raw] {session.title}</p>
-                  <p className="text-[#5A5D62]">
-                    {effectiveAnnouncement || "공지 내용을 입력하면 여기에 발송 문구가 표시됩니다."}
-                  </p>
-                </div>
+              {announcementOpen && (
+                <form
+                  onSubmit={(e) => {
+                    void handleSaveAnnouncement(e);
+                  }}
+                  className="border-t border-[#E6E5E0] bg-white p-4 space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[12px] font-semibold text-[#5A5D62]">
+                      일괄 공지 · 알림톡/푸시 대상 선택
+                    </span>
+                    <div className="inline-flex items-center gap-1 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-0.5 text-[11.5px] font-semibold">
+                      {(
+                        [
+                          { id: "all", label: "전체" },
+                          { id: "confirmed", label: "확정자만" },
+                          { id: "waitlisted", label: "대기자만" },
+                        ] as Array<{ id: NoticeAudience; label: string }>
+                      ).map((aud) => (
+                        <button
+                          key={aud.id}
+                          type="button"
+                          onClick={() => setNoticeAudience(aud.id)}
+                          className={`rounded-[4px] px-2.5 py-1 transition-colors ${
+                            noticeAudience === aud.id
+                              ? "bg-[#0E0F10] text-white"
+                              : "text-[#5A5D62] hover:text-[#0E0F10]"
+                          }`}
+                        >
+                          {aud.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      type="text"
+                      value={effectiveAnnouncement}
+                      onChange={(e) => setAnnouncementDraft(e.target.value)}
+                      placeholder="참가자들에게 띄울 현장 공지(우천 여부, 집결 팁 등)를 입력하세요..."
+                      className="flex-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3.5 py-2 text-[13px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNoticePreview((v) => !v)}
+                      className="shrink-0 rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 py-2 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
+                    >
+                      미리보기
+                    </button>
+                    <button
+                      type="submit"
+                      className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-4 py-2 text-[12px] font-semibold tabular-nums text-white transition-colors hover:bg-[#E8451E]"
+                    >
+                      <Send className="h-3.5 w-3.5" /> 공지 반영 ({audienceCount}명)
+                    </button>
+                  </div>
+
+                  {showNoticePreview && (
+                    <div className="rounded-r-[6px] border border-[#E6E5E0] border-l-2 border-l-[#E8451E] bg-[#F5F4F0] p-3.5 text-[12px] text-[#0E0F10] space-y-1">
+                      <p className="text-[11px] font-bold tabular-nums text-[#5A5D62]">
+                        알림톡 · 웹 푸시 발송 미리보기 (대상:{" "}
+                        {noticeAudience === "all"
+                          ? "전체 신청자"
+                          : noticeAudience === "confirmed"
+                            ? "확정자"
+                            : "대기자"}{" "}
+                        {audienceCount}명)
+                      </p>
+                      <p className="font-bold">[Back to Raw] {session.title}</p>
+                      <p className="text-[#5A5D62]">
+                        {effectiveAnnouncement || "공지 내용을 입력하면 여기에 발송 문구가 표시됩니다."}
+                      </p>
+                    </div>
+                  )}
+                </form>
               )}
-            </form>
+            </div>
           )}
 
           {/* Filter Text Tabs + CSV Import/Export + Re-invite + Group Toggle */}
@@ -988,7 +1088,7 @@ export default function HostSessionConsolePage() {
               })}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex items-center gap-2 shrink-0">
               <input
                 ref={csvInputRef}
                 type="file"
@@ -996,27 +1096,6 @@ export default function HostSessionConsolePage() {
                 onChange={handleImportCsv}
                 className="hidden"
               />
-              <button
-                type="button"
-                onClick={() => csvInputRef.current?.click()}
-                className="inline-flex items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
-              >
-                <Upload className="h-3 w-3 text-[#5A5D62]" /> CSV 가져오기
-              </button>
-              <button
-                type="button"
-                onClick={handleExportCsv}
-                className="inline-flex items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
-              >
-                <Download className="h-3 w-3 text-[#5A5D62]" /> CSV 내보내기
-              </button>
-              <button
-                type="button"
-                onClick={handleCopyReinvite}
-                className="inline-flex items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
-              >
-                <UserPlus className="h-3 w-3 text-[#5A5D62]" /> 1클릭 재초대
-              </button>
               <button
                 type="button"
                 onClick={() => setGroupByOption((v) => !v)}
@@ -1028,6 +1107,58 @@ export default function HostSessionConsolePage() {
               >
                 {groupByOption ? "✓ 조별 보기" : "조별 보기"}
               </button>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  aria-expanded={toolsMenuOpen}
+                  onClick={() => setToolsMenuOpen((v) => !v)}
+                  className="inline-flex items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
+                >
+                  도구 <ChevronDown className="h-3.5 w-3.5 text-[#5A5D62]" />
+                </button>
+
+                {toolsMenuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-30"
+                      onClick={() => setToolsMenuOpen(false)}
+                    />
+                    <div className="absolute right-0 z-40 mt-1.5 w-44 overflow-hidden rounded-[6px] border border-[#DCDAD3] bg-white py-1 shadow-[0_12px_28px_-12px_rgba(14,15,16,0.22)]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setToolsMenuOpen(false);
+                          csvInputRef.current?.click();
+                        }}
+                        className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-[12px] font-semibold text-[#0E0F10] transition-colors hover:bg-[#F5F4F0]"
+                      >
+                        <Upload className="h-3.5 w-3.5 text-[#5A5D62]" /> CSV 가져오기
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setToolsMenuOpen(false);
+                          handleExportCsv();
+                        }}
+                        className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-[12px] font-semibold text-[#0E0F10] transition-colors hover:bg-[#F5F4F0]"
+                      >
+                        <Download className="h-3.5 w-3.5 text-[#5A5D62]" /> CSV 내보내기
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setToolsMenuOpen(false);
+                          handleCopyReinvite();
+                        }}
+                        className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-[12px] font-semibold text-[#0E0F10] transition-colors hover:bg-[#F5F4F0]"
+                      >
+                        <UserPlus className="h-3.5 w-3.5 text-[#5A5D62]" /> 1클릭 재초대 복사
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           </div>
 

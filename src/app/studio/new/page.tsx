@@ -6,7 +6,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
   ChevronDown,
   ChevronUp,
   Clock,
@@ -216,7 +215,8 @@ function SessionEditorForm({ editSession }: { editSession?: SessionItem }) {
   const [useMultiTiers, setUseMultiTiers] = useState(
     Boolean(editSession?.ticketTiers && editSession.ticketTiers.length > 0)
   );
-  const [showDetailAccordion, setShowDetailAccordion] = useState(() =>
+  const [showMobileCoverPicker, setShowMobileCoverPicker] = useState(false);
+  const [showOptionalAccordion, setShowOptionalAccordion] = useState(() =>
     Boolean(
       editSession &&
         (editSession.recurrenceLabel ||
@@ -228,13 +228,8 @@ function SessionEditorForm({ editSession }: { editSession?: SessionItem }) {
           editSession.classDetails?.targetAudience ||
           editSession.classDetails?.timeline?.length ||
           editSession.classDetails?.includedItems?.length ||
-          editSession.classDetails?.bringItems?.length)
-    )
-  );
-  const [showAdvancedAccordion, setShowAdvancedAccordion] = useState(() =>
-    Boolean(
-      editSession &&
-        (editSession.customQuestionLabel ||
+          editSession.classDetails?.bringItems?.length ||
+          editSession.customQuestionLabel ||
           editSession.openchatUrl ||
           editSession.exactMeetingNote)
     )
@@ -392,7 +387,7 @@ function SessionEditorForm({ editSession }: { editSession?: SessionItem }) {
     } else {
       setUseMultiTiers(false);
     }
-    const hasDetailData = Boolean(
+    const hasOptionalData = Boolean(
       past.recurrenceLabel ||
         pastOccs.length > 0 ||
         past.sportMeta.paceGroups?.length ||
@@ -403,12 +398,12 @@ function SessionEditorForm({ editSession }: { editSession?: SessionItem }) {
         past.classDetails?.targetAudience ||
         past.classDetails?.timeline?.length ||
         past.classDetails?.includedItems?.length ||
-        past.classDetails?.bringItems?.length
+        past.classDetails?.bringItems?.length ||
+        past.customQuestionLabel ||
+        past.openchatUrl ||
+        past.exactMeetingNote
     );
-    setShowDetailAccordion(hasDetailData);
-    setShowAdvancedAccordion(
-      Boolean(past.customQuestionLabel || past.openchatUrl || past.exactMeetingNote)
-    );
+    setShowOptionalAccordion(hasOptionalData);
     showToast(`"${past.title}" 설정을 1클릭 불러왔습니다! 날짜만 확인해 주세요.`, "volt");
   };
 
@@ -711,10 +706,97 @@ function SessionEditorForm({ editSession }: { editSession?: SessionItem }) {
       </div>
 
       {/* 2-COL SWISS TRACK EVENT BUILDER */}
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        {/* Left Sticky 4:3 Cover Picker (Zero Stickers on Photo) */}
-        <div className="min-w-0 lg:col-span-5">
-          <div className="lg:sticky lg:top-20 space-y-4">
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
+        {/* Left Sticky 4:3 Cover Picker (Compact Collapsible Bar on Mobile, Sticky on Desktop) */}
+        <div className="min-w-0 lg:col-span-4">
+          {/* Mobile Compact Cover Bar (< lg) */}
+          <div className="lg:hidden space-y-3">
+            <div className="flex items-center justify-between gap-3 rounded-[8px] border border-[#E6E5E0] bg-white p-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="h-[54px] w-[72px] shrink-0 overflow-hidden rounded-[6px] border border-[#E6E5E0] bg-[#EEEDE8]">
+                  <img src={posterUrl} alt="세션 커버" className="h-full w-full object-cover" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[12.5px] font-bold text-[#0E0F10]">커버 이미지 (4:3)</p>
+                  <p className="truncate text-[11.5px] text-[#5A5D62]">
+                    {PILLAR_CONFIG[pillar].label} · {SPORT_META_CONFIG[sportCategory].label} ·{" "}
+                    {pillar === "class" &&
+                    pricingType === "paid" &&
+                    pgActive &&
+                    useMultiTiers &&
+                    ticketTiers.length > 0
+                      ? `${Math.min(...ticketTiers.map((t) => Number(t.priceKrw) || 0)).toLocaleString("ko-KR")}원~`
+                      : formatPriceLabel(pricingType, priceKrw)}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowMobileCoverPicker((v) => !v)}
+                className="inline-flex shrink-0 items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-1.5 text-[11.5px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
+              >
+                <ImageIcon className="h-3.5 w-3.5" />
+                {showMobileCoverPicker ? "닫기" : "커버 변경"}
+              </button>
+            </div>
+
+            {showMobileCoverPicker && (
+              <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-3.5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11.5px] font-semibold text-[#5A5D62]">
+                    기본 프리셋 또는 내 사진 업로드
+                  </span>
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-3 py-1.5 text-[11.5px] font-semibold text-white transition-colors hover:bg-[#E8451E]">
+                    {uploadingPoster ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <Upload className="h-3 w-3" />
+                    )}
+                    {uploadingPoster ? "업로드 중..." : "내 사진 업로드"}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/avif"
+                      onChange={handlePosterFileChange}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {POSTER_PRESETS.map((p) => {
+                    const active = posterUrl === p.url;
+                    return (
+                      <button
+                        key={p.url}
+                        type="button"
+                        onClick={() => setPosterUrl(p.url)}
+                        className="group space-y-1 text-left focus-visible:outline-none"
+                      >
+                        <div
+                          className={`aspect-[4/3] overflow-hidden rounded-[6px] border-2 bg-[#EEEDE8] transition-colors ${
+                            active
+                              ? "border-[#0E0F10]"
+                              : "border-transparent opacity-75 group-hover:opacity-100"
+                          }`}
+                        >
+                          <img src={p.url} alt={p.label} className="h-full w-full object-cover" />
+                        </div>
+                        <p
+                          className={`truncate text-[10px] ${
+                            active ? "font-bold text-[#0E0F10]" : "text-[#5A5D62]"
+                          }`}
+                        >
+                          {p.label}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Desktop Sticky 4:3 Cover Preview (lg+) */}
+          <div className="hidden lg:block lg:sticky lg:top-20 space-y-4">
             <div className="overflow-hidden rounded-[8px] border border-[#E6E5E0] bg-white">
               <div className="aspect-[4/3] w-full bg-[#EEEDE8]">
                 <img src={posterUrl} alt="세션 커버" className="h-full w-full object-cover" />
@@ -735,10 +817,10 @@ function SessionEditorForm({ editSession }: { editSession?: SessionItem }) {
               </div>
             </div>
 
-            <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-4 space-y-3">
+            <div className="space-y-3 pt-1">
               <div className="flex items-center justify-between">
                 <p className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#5A5D62]">
-                  <ImageIcon className="h-3.5 w-3.5" /> 커버 이미지 선택 (4:3)
+                  <ImageIcon className="h-3.5 w-3.5" /> 커버 이미지 (4:3)
                 </p>
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-3 py-1.5 text-[11.5px] font-semibold text-white transition-colors hover:bg-[#E8451E]">
                   {uploadingPoster ? (
@@ -746,7 +828,7 @@ function SessionEditorForm({ editSession }: { editSession?: SessionItem }) {
                   ) : (
                     <Upload className="h-3 w-3" />
                   )}
-                  {uploadingPoster ? "업로드 중..." : "내 사진 업로드"}
+                  {uploadingPoster ? "업로드 중..." : "사진 업로드"}
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp,image/avif"
@@ -755,7 +837,7 @@ function SessionEditorForm({ editSession }: { editSession?: SessionItem }) {
                   />
                 </label>
               </div>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+              <div className="grid grid-cols-5 gap-2">
                 {POSTER_PRESETS.map((p) => {
                   const active = posterUrl === p.url;
                   return (
@@ -791,76 +873,21 @@ function SessionEditorForm({ editSession }: { editSession?: SessionItem }) {
           </div>
         </div>
 
-        {/* Right Swiss Event Builder */}
-        <div className="min-w-0 lg:col-span-7 space-y-5">
-          {/* STEP 1: WHAT ARE YOU HOSTING? (3-Pillar Conditional Builder) */}
-          <div className="rounded-[8px] border border-[#0E0F10] bg-white p-5 space-y-4">
-            <div>
+        {/* Right Editorial Builder: 3 Clean Sections + 1 Optional Accordion */}
+        <div className="min-w-0 lg:col-span-8 space-y-8">
+          {/* SECTION 1: 기본 정보 (유형 · 단기/정기 · 종목 · 제목/요약) */}
+          <section className="space-y-5 border-b border-[#E6E5E0] pb-7">
+            <div className="flex items-center justify-between gap-2">
               <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A5D62]">
                 <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
-                STEP 1 · 무엇을 여시나요?
+                01 · 기본 정보
               </p>
-              <p className="mt-1 text-[12px] text-[#5A5D62]">
-                유형을 고르면 해당 운영에 꼭 필요한 항목만 자동으로 정리됩니다.
-              </p>
-              <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                {(["event", "crew", "class"] as SessionPillar[]).map((pid) => {
-                  const cfg = PILLAR_CONFIG[pid];
-                  const active = pillar === pid;
-                  const stepTitle =
-                    pid === "event"
-                      ? "이벤트 · 원데이"
-                      : pid === "crew"
-                        ? "크루 · 정기 모임"
-                        : "클래스 · 코칭·수업";
-                  return (
-                    <button
-                      key={pid}
-                      type="button"
-                      data-testid={`builder-pillar-${pid}`}
-                      onClick={() => handlePillarChange(pid)}
-                      className={`flex flex-col items-start rounded-[6px] border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
-                        active
-                          ? "border-[#0E0F10] bg-[#0E0F10] text-white"
-                          : "border-[#DCDAD3] bg-[#F5F4F0] text-[#0E0F10] hover:border-[#0E0F10] hover:bg-white"
-                      }`}
-                    >
-                      <span
-                        className={`inline-flex items-center gap-1.5 text-[12.5px] font-bold ${
-                          active ? "text-white" : "text-[#0E0F10]"
-                        }`}
-                      >
-                        {active && (
-                          <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
-                        )}
-                        {stepTitle}
-                      </span>
-                      <span
-                        className={`mt-1.5 text-[11px] leading-snug ${
-                          active ? "text-white/75" : "text-[#5A5D62]"
-                        }`}
-                      >
-                        {cfg.description}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {pillar !== "event" && (
-              <div className="flex flex-col gap-3 border-t border-[#E6E5E0] pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="text-[12px] font-bold text-[#0E0F10]">2. 단기 / 정기 코스 구분</p>
-                  <p className="text-[11.5px] text-[#5A5D62]">
-                    정기 선택 시 회차별 일정 · 회차별 출석부 · 번개 모임 개설이 활성화됩니다.
-                  </p>
-                </div>
-                <div className="inline-flex shrink-0 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-1">
+              {pillar !== "event" && (
+                <div className="inline-flex rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-0.5">
                   <button
                     type="button"
                     onClick={() => setScheduleType("short")}
-                    className={`rounded-[4px] px-3.5 py-1.5 text-[12px] font-semibold transition-colors ${
+                    className={`rounded-[4px] px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
                       scheduleType === "short"
                         ? "bg-[#0E0F10] text-white"
                         : "text-[#5A5D62] hover:text-[#0E0F10]"
@@ -871,58 +898,90 @@ function SessionEditorForm({ editSession }: { editSession?: SessionItem }) {
                   <button
                     type="button"
                     onClick={() => setScheduleType("regular")}
-                    className={`inline-flex items-center gap-1 rounded-[4px] px-3.5 py-1.5 text-[12px] font-semibold transition-colors ${
+                    className={`inline-flex items-center gap-1 rounded-[4px] px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
                       scheduleType === "regular"
                         ? "bg-[#0E0F10] text-white"
                         : "text-[#5A5D62] hover:text-[#0E0F10]"
                     }`}
                   >
-                    <Repeat className="h-3.5 w-3.5" /> 정기 코스
+                    <Repeat className="h-3 w-3" /> 정기
                   </button>
                 </div>
+              )}
+            </div>
+
+            {/* Clean 1-Line 3-Segment Pillar Switcher */}
+            <div className="space-y-2">
+              <div className="grid grid-cols-3 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-1 gap-1">
+                {(["event", "crew", "class"] as SessionPillar[]).map((pid) => {
+                  const active = pillar === pid;
+                  return (
+                    <button
+                      key={pid}
+                      type="button"
+                      data-testid={`builder-pillar-${pid}`}
+                      onClick={() => handlePillarChange(pid)}
+                      className={`rounded-[4px] py-2 text-[13px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
+                        active
+                          ? "bg-[#0E0F10] text-white"
+                          : "text-[#5A5D62] hover:text-[#0E0F10]"
+                      }`}
+                    >
+                      {PILLAR_CONFIG[pid].label}
+                    </button>
+                  );
+                })}
               </div>
-            )}
-          </div>
+              <p className="text-[12px] text-[#5A5D62]">
+                {PILLAR_CONFIG[pillar].description}
+              </p>
+            </div>
 
-          {/* Core 4-Area Sport Selector */}
-          <div className="flex flex-wrap gap-1.5">
-            {CORE_SPORT_CATEGORIES.map((key) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => handleSportChange(key)}
-                className={`rounded-[6px] border px-3.5 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
-                  sportCategory === key
-                    ? "border-[#0E0F10] bg-[#0E0F10] text-white"
-                    : "border-[#DCDAD3] bg-white text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
-                }`}
-              >
-                {SPORT_META_CONFIG[key].label}
-              </button>
-            ))}
-          </div>
+            {/* Core 4-Area Sport Selector */}
+            <div className="flex flex-wrap gap-1.5">
+              {CORE_SPORT_CATEGORIES.map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => handleSportChange(key)}
+                  className={`rounded-[6px] border px-3.5 py-1.5 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
+                    sportCategory === key
+                      ? "border-[#0E0F10] bg-[#0E0F10] text-white"
+                      : "border-[#DCDAD3] bg-white text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
+                  }`}
+                >
+                  {SPORT_META_CONFIG[key].label}
+                </button>
+              ))}
+            </div>
 
-          {/* Title & Subtitle Input */}
-          <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-5 space-y-2.5">
-            <input
-              type="text"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="세션 이름 (예: 성수 서울숲 새벽 6K 템포런)"
-              className="w-full bg-transparent font-display text-[22px] sm:text-[24px] font-extrabold tracking-[-0.03em] text-[#0E0F10] placeholder:text-[#C5C7CC] outline-none"
-            />
-            <input
-              type="text"
-              value={subtitle}
-              onChange={(e) => setSubtitle(e.target.value)}
-              placeholder="한 줄 요약 (예: 페이스별 3그룹 · 출석 시 보증금 전액 환급)"
-              className="w-full bg-transparent text-[14px] text-[#5A5D62] placeholder:text-[#A5A8AE] outline-none"
-            />
-          </div>
+            {/* Title & Subtitle */}
+            <div className="space-y-2.5 pt-1">
+              <input
+                type="text"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="세션 이름 (예: 성수 서울숲 새벽 6K 템포런)"
+                className="w-full border-b border-[#E6E5E0] bg-transparent pb-2 font-display text-[22px] sm:text-[26px] font-extrabold tracking-[-0.03em] text-[#0E0F10] placeholder:text-[#C5C7CC] outline-none transition-colors focus:border-[#0E0F10]"
+              />
+              <input
+                type="text"
+                value={subtitle}
+                onChange={(e) => setSubtitle(e.target.value)}
+                placeholder="한 줄 요약 (선택 · 예: 페이스별 3그룹 · 초보 환영)"
+                className="w-full bg-transparent text-[14px] text-[#5A5D62] placeholder:text-[#A5A8AE] outline-none"
+              />
+            </div>
+          </section>
 
-          {/* Date, Time & Location Card */}
-          <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-5 space-y-4">
+          {/* SECTION 2: 일시 · 장소 */}
+          <section className="space-y-4 border-b border-[#E6E5E0] pb-7">
+            <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A5D62]">
+              <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
+              02 · 일시 · 장소
+            </p>
+
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
@@ -950,48 +1009,9 @@ function SessionEditorForm({ editSession }: { editSession?: SessionItem }) {
                 />
               </div>
             </div>
-            <div className="grid gap-3 sm:grid-cols-12">
-              <div className="sm:col-span-3">
-                <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
-                  정원(명)
-                </label>
-                <input
-                  type="number"
-                  min={2}
-                  max={200}
-                  value={capacity}
-                  onChange={(e) => setCapacity(Number(e.target.value))}
-                  className={`${inputCls} tabular-nums`}
-                />
-              </div>
-              <div className="sm:col-span-4">
-                <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
-                  지역
-                </label>
-                <input
-                  type="text"
-                  value={region}
-                  onChange={(e) => setRegion(e.target.value)}
-                  className={inputCls}
-                />
-              </div>
-              <div className="sm:col-span-5">
-                <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
-                  집결지명 <span className="text-[#E8451E]">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={locationName}
-                  onChange={(e) => setLocationName(e.target.value)}
-                  placeholder="예: 서울숲역 3번 출구 광장"
-                  className={inputCls}
-                />
-              </div>
-            </div>
 
             {/* Place Search -> Auto Map Pin Drop */}
-            <div className="space-y-2 border-t border-[#E6E5E0] pt-3.5">
+            <div className="space-y-2">
               <label
                 htmlFor="place-search-input"
                 className="block text-[12px] font-semibold text-[#5A5D62]"
@@ -1074,19 +1094,59 @@ function SessionEditorForm({ editSession }: { editSession?: SessionItem }) {
               )}
             </div>
 
-            {/* 5-Second Map Pin Picker */}
-            <div className="border-t border-[#E6E5E0] pt-3.5">
+            <div className="grid gap-3 sm:grid-cols-12">
+              <div className="sm:col-span-5">
+                <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
+                  집결지명 <span className="text-[#E8451E]">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={locationName}
+                  onChange={(e) => setLocationName(e.target.value)}
+                  placeholder="예: 서울숲역 3번 출구 광장"
+                  className={inputCls}
+                />
+              </div>
+              <div className="sm:col-span-4">
+                <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
+                  지역
+                </label>
+                <input
+                  type="text"
+                  value={region}
+                  onChange={(e) => setRegion(e.target.value)}
+                  className={inputCls}
+                />
+              </div>
+              <div className="sm:col-span-3">
+                <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
+                  정원(명)
+                </label>
+                <input
+                  type="number"
+                  min={2}
+                  max={200}
+                  value={capacity}
+                  onChange={(e) => setCapacity(Number(e.target.value))}
+                  className={`${inputCls} tabular-nums`}
+                />
+              </div>
+            </div>
+
+            {/* Collapsible Map Pin Picker */}
+            <div>
               <div className="flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => setShowPinPicker((v) => !v)}
-                  className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-1.5 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10] hover:bg-[#0E0F10] hover:text-white"
+                  className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:text-[#E8451E]"
                 >
-                  <MapPin className="h-3.5 w-3.5" />
-                  {showPinPicker ? "지도 핀 접기" : "지도에서 집결지 핀 찍기"}
+                  <MapPin className="h-3.5 w-3.5 text-[#E8451E]" />
+                  {showPinPicker ? "지도 접기" : "지도에서 핀 직접 조정"}
                 </button>
                 <span className="font-mono text-[11px] tabular-nums text-[#8E9298]">
-                  좌표 {lat.toFixed(4)}, {lng.toFixed(4)}
+                  {lat.toFixed(4)}, {lng.toFixed(4)}
                 </span>
               </div>
 
@@ -1107,134 +1167,97 @@ function SessionEditorForm({ editSession }: { editSession?: SessionItem }) {
 
             <div>
               <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
-                세션 소개
+                세션 소개 <span className="font-normal text-[#8E9298]">(선택)</span>
               </label>
               <textarea
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="진행 순서, 분위기, 준비물 등을 적어주세요."
+                placeholder="진행 순서, 분위기, 준비물 등을 자유롭게 적어주세요."
                 className={inputCls}
               />
             </div>
-          </div>
+          </section>
 
-          {/* Event Options (Visibility + 2-Choice Approval + 3-Choice Pricing + Multi-Tier inside Paid Class) */}
-          <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-5 space-y-5">
-            <p className="text-[13.5px] font-bold text-[#0E0F10]">모집 방식 · 참가비 설정</p>
+          {/* SECTION 3: 모집 · 참가비 */}
+          <section className="space-y-5 border-b border-[#E6E5E0] pb-7">
+            <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#5A5D62]">
+              <span className="h-[5px] w-[5px] bg-[#E8451E]" aria-hidden="true" />
+              03 · 모집 · 참가비
+            </p>
 
-            {/* 2-Choice Visibility Cards (Crew Pillar Only) */}
+            {/* Crew-Only 1-Line Visibility Toggle */}
             {pillar === "crew" && (
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <p className="text-[12px] font-semibold text-[#5A5D62]">공개 범위</p>
-                <div className="grid gap-2.5 sm:grid-cols-2">
+                <div className="grid grid-cols-2 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-1 gap-1">
                   <button
                     type="button"
                     data-testid="visibility-public"
                     onClick={() => setVisibility("public")}
-                    className={`rounded-[6px] border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
+                    className={`rounded-[4px] py-2 text-[12.5px] font-bold transition-colors ${
                       visibility === "public"
-                        ? "border-[#0E0F10] bg-[#F5F4F0]"
-                        : "border-[#DCDAD3] bg-white hover:border-[#0E0F10]"
+                        ? "bg-[#0E0F10] text-white"
+                        : "text-[#5A5D62] hover:text-[#0E0F10]"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] font-bold text-[#0E0F10]">
-                        전체 공개 (누구나 · 게스트 환영)
-                      </span>
-                      {visibility === "public" && (
-                        <span className="inline-flex items-center gap-1 rounded-[4px] bg-[#0E0F10] px-2 py-0.5 text-[10px] font-bold text-white">
-                          <Check className="h-3 w-3 text-[#E8451E]" /> 선택됨
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#5A5D62]">
-                      서울 메인 탐색 피드와 지도에 노출되어 누구나 자유롭게 참여할 수 있습니다.
-                    </p>
+                    전체 공개 (누구나)
                   </button>
-
                   <button
                     type="button"
                     data-testid="visibility-members-only"
                     onClick={() => setVisibility("members_only")}
-                    className={`rounded-[6px] border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
+                    className={`rounded-[4px] py-2 text-[12.5px] font-bold transition-colors ${
                       visibility === "members_only"
-                        ? "border-[#0E0F10] bg-[#F5F4F0]"
-                        : "border-[#DCDAD3] bg-white hover:border-[#0E0F10]"
+                        ? "bg-[#0E0F10] text-white"
+                        : "text-[#5A5D62] hover:text-[#0E0F10]"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[13px] font-bold text-[#0E0F10]">
-                        크루 정회원 전용
-                      </span>
-                      {visibility === "members_only" && (
-                        <span className="inline-flex items-center gap-1 rounded-[4px] bg-[#0E0F10] px-2 py-0.5 text-[10px] font-bold text-white">
-                          <Check className="h-3 w-3 text-[#E8451E]" /> 선택됨
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#5A5D62]">
-                      승인된 크루 정회원만 신청할 수 있으며, 크루 홈 캘린더와 전용 링크로 운영됩니다.
-                    </p>
+                    크루 정회원 전용
                   </button>
                 </div>
+                <p className="text-[11.5px] text-[#8E9298]">
+                  {visibility === "public"
+                    ? "메인 탐색 피드와 지도에 공개되어 게스트도 신청할 수 있습니다."
+                    : "승인된 크루 정회원만 신청 가능하며 크루 홈 캘린더에 노출됩니다."}
+                </p>
               </div>
             )}
 
-            {/* Clear 2-Choice Approval Mode Cards */}
-            <div className="space-y-2">
+            {/* Slim 1-Line Approval Mode Toggle */}
+            <div className="space-y-1.5">
               <p className="text-[12px] font-semibold text-[#5A5D62]">신청 확정 방식</p>
-              <div className="grid gap-2.5 sm:grid-cols-2">
+              <div className="grid grid-cols-2 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-1 gap-1">
                 <button
                   type="button"
                   data-testid="approval-mode-fcfs"
                   onClick={() => setApprovalRequired(false)}
-                  className={`rounded-[6px] border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
+                  className={`rounded-[4px] py-2 text-[12.5px] font-bold transition-colors ${
                     !approvalRequired
-                      ? "border-[#0E0F10] bg-[#F5F4F0]"
-                      : "border-[#DCDAD3] bg-white hover:border-[#0E0F10]"
+                      ? "bg-[#0E0F10] text-white"
+                      : "text-[#5A5D62] hover:text-[#0E0F10]"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13px] font-bold text-[#0E0F10]">
-                      선착순 즉시 확정
-                    </span>
-                    {!approvalRequired && (
-                      <span className="inline-flex items-center gap-1 rounded-[4px] bg-[#0E0F10] px-2 py-0.5 text-[10px] font-bold text-white">
-                        <Check className="h-3 w-3 text-[#E8451E]" /> 선택됨
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#5A5D62]">
-                    신청(유료·보증금은 결제) 즉시 자리가 확정되며, 정원 마감 시 자동으로 대기 접수됩니다.
-                  </p>
+                  선착순 즉시 확정
                 </button>
-
                 <button
                   type="button"
                   data-testid="approval-mode-host"
                   onClick={() => setApprovalRequired(true)}
-                  className={`rounded-[6px] border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] ${
+                  className={`rounded-[4px] py-2 text-[12.5px] font-bold transition-colors ${
                     approvalRequired
-                      ? "border-[#0E0F10] bg-[#F5F4F0]"
-                      : "border-[#DCDAD3] bg-white hover:border-[#0E0F10]"
+                      ? "bg-[#0E0F10] text-white"
+                      : "text-[#5A5D62] hover:text-[#0E0F10]"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13px] font-bold text-[#0E0F10]">
-                      호스트 승인 후 확정
-                    </span>
-                    {approvalRequired && (
-                      <span className="inline-flex items-center gap-1 rounded-[4px] bg-[#0E0F10] px-2 py-0.5 text-[10px] font-bold text-white">
-                        <Check className="h-3 w-3 text-[#E8451E]" /> 선택됨
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#5A5D62]">
-                    신청자의 프로필·출석률·답변을 확인한 뒤 호스트가 직접 승인하여 참여를 확정합니다.
-                  </p>
+                  호스트 승인 후 확정
                 </button>
               </div>
+              <p className="text-[11.5px] text-[#8E9298]">
+                {!approvalRequired
+                  ? "신청 즉시 확정되며, 정원 마감 시 자동으로 대기 접수됩니다."
+                  : "신청자의 프로필·출석률·답변 확인 후 호스트가 직접 승인합니다."}
+              </p>
             </div>
 
             {/* Simplified 3-Choice Pricing (Free / Deposit / Paid) with PG Review Gate */}
@@ -1559,42 +1582,35 @@ function SessionEditorForm({ editSession }: { editSession?: SessionItem }) {
                 <option value={0}>마감 제한 없음</option>
               </select>
             </div>
-          </div>
+          </section>
 
-          {/* ============================================================ */}
-          {/* ACCORDION 1 (OPTIONAL, COLLAPSED BY DEFAULT):                */}
-          {/* 세부 구성 · 준비물 · 진행 순서 설정 (선택)                    */}
-          {/* ============================================================ */}
+          {/* SINGLE UNIFIED OPTIONAL ACCORDION: 세부 내용 · 준비물 · 오픈채팅 설정 (선택) */}
           <div className="overflow-hidden rounded-[8px] border border-[#E6E5E0] bg-white">
             <button
               type="button"
               data-testid="accordion-detail-config"
-              aria-expanded={showDetailAccordion}
-              onClick={() => setShowDetailAccordion((v) => !v)}
+              aria-expanded={showOptionalAccordion}
+              onClick={() => setShowOptionalAccordion((v) => !v)}
               className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-[#F5F4F0]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0E0F10]"
             >
               <div className="min-w-0">
                 <p className="text-[13.5px] font-bold text-[#0E0F10]">
-                  세부 구성 · 준비물 · 진행 순서 설정{" "}
+                  + 세부 내용 · 준비물 · 오픈채팅 설정{" "}
                   <span className="font-normal text-[#8E9298]">(선택)</span>
                 </p>
                 <p className="mt-0.5 truncate text-[11.5px] text-[#5A5D62]">
-                  {pillar === "event"
-                    ? "준비물 · 참여 그룹(페이스/레벨) · 거리/난이도 스펙"
-                    : pillar === "class" && scheduleType === "short"
-                      ? "추천 대상 · 당일 진행 순서 · 포함/준비물 · 스펙"
-                      : "회차별 일정(W1~W4) · 추천 대상 · 준비물 · 페이스/스펙"}
+                  입력한 항목만 노출됩니다 · 준비물 · 페이스/스펙 · 사전 질문 · 확정자 오픈채팅 · 면책
                 </p>
               </div>
-              {showDetailAccordion ? (
+              {showOptionalAccordion ? (
                 <ChevronUp className="h-4 w-4 shrink-0 text-[#5A5D62]" />
               ) : (
                 <ChevronDown className="h-4 w-4 shrink-0 text-[#5A5D62]" />
               )}
             </button>
 
-            {showDetailAccordion && (
-              <div className="border-t border-[#E6E5E0] p-5 space-y-5">
+            {showOptionalAccordion && (
+              <div className="border-t border-[#E6E5E0] p-5 space-y-6">
                 {/* Class Target Audience & Included / Bring Items */}
                 {pillar === "class" && (
                   <div className="space-y-4">
@@ -1935,91 +1951,61 @@ function SessionEditorForm({ editSession }: { editSession?: SessionItem }) {
                     )}
                   </div>
                 </div>
-              </div>
-            )}
-          </div>
 
-          {/* ============================================================ */}
-          {/* ACCORDION 2 (OPTIONAL, COLLAPSED BY DEFAULT):                */}
-          {/* 추가 설정 · 사전 질문 · 면책 · 오픈채팅 (선택)                */}
-          {/* ============================================================ */}
-          <div className="overflow-hidden rounded-[8px] border border-[#E6E5E0] bg-white">
-            <button
-              type="button"
-              data-testid="accordion-advanced-config"
-              aria-expanded={showAdvancedAccordion}
-              onClick={() => setShowAdvancedAccordion((v) => !v)}
-              className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-[#F5F4F0]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0E0F10]"
-            >
-              <div className="min-w-0">
-                <p className="text-[13.5px] font-bold text-[#0E0F10]">
-                  추가 설정 · 사전 질문 · 면책 · 오픈채팅{" "}
-                  <span className="font-normal text-[#8E9298]">(선택)</span>
-                </p>
-                <p className="mt-0.5 truncate text-[11.5px] text-[#5A5D62]">
-                  표준 안전 면책 동의서(Waiver)와 대기자 자동 승격이 기본 적용됩니다.
-                </p>
-              </div>
-              {showAdvancedAccordion ? (
-                <ChevronUp className="h-4 w-4 shrink-0 text-[#5A5D62]" />
-              ) : (
-                <ChevronDown className="h-4 w-4 shrink-0 text-[#5A5D62]" />
-              )}
-            </button>
+                {/* Pre-Question, Confirmed-Only Info & Waiver */}
+                <div className="space-y-4 border-t border-[#E6E5E0] pt-5">
+                  <div>
+                    <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
+                      신청 시 사전 질문
+                    </label>
+                    <input
+                      type="text"
+                      value={customQuestionLabel}
+                      onChange={(e) => setCustomQuestionLabel(e.target.value)}
+                      placeholder="예: 목표 페이스 또는 운동 경험을 간단히 적어주세요"
+                      className={inputCls}
+                    />
+                  </div>
 
-            {showAdvancedAccordion && (
-              <div className="border-t border-[#E6E5E0] p-5 space-y-4">
-                <div>
-                  <label className="mb-1.5 block text-[12px] font-semibold text-[#5A5D62]">
-                    신청 시 사전 질문
-                  </label>
-                  <input
-                    type="text"
-                    value={customQuestionLabel}
-                    onChange={(e) => setCustomQuestionLabel(e.target.value)}
-                    placeholder="예: 목표 페이스 또는 운동 경험을 간단히 적어주세요"
-                    className={inputCls}
-                  />
-                </div>
-
-                <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4 space-y-2.5">
-                  <p className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#0E0F10]">
-                    <Lock className="h-3.5 w-3.5 text-[#5A5D62]" /> 확정자에게만 자동 공개
-                  </p>
-                  {isEditMode && !isOwnerOfEdited && (
-                    <p className="text-[11.5px] text-[#8E9298]">
-                      오픈채팅·상세 집결 안내는 대표 호스트만 수정할 수 있습니다.
+                  <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4 space-y-2.5">
+                    <p className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#0E0F10]">
+                      <Lock className="h-3.5 w-3.5 text-[#5A5D62]" /> 확정자에게만 자동 공개
                     </p>
-                  )}
-                  <input
-                    type="url"
-                    disabled={isEditMode && !isOwnerOfEdited}
-                    value={openchatUrl}
-                    onChange={(e) => setOpenchatUrl(e.target.value)}
-                    placeholder="https://open.kakao.com/o/..."
-                    className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 py-2 text-[13px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:outline-none disabled:opacity-60"
-                  />
-                  <input
-                    type="text"
-                    disabled={isEditMode && !isOwnerOfEdited}
-                    value={exactMeetingNote}
-                    onChange={(e) => setExactMeetingNote(e.target.value)}
-                    placeholder="예: 정문 앞 15분 전 집결 · 짐 보관 가능"
-                    className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 py-2 text-[13px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:outline-none disabled:opacity-60"
-                  />
-                </div>
+                    {isEditMode && !isOwnerOfEdited && (
+                      <p className="text-[11.5px] text-[#8E9298]">
+                        오픈채팅·상세 집결 안내는 대표 호스트만 수정할 수 있습니다.
+                      </p>
+                    )}
+                    <input
+                      type="url"
+                      disabled={isEditMode && !isOwnerOfEdited}
+                      value={openchatUrl}
+                      onChange={(e) => setOpenchatUrl(e.target.value)}
+                      placeholder="https://open.kakao.com/o/..."
+                      className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 py-2 text-[13px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:outline-none disabled:opacity-60"
+                    />
+                    <input
+                      type="text"
+                      disabled={isEditMode && !isOwnerOfEdited}
+                      value={exactMeetingNote}
+                      onChange={(e) => setExactMeetingNote(e.target.value)}
+                      placeholder="예: 정문 앞 15분 전 집결 · 짐 보관 가능"
+                      className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 py-2 text-[13px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:outline-none disabled:opacity-60"
+                    />
+                  </div>
 
-                <div>
-                  <label className="mb-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-[#5A5D62]">
-                    <ShieldCheck className="h-3.5 w-3.5 text-[#5A5D62]" />
-                    안전 면책 동의서(Waiver) 문구
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={waiverText}
-                    onChange={(e) => setWaiverText(e.target.value)}
-                    className={`${inputCls} text-[12px] leading-relaxed`}
-                  />
+                  <div>
+                    <label className="mb-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-[#5A5D62]">
+                      <ShieldCheck className="h-3.5 w-3.5 text-[#5A5D62]" />
+                      안전 면책 동의서(Waiver) 문구
+                    </label>
+                    <textarea
+                      rows={4}
+                      value={waiverText}
+                      onChange={(e) => setWaiverText(e.target.value)}
+                      className={`${inputCls} text-[12px] leading-relaxed`}
+                    />
+                  </div>
                 </div>
               </div>
             )}
@@ -2037,7 +2023,7 @@ function SessionEditorForm({ editSession }: { editSession?: SessionItem }) {
                 : "세션 오픈 중..."
               : isEditMode
                 ? "변경사항 저장"
-                : "세션 만들기"}
+                : "세션 오픈하기"}
           </button>
         </div>
       </form>
