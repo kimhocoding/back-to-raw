@@ -45,8 +45,9 @@ import {
   SCHEDULE_TYPE_CONFIG,
 } from "@/lib/types";
 import { FlashEventModal } from "@/components/FlashEventModal";
+import { AlimtalkCenterPanel } from "@/components/AlimtalkComposerModal";
 
-type ConsoleTab = "roster" | "matrix" | "flash" | "cohosts";
+type ConsoleTab = "roster" | "alimtalk" | "matrix" | "flash" | "cohosts";
 type StatusFilter = "all" | "pending_payment" | "confirmed" | "waitlisted" | "attended";
 type NoticeAudience = "all" | "confirmed" | "waitlisted";
 
@@ -655,6 +656,17 @@ export default function HostSessionConsolePage() {
                 <div className="absolute right-0 z-40 mt-1.5 w-52 overflow-hidden rounded-[6px] border border-[#DCDAD3] bg-white py-1 shadow-[0_12px_28px_-12px_rgba(14,15,16,0.22)]">
                   <button
                     type="button"
+                    data-testid="open-alimtalk-center-btn"
+                    onClick={() => {
+                      setShareMenuOpen(false);
+                      setActiveTab("alimtalk");
+                    }}
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[12px] font-bold text-[#0E0F10] transition-colors hover:bg-[#FEE500]/35"
+                  >
+                    <Send className="h-3.5 w-3.5 text-[#E8451E]" /> 카카오톡 알림톡 보내기
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => {
                       setShareMenuOpen(false);
                       copyKakaoNotice();
@@ -881,6 +893,23 @@ export default function HostSessionConsolePage() {
           )}
         </button>
 
+        <button
+          type="button"
+          data-testid="console-tab-alimtalk"
+          onClick={() => setActiveTab("alimtalk")}
+          className={`relative shrink-0 inline-flex items-center gap-1.5 pb-3 text-[13.5px] transition-colors ${
+            activeTab === "alimtalk"
+              ? "font-bold text-[#0E0F10]"
+              : "font-medium text-[#5A5D62] hover:text-[#0E0F10]"
+          }`}
+        >
+          <Bell className="h-4 w-4" />
+          <span>알림톡 발송</span>
+          {activeTab === "alimtalk" && (
+            <span className="absolute inset-x-0 -bottom-px h-[2px] bg-[#0E0F10]" />
+          )}
+        </button>
+
         {isRegular && (
           <button
             type="button"
@@ -942,6 +971,13 @@ export default function HostSessionConsolePage() {
           )}
         </button>
       </div>
+
+      {/* ============================================================ */}
+      {/* TAB 1.5: HOST ALIMTALK CENTER (카카오톡 알림톡 발송 센터)      */}
+      {/* ============================================================ */}
+      {activeTab === "alimtalk" && (
+        <AlimtalkCenterPanel session={session} registrations={sessionRegs} />
+      )}
 
       {/* ============================================================ */}
       {/* TAB 1: ROSTER, CSV MIGRATION, TARGETED NOTICE, RE-INVITE     */}

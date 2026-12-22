@@ -7,7 +7,8 @@ export type NotificationEventType =
   | "host_new_applicant"
   | "status_approved"
   | "status_cancelled"
-  | "dday_reminder";
+  | "dday_reminder"
+  | "host_notice";
 
 export type NotificationSendStatus = "sent" | "skipped_no_key" | "failed";
 
@@ -26,6 +27,7 @@ export interface EmailTemplatePayload {
   checkinCode?: string;
   selectedOption?: string;
   applicantName?: string;
+  customMessage?: string;
 }
 
 function escapeHtml(raw: string): string {
@@ -53,7 +55,7 @@ export function buildNotificationEmail(payload: EmailTemplatePayload): {
   });
   const dateLabel = formatSessionDate(effectiveStart);
   const myUrl = `${origin}/my`;
-  const sessionUrl = `${origin}/s/${payload.sessionSlug}`;
+  const sessionUrl = `${origin}/s/${encodeURIComponent(payload.sessionSlug)}`;
   const studioUrl = `${origin}/studio/sessions/${payload.sessionId}`;
 
   let kicker = "BACK TO RAW · NOTIFICATION";
@@ -110,6 +112,14 @@ export function buildNotificationEmail(payload: EmailTemplatePayload): {
       lead =
         "집결지와 시작 시각을 다시 한 번 확인하시고, 현장 도착 후 아래 체크인 코드로 출석 체크를 진행해 주세요.";
       break;
+    case "host_notice":
+      kicker = "HOST NOTICE · 호스트 공지";
+      subject = `[Back to Raw] 호스트 공지 · ${payload.sessionTitle}`;
+      headline = `${payload.hostName || "호스트"}님이 현장 공지를 보냈습니다.`;
+      lead =
+        payload.customMessage?.trim() ||
+        "세션 진행 관련 새로운 공지가 등록되었습니다. 아래 일정 및 집결지를 확인해 주세요.";
+      break;
   }
 
   const venueText = payload.region
@@ -156,7 +166,7 @@ export function buildNotificationEmail(payload: EmailTemplatePayload): {
               <h1 style="margin:0 0 10px 0;font-size:20px;line-height:1.35;font-weight:800;letter-spacing:-0.02em;color:#0E0F10;word-break:keep-all;">
                 ${escapeHtml(headline)}
               </h1>
-              <p style="margin:0 0 22px 0;font-size:13.5px;line-height:1.65;color:#5A5D62;word-break:keep-all;">
+              <p style="margin:0 0 22px 0;font-size:13.5px;line-height:1.65;color:#5A5D62;word-break:keep-all;white-space:pre-line;">
                 ${escapeHtml(lead)}
               </p>
 

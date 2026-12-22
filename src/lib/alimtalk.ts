@@ -14,7 +14,43 @@ const TEMPLATE_ENV_MAP: Partial<Record<NotificationEventType, string>> = {
   status_approved: "SOLAPI_TPL_APPROVED",
   status_cancelled: "SOLAPI_TPL_CANCELLED",
   dday_reminder: "SOLAPI_TPL_REMINDER",
+  host_notice: "SOLAPI_TPL_NOTICE",
 };
+
+export interface NotificationIntegrationStatus {
+  solapiReady: boolean;
+  resendReady: boolean;
+  templates: {
+    host_notice: boolean;
+    dday_reminder: boolean;
+    registration_confirmed: boolean;
+    registration_pending: boolean;
+    status_approved: boolean;
+    status_cancelled: boolean;
+  };
+}
+
+export function getNotificationIntegrationStatus(): NotificationIntegrationStatus {
+  const apiKey = Boolean(process.env.SOLAPI_API_KEY?.trim());
+  const apiSecret = Boolean(process.env.SOLAPI_API_SECRET?.trim());
+  const pfId = Boolean(process.env.SOLAPI_PFID?.trim());
+  const sender = Boolean((process.env.SOLAPI_SENDER_PHONE?.trim() || "").replace(/[^\d]/g, ""));
+  const solapiReady = apiKey && apiSecret && pfId && sender;
+  const resendReady = Boolean(process.env.RESEND_API_KEY?.trim());
+
+  return {
+    solapiReady,
+    resendReady,
+    templates: {
+      host_notice: Boolean(process.env.SOLAPI_TPL_NOTICE?.trim()),
+      dday_reminder: Boolean(process.env.SOLAPI_TPL_REMINDER?.trim()),
+      registration_confirmed: Boolean(process.env.SOLAPI_TPL_CONFIRMED?.trim()),
+      registration_pending: Boolean(process.env.SOLAPI_TPL_PENDING?.trim()),
+      status_approved: Boolean(process.env.SOLAPI_TPL_APPROVED?.trim()),
+      status_cancelled: Boolean(process.env.SOLAPI_TPL_CANCELLED?.trim()),
+    },
+  };
+}
 
 /**
  * Normalizes a Korean mobile phone number to digits-only 01x format.
@@ -92,7 +128,7 @@ export async function sendSolapiAlimtalk(params: {
     : params.payload.locationName;
   const linkUrl =
     params.payload.eventType === "status_cancelled"
-      ? `${origin}/s/${params.payload.sessionSlug}`
+      ? `${origin}/s/${encodeURIComponent(params.payload.sessionSlug)}`
       : `${origin}/my`;
 
   const variables: Record<string, string> = {
@@ -102,6 +138,7 @@ export async function sendSolapiAlimtalk(params: {
     "#{장소}": venueText,
     "#{체크인코드}": params.payload.checkinCode || "-",
     "#{링크}": linkUrl,
+    "#{공지내용}": params.payload.customMessage?.trim() || "",
   };
 
   try {
