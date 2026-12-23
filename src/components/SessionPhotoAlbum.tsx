@@ -61,7 +61,6 @@ export function SessionPhotoAlbum({
   sessionTitle,
   canUpload,
   canManageAll,
-  compactHeader = false,
 }: SessionPhotoAlbumProps) {
   const {
     currentUser,
@@ -87,7 +86,7 @@ export function SessionPhotoAlbum({
     if (files.length === 0) return;
 
     if (!isAuthenticated) {
-      openAuthModal("현장 사진을 올리려면 먼저 로그인해 주세요.");
+      openAuthModal("로그인 후 사진을 올릴 수 있습니다.");
       return;
     }
 
@@ -95,11 +94,11 @@ export function SessionPhotoAlbum({
     try {
       for (const rawFile of files.slice(0, 5)) {
         if (!rawFile.type.startsWith("image/")) {
-          showToast("이미지 파일만 업로드할 수 있습니다.", "error");
+          showToast("이미지 파일만 올릴 수 있습니다.", "error");
           continue;
         }
         if (rawFile.size > 10 * 1024 * 1024) {
-          showToast("10MB 이하 이미지만 업로드할 수 있습니다.", "error");
+          showToast("10MB 이하 이미지만 가능합니다.", "error");
           continue;
         }
         const prepared = await compressImageIfNeeded(rawFile);
@@ -123,7 +122,7 @@ export function SessionPhotoAlbum({
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast("원본 사진을 저장했습니다.", "dark");
+      showToast("원본 저장 완료", "dark");
     } catch {
       window.open(photo.publicUrl, "_blank", "noopener,noreferrer");
     }
@@ -147,24 +146,16 @@ export function SessionPhotoAlbum({
       data-testid="session-photo-album"
       className="space-y-4"
     >
-      {/* Header Row */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          {!compactHeader && (
-            <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#5A5D62]">
-              SHARED PHOTO ALBUM
-            </p>
-          )}
-          <h2 className="mt-0.5 font-display text-[19px] font-extrabold tracking-[-0.025em] text-[#0E0F10]">
-            세션 공유 포토 앨범{" "}
-            <span className="font-grotesk text-[15px] font-semibold tabular-nums text-[#8E9298]">
-              {photos.length}
-            </span>
-          </h2>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-display text-[17px] font-extrabold tracking-[-0.025em] text-[#0E0F10]">
+          포토 앨범{" "}
+          <span className="font-grotesk text-[14.5px] font-semibold tabular-nums text-[#8E9298]">
+            {photos.length}
+          </span>
+        </h2>
 
         {canUpload && (
-          <div className="flex items-center gap-2">
+          <div>
             <input
               ref={fileInputRef}
               type="file"
@@ -185,38 +176,27 @@ export function SessionPhotoAlbum({
               ) : (
                 <Upload className="h-3.5 w-3.5" />
               )}
-              {uploading ? "업로드 중..." : "사진 올리기"}
+              {uploading ? "업로드 중" : "사진 올리기"}
             </button>
           </div>
         )}
       </div>
 
-      {/* Optional Caption Input when eligible to upload */}
       {canUpload && (
-        <div className="flex items-center gap-2">
-          <input
-            type="text"
-            maxLength={140}
-            value={caption}
-            onChange={(e) => setCaption(e.target.value)}
-            placeholder="사진과 함께 남길 한 줄 메모 (선택 · 최대 5장 동시 업로드)"
-            className="h-9 flex-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 text-[12.5px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
-          />
-        </div>
+        <input
+          type="text"
+          maxLength={140}
+          value={caption}
+          onChange={(e) => setCaption(e.target.value)}
+          placeholder="한 줄 메모 (선택)"
+          className="h-9 w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 text-[12.5px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
+        />
       )}
 
-      {/* Photo Grid or Clean Empty State */}
       {photos.length === 0 ? (
-        <div className="rounded-[6px] border border-dashed border-[#DCDAD3] bg-[#F5F4F0]/60 px-5 py-10 text-center">
-          <Camera className="mx-auto h-6 w-6 text-[#8E9298]" />
-          <p className="mt-2.5 text-[13.5px] font-bold text-[#0E0F10]">
-            아직 올라온 현장 사진이 없습니다
-          </p>
-          <p className="mt-1 text-[12px] text-[#5A5D62] break-keep">
-            {canUpload
-              ? "세션 단체사진과 현장 순간을 올리면 참여자들이 원본 화질로 바로 저장할 수 있습니다."
-              : "확정된 참여자와 호스트가 세션 당일·종료 후 현장 사진을 공유하는 공간입니다."}
-          </p>
+        <div className="flex items-center justify-center gap-2 rounded-[6px] border border-dashed border-[#DCDAD3] bg-[#F5F4F0]/50 py-8 text-[13px] text-[#8E9298]">
+          <Camera className="h-4 w-4" />
+          <span>아직 사진이 없습니다.</span>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -273,21 +253,7 @@ export function SessionPhotoAlbum({
         </div>
       )}
 
-      {/* Restrained Signature Viral Hook */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E6E5E0] pt-3 text-[11.5px] text-[#5A5D62]">
-        <span className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-[#8E9298]">
-          BACK TO RAW · SHARED ALBUM
-        </span>
-        <Link
-          href="/new"
-          className="inline-flex items-center gap-1 font-semibold text-[#0E0F10] hover:text-[#E8451E]"
-        >
-          나도 웰니스 세션 열기
-          <ArrowRight className="h-3 w-3" />
-        </Link>
-      </div>
-
-      {/* LIGHTBOX VIEWER */}
+      {/* LIGHTBOX */}
       {lightboxPhoto && (
         <div
           role="dialog"
@@ -353,13 +319,11 @@ export function SessionPhotoAlbum({
             </div>
 
             <div className="flex items-center justify-between border-t border-white/10 px-4 py-2.5 text-[11px] text-white/60">
-              <span className="font-mono uppercase tracking-[0.06em]">
-                BACK TO RAW · {sessionTitle}
-              </span>
+              <span className="truncate">{sessionTitle}</span>
               <Link
                 href="/new"
                 onClick={() => setLightboxPhoto(null)}
-                className="inline-flex items-center gap-1 font-semibold text-white hover:text-[#E8451E]"
+                className="inline-flex shrink-0 items-center gap-1 font-semibold text-white hover:text-[#E8451E]"
               >
                 나도 세션 열기
                 <ArrowRight className="h-3 w-3" />

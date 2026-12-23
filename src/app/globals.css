@@ -53,19 +53,6 @@ select {
   touch-action: manipulation;
 }
 
-/* Swiss Track Editorial — Pure Gallery White Canvas (Zero Gradient Fog) */
-.luma-page-bg {
-  background-color: #ffffff;
-}
-
-/* Legacy utility classes normalized cleanly to pure solid ink (Zero Highlighter) */
-.volt-highlight,
-.luma-gradient-text {
-  color: #0e0f10;
-  background: transparent;
-  padding: 0;
-}
-
 /* Soft ticket stub notches (for /my pass card) */
 .luma-ticket-cut {
   position: relative;

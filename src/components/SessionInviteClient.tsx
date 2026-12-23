@@ -32,7 +32,6 @@ import {
   downloadSessionIcs,
   formatDurationKo,
   formatPriceLabel,
-  formatPriceSubtext,
   formatSessionDateLong,
   getEffectiveSessionStart,
   getStatusLabel,
@@ -89,7 +88,6 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
   const [attendees, setAttendees] = useState<PublicAttendee[]>([]);
   const [showAllAttendees, setShowAllAttendees] = useState(false);
 
-  // RSVP form states (derived defaults from Kakao profile — zero setState in useEffect)
   const [sheetManuallyOpened, setSheetManuallyOpened] = useState(false);
   const [sheetDismissed, setSheetDismissed] = useState(false);
   const [phoneOverride, setPhoneOverride] = useState<string | null>(null);
@@ -100,6 +98,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
   const [submitting, setSubmitting] = useState(false);
   const [kakaoRedirecting, setKakaoRedirecting] = useState(false);
   const [passOpen, setPassOpen] = useState(false);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
 
   const myRegistration =
@@ -137,7 +136,6 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
     setSheetDismissed(true);
   };
 
-  // Load PII-free public attendees
   useEffect(() => {
     if (!session) return;
     let active = true;
@@ -152,7 +150,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
   if (!hydrated || (loadingLive && !session)) {
     return (
       <div className="mx-auto max-w-[1040px] px-4 py-20 text-center text-sm text-[#8E9298]">
-        초대장을 불러오는 중...
+        불러오는 중...
       </div>
     );
   }
@@ -161,27 +159,21 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center">
         <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-8">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#E8451E]">
-            404 · NOT FOUND
-          </p>
-          <h1 className="mt-2 font-display text-[20px] font-extrabold text-[#0E0F10]">
+          <h1 className="font-display text-[19px] font-extrabold text-[#0E0F10]">
             초대장을 찾을 수 없습니다
           </h1>
-          <p className="mt-1.5 text-[13px] text-[#5A5D62]">
-            종료되었거나 호스트가 삭제한 세션일 수 있습니다.
-          </p>
-          <div className="mt-6 flex items-center justify-center gap-2">
+          <div className="mt-5 flex items-center justify-center gap-2">
             <Link
               href="/explore"
-              className="inline-flex h-10 items-center rounded-[6px] border border-[#DCDAD3] px-4 text-[13px] font-semibold text-[#0E0F10] hover:border-[#0E0F10]"
+              className="inline-flex h-10 items-center rounded-[6px] border border-[#DCDAD3] px-4 text-[13px] font-semibold text-[#0E0F10]"
             >
-              전국 캘린더 보기
+              둘러보기
             </Link>
             <Link
               href="/new"
-              className="inline-flex h-10 items-center rounded-[6px] bg-[#0E0F10] px-4 text-[13px] font-bold text-white hover:bg-[#E8451E]"
+              className="inline-flex h-10 items-center rounded-[6px] bg-[#0E0F10] px-4 text-[13px] font-bold text-white"
             >
-              새 세션 열기
+              세션 만들기
             </Link>
           </div>
         </div>
@@ -225,7 +217,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
       const res = await signInWithOAuth("kakao", returnPathWithRsvp);
       if (!res.ok) {
         showToast(res.message, "error");
-        openAuthModal("로그인 후 바로 참여 신청을 완료하세요.", returnPathWithRsvp);
+        openAuthModal("로그인 후 신청을 완료하세요.", returnPathWithRsvp);
       }
     } finally {
       setKakaoRedirecting(false);
@@ -235,7 +227,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
   const handleCopyAccount = () => {
     if (!session.bankAccountNotice) return;
     navigator.clipboard?.writeText(session.bankAccountNotice);
-    showToast("입금 계좌번호가 복사되었습니다.", "dark");
+    showToast("계좌번호 복사 완료", "dark");
   };
 
   const handleShareSession = async () => {
@@ -253,7 +245,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
       }
     }
     navigator.clipboard?.writeText(shareUrl);
-    showToast("초대장 링크를 복사했습니다. 친구에게 공유해 보세요!", "dark");
+    showToast("초대 링크 복사 완료", "dark");
   };
 
   const handleSubmitRsvp = async (e: React.FormEvent) => {
@@ -263,15 +255,15 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
       return;
     }
     if (requireWaiver && !waiverChecked) {
-      showToast("안전 면책 동의서에 체크해 주세요.", "error");
+      showToast("안전 면책에 동의해 주세요.", "error");
       return;
     }
     if (session.customQuestionLabel && !customAnswer.trim()) {
-      showToast("호스트 사전 질문에 답변을 입력해 주세요.", "error");
+      showToast("사전 질문에 답변해 주세요.", "error");
       return;
     }
     if (isPaidOrDeposit && !depositorName.trim()) {
-      showToast("입금 확인을 위해 입금자명을 입력해 주세요.", "error");
+      showToast("입금자명을 입력해 주세요.", "error");
       return;
     }
 
@@ -294,20 +286,19 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
     }
   };
 
-  const handleCancel = async () => {
+  const handleConfirmCancel = async () => {
     if (!myRegistration) return;
-    if (!window.confirm("정말로 세션 참여 신청을 취소할까요?")) return;
     setCancelling(true);
     try {
       await cancelMyRegistration(myRegistration.id);
+      setConfirmingCancel(false);
     } finally {
       setCancelling(false);
     }
   };
 
-  // Shared RSVP panel body (rendered in desktop sticky sidebar AND mobile bottom sheet)
   const renderRsvpBody = () => {
-    // 1. ALREADY REGISTERED — POST-RSVP DELIGHT VIEW
+    // 1. ALREADY REGISTERED
     if (myRegistration && statusInfo) {
       return (
         <div data-testid="post-rsvp-card" className="space-y-4">
@@ -321,17 +312,11 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
             </span>
           </div>
 
-          {/* Pending Payment Direct Transfer Reminder */}
           {myRegistration.status === "pending_payment" && isPaidOrDeposit && (
             <div className="space-y-2.5 rounded-[6px] border border-[#E8451E]/40 bg-[#F5F4F0] p-3.5">
-              <p className="text-[12.5px] font-bold text-[#0E0F10]">
-                송금 완료 후 호스트가 입금을 확인하면 확정됩니다
-              </p>
               <p className="font-grotesk text-[15px] font-bold tabular-nums text-[#0E0F10]">
                 {formatPriceLabel(session.pricingType, session.priceKrw)}{" "}
-                <span className="text-[11.5px] font-medium text-[#5A5D62]">
-                  (추가 수수료 0원)
-                </span>
+                <span className="text-[11.5px] font-medium text-[#5A5D62]">수수료 0원</span>
               </p>
               {session.bankAccountNotice && (
                 <button
@@ -360,12 +345,9 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
             </div>
           )}
 
-          {/* Confirmed Private Meeting Info */}
           {isConfirmed && (session.exactMeetingNote || session.openchatUrl) && (
             <div className="space-y-2 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-3.5 text-[12.5px]">
-              <p className="font-mono text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#E8451E]">
-                확정자 전용 상세 안내
-              </p>
+              <p className="text-[11.5px] font-bold text-[#E8451E]">확정자 안내</p>
               {session.exactMeetingNote && (
                 <p className="leading-relaxed text-[#0E0F10] break-keep">
                   {session.exactMeetingNote}
@@ -378,14 +360,13 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 font-bold text-[#0E0F10] underline underline-offset-4 hover:text-[#E8451E]"
                 >
-                  확정자 오픈채팅 입장하기
+                  오픈채팅 입장
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               )}
             </div>
           )}
 
-          {/* 4 Post-RSVP Actions */}
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -401,7 +382,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
               className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-white text-[12.5px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
             >
               <Share2 className="h-3.5 w-3.5" />
-              친구에게 공유
+              공유
             </button>
           </div>
 
@@ -413,7 +394,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
               className="inline-flex h-9 items-center justify-center gap-1 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] text-[12px] font-semibold text-[#0E0F10] hover:border-[#0E0F10]"
             >
               <Calendar className="h-3.5 w-3.5" />
-              Google 캘린더
+              Google
             </a>
             <button
               type="button"
@@ -425,41 +406,66 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
             </button>
           </div>
 
-          <div className="flex items-center justify-between border-t border-[#E6E5E0] pt-3 text-[12px]">
-            <Link
-              href="/my"
-              className="font-semibold text-[#0E0F10] hover:text-[#E8451E]"
-            >
-              내 공간에서 보기 →
-            </Link>
-            {myRegistration.status !== "attended" && (
-              <button
-                type="button"
-                disabled={cancelling || cancelLocked}
-                onClick={() => void handleCancel()}
-                className="text-[#8E9298] hover:text-[#E8451E] disabled:opacity-40"
+          {/* 2-Step Inline Self-Cancel Confirmation (No window.confirm) */}
+          <div className="border-t border-[#E6E5E0] pt-3 text-[12px]">
+            {confirmingCancel ? (
+              <div
+                data-testid="inline-cancel-confirm"
+                className="flex items-center justify-between gap-2 rounded-[6px] border border-[#0E0F10] bg-[#F5F4F0] px-3 py-2"
               >
-                {cancelLocked ? "취소 마감" : cancelling ? "취소 중..." : "신청 취소"}
-              </button>
+                <span className="font-bold text-[#0E0F10]">신청을 취소할까요?</span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={cancelling}
+                    onClick={() => setConfirmingCancel(false)}
+                    className="rounded-[4px] border border-[#DCDAD3] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#5A5D62]"
+                  >
+                    유지
+                  </button>
+                  <button
+                    type="button"
+                    disabled={cancelling}
+                    onClick={() => void handleConfirmCancel()}
+                    className="rounded-[4px] bg-[#E8451E] px-2.5 py-1 text-[11.5px] font-bold text-white disabled:opacity-50"
+                  >
+                    {cancelling ? "취소 중" : "취소 확정"}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between">
+                <Link
+                  href="/my"
+                  className="font-semibold text-[#0E0F10] hover:text-[#E8451E]"
+                >
+                  내 공간 →
+                </Link>
+                {myRegistration.status !== "attended" && (
+                  <button
+                    type="button"
+                    disabled={cancelLocked}
+                    onClick={() => setConfirmingCancel(true)}
+                    className="text-[#8E9298] hover:text-[#E8451E] disabled:opacity-40"
+                  >
+                    {cancelLocked ? "취소 마감" : "신청 취소"}
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </div>
       );
     }
 
-    // 2. NOT AUTHENTICATED — KAKAO 1-SECOND LOGIN PRIMARY CTA
+    // 2. NOT AUTHENTICATED — RADICAL COPY ECONOMY
     if (!isAuthenticated) {
       return (
         <div data-testid="guest-kakao-rsvp-box" className="space-y-4">
           <div className="flex items-baseline justify-between">
-            <div>
-              <p className="font-grotesk text-[22px] font-bold tabular-nums tracking-[-0.03em] text-[#0E0F10]">
-                {formatPriceLabel(session.pricingType, session.priceKrw)}
-              </p>
-              <p className="mt-0.5 text-[12px] text-[#5A5D62]">
-                {formatPriceSubtext(session.pricingType)}
-              </p>
-            </div>
+            <p className="font-grotesk text-[22px] font-bold tabular-nums tracking-[-0.03em] text-[#0E0F10]">
+              {formatPriceLabel(session.pricingType, session.priceKrw)}
+            </p>
             <span className="font-mono text-[12px] font-semibold tabular-nums text-[#5A5D62]">
               {counts.spotsLeft > 0 ? (
                 <span className={counts.spotsLeft <= 4 ? "text-[#E8451E] font-bold" : ""}>
@@ -491,18 +497,12 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
             카카오로 1초 참여하기
           </button>
 
-          <p className="text-center text-[11.5px] leading-relaxed text-[#8E9298] break-keep">
-            로그인 직후 바로 신청 화면이 열리며, 확정·리마인더·현장 공지를 카카오톡으로 받아볼 수 있습니다.
-          </p>
-
           <button
             type="button"
-            onClick={() =>
-              openAuthModal("로그인 후 1탭으로 세션 신청을 완료하세요.", returnPathWithRsvp)
-            }
-            className="w-full text-center text-[12px] font-semibold text-[#5A5D62] underline underline-offset-4 hover:text-[#0E0F10]"
+            onClick={() => openAuthModal("", returnPathWithRsvp)}
+            className="w-full text-center text-[12px] font-medium text-[#8E9298] hover:text-[#0E0F10]"
           >
-            이메일 · Google로 계속하기
+            이메일 · Google
           </button>
         </div>
       );
@@ -516,24 +516,18 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
         className="space-y-4"
       >
         <div className="flex items-baseline justify-between">
-          <div>
-            <p className="font-grotesk text-[22px] font-bold tabular-nums tracking-[-0.03em] text-[#0E0F10]">
-              {formatPriceLabel(session.pricingType, session.priceKrw)}
-            </p>
-            <p className="mt-0.5 text-[12px] text-[#5A5D62]">
-              {formatPriceSubtext(session.pricingType)}
-            </p>
-          </div>
+          <p className="font-grotesk text-[22px] font-bold tabular-nums tracking-[-0.03em] text-[#0E0F10]">
+            {formatPriceLabel(session.pricingType, session.priceKrw)}
+          </p>
           <span className="font-mono text-[12px] font-semibold tabular-nums text-[#5A5D62]">
             {counts.spotsLeft > 0 ? `잔여 ${counts.spotsLeft}자리` : "대기 접수"}
           </span>
         </div>
 
-        {/* Paid / Deposit 0% Direct Transfer Block */}
         {isPaidOrDeposit && (
           <div className="space-y-2.5 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-3.5">
-            <p className="font-mono text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#0E0F10]">
-              호스트 직접 정산 · 추가 수수료 0원
+            <p className="text-[11.5px] font-bold text-[#0E0F10]">
+              직접 송금 · 수수료 0원
             </p>
             {session.bankAccountNotice && (
               <button
@@ -544,7 +538,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                 <span className="truncate">{session.bankAccountNotice}</span>
                 <span className="inline-flex shrink-0 items-center gap-1 text-[#E8451E]">
                   <Copy className="h-3.5 w-3.5" />
-                  계좌 복사
+                  복사
                 </span>
               </button>
             )}
@@ -559,48 +553,29 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             )}
-            <div>
-              <label
-                htmlFor="rsvp-depositor"
-                className="mb-1 block text-[11.5px] font-bold text-[#0E0F10]"
-              >
-                입금자명 *
-              </label>
-              <input
-                id="rsvp-depositor"
-                type="text"
-                required
-                value={depositorName}
-                onChange={(e) => setDepositorOverride(e.target.value)}
-                placeholder="송금 시 표시될 이름"
-                className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-[13px] text-[#0E0F10] focus:border-[#0E0F10] focus:outline-none"
-              />
-            </div>
+            <input
+              id="rsvp-depositor"
+              aria-label="입금자명"
+              type="text"
+              required
+              value={depositorName}
+              onChange={(e) => setDepositorOverride(e.target.value)}
+              placeholder="입금자명 *"
+              className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-[13px] text-[#0E0F10] focus:border-[#0E0F10] focus:outline-none"
+            />
           </div>
         )}
 
-        {/* Phone (auto-filled from Kakao Biz App) */}
-        <div>
-          <label
-            htmlFor="rsvp-phone"
-            className="mb-1 block text-[12px] font-bold text-[#0E0F10]"
-          >
-            연락처{" "}
-            <span className="font-normal text-[#8E9298]">
-              (카카오 알림톡 · 비상연락용)
-            </span>
-          </label>
-          <input
-            id="rsvp-phone"
-            type="tel"
-            value={phone}
-            onChange={(e) => setPhoneOverride(e.target.value)}
-            placeholder="010-1234-5678"
-            className="w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[13px] tabular-nums text-[#0E0F10] focus:border-[#0E0F10] focus:bg-white focus:outline-none"
-          />
-        </div>
+        <input
+          id="rsvp-phone"
+          aria-label="연락처"
+          type="tel"
+          value={phone}
+          onChange={(e) => setPhoneOverride(e.target.value)}
+          placeholder="연락처 (010-1234-5678)"
+          className="w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[13px] tabular-nums text-[#0E0F10] focus:border-[#0E0F10] focus:bg-white focus:outline-none"
+        />
 
-        {/* Optional Host Custom Question */}
         {session.customQuestionLabel && (
           <div>
             <label
@@ -615,30 +590,29 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
               required
               value={customAnswer}
               onChange={(e) => setCustomAnswer(e.target.value)}
-              placeholder="답변을 입력해 주세요"
+              placeholder="답변 입력"
               className="w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[13px] text-[#0E0F10] focus:border-[#0E0F10] focus:bg-white focus:outline-none"
             />
           </div>
         )}
 
-        {/* Optional Safety Waiver (Only when requireWaiver !== false) */}
         {requireWaiver && (
           <div className="space-y-1.5">
-            <label className="flex cursor-pointer items-start gap-2 text-[12px] text-[#0E0F10]">
+            <label className="flex cursor-pointer items-center gap-2 text-[12px] text-[#0E0F10]">
               <input
                 type="checkbox"
                 checked={waiverChecked}
                 onChange={(e) => setWaiverChecked(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded-[3px] accent-[#0E0F10]"
+                className="h-4 w-4 rounded-[3px] accent-[#0E0F10]"
               />
               <span>
-                안전 면책 및 참여 동의서에 동의합니다{" "}
+                안전 면책 동의{" "}
                 <button
                   type="button"
                   onClick={() => setWaiverOpen((v) => !v)}
                   className="font-semibold text-[#5A5D62] underline"
                 >
-                  {waiverOpen ? "접기" : "전문 보기"}
+                  {waiverOpen ? "접기" : "보기"}
                 </button>
               </span>
             </label>
@@ -658,40 +632,35 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
         >
           {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
           {counts.spotsLeft <= 0
-            ? "대기자로 등록하기"
+            ? "대기 등록"
             : isPaidOrDeposit
-              ? "송금 안내 확인 · 참여 신청하기"
+              ? "참여 신청"
               : session.approvalRequired
-                ? "참여 승인 요청하기"
-                : "지금 참여 확정하기"}
+                ? "승인 요청"
+                : "참여 확정"}
         </button>
       </form>
     );
   };
 
   return (
-    <div className="mx-auto max-w-[1040px] px-4 py-6 pb-28 sm:px-6 sm:py-10 sm:pb-16">
-      {/* Staff Quick Banner if Host/Co-host */}
+    <div className="mx-auto max-w-[1040px] px-4 py-6 pb-32 sm:px-6 sm:py-10 sm:pb-24 lg:pb-16">
       {isStaff && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[#0E0F10] bg-[#F5F4F0] px-4 py-2.5 text-[12.5px]">
-          <span className="font-semibold text-[#0E0F10]">
-            이 세션의 호스트 · 운영진입니다.
-          </span>
+        <div className="mb-5 flex items-center justify-between gap-2 rounded-[6px] border border-[#0E0F10] bg-[#F5F4F0] px-4 py-2.5 text-[12.5px]">
+          <span className="font-bold text-[#0E0F10]">호스트 · 운영진</span>
           <Link
             href={`/manage/${session.id}`}
             className="inline-flex items-center gap-1 font-bold text-[#E8451E] hover:underline"
           >
-            호스트 운영 룸 열기
+            운영 룸
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       )}
 
-      {/* Main 2-Column Editorial Layout */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
-        {/* LEFT: PURE EDITORIAL INVITE BODY */}
+        {/* LEFT: EDITORIAL BODY */}
         <article className="space-y-8 lg:col-span-7">
-          {/* Strictly 4:3 Sticker-Free Cover */}
           <div className="aspect-[4/3] w-full overflow-hidden rounded-[8px] border border-[#E6E5E0] bg-[#F5F4F0]">
             <img
               src={session.posterUrl || "/posters/run-club.jpg"}
@@ -700,11 +669,10 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
             />
           </div>
 
-          {/* Title & Core Metadata */}
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11.5px] font-semibold text-[#5A5D62]">
+            <div className="flex items-center justify-between gap-2 font-mono text-[11.5px] font-semibold text-[#5A5D62]">
               <span>
-                {sport.tag} · {sport.shortLabel}
+                {sport.shortLabel}
                 {session.region ? ` · ${session.region}` : ""}
               </span>
               <button
@@ -727,7 +695,6 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
               </p>
             )}
 
-            {/* Schedule & Venue Lines */}
             <div className="space-y-2.5 border-y border-[#E6E5E0] py-4 text-[14px]">
               <div className="flex items-start gap-3">
                 <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-[#8E9298]" />
@@ -736,9 +703,9 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                     {formatSessionDateLong(effectiveStart)}
                   </p>
                   <p className="text-[12.5px] text-[#5A5D62]">
-                    예상 소요 {formatDurationKo(session.durationMin)}
-                    {session.approvalRequired ? " · 호스트 승인제" : ""}
-                    {!requireWaiver ? " · 면책 생략" : ""}
+                    {formatDurationKo(session.durationMin)}
+                    {session.approvalRequired ? " · 승인제" : ""}
+                    {session.visibility === "members_only" ? " · 정회원 전용" : ""}
                   </p>
                 </div>
               </div>
@@ -755,7 +722,6 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
             </div>
           </div>
 
-          {/* Host Row */}
           {host && (
             <div className="flex items-center justify-between gap-3">
               <Link
@@ -770,7 +736,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                     {host.name}
                   </p>
                   <p className="truncate font-mono text-[11.5px] text-[#8E9298]">
-                    /@{host.handle} · 구독자 {host.followerCount}
+                    /@{host.handle} · 구독 {host.followerCount}
                   </p>
                 </div>
               </Link>
@@ -784,28 +750,25 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                     : "border-[#DCDAD3] bg-white text-[#0E0F10] hover:border-[#0E0F10]"
                 }`}
               >
-                {isFollowingHost ? "구독 중" : "구독하기"}
+                {isFollowingHost ? "구독 중" : "구독"}
               </button>
             </div>
           )}
 
-          {/* Host Live Announcement (Only if present) */}
           {session.hostAnnouncement && (
             <div className="rounded-[6px] border-l-2 border-l-[#E8451E] bg-[#F5F4F0] px-4 py-3 text-[13px] leading-relaxed text-[#0E0F10] break-keep">
-              <p className="font-mono text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#E8451E]">
-                HOST NOTICE
-              </p>
+              <p className="text-[11.5px] font-bold text-[#E8451E]">호스트 공지</p>
               <p className="mt-1 whitespace-pre-line">{session.hostAnnouncement}</p>
             </div>
           )}
 
-          {/* Social Proof: Who's Going (Strictly PII-free via RPC) */}
+          {/* 함께하는 사람 */}
           <div className="space-y-3 border-t border-[#E6E5E0] pt-6">
             <div className="flex items-center justify-between">
               <h2 className="inline-flex items-center gap-1.5 font-display text-[17px] font-extrabold text-[#0E0F10]">
                 <Users className="h-4 w-4 text-[#5A5D62]" />
                 함께하는 사람{" "}
-                <span className="font-grotesk text-[15px] font-semibold tabular-nums text-[#8E9298]">
+                <span className="font-grotesk text-[14.5px] font-semibold tabular-nums text-[#8E9298]">
                   {counts.confirmed}/{session.capacity}
                 </span>
               </h2>
@@ -815,15 +778,13 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                   onClick={() => setShowAllAttendees((v) => !v)}
                   className="text-[12px] font-semibold text-[#5A5D62] hover:text-[#0E0F10]"
                 >
-                  {showAllAttendees ? "접기" : "모두 보기"}
+                  {showAllAttendees ? "접기" : "전체"}
                 </button>
               )}
             </div>
 
             {attendees.length === 0 ? (
-              <p className="text-[13px] text-[#5A5D62]">
-                첫 번째 참여 멤버로 합류해 보세요.
-              </p>
+              <p className="text-[13px] text-[#8E9298]">첫 참여자가 되어보세요.</p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {(showAllAttendees ? attendees : attendees.slice(0, 8)).map(
@@ -832,9 +793,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                       key={`${att.displayName}-${idx}`}
                       className="inline-flex items-center gap-2 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] px-2.5 py-1.5 text-[12px]"
                     >
-                      <span
-                        className="inline-flex h-5 w-5 items-center justify-center rounded-[4px] bg-[#0E0F10] font-grotesk text-[9.5px] font-bold text-white"
-                      >
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-[4px] bg-[#0E0F10] font-grotesk text-[9.5px] font-bold text-white">
                         {att.avatarInitials}
                       </span>
                       <span className="font-semibold text-[#0E0F10]">
@@ -852,41 +811,29 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
             )}
           </div>
 
-          {/* Editorial Description (Only if host wrote one) */}
           {session.description && (
-            <div className="space-y-2.5 border-t border-[#E6E5E0] pt-6">
-              <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#5A5D62]">
-                ABOUT THIS SESSION
-              </p>
+            <div className="space-y-2 border-t border-[#E6E5E0] pt-6">
+              <h2 className="font-display text-[17px] font-extrabold text-[#0E0F10]">소개</h2>
               <div className="whitespace-pre-line text-[14.5px] leading-[1.75] text-[#0E0F10] break-keep">
                 {session.description}
               </div>
             </div>
           )}
 
-          {/* Refund Policy (Only if host wrote one) */}
           {session.refundPolicy && (
             <div className="space-y-1.5 border-t border-[#E6E5E0] pt-6">
-              <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#5A5D62]">
-                REFUND &amp; CANCELLATION
-              </p>
+              <h2 className="font-display text-[17px] font-extrabold text-[#0E0F10]">
+                환불 안내
+              </h2>
               <p className="text-[13.5px] leading-relaxed text-[#5A5D62] break-keep">
                 {session.refundPolicy}
               </p>
             </div>
           )}
 
-          {/* Location Map + 1-Tap KakaoMap / NaverMap Navigation */}
           <div className="space-y-3 border-t border-[#E6E5E0] pt-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#5A5D62]">
-                  LOCATION
-                </p>
-                <p className="mt-0.5 text-[15px] font-bold text-[#0E0F10]">
-                  {session.locationName}
-                </p>
-              </div>
+              <h2 className="font-display text-[17px] font-extrabold text-[#0E0F10]">장소</h2>
               <div className="flex items-center gap-1.5">
                 <a
                   href={buildKakaoMapUrl(session.locationName, session.region)}
@@ -912,7 +859,6 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
             <MiniPinMap lat={coords.lat} lng={coords.lng} label={session.locationName} />
           </div>
 
-          {/* Shared Photo Album Section */}
           <div className="border-t border-[#E6E5E0] pt-6">
             <SessionPhotoAlbum
               sessionId={session.id}
@@ -922,27 +868,18 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
             />
           </div>
 
-          {/* Restrained Bottom Viral Conversion Banner */}
-          <div className="flex flex-col items-start justify-between gap-3 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-5 sm:flex-row sm:items-center">
-            <div>
-              <p className="font-display text-[15px] font-extrabold text-[#0E0F10] break-keep">
-                내 웰니스 세션도 30초 만에 무료로 열어보세요
-              </p>
-              <p className="mt-0.5 text-[12px] text-[#5A5D62]">
-                결제 수수료 0% · 카카오 알림톡 · 9:16 인스타 포스터 · 공유 포토 앨범
-              </p>
-            </div>
+          {/* Single 1-Line Restrained Viral Hook */}
+          <div className="border-t border-[#E6E5E0] pt-5">
             <Link
               href="/new"
-              className="inline-flex h-9 shrink-0 items-center gap-1 rounded-[6px] bg-[#0E0F10] px-4 text-[12.5px] font-bold text-white transition-colors hover:bg-[#E8451E]"
+              className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#5A5D62] transition-colors hover:text-[#E8451E]"
             >
-              세션 열기
-              <ArrowRight className="h-3.5 w-3.5" />
+              내 웰니스 세션도 30초 만에 열기 →
             </Link>
           </div>
         </article>
 
-        {/* RIGHT: DESKTOP STICKY RSVP CARD */}
+        {/* RIGHT: DESKTOP STICKY RSVP */}
         <aside className="hidden lg:block lg:col-span-5">
           <div className="sticky top-20 rounded-[8px] border border-[#0E0F10] bg-white p-6">
             {renderRsvpBody()}
@@ -950,9 +887,12 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
         </aside>
       </div>
 
-      {/* MOBILE FIXED 1-LINE ACTION BAR (ABOVE APP BOTTOM NAV OR CLEAN STANDALONE) */}
-      <div className="fixed inset-x-0 bottom-[53px] z-30 border-t border-[#0E0F10] bg-white px-4 py-2.5 lg:hidden">
-        <div className="flex items-center justify-between gap-3">
+      {/* MOBILE / TABLET FIXED 1-LINE ACTION BAR (Safe-Area + Tablet bottom-0 fixed!) */}
+      <div
+        data-testid="invite-mobile-bar"
+        className="fixed inset-x-0 bottom-[calc(53px+env(safe-area-inset-bottom))] sm:bottom-0 z-30 border-t border-[#0E0F10] bg-white px-4 py-2.5 sm:pb-[calc(0.625rem+env(safe-area-inset-bottom))] lg:hidden"
+      >
+        <div className="mx-auto flex max-w-[1040px] items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="font-grotesk text-[15px] font-bold tabular-nums text-[#0E0F10]">
               {formatPriceLabel(session.pricingType, session.priceKrw)}
@@ -961,8 +901,8 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
               {myRegistration && statusInfo
                 ? statusInfo.label
                 : counts.spotsLeft > 0
-                  ? `잔여 ${counts.spotsLeft}자리 · 수수료 0원`
-                  : "정원 마감 · 대기 접수"}
+                  ? `잔여 ${counts.spotsLeft}자리`
+                  : "대기 접수"}
             </p>
           </div>
 
@@ -973,7 +913,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
               className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-4 text-[13px] font-bold text-white"
             >
               <Ticket className="h-3.5 w-3.5" />
-              내 신청 · 패스
+              내 패스
             </button>
           ) : !isAuthenticated ? (
             <button
@@ -989,13 +929,13 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
               onClick={openMobileSheet}
               className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-5 text-[13px] font-bold text-white"
             >
-              참여 신청하기
+              참여 신청
             </button>
           )}
         </div>
       </div>
 
-      {/* MOBILE RSVP BOTTOM SHEET */}
+      {/* MOBILE RSVP SHEET */}
       {mobileSheetOpen && (
         <div
           role="dialog"
@@ -1026,7 +966,6 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
         </div>
       )}
 
-      {/* CHECKIN PASS MODAL */}
       {passOpen && myRegistration && (
         <CheckinPassModal
           session={session}

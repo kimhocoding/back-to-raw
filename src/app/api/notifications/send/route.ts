@@ -584,7 +584,21 @@ export async function POST(request: Request) {
         if (staffErr) {
           console.error("[notifications/send] is_session_staff error:", staffErr);
         }
-        if (!staffCheck) {
+        let allowedPromotionDispatch = false;
+        if (!staffCheck && eventType === "status_approved") {
+          const since2m = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+          const { data: recentCancel } = await supabase
+            .from("registrations")
+            .select("id")
+            .eq("session_id", sess.id)
+            .eq("user_id", user.id)
+            .eq("status", "cancelled")
+            .gte("updated_at", since2m)
+            .limit(1)
+            .maybeSingle();
+          allowedPromotionDispatch = Boolean(recentCancel);
+        }
+        if (!staffCheck && !allowedPromotionDispatch) {
           return NextResponse.json(
             { ok: false, message: "알림 발송 권한이 없습니다." },
             { status: 403 }

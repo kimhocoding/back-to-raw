@@ -1932,12 +1932,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const res = data as {
           ok: boolean;
           message?: string;
+          promoted_registration_id?: string | null;
           promoted_name?: string | null;
           promoted_status?: string | null;
         };
         if (!res.ok) {
           showToast(res.message || "취소할 수 없습니다.", "error");
           return;
+        }
+
+        if (res.promoted_registration_id) {
+          void fetch("/api/notifications/send", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              eventType:
+                res.promoted_status === "confirmed"
+                  ? "status_approved"
+                  : "registration_pending",
+              registrationId: res.promoted_registration_id,
+              sessionId: targetReg?.sessionId,
+            }),
+          }).catch(() => {});
         }
 
         // Trigger automatic PG refund if paid via TossPayments
@@ -2024,6 +2040,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
         const res = data as {
           ok: boolean;
+          promoted_registration_id?: string | null;
           promoted_name?: string | null;
           promoted_status?: string | null;
           message?: string;
@@ -2031,6 +2048,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (!res.ok) {
           showToast(res.message || "상태 변경에 실패했습니다.", "error");
           return;
+        }
+
+        if (res.promoted_registration_id) {
+          void fetch("/api/notifications/send", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              eventType:
+                res.promoted_status === "confirmed"
+                  ? "status_approved"
+                  : "registration_pending",
+              registrationId: res.promoted_registration_id,
+              sessionId: targetReg?.sessionId,
+            }),
+          }).catch(() => {});
         }
 
         // Auto-refund PG payment on host cancellation OR 100% deposit return on attendance check-in
@@ -2148,10 +2180,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             .insert({
               owner_id: authUserId,
               handle,
-              name: `${currentUser.displayName} CREW`,
-              host_type: input.pillar === "crew" ? "crew" : input.pillar === "class" ? "coach" : "influencer",
-              tagline: "Back to Raw 액티브 커뮤니티 호스트",
-              bio: currentUser.bio || "함께 땀 흘리고 성장하는 세션을 운영합니다.",
+              name: currentUser.displayName,
+              host_type: "influencer",
+              tagline: "Back to Raw 웰니스 호스트",
+              bio: currentUser.bio || "함께 움직이고, 숨 쉬고, 회복하는 웰니스 세션을 운영합니다.",
               avatar_initials: currentUser.avatarInitials,
               accent_color: "#131517",
               cover_url: input.posterUrl,
@@ -2295,7 +2327,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             "error"
           );
         } else {
-          showToast("새 코스가 실서버에 즉시 오픈되었습니다!", "volt");
+          showToast("세션이 발행되었습니다.", "volt");
         }
         return mapSessionRow(
           sessRow,
