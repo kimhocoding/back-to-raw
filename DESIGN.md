@@ -1,74 +1,76 @@
-# DESIGN.md — Back to Raw Design System
+# DESIGN.md — Back to Raw Design System (v2.1)
 
-**Visual World:** Swiss Track Editorial — *Raw Asphalt, Limestone Paper, International Track Signal*  
-**Reference Benchmarks:** On Running · Tracksmith · 29CM Editorial Select Shop  
-**Principle:** *"Refinement preserves; redesign replaces."* Zero AI-template chrome, zero pill addiction, zero decorative blur or gradient fog. Every pixel encodes real athletic information through typography, photography, 1px Swiss hairlines, and one restrained signal accent.
+**Visual World:** `Obsidian & Daylight` — *Minimal Modern Luxury, Architectural Contrast, Radical Copy Economy*  
+**Reference Benchmarks:** On Running · Apple · Luma  
+**Principle:** *"Contrast creates presence; restraint creates clarity."* Anchor hero, ticket headers, host hub banners, and command mastheads in deep Obsidian Black (`#0B0C0B`) with full-bleed high-contrast photography and dark glass; open browsing, creating, and managing onto warm Daylight Canvas (`#FAF9F7`) with elevated Pure Surface (`#FFFFFF`) cards.
 
 ---
 
-## 1. Color Tokens
+## 1. Color & Material Tokens
 
-| Token | Hex | Role |
+| Token | Value | Role |
 |---|---|---|
-| `--bg-canvas` | `#FFFFFF` | Pure Gallery White — primary canvas across all pages |
-| `--bg-stone` | `#F5F4F0` | Matte Raw Limestone — secondary surfaces, search inputs, hover washes, footers |
-| `--ink-primary` | `#0E0F10` | Raw Asphalt Black — display headlines, titles, prices, primary CTAs, active tabs |
-| `--ink-secondary` | `#5A5D62` | Slate Stone — venues, specs, body copy (WCAG AA ≥ 4.5:1) |
-| `--ink-muted` | `#8E9298` | Mist Gray — secondary metadata, host names, dates |
-| `--signal` | `#E8451E` | Track Signal Red-Orange — **single restrained accent**: wordmark 5px square, Today date dot, active map beacon, urgent seats (≤4), CTA hover |
-| `--border-hairline` | `#E6E5E0` | 1px Swiss structural hairline dividers & card outlines |
-| `--border-control` | `#DCDAD3` | Crisp 1px control outline for buttons, segmented bars, and map frame |
-| `--border-strong` | `#0E0F10` | Masthead baseline rule, active tab underline, focus ring |
+| `--bg-canvas` | `#FAF9F7` | Warm Daylight Canvas — primary canvas across all pages |
+| `--bg-surface` | `#FFFFFF` | Pure Surface — elevated cards, inputs on stone, timeline rows |
+| `--bg-stone` | `#F1EFEA` | Warm Stone — secondary surfaces, subtle fills, footer, chips |
+| `--bg-obsidian` | `#0B0C0B` | Obsidian Anchor — full-bleed hero, manage masthead, host hub banner, ticket card header, mobile dark RSVP bar |
+| `--bg-obsidian-elevated` | `#161716` | Elevated dark surfaces inside Obsidian bands |
+| `--border-dark` | `rgba(255, 255, 255, 0.12)` | Crisp 1px divider & control borders inside Obsidian bands |
+| `--ink-primary` | `#0E0F10` | Primary ink — headlines, titles, prices, active states |
+| `--ink-secondary` | `#5A5D62` | Secondary ink — venues, specs, metadata (WCAG AA ≥ 4.5:1) |
+| `--ink-muted` | `#8E9298` | Muted ink — dates, secondary counts, placeholders |
+| `--border-hairline` | `#E6E3DC` | 1px daylight hairline dividers & card borders |
+| `--border-control` | `#D8D4CA` | 1px control outline for buttons, segmented bars, inputs |
+| `--border-strong` | `#0E0F10` | Active underline, focus ring, strong emphasis |
+| `--signal` | `#E8451E` | Single Signal Accent — wordmark 5px square, Today dot, urgent seats (≤4), CTA hover |
+
+Dark Glass material inside Obsidian anchors: `bg-white/10 backdrop-blur-md border border-white/20`.
 
 ---
 
-## 2. Typography
+## 2. Typography & Radical Copy Economy
 
-- **Display / Headings / Prices:** `Bricolage Grotesque` + `SUIT Variable` (`font-display`, bold/extrabold, tracking `-0.025em` to `-0.04em`, `[text-wrap:balance]`, `break-keep`).
-- **Kinetic Numerals & Times:** `Space Grotesk` (`font-grotesk`, `tabular-nums` mandatory on all dates, times, prices, counts, distances, and attendance metrics).
-- **Technical Specs & Coordinates:** `font-mono` (`tabular-nums`, used strictly for measured athletic data like `12KM · +820M`, `INDOOR · 90MIN`, `12.18 FRI`, `/@handle`).
+- **Display / Headings / Prices:** `Bricolage Grotesque` + `SUIT Variable` (`font-display`, bold/extrabold, tracking `-0.03em` to `-0.04em`, `[text-wrap:balance]`, `break-keep`).
+- **Kinetic Numerals & Times:** `Space Grotesk` (`font-grotesk`, `tabular-nums` mandatory on dates, times, prices, seat counts, attendance metrics).
+- **Technical Specs & Handles:** `font-mono` (`tabular-nums`, used strictly for measured data like `12.26`, `07:00`, `/@handle`).
 - **Body / Korean Copy:** `SUIT Variable` (`word-break: keep-all`).
+- **Radical Copy Economy:** Show through photography, contrast, typography, and numbers rather than prose. No redundant English eyebrows above Korean titles, no multi-line subtitle paragraphs, no helper paragraphs below inputs. Max 1 concise line (~20–25 Korean characters) for supporting copy.
 
 ---
 
 ## 3. Geometry & Elevation
 
-- **No Pill Addiction:** Buttons, inputs, segmented controls, and filter tags use **`rounded-[6px]`**; compact badges and map tooltips use **`rounded-[4px]`**.
-- **Media & Containers:** `4:3` athletic photography, map frame, and editorial cards use **`rounded-[6px]`** to **`rounded-[8px]`**.
-- **Flat Architectural Elevation:** Communicate hierarchy with **`1px solid #E6E5E0`** hairlines and surface contrast (`#FFFFFF` vs `#F5F4F0`), never heavy blurry cloud shadows (`shadow-[0_14px_38px...]`) or nested card-in-card boxes.
-- **Photography Rule:** All session photography is strictly **`4:3`** (host banners `3:1` / `16:9`) and **100% sticker-free** — never overlay dark glass pills or badges onto session photos.
+- **Containers, Cards, Hero Media & Ticket Cards:** `rounded-[10px]` to `rounded-[12px]`
+- **Buttons, Inputs & Segmented Controls:** `rounded-[8px]`
+- **Compact Status Tags & Micro Chips:** `rounded-[5px]` (avoid blanket `rounded-full` pills)
+- **Architectural Elevation:** Communicate depth through Warm Daylight (`#FAF9F7`) vs Pure Surface (`#FFFFFF`) vs Obsidian (`#0B0C0B`) contrast and crisp `1px solid #E6E3DC` borders — never blurry cloud shadows or nested box-in-box clutter.
+- **Photography Rule:** All `4:3` session thumbnails are **100% sticker-free** — never paste pills or badges on top of session card photos.
 
 ---
 
 ## 4. Map Language (OpenFreeMap Positron)
 
-- **Vector Style:** `https://tiles.openfreemap.org/styles/positron` (clean monochrome architectural map with subtle `contrast(1.02) sepia(0.05)` tone).
-- **Progressive Rendering:** Never cover the map with an opaque loading veil; tiles and pins stream directly over `#F2F1EC`.
-- **Beacon Pins:**
-  - Default: `12px × 12px` `#0E0F10` dot + `2px` white ring.
-  - Active / Hover: `#E8451E` signal dot + subtle `#E8451E` pulse ring + crisp `rounded-[4px]` `#0E0F10` tooltip with leading `#E8451E` dot.
-- **Controls:** Unified top-left segmented hub bar (`rounded-[6px] border border-[#DCDAD3] bg-white/95 p-0.5`), matching `rounded-[6px]` zoom / expand / GPS controls, and collapsed `(i)` attribution.
+- **Vector Style:** `https://tiles.openfreemap.org/styles/positron` with subtle warm architectural filter.
+- **Beacon Pins:** `#0E0F10` dot + `2px` white ring; active/hover `#E8451E` signal dot + crisp tooltip.
 
 ---
 
 ## 5. Anti-AI Ban List (Strictly Prohibited)
 
-- ❌ Top radial gradient ambient fog (`.luma-page-bg` gradients)
+- ❌ Top radial gradient ambient fog (`.luma-page-bg`)
 - ❌ Pulsing green-dot live status pills above headlines
 - ❌ Highlighter marker spans (`.volt-highlight`) or multi-color gradient text
 - ❌ Neon lime (`#C8FF00`, `#D8FF33`) badges, pills, or buttons
-- ❌ Circular neon `✦` icon badges next to the brand wordmark
-- ❌ Dark glass spec stickers pasted on top of session photography
-- ❌ Floating rounded-full mobile dock pills (use a solid full-width flat bottom bar)
+- ❌ Dark glass spec stickers pasted on top of 4:3 session card thumbnails
+- ❌ Floating rounded-full mobile dock pills (use solid full-width flat 4-tab bar)
 - ❌ Blanket `rounded-full` pill styling on buttons, prices, and filter chips
-- ❌ `transition: all` or `outline-none` without `focus-visible` replacement
+- ❌ `transition-all` or `outline-none` without `focus-visible` replacement
 
 ---
 
 ## 6. Interaction & Accessibility Floor
 
-- `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]` on all interactive controls.
-- Explicit transition properties (`transition-colors`, `transition-transform`) with `cubic-bezier(0.22, 1, 0.36, 1)`.
+- `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]` (or `ring-white` on Obsidian surfaces).
+- Explicit transition properties (`transition-colors`, `transition-transform`, `transition-opacity`) with `cubic-bezier(0.22, 1, 0.36, 1)`.
 - Respect `@media (prefers-reduced-motion: reduce)`.
-- Minimum `40px` touch target height on mobile navigation and filter tabs; `env(safe-area-inset-bottom)` on fixed bottom bars.
-- Selection themed in Raw Asphalt (`#0E0F10` bg, `#FFFFFF` ink); `touch-action: manipulation` on controls.
+- Minimum `40px` touch target height on mobile controls; `env(safe-area-inset-bottom)` on fixed bottom bars.

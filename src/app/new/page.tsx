@@ -27,12 +27,7 @@ import {
   WELLNESS_SPECTRUMS,
   WellnessSpectrum,
 } from "@/lib/types";
-import {
-  formatDurationKo,
-  formatPriceLabel,
-  formatSessionDate,
-  isValidHttpsUrl,
-} from "@/lib/format";
+import { isValidHttpsUrl } from "@/lib/format";
 import { HOST_PIN_PRESETS } from "@/lib/geo";
 import { DurationSplitInput } from "@/components/DurationSplitInput";
 import { MiniPinMap } from "@/components/MiniPinMap";
@@ -76,7 +71,7 @@ function getNextWeekDateTime(iso: string): { date: string; time: string } {
 }
 
 const inputCls =
-  "w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3.5 py-2.5 text-[13.5px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]";
+  "w-full rounded-[8px] border border-[#D8D4CA] bg-[#FAF9F7] px-3.5 py-2.5 text-[13.5px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]";
 
 function NewSessionBuilderInner({
   editTarget,
@@ -334,48 +329,67 @@ function NewSessionBuilderInner({
   };
 
   return (
-    <div className="mx-auto max-w-[1160px] px-4 py-7 sm:px-6 sm:py-10">
-      {/* Minimal Header */}
-      <div className="mb-6 border-b border-[#0E0F10] pb-4">
+    <div className="mx-auto max-w-[960px] px-4 py-8 sm:px-6 sm:py-12">
+      {/* Slim Top Breadcrumb */}
+      <div className="mb-6 flex items-center justify-between">
         <Link
           href={isEditMode && editTarget ? `/manage/${editTarget.id}` : "/"}
-          className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#5A5D62] hover:text-[#0E0F10]"
+          className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#5A5D62] transition-colors hover:text-[#0E0F10]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          {isEditMode ? "운영 룸" : "홈"}
+          {isEditMode ? "운영 룸" : duplicateId ? "복제" : "홈"}
         </Link>
-        <h1 className="mt-1.5 font-display text-[24px] font-extrabold tracking-[-0.035em] text-[#0E0F10] sm:text-[28px]">
-          {isEditMode ? "세션 수정" : duplicateId ? "세션 복제" : "새 세션 만들기"}
-        </h1>
+        {(isEditMode || duplicateId) && (
+          <span className="rounded-[5px] bg-[#F1EFEA] px-2.5 py-1 text-[11.5px] font-bold text-[#0E0F10]">
+            {isEditMode ? "세션 수정" : "세션 복제"}
+          </span>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <form
-          onSubmit={handleSubmit}
-          data-testid="new-session-form"
-          className="space-y-6 lg:col-span-7"
-        >
-          {/* Mobile Compact Cover Row */}
-          <div className="flex items-center justify-between gap-3 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-2.5 lg:hidden">
-            <div className="flex items-center gap-3 min-w-0">
-              <img
-                src={posterUrl}
-                alt="커버 사진"
-                className="h-12 w-16 shrink-0 rounded-[4px] object-cover"
-              />
-              <span className="text-[13px] font-bold text-[#0E0F10]">커버 사진</span>
-            </div>
+      {/* UNIFIED 1-CANVAS LUMA-STYLE BUILDER */}
+      <form
+        onSubmit={handleSubmit}
+        data-testid="new-session-form"
+        className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10"
+      >
+        {/* LEFT: STICKY COVER CANVAS */}
+        <div className="space-y-3 lg:col-span-5 lg:sticky lg:top-20 lg:self-start">
+          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[12px] border border-[#E6E3DC] bg-[#F1EFEA] sm:aspect-[4/3]">
+            <img
+              src={posterUrl}
+              alt="세션 커버"
+              onClick={() => setCoverPickerOpen((v) => !v)}
+              className="h-full w-full cursor-pointer object-cover"
+            />
             <button
               type="button"
+              data-testid="builder-cover-toggle"
               onClick={() => setCoverPickerOpen((v) => !v)}
-              className="shrink-0 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0E0F10]"
+              className="absolute bottom-3 right-3 inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-white/20 bg-[#0B0C0B]/70 px-3 text-[12px] font-semibold text-white backdrop-blur-md transition-colors hover:bg-[#0B0C0B]"
             >
-              변경
+              <ImageIcon className="h-3.5 w-3.5" />
+              커버 변경
             </button>
           </div>
 
+          {/* Live Mono Status Line Directly Below Cover */}
+          <div className="flex items-center justify-between px-0.5 font-mono text-[11.5px] font-medium text-[#5A5D62]">
+            <span className="truncate">
+              {SPORT_META_CONFIG[sportCategory]?.shortLabel || "웰니스"} ·{" "}
+              {region.trim() || "전국"}
+            </span>
+            <span className="shrink-0 text-[#8E9298]">
+              {membersOnly
+                ? "정회원 전용"
+                : isPublicExplore
+                  ? "공개 캘린더"
+                  : "링크 전용"}
+            </span>
+          </div>
+
+          {/* Inline Cover Picker Drawer */}
           {coverPickerOpen && (
-            <div className="space-y-3 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4">
+            <div className="space-y-3 rounded-[10px] border border-[#E6E3DC] bg-white p-4">
               <div className="flex items-center justify-between">
                 <span className="text-[12.5px] font-bold text-[#0E0F10]">커버 선택</span>
                 <div>
@@ -390,7 +404,7 @@ function NewSessionBuilderInner({
                     type="button"
                     disabled={uploadingCover}
                     onClick={() => coverInputRef.current?.click()}
-                    className="inline-flex items-center gap-1 rounded-[6px] bg-[#0E0F10] px-3 py-1.5 text-[11.5px] font-bold text-white hover:bg-[#E8451E] disabled:opacity-50"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-[#0B0C0B] px-3 text-[11.5px] font-bold text-white transition-colors hover:bg-[#E8451E] disabled:opacity-50"
                   >
                     {uploadingCover ? (
                       <Loader2 className="h-3 w-3 animate-spin" />
@@ -410,13 +424,13 @@ function NewSessionBuilderInner({
                       setPosterUrl(preset.url);
                       setCoverPickerOpen(false);
                     }}
-                    className={`overflow-hidden rounded-[6px] border text-left transition-colors ${
+                    className={`overflow-hidden rounded-[8px] border text-left transition-colors ${
                       posterUrl === preset.url
                         ? "border-[#0E0F10] ring-2 ring-[#0E0F10]"
-                        : "border-[#DCDAD3]"
+                        : "border-[#E6E3DC]"
                     }`}
                   >
-                    <div className="aspect-[4/3] w-full bg-white">
+                    <div className="aspect-[4/3] w-full bg-[#F1EFEA]">
                       <img
                         src={preset.url}
                         alt={preset.label}
@@ -428,89 +442,78 @@ function NewSessionBuilderInner({
               </div>
             </div>
           )}
+        </div>
 
-          {/* 제목 & 카테고리 */}
-          <section className="space-y-4">
-            <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <label
-                  htmlFor="session-title"
-                  className="text-[12.5px] font-bold text-[#0E0F10]"
-                >
-                  제목 *
-                </label>
+        {/* RIGHT: DIRECT EDITORIAL CANVAS */}
+        <div className="space-y-5 lg:col-span-7">
+          {/* Editorial Inline Title Input */}
+          <div>
+            <input
+              id="session-title"
+              aria-label="세션 제목"
+              type="text"
+              required
+              maxLength={80}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="세션 제목"
+              className="w-full border-b border-[#D8D4CA] bg-transparent pb-3 font-display text-[26px] font-extrabold leading-tight tracking-[-0.035em] text-[#0E0F10] placeholder:text-[#8E9298]/70 transition-colors focus:border-[#0E0F10] focus:outline-none sm:text-[32px]"
+            />
+          </div>
+
+          {/* Slim Spectrum + Category Selector */}
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-3 gap-1 rounded-[8px] border border-[#E6E3DC] bg-[#F1EFEA] p-1">
+              {WELLNESS_SPECTRUMS.map((sp) => (
                 <button
+                  key={sp.id}
                   type="button"
-                  onClick={() => setCoverPickerOpen((v) => !v)}
-                  className="hidden lg:inline-flex items-center gap-1 text-[12px] font-semibold text-[#5A5D62] hover:text-[#0E0F10]"
+                  onClick={() => {
+                    setSpectrum(sp.id);
+                    if (!sp.categories.includes(sportCategory)) {
+                      handleSelectCategory(sp.categories[0]);
+                    }
+                  }}
+                  className={`rounded-[6px] py-2 text-[12px] font-bold transition-colors ${
+                    spectrum === sp.id
+                      ? "bg-white text-[#0E0F10] border border-[#D8D4CA]"
+                      : "text-[#5A5D62] hover:text-[#0E0F10]"
+                  }`}
                 >
-                  <ImageIcon className="h-3.5 w-3.5" />
-                  커버 변경
+                  {sp.label}
                 </button>
-              </div>
-              <input
-                id="session-title"
-                type="text"
-                required
-                maxLength={80}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="광안리 선라이즈 7K / 애월 선셋 사운드배스"
-                className={inputCls}
-              />
+              ))}
             </div>
 
-            <div className="space-y-2">
-              <span className="block text-[12.5px] font-bold text-[#0E0F10]">카테고리</span>
-              <div className="grid grid-cols-3 gap-1.5 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-1">
-                {WELLNESS_SPECTRUMS.map((sp) => (
+            <div className="flex flex-wrap gap-1.5">
+              {activeSpectrumObj.categories.map((cat) => {
+                const meta = SPORT_META_CONFIG[cat];
+                const active = sportCategory === cat;
+                return (
                   <button
-                    key={sp.id}
+                    key={cat}
                     type="button"
-                    onClick={() => {
-                      setSpectrum(sp.id);
-                      if (!sp.categories.includes(sportCategory)) {
-                        handleSelectCategory(sp.categories[0]);
-                      }
-                    }}
-                    className={`rounded-[4px] py-2 text-[12px] font-bold transition-colors ${
-                      spectrum === sp.id
-                        ? "bg-white text-[#0E0F10] border border-[#DCDAD3]"
-                        : "text-[#5A5D62] hover:text-[#0E0F10]"
+                    data-testid={`builder-cat-${cat}`}
+                    onClick={() => handleSelectCategory(cat)}
+                    className={`min-h-[36px] rounded-[8px] border px-3 text-[12px] font-semibold transition-colors ${
+                      active
+                        ? "border-[#0B0C0B] bg-[#0B0C0B] text-white"
+                        : "border-[#D8D4CA] bg-white text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
                     }`}
                   >
-                    {sp.label}
+                    {meta.shortLabel}
                   </button>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap gap-1.5">
-                {activeSpectrumObj.categories.map((cat) => {
-                  const meta = SPORT_META_CONFIG[cat];
-                  const active = sportCategory === cat;
-                  return (
-                    <button
-                      key={cat}
-                      type="button"
-                      data-testid={`builder-cat-${cat}`}
-                      onClick={() => handleSelectCategory(cat)}
-                      className={`min-h-[36px] rounded-[6px] border px-3 text-[12px] font-semibold transition-colors ${
-                        active
-                          ? "border-[#0E0F10] bg-[#0E0F10] text-white"
-                          : "border-[#DCDAD3] bg-white text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
-                      }`}
-                    >
-                      {meta.shortLabel}
-                    </button>
-                  );
-                })}
-              </div>
+                );
+              })}
             </div>
-          </section>
+          </div>
 
-          {/* 일시 */}
-          <section className="space-y-3 border-t border-[#E6E5E0] pt-6">
-            <span className="block text-[12.5px] font-bold text-[#0E0F10]">일시 *</span>
+          {/* ARCHITECTURAL ROW CARD 1: 일시 */}
+          <section className="space-y-3 rounded-[10px] border border-[#E6E3DC] bg-white p-4 sm:p-5">
+            <div className="flex items-center gap-2 text-[13px] font-bold text-[#0E0F10]">
+              <Calendar className="h-4 w-4 text-[#5A5D62]" />
+              <span>일시</span>
+            </div>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               <input
                 id="session-date"
@@ -538,9 +541,12 @@ function NewSessionBuilderInner({
             </div>
           </section>
 
-          {/* 장소 */}
-          <section className="space-y-3 border-t border-[#E6E5E0] pt-6">
-            <span className="block text-[12.5px] font-bold text-[#0E0F10]">장소 *</span>
+          {/* ARCHITECTURAL ROW CARD 2: 장소 */}
+          <section className="space-y-3 rounded-[10px] border border-[#E6E3DC] bg-white p-4 sm:p-5">
+            <div className="flex items-center gap-2 text-[13px] font-bold text-[#0E0F10]">
+              <MapPin className="h-4 w-4 text-[#5A5D62]" />
+              <span>장소</span>
+            </div>
 
             <div className="relative">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E9298]" />
@@ -563,14 +569,14 @@ function NewSessionBuilderInner({
               {placeResults.length > 0 && (
                 <div
                   data-testid="place-search-results"
-                  className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-[6px] border border-[#0E0F10] bg-white divide-y divide-[#E6E5E0]"
+                  className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-[8px] border border-[#0E0F10] bg-white divide-y divide-[#E6E3DC]"
                 >
                   {placeResults.map((item, idx) => (
                     <button
                       key={`${item.name}-${idx}`}
                       type="button"
                       onClick={() => handleSelectPlace(item)}
-                      className="flex w-full items-start justify-between gap-2 px-3.5 py-2.5 text-left transition-colors hover:bg-[#F5F4F0]"
+                      className="flex w-full items-start justify-between gap-2 px-3.5 py-2.5 text-left transition-colors hover:bg-[#FAF9F7]"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-[13px] font-bold text-[#0E0F10]">
@@ -580,7 +586,7 @@ function NewSessionBuilderInner({
                           {item.address}
                         </p>
                       </div>
-                      <span className="shrink-0 rounded-[4px] bg-[#F5F4F0] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#0E0F10]">
+                      <span className="shrink-0 rounded-[5px] bg-[#F1EFEA] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#0E0F10]">
                         {item.region}
                       </span>
                     </button>
@@ -603,7 +609,7 @@ function NewSessionBuilderInner({
                       lng: preset.lng,
                     })
                   }
-                  className="rounded-[4px] border border-[#E6E5E0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#5A5D62] transition-colors hover:border-[#0E0F10] hover:text-[#0E0F10]"
+                  className="rounded-[5px] border border-[#E6E3DC] bg-[#FAF9F7] px-2.5 py-1 text-[11px] font-medium text-[#5A5D62] transition-colors hover:border-[#0E0F10] hover:text-[#0E0F10]"
                 >
                   {preset.label}
                 </button>
@@ -637,11 +643,20 @@ function NewSessionBuilderInner({
             )}
           </section>
 
-          {/* 정원 */}
-          <section className="space-y-3 border-t border-[#E6E5E0] pt-6">
-            <span className="block text-[12.5px] font-bold text-[#0E0F10]">정원 *</span>
+          {/* ARCHITECTURAL ROW CARD 3: 정원 · 참가비 */}
+          <section className="space-y-4 rounded-[10px] border border-[#E6E3DC] bg-white p-4 sm:p-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-[13px] font-bold text-[#0E0F10]">
+                <Users className="h-4 w-4 text-[#5A5D62]" />
+                <span>정원 · 참가비</span>
+              </div>
+              <span className="rounded-[5px] bg-[#F1EFEA] px-2 py-0.5 text-[11px] font-semibold text-[#5A5D62]">
+                수수료 0%
+              </span>
+            </div>
+
             <div className="flex flex-wrap items-center gap-4">
-              <div className="w-32">
+              <div className="w-28">
                 <input
                   id="session-capacity"
                   aria-label="정원"
@@ -660,18 +675,10 @@ function NewSessionBuilderInner({
                   type="checkbox"
                   checked={allowWaitlist}
                   onChange={(e) => setAllowWaitlist(e.target.checked)}
-                  className="h-4 w-4 rounded-[3px] accent-[#0E0F10]"
+                  className="h-4 w-4 rounded-[3px] accent-[#0B0C0B]"
                 />
                 대기열 사용
               </label>
-            </div>
-          </section>
-
-          {/* 참가비 */}
-          <section className="space-y-3 border-t border-[#E6E5E0] pt-6">
-            <div className="flex items-center justify-between">
-              <span className="text-[12.5px] font-bold text-[#0E0F10]">참가비</span>
-              <span className="text-[11.5px] font-semibold text-[#5A5D62]">수수료 0%</span>
             </div>
 
             <div className="grid grid-cols-3 gap-2">
@@ -687,10 +694,10 @@ function NewSessionBuilderInner({
                   type="button"
                   data-testid={`builder-pricing-${opt.id}`}
                   onClick={() => setPricingType(opt.id)}
-                  className={`min-h-[40px] rounded-[6px] border px-3 text-[12.5px] font-bold transition-colors ${
+                  className={`min-h-[40px] rounded-[8px] border px-3 text-[12.5px] font-bold transition-colors ${
                     pricingType === opt.id
-                      ? "border-[#0E0F10] bg-[#0E0F10] text-white"
-                      : "border-[#DCDAD3] bg-white text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
+                      ? "border-[#0B0C0B] bg-[#0B0C0B] text-white"
+                      : "border-[#D8D4CA] bg-[#FAF9F7] text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
                   }`}
                 >
                   {opt.label}
@@ -699,7 +706,7 @@ function NewSessionBuilderInner({
             </div>
 
             {(pricingType === "paid" || pricingType === "deposit") && (
-              <div className="space-y-2.5 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0]/60 p-4">
+              <div className="space-y-2.5 border-t border-[#E6E3DC] pt-3.5">
                 <input
                   id="session-price"
                   aria-label="금액"
@@ -710,7 +717,7 @@ function NewSessionBuilderInner({
                   value={priceKrw}
                   onChange={(e) => setPriceKrw(Number(e.target.value))}
                   placeholder="금액 (원)"
-                  className={`${inputCls} bg-white tabular-nums`}
+                  className={`${inputCls} tabular-nums`}
                 />
                 <input
                   id="session-bank"
@@ -719,7 +726,7 @@ function NewSessionBuilderInner({
                   value={bankAccountNotice}
                   onChange={(e) => setBankAccountNotice(e.target.value)}
                   placeholder="계좌번호 (예: 토스뱅크 1000-1234-5678 홍길동)"
-                  className={`${inputCls} bg-white`}
+                  className={inputCls}
                 />
                 <input
                   id="session-payment-link"
@@ -728,19 +735,19 @@ function NewSessionBuilderInner({
                   value={paymentLink}
                   onChange={(e) => setPaymentLink(e.target.value)}
                   placeholder="토스 · 카카오페이 송금 링크 (https://...)"
-                  className={`${inputCls} bg-white`}
+                  className={inputCls}
                 />
               </div>
             )}
           </section>
 
-          {/* 상세 옵션 (접이식) */}
-          <section className="border-t border-[#E6E5E0] pt-6">
+          {/* COLLAPSIBLE OPTIONAL SETTINGS */}
+          <section>
             <button
               type="button"
               data-testid="builder-advanced-toggle"
               onClick={() => setAdvancedOpen((v) => !v)}
-              className="flex w-full items-center justify-between rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-4 py-3 text-left transition-colors hover:border-[#0E0F10]"
+              className="flex w-full items-center justify-between rounded-[10px] border border-[#E6E3DC] bg-white px-4 py-3.5 text-left transition-colors hover:border-[#0E0F10]"
             >
               <span className="text-[13px] font-bold text-[#0E0F10]">
                 상세 옵션 (선택)
@@ -753,53 +760,53 @@ function NewSessionBuilderInner({
             </button>
 
             {advancedOpen && (
-              <div className="mt-3 space-y-4 rounded-[6px] border border-[#E6E5E0] bg-white p-4">
+              <div className="mt-2.5 space-y-4 rounded-[10px] border border-[#E6E3DC] bg-white p-4 sm:p-5">
                 <div className="grid grid-cols-2 gap-2 text-[12.5px]">
-                  <label className="flex cursor-pointer items-center gap-2 rounded-[6px] border border-[#E6E5E0] p-2.5 font-semibold text-[#0E0F10]">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-[8px] border border-[#E6E3DC] bg-[#FAF9F7] p-2.5 font-semibold text-[#0E0F10]">
                     <input
                       type="checkbox"
                       checked={approvalRequired}
                       onChange={(e) => setApprovalRequired(e.target.checked)}
-                      className="h-4 w-4 rounded-[3px] accent-[#0E0F10]"
+                      className="h-4 w-4 rounded-[3px] accent-[#0B0C0B]"
                     />
                     승인제
                   </label>
 
-                  <label className="flex cursor-pointer items-center gap-2 rounded-[6px] border border-[#E6E5E0] p-2.5 font-semibold text-[#0E0F10]">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-[8px] border border-[#E6E3DC] bg-[#FAF9F7] p-2.5 font-semibold text-[#0E0F10]">
                     <input
                       type="checkbox"
                       checked={membersOnly}
                       onChange={(e) => setMembersOnly(e.target.checked)}
-                      className="h-4 w-4 rounded-[3px] accent-[#0E0F10]"
+                      className="h-4 w-4 rounded-[3px] accent-[#0B0C0B]"
                     />
                     정회원 전용
                   </label>
 
-                  <label className="flex cursor-pointer items-center gap-2 rounded-[6px] border border-[#E6E5E0] p-2.5 font-semibold text-[#0E0F10]">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-[8px] border border-[#E6E3DC] bg-[#FAF9F7] p-2.5 font-semibold text-[#0E0F10]">
                     <input
                       type="checkbox"
                       data-testid="toggle-require-waiver"
                       checked={requireWaiver}
                       onChange={(e) => setRequireWaiver(e.target.checked)}
-                      className="h-4 w-4 rounded-[3px] accent-[#0E0F10]"
+                      className="h-4 w-4 rounded-[3px] accent-[#0B0C0B]"
                     />
                     안전 면책
                   </label>
 
-                  <label className="flex cursor-pointer items-center gap-2 rounded-[6px] border border-[#E6E5E0] p-2.5 font-semibold text-[#0E0F10]">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-[8px] border border-[#E6E3DC] bg-[#FAF9F7] p-2.5 font-semibold text-[#0E0F10]">
                     <input
                       type="checkbox"
                       data-testid="toggle-public-explore"
                       checked={isPublicExplore && !membersOnly}
                       disabled={membersOnly}
                       onChange={(e) => setIsPublicExplore(e.target.checked)}
-                      className="h-4 w-4 rounded-[3px] accent-[#0E0F10]"
+                      className="h-4 w-4 rounded-[3px] accent-[#0B0C0B]"
                     />
                     공개 캘린더 노출
                   </label>
                 </div>
 
-                <div className="space-y-2.5 border-t border-[#E6E5E0] pt-4">
+                <div className="space-y-2.5 border-t border-[#E6E3DC] pt-4">
                   <input
                     id="opt-subtitle"
                     aria-label="한 줄 소개"
@@ -863,79 +870,20 @@ function NewSessionBuilderInner({
             )}
           </section>
 
-          <div className="pt-2">
+          {/* OBSIDIAN PUBLISH CTA */}
+          <div className="pt-1">
             <button
               type="submit"
               data-testid="publish-session-btn"
               disabled={submitting}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-[6px] bg-[#0E0F10] text-[15px] font-bold text-white transition-colors hover:bg-[#E8451E] disabled:opacity-50"
+              className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#0B0C0B] text-[15px] font-bold text-white transition-colors hover:bg-[#E8451E] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               {isEditMode ? "저장" : "세션 발행"}
             </button>
           </div>
-        </form>
-
-        {/* RIGHT: STICKY LIVE INVITE PREVIEW (DESKTOP) */}
-        <aside className="hidden lg:block lg:col-span-5">
-          <div className="sticky top-20 overflow-hidden rounded-[8px] border border-[#E6E5E0] bg-white">
-            <div className="aspect-[4/3] w-full overflow-hidden bg-[#F5F4F0]">
-              <img
-                src={posterUrl}
-                alt="세션 커버 미리보기"
-                className="h-full w-full object-cover"
-              />
-            </div>
-
-            <div className="space-y-3 p-5">
-              <div className="flex items-center justify-between font-mono text-[11px] text-[#5A5D62]">
-                <span>
-                  {SPORT_META_CONFIG[sportCategory]?.tag || "WELLNESS"}
-                  {region ? ` · ${region}` : ""}
-                </span>
-                <span>{isPublicExplore && !membersOnly ? "공개" : "링크 전용"}</span>
-              </div>
-
-              <h2 className="font-display text-[19px] font-extrabold leading-snug tracking-[-0.03em] text-[#0E0F10] break-keep">
-                {title.trim() || "세션 제목"}
-              </h2>
-
-              {subtitle.trim() && (
-                <p className="text-[13px] text-[#5A5D62] break-keep">{subtitle.trim()}</p>
-              )}
-
-              <div className="space-y-1.5 border-t border-[#E6E5E0] pt-3 text-[12.5px] text-[#5A5D62] tabular-nums">
-                <p className="flex items-center gap-2">
-                  <Calendar className="h-3.5 w-3.5 text-[#8E9298]" />
-                  <span>
-                    {formatSessionDate(startsAtIso)} · {formatDurationKo(durationMin)}
-                  </span>
-                </p>
-                <p className="flex items-center gap-2">
-                  <MapPin className="h-3.5 w-3.5 text-[#8E9298]" />
-                  <span className="truncate">{locationName.trim() || "장소"}</span>
-                </p>
-                <p className="flex items-center gap-2">
-                  <Users className="h-3.5 w-3.5 text-[#8E9298]" />
-                  <span>정원 {capacity || 16}명</span>
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between border-t border-[#E6E5E0] pt-3">
-                <p className="font-grotesk text-[16px] font-bold tabular-nums text-[#0E0F10]">
-                  {formatPriceLabel(
-                    pricingType,
-                    pricingType === "free" ? 0 : priceKrw
-                  )}
-                </p>
-                <span className="rounded-[6px] bg-[#FEE500] px-3.5 py-2 text-[12px] font-bold text-[#191919]">
-                  카카오 1초 참여
-                </span>
-              </div>
-            </div>
-          </div>
-        </aside>
-      </div>
+        </div>
+      </form>
     </div>
   );
 }
@@ -975,7 +923,7 @@ export default function NewSessionPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-[1160px] px-4 py-16 text-center text-sm text-[#8E9298]">
+        <div className="mx-auto max-w-[960px] px-4 py-16 text-center text-sm text-[#8E9298]">
           불러오는 중...
         </div>
       }

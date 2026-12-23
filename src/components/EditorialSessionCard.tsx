@@ -34,10 +34,10 @@ export function EditorialSessionCard({
   return (
     <Link
       href={`/s/${encodeURIComponent(session.slug)}`}
-      className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10] rounded-[6px]"
+      className="group block rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
     >
       {/* Strictly 4:3, 100% Sticker-Free Photography */}
-      <div className="aspect-[4/3] w-full overflow-hidden rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0]">
+      <div className="aspect-[4/3] w-full overflow-hidden rounded-[10px] border border-[#E6E3DC] bg-[#F1EFEA]">
         <img
           src={session.posterUrl || "/posters/run-club.jpg"}
           alt={session.title}
@@ -46,19 +46,19 @@ export function EditorialSessionCard({
         />
       </div>
 
-      {/* Swiss Editorial Metadata Below Photo */}
-      <div className="mt-3 space-y-1.5">
+      {/* Daylight Lookbook Metadata */}
+      <div className="mt-3.5 space-y-1.5">
         <div className="flex items-center justify-between gap-2 font-mono text-[11px] font-medium tabular-nums text-[#5A5D62]">
           <span className="truncate">
             {formatSessionDate(effectiveStart)}
             {session.region ? ` · ${session.region}` : ""}
           </span>
-          <span className="shrink-0 uppercase tracking-[0.04em] text-[#8E9298]">
-            {sport.tag}
+          <span className="shrink-0 rounded-[5px] bg-[#F1EFEA] px-1.5 py-0.5 text-[10px] font-semibold text-[#5A5D62]">
+            {sport.shortLabel}
           </span>
         </div>
 
-        <h3 className="line-clamp-2 font-display text-[16px] font-bold leading-snug tracking-[-0.025em] text-[#0E0F10] break-keep transition-colors group-hover:text-[#E8451E]">
+        <h3 className="line-clamp-2 font-display text-[16.5px] font-bold leading-snug tracking-[-0.025em] text-[#0E0F10] break-keep transition-colors group-hover:text-[#E8451E]">
           {session.title}
         </h3>
 
@@ -66,12 +66,10 @@ export function EditorialSessionCard({
           {host ? host.name : "Back to Raw 호스트"} · {session.locationName}
         </p>
 
-        <div className="flex items-center justify-between border-t border-[#E6E5E0] pt-2 text-[12px] tabular-nums">
+        <div className="flex items-center justify-between border-t border-[#E6E3DC] pt-2.5 text-[12.5px] tabular-nums">
           <span className="font-grotesk font-bold text-[#0E0F10]">{priceLabel}</span>
           {isFull ? (
-            <span className="font-medium text-[#8E9298]">
-              마감 · 대기 접수
-            </span>
+            <span className="font-medium text-[#8E9298]">마감 · 대기 접수</span>
           ) : isUrgent ? (
             <span className="font-bold text-[#E8451E]">잔여 {spotsLeft}자리</span>
           ) : (

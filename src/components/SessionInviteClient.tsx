@@ -32,6 +32,7 @@ import {
   downloadSessionIcs,
   formatDurationKo,
   formatPriceLabel,
+  formatSessionDate,
   formatSessionDateLong,
   getEffectiveSessionStart,
   getStatusLabel,
@@ -158,20 +159,20 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
   if (!session) {
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center">
-        <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-8">
+        <div className="rounded-[12px] border border-[#E6E3DC] bg-white p-8">
           <h1 className="font-display text-[19px] font-extrabold text-[#0E0F10]">
             초대장을 찾을 수 없습니다
           </h1>
           <div className="mt-5 flex items-center justify-center gap-2">
             <Link
               href="/explore"
-              className="inline-flex h-10 items-center rounded-[6px] border border-[#DCDAD3] px-4 text-[13px] font-semibold text-[#0E0F10]"
+              className="inline-flex h-10 items-center rounded-[8px] border border-[#D8D4CA] px-4 text-[13px] font-semibold text-[#0E0F10]"
             >
-              둘러보기
+              캘린더
             </Link>
             <Link
               href="/new"
-              className="inline-flex h-10 items-center rounded-[6px] bg-[#0E0F10] px-4 text-[13px] font-bold text-white"
+              className="inline-flex h-10 items-center rounded-[8px] bg-[#0B0C0B] px-4 text-[13px] font-bold text-white"
             >
               세션 만들기
             </Link>
@@ -206,6 +207,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
   const cancelLocked = myRegistration
     ? isCancelDeadlinePassed(session, myRegistration.status)
     : false;
+  const isUrgent = counts.spotsLeft > 0 && counts.spotsLeft <= 4;
 
   const returnPathWithRsvp = `/s/${encodeURIComponent(session.slug)}?rsvp=1${
     refParam ? `&ref=${encodeURIComponent(refParam)}` : ""
@@ -297,13 +299,13 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
     }
   };
 
-  const renderRsvpBody = () => {
+  const renderRsvpBody = (hidePriceHeader = false) => {
     // 1. ALREADY REGISTERED
     if (myRegistration && statusInfo) {
       return (
         <div data-testid="post-rsvp-card" className="space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#0E0F10] px-2.5 py-1 text-[11.5px] font-bold text-white">
+            <span className="inline-flex items-center gap-1.5 rounded-[5px] bg-[#0B0C0B] px-2.5 py-1 text-[11.5px] font-bold text-white">
               <CheckCircle2 className="h-3.5 w-3.5 text-[#E8451E]" />
               {statusInfo.label}
             </span>
@@ -313,7 +315,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
           </div>
 
           {myRegistration.status === "pending_payment" && isPaidOrDeposit && (
-            <div className="space-y-2.5 rounded-[6px] border border-[#E8451E]/40 bg-[#F5F4F0] p-3.5">
+            <div className="space-y-2.5 rounded-[10px] border border-[#E8451E]/35 bg-[#FAF9F7] p-3.5">
               <p className="font-grotesk text-[15px] font-bold tabular-nums text-[#0E0F10]">
                 {formatPriceLabel(session.pricingType, session.priceKrw)}{" "}
                 <span className="text-[11.5px] font-medium text-[#5A5D62]">수수료 0원</span>
@@ -322,7 +324,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                 <button
                   type="button"
                   onClick={handleCopyAccount}
-                  className="flex w-full items-center justify-between gap-2 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-left text-[12px] font-semibold text-[#0E0F10] hover:border-[#0E0F10]"
+                  className="flex w-full items-center justify-between gap-2 rounded-[8px] border border-[#D8D4CA] bg-white px-3 py-2 text-left text-[12px] font-semibold text-[#0E0F10] hover:border-[#0E0F10]"
                 >
                   <span className="truncate">{session.bankAccountNotice}</span>
                   <span className="inline-flex shrink-0 items-center gap-1 text-[#E8451E]">
@@ -336,7 +338,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                   href={session.paymentLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex w-full items-center justify-center gap-1.5 rounded-[6px] bg-[#0E0F10] py-2.5 text-[12.5px] font-bold text-white transition-colors hover:bg-[#E8451E]"
+                  className="flex w-full items-center justify-center gap-1.5 rounded-[8px] bg-[#0B0C0B] py-2.5 text-[12.5px] font-bold text-white transition-colors hover:bg-[#E8451E]"
                 >
                   {detectTransferLinkLabel(session.paymentLink)}
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -346,7 +348,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
           )}
 
           {isConfirmed && (session.exactMeetingNote || session.openchatUrl) && (
-            <div className="space-y-2 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-3.5 text-[12.5px]">
+            <div className="space-y-2 rounded-[10px] border border-[#E6E3DC] bg-[#FAF9F7] p-3.5 text-[12.5px]">
               <p className="text-[11.5px] font-bold text-[#E8451E]">확정자 안내</p>
               {session.exactMeetingNote && (
                 <p className="leading-relaxed text-[#0E0F10] break-keep">
@@ -371,7 +373,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
             <button
               type="button"
               onClick={() => setPassOpen(true)}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[6px] bg-[#0E0F10] text-[12.5px] font-bold text-white transition-colors hover:bg-[#E8451E]"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[8px] bg-[#0B0C0B] text-[12.5px] font-bold text-white transition-colors hover:bg-[#E8451E]"
             >
               <Ticket className="h-3.5 w-3.5" />
               체크인 패스
@@ -379,7 +381,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
             <button
               type="button"
               onClick={() => void handleShareSession()}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-white text-[12.5px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[8px] border border-[#D8D4CA] bg-white text-[12.5px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
             >
               <Share2 className="h-3.5 w-3.5" />
               공유
@@ -391,7 +393,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
               href={buildGoogleCalendarUrl(session)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-9 items-center justify-center gap-1 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] text-[12px] font-semibold text-[#0E0F10] hover:border-[#0E0F10]"
+              className="inline-flex h-9 items-center justify-center gap-1 rounded-[8px] border border-[#E6E3DC] bg-[#FAF9F7] text-[12px] font-semibold text-[#0E0F10] hover:border-[#0E0F10]"
             >
               <Calendar className="h-3.5 w-3.5" />
               Google
@@ -399,19 +401,19 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
             <button
               type="button"
               onClick={() => downloadSessionIcs(session)}
-              className="inline-flex h-9 items-center justify-center gap-1 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] text-[12px] font-semibold text-[#0E0F10] hover:border-[#0E0F10]"
+              className="inline-flex h-9 items-center justify-center gap-1 rounded-[8px] border border-[#E6E3DC] bg-[#FAF9F7] text-[12px] font-semibold text-[#0E0F10] hover:border-[#0E0F10]"
             >
               <Calendar className="h-3.5 w-3.5" />
               Apple (.ics)
             </button>
           </div>
 
-          {/* 2-Step Inline Self-Cancel Confirmation (No window.confirm) */}
-          <div className="border-t border-[#E6E5E0] pt-3 text-[12px]">
+          {/* 2-Step Inline Self-Cancel Confirmation */}
+          <div className="border-t border-[#E6E3DC] pt-3 text-[12px]">
             {confirmingCancel ? (
               <div
                 data-testid="inline-cancel-confirm"
-                className="flex items-center justify-between gap-2 rounded-[6px] border border-[#0E0F10] bg-[#F5F4F0] px-3 py-2"
+                className="flex items-center justify-between gap-2 rounded-[8px] border border-[#0E0F10] bg-[#FAF9F7] px-3 py-2"
               >
                 <span className="font-bold text-[#0E0F10]">신청을 취소할까요?</span>
                 <div className="flex items-center gap-1.5">
@@ -419,7 +421,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                     type="button"
                     disabled={cancelling}
                     onClick={() => setConfirmingCancel(false)}
-                    className="rounded-[4px] border border-[#DCDAD3] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#5A5D62]"
+                    className="rounded-[5px] border border-[#D8D4CA] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#5A5D62]"
                   >
                     유지
                   </button>
@@ -427,7 +429,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                     type="button"
                     disabled={cancelling}
                     onClick={() => void handleConfirmCancel()}
-                    className="rounded-[4px] bg-[#E8451E] px-2.5 py-1 text-[11.5px] font-bold text-white disabled:opacity-50"
+                    className="rounded-[5px] bg-[#E8451E] px-2.5 py-1 text-[11.5px] font-bold text-white disabled:opacity-50"
                   >
                     {cancelling ? "취소 중" : "취소 확정"}
                   </button>
@@ -458,31 +460,33 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
       );
     }
 
-    // 2. NOT AUTHENTICATED — RADICAL COPY ECONOMY
+    // 2. NOT AUTHENTICATED — KAKAO 1-SEC RSVP
     if (!isAuthenticated) {
       return (
-        <div data-testid="guest-kakao-rsvp-box" className="space-y-4">
-          <div className="flex items-baseline justify-between">
-            <p className="font-grotesk text-[22px] font-bold tabular-nums tracking-[-0.03em] text-[#0E0F10]">
-              {formatPriceLabel(session.pricingType, session.priceKrw)}
-            </p>
-            <span className="font-mono text-[12px] font-semibold tabular-nums text-[#5A5D62]">
-              {counts.spotsLeft > 0 ? (
-                <span className={counts.spotsLeft <= 4 ? "text-[#E8451E] font-bold" : ""}>
-                  잔여 {counts.spotsLeft}자리
-                </span>
-              ) : (
-                "대기 접수"
-              )}
-            </span>
-          </div>
+        <div data-testid="guest-kakao-rsvp-box" className="space-y-3.5">
+          {!hidePriceHeader && (
+            <div className="flex items-baseline justify-between">
+              <p className="font-grotesk text-[22px] font-bold tabular-nums tracking-[-0.03em] text-[#0E0F10]">
+                {formatPriceLabel(session.pricingType, session.priceKrw)}
+              </p>
+              <span className="font-mono text-[12px] font-semibold tabular-nums text-[#5A5D62]">
+                {counts.spotsLeft > 0 ? (
+                  <span className={isUrgent ? "text-[#E8451E] font-bold" : ""}>
+                    잔여 {counts.spotsLeft}자리
+                  </span>
+                ) : (
+                  "대기 접수"
+                )}
+              </span>
+            </div>
+          )}
 
           <button
             type="button"
             data-testid="invite-kakao-rsvp-btn"
             disabled={kakaoRedirecting}
             onClick={() => void handleKakaoOneSecLogin()}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-[6px] bg-[#FEE500] text-[14.5px] font-bold text-[#191919] transition-colors hover:bg-[#F5DC00] disabled:opacity-60"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-[8px] bg-[#FEE500] text-[14.5px] font-bold text-[#191919] transition-colors hover:bg-[#F5DC00] disabled:opacity-60"
           >
             {kakaoRedirecting ? (
               <Loader2 className="h-4 w-4 animate-spin text-[#191919]" />
@@ -515,17 +519,19 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
         data-testid="authenticated-rsvp-form"
         className="space-y-4"
       >
-        <div className="flex items-baseline justify-between">
-          <p className="font-grotesk text-[22px] font-bold tabular-nums tracking-[-0.03em] text-[#0E0F10]">
-            {formatPriceLabel(session.pricingType, session.priceKrw)}
-          </p>
-          <span className="font-mono text-[12px] font-semibold tabular-nums text-[#5A5D62]">
-            {counts.spotsLeft > 0 ? `잔여 ${counts.spotsLeft}자리` : "대기 접수"}
-          </span>
-        </div>
+        {!hidePriceHeader && (
+          <div className="flex items-baseline justify-between">
+            <p className="font-grotesk text-[22px] font-bold tabular-nums tracking-[-0.03em] text-[#0E0F10]">
+              {formatPriceLabel(session.pricingType, session.priceKrw)}
+            </p>
+            <span className="font-mono text-[12px] font-semibold tabular-nums text-[#5A5D62]">
+              {counts.spotsLeft > 0 ? `잔여 ${counts.spotsLeft}자리` : "대기 접수"}
+            </span>
+          </div>
+        )}
 
         {isPaidOrDeposit && (
-          <div className="space-y-2.5 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-3.5">
+          <div className="space-y-2.5 rounded-[10px] border border-[#E6E3DC] bg-[#FAF9F7] p-3.5">
             <p className="text-[11.5px] font-bold text-[#0E0F10]">
               직접 송금 · 수수료 0원
             </p>
@@ -533,7 +539,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
               <button
                 type="button"
                 onClick={handleCopyAccount}
-                className="flex w-full items-center justify-between gap-2 rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-left text-[12px] font-semibold text-[#0E0F10] hover:border-[#0E0F10]"
+                className="flex w-full items-center justify-between gap-2 rounded-[8px] border border-[#D8D4CA] bg-white px-3 py-2 text-left text-[12px] font-semibold text-[#0E0F10] hover:border-[#0E0F10]"
               >
                 <span className="truncate">{session.bankAccountNotice}</span>
                 <span className="inline-flex shrink-0 items-center gap-1 text-[#E8451E]">
@@ -547,7 +553,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                 href={session.paymentLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex w-full items-center justify-center gap-1.5 rounded-[6px] border border-[#0E0F10] bg-white py-2 text-[12.5px] font-bold text-[#0E0F10] transition-colors hover:bg-[#0E0F10] hover:text-white"
+                className="flex w-full items-center justify-center gap-1.5 rounded-[8px] border border-[#0E0F10] bg-white py-2 text-[12.5px] font-bold text-[#0E0F10] transition-colors hover:bg-[#0B0C0B] hover:text-white"
               >
                 {detectTransferLinkLabel(session.paymentLink)}
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -561,7 +567,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
               value={depositorName}
               onChange={(e) => setDepositorOverride(e.target.value)}
               placeholder="입금자명 *"
-              className="w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3 py-2 text-[13px] text-[#0E0F10] focus:border-[#0E0F10] focus:outline-none"
+              className="w-full rounded-[8px] border border-[#D8D4CA] bg-white px-3 py-2 text-[13px] text-[#0E0F10] focus:border-[#0E0F10] focus:outline-none"
             />
           </div>
         )}
@@ -573,7 +579,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
           value={phone}
           onChange={(e) => setPhoneOverride(e.target.value)}
           placeholder="연락처 (010-1234-5678)"
-          className="w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[13px] tabular-nums text-[#0E0F10] focus:border-[#0E0F10] focus:bg-white focus:outline-none"
+          className="w-full rounded-[8px] border border-[#D8D4CA] bg-[#FAF9F7] px-3 py-2.5 text-[13px] tabular-nums text-[#0E0F10] focus:border-[#0E0F10] focus:bg-white focus:outline-none"
         />
 
         {session.customQuestionLabel && (
@@ -591,7 +597,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
               value={customAnswer}
               onChange={(e) => setCustomAnswer(e.target.value)}
               placeholder="답변 입력"
-              className="w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 py-2 text-[13px] text-[#0E0F10] focus:border-[#0E0F10] focus:bg-white focus:outline-none"
+              className="w-full rounded-[8px] border border-[#D8D4CA] bg-[#FAF9F7] px-3 py-2.5 text-[13px] text-[#0E0F10] focus:border-[#0E0F10] focus:bg-white focus:outline-none"
             />
           </div>
         )}
@@ -603,7 +609,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                 type="checkbox"
                 checked={waiverChecked}
                 onChange={(e) => setWaiverChecked(e.target.checked)}
-                className="h-4 w-4 rounded-[3px] accent-[#0E0F10]"
+                className="h-4 w-4 rounded-[3px] accent-[#0B0C0B]"
               />
               <span>
                 안전 면책 동의{" "}
@@ -617,7 +623,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
               </span>
             </label>
             {waiverOpen && (
-              <pre className="max-h-36 overflow-y-auto whitespace-pre-wrap rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-3 font-sans text-[11px] leading-relaxed text-[#5A5D62]">
+              <pre className="max-h-36 overflow-y-auto whitespace-pre-wrap rounded-[8px] border border-[#E6E3DC] bg-[#FAF9F7] p-3 font-sans text-[11px] leading-relaxed text-[#5A5D62]">
                 {session.waiverText || DEFAULT_WAIVER_TEXT}
               </pre>
             )}
@@ -628,7 +634,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
           type="submit"
           data-testid="submit-rsvp-btn"
           disabled={submitting}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-[6px] bg-[#0E0F10] text-[14.5px] font-bold text-white transition-colors hover:bg-[#E8451E] disabled:opacity-50"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-[8px] bg-[#0B0C0B] text-[14.5px] font-bold text-white transition-colors hover:bg-[#E8451E] disabled:opacity-50"
         >
           {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
           {counts.spotsLeft <= 0
@@ -644,10 +650,10 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
   };
 
   return (
-    <div className="mx-auto max-w-[1040px] px-4 py-6 pb-32 sm:px-6 sm:py-10 sm:pb-24 lg:pb-16">
+    <div className="mx-auto max-w-[1040px] px-4 py-6 pb-36 sm:px-6 sm:py-10 sm:pb-24 lg:pb-16">
       {isStaff && (
-        <div className="mb-5 flex items-center justify-between gap-2 rounded-[6px] border border-[#0E0F10] bg-[#F5F4F0] px-4 py-2.5 text-[12.5px]">
-          <span className="font-bold text-[#0E0F10]">호스트 · 운영진</span>
+        <div className="mb-5 flex items-center justify-between gap-2 rounded-[10px] border border-[#0B0C0B] bg-[#0B0C0B] px-4 py-2.5 text-[12.5px] text-white">
+          <span className="font-bold">호스트 · 운영진</span>
           <Link
             href={`/manage/${session.id}`}
             className="inline-flex items-center gap-1 font-bold text-[#E8451E] hover:underline"
@@ -661,7 +667,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
         {/* LEFT: EDITORIAL BODY */}
         <article className="space-y-8 lg:col-span-7">
-          <div className="aspect-[4/3] w-full overflow-hidden rounded-[8px] border border-[#E6E5E0] bg-[#F5F4F0]">
+          <div className="aspect-[4/3] w-full overflow-hidden rounded-[12px] border border-[#E6E3DC] bg-[#F1EFEA]">
             <img
               src={session.posterUrl || "/posters/run-club.jpg"}
               alt={session.title}
@@ -671,21 +677,23 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
 
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2 font-mono text-[11.5px] font-semibold text-[#5A5D62]">
-              <span>
-                {sport.shortLabel}
-                {session.region ? ` · ${session.region}` : ""}
+              <span className="inline-flex items-center gap-1.5">
+                <span className="rounded-[5px] bg-[#F1EFEA] px-2 py-0.5 text-[#0E0F10]">
+                  {sport.shortLabel}
+                </span>
+                {session.region && <span>{session.region}</span>}
               </span>
               <button
                 type="button"
                 onClick={() => void handleShareSession()}
-                className="inline-flex items-center gap-1 text-[#0E0F10] hover:text-[#E8451E]"
+                className="inline-flex items-center gap-1 text-[#0E0F10] transition-colors hover:text-[#E8451E]"
               >
                 <Share2 className="h-3.5 w-3.5" />
                 공유
               </button>
             </div>
 
-            <h1 className="font-display text-[26px] font-extrabold leading-[1.2] tracking-[-0.035em] text-[#0E0F10] break-keep sm:text-[34px]">
+            <h1 className="font-display text-[26px] font-extrabold leading-[1.18] tracking-[-0.035em] text-[#0E0F10] break-keep sm:text-[34px]">
               {session.title}
             </h1>
 
@@ -695,7 +703,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
               </p>
             )}
 
-            <div className="space-y-2.5 border-y border-[#E6E5E0] py-4 text-[14px]">
+            <div className="space-y-3 rounded-[10px] border border-[#E6E3DC] bg-white p-4 text-[14px]">
               <div className="flex items-start gap-3">
                 <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-[#8E9298]" />
                 <div>
@@ -710,7 +718,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                 </div>
               </div>
 
-              <div className="flex items-start gap-3">
+              <div className="flex items-start gap-3 border-t border-[#E6E3DC] pt-3">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#8E9298]" />
                 <div>
                   <p className="font-bold text-[#0E0F10]">{session.locationName}</p>
@@ -723,12 +731,12 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
           </div>
 
           {host && (
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-3 rounded-[10px] border border-[#E6E3DC] bg-white p-4">
               <Link
                 href={`/@${host.handle}`}
-                className="flex min-w-0 items-center gap-3 group"
+                className="group flex min-w-0 items-center gap-3"
               >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[6px] bg-[#0E0F10] font-grotesk text-[13px] font-bold text-white">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] bg-[#0B0C0B] font-grotesk text-[13px] font-bold text-white">
                   {host.avatarInitials}
                 </span>
                 <div className="min-w-0">
@@ -744,10 +752,10 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
               <button
                 type="button"
                 onClick={() => void toggleFollowHost(host.id)}
-                className={`h-9 shrink-0 rounded-[6px] border px-3.5 text-[12px] font-bold transition-colors ${
+                className={`h-9 shrink-0 rounded-[8px] border px-3.5 text-[12px] font-bold transition-colors ${
                   isFollowingHost
-                    ? "border-[#0E0F10] bg-[#0E0F10] text-white"
-                    : "border-[#DCDAD3] bg-white text-[#0E0F10] hover:border-[#0E0F10]"
+                    ? "border-[#0B0C0B] bg-[#0B0C0B] text-white"
+                    : "border-[#D8D4CA] bg-white text-[#0E0F10] hover:border-[#0E0F10]"
                 }`}
               >
                 {isFollowingHost ? "구독 중" : "구독"}
@@ -756,14 +764,14 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
           )}
 
           {session.hostAnnouncement && (
-            <div className="rounded-[6px] border-l-2 border-l-[#E8451E] bg-[#F5F4F0] px-4 py-3 text-[13px] leading-relaxed text-[#0E0F10] break-keep">
+            <div className="rounded-[10px] border border-[#E6E3DC] border-l-2 border-l-[#E8451E] bg-white px-4 py-3.5 text-[13px] leading-relaxed text-[#0E0F10] break-keep">
               <p className="text-[11.5px] font-bold text-[#E8451E]">호스트 공지</p>
               <p className="mt-1 whitespace-pre-line">{session.hostAnnouncement}</p>
             </div>
           )}
 
           {/* 함께하는 사람 */}
-          <div className="space-y-3 border-t border-[#E6E5E0] pt-6">
+          <div className="space-y-3 border-t border-[#E6E3DC] pt-6">
             <div className="flex items-center justify-between">
               <h2 className="inline-flex items-center gap-1.5 font-display text-[17px] font-extrabold text-[#0E0F10]">
                 <Users className="h-4 w-4 text-[#5A5D62]" />
@@ -791,9 +799,9 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                   (att, idx) => (
                     <div
                       key={`${att.displayName}-${idx}`}
-                      className="inline-flex items-center gap-2 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] px-2.5 py-1.5 text-[12px]"
+                      className="inline-flex items-center gap-2 rounded-[8px] border border-[#E6E3DC] bg-white px-2.5 py-1.5 text-[12px]"
                     >
-                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-[4px] bg-[#0E0F10] font-grotesk text-[9.5px] font-bold text-white">
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-[5px] bg-[#0B0C0B] font-grotesk text-[9.5px] font-bold text-white">
                         {att.avatarInitials}
                       </span>
                       <span className="font-semibold text-[#0E0F10]">
@@ -812,7 +820,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
           </div>
 
           {session.description && (
-            <div className="space-y-2 border-t border-[#E6E5E0] pt-6">
+            <div className="space-y-2 border-t border-[#E6E3DC] pt-6">
               <h2 className="font-display text-[17px] font-extrabold text-[#0E0F10]">소개</h2>
               <div className="whitespace-pre-line text-[14.5px] leading-[1.75] text-[#0E0F10] break-keep">
                 {session.description}
@@ -821,7 +829,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
           )}
 
           {session.refundPolicy && (
-            <div className="space-y-1.5 border-t border-[#E6E5E0] pt-6">
+            <div className="space-y-1.5 border-t border-[#E6E3DC] pt-6">
               <h2 className="font-display text-[17px] font-extrabold text-[#0E0F10]">
                 환불 안내
               </h2>
@@ -831,7 +839,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
             </div>
           )}
 
-          <div className="space-y-3 border-t border-[#E6E5E0] pt-6">
+          <div className="space-y-3 border-t border-[#E6E3DC] pt-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-[17px] font-extrabold text-[#0E0F10]">장소</h2>
               <div className="flex items-center gap-1.5">
@@ -839,7 +847,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                   href={buildKakaoMapUrl(session.locationName, session.region)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-8 items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-white px-3 text-[12px] font-semibold text-[#0E0F10] hover:border-[#0E0F10]"
+                  className="inline-flex h-8 items-center gap-1 rounded-[8px] border border-[#D8D4CA] bg-white px-3 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
                 >
                   <Navigation className="h-3 w-3" />
                   카카오맵
@@ -848,7 +856,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                   href={buildNaverMapUrl(session.locationName, session.region)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-8 items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-white px-3 text-[12px] font-semibold text-[#0E0F10] hover:border-[#0E0F10]"
+                  className="inline-flex h-8 items-center gap-1 rounded-[8px] border border-[#D8D4CA] bg-white px-3 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
                 >
                   <Navigation className="h-3 w-3" />
                   네이버지도
@@ -859,7 +867,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
             <MiniPinMap lat={coords.lat} lng={coords.lng} label={session.locationName} />
           </div>
 
-          <div className="border-t border-[#E6E5E0] pt-6">
+          <div className="border-t border-[#E6E3DC] pt-6">
             <SessionPhotoAlbum
               sessionId={session.id}
               sessionTitle={session.title}
@@ -869,35 +877,83 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
           </div>
 
           {/* Single 1-Line Restrained Viral Hook */}
-          <div className="border-t border-[#E6E5E0] pt-5">
+          <div className="border-t border-[#E6E3DC] pt-5">
             <Link
               href="/new"
               className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#5A5D62] transition-colors hover:text-[#E8451E]"
             >
-              내 웰니스 세션도 30초 만에 열기 →
+              내 세션도 30초 만에 열기 →
             </Link>
           </div>
         </article>
 
-        {/* RIGHT: DESKTOP STICKY RSVP */}
+        {/* RIGHT: DESKTOP STICKY OBSIDIAN TICKET CARD */}
         <aside className="hidden lg:block lg:col-span-5">
-          <div className="sticky top-20 rounded-[8px] border border-[#0E0F10] bg-white p-6">
-            {renderRsvpBody()}
+          <div
+            data-testid="obsidian-ticket-card"
+            className="sticky top-20 overflow-hidden rounded-[12px] border border-[#0E0F10]/12 bg-white"
+          >
+            {/* Obsidian Header Band */}
+            <div className="space-y-3 bg-[#0B0C0B] p-5 text-white">
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="font-grotesk text-[24px] font-extrabold leading-none tabular-nums tracking-[-0.03em] text-white">
+                  {formatPriceLabel(session.pricingType, session.priceKrw)}
+                </p>
+                <span className="font-mono text-[12px] font-bold tabular-nums">
+                  {counts.spotsLeft > 0 ? (
+                    <span className={isUrgent ? "text-[#E8451E]" : "text-white/75"}>
+                      잔여 {counts.spotsLeft}자리
+                    </span>
+                  ) : (
+                    <span className="text-white/60">대기 접수</span>
+                  )}
+                </span>
+              </div>
+
+              <p className="truncate text-[12.5px] text-white/75 tabular-nums">
+                {formatSessionDate(effectiveStart)} · {session.locationName}
+              </p>
+
+              <div className="flex items-center gap-2.5 border-t border-white/10 pt-3">
+                {attendees.length > 0 && (
+                  <div className="flex -space-x-1.5">
+                    {attendees.slice(0, 5).map((att, idx) => (
+                      <span
+                        key={`${att.displayName}-mini-${idx}`}
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-[5px] border border-[#0B0C0B] bg-white/15 font-grotesk text-[9.5px] font-bold text-white"
+                      >
+                        {att.avatarInitials}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <span className="text-[11.5px] font-medium tabular-nums text-white/70">
+                  {counts.confirmed}/{session.capacity}명 참여 중
+                </span>
+              </div>
+            </div>
+
+            {/* White Ticket Body */}
+            <div className="p-5">{renderRsvpBody(true)}</div>
           </div>
         </aside>
       </div>
 
-      {/* MOBILE / TABLET FIXED 1-LINE ACTION BAR (Safe-Area + Tablet bottom-0 fixed!) */}
+      {/* MOBILE / TABLET FIXED OBSIDIAN ACTION BAR (Flush above 55px 4-tab bar on mobile, bottom-0 on tablet) */}
       <div
         data-testid="invite-mobile-bar"
-        className="fixed inset-x-0 bottom-[calc(53px+env(safe-area-inset-bottom))] sm:bottom-0 z-30 border-t border-[#0E0F10] bg-white px-4 py-2.5 sm:pb-[calc(0.625rem+env(safe-area-inset-bottom))] lg:hidden"
+        className="fixed inset-x-0 bottom-[calc(55px+env(safe-area-inset-bottom))] sm:bottom-0 z-30 border-t border-white/15 bg-[#0B0C0B] px-4 py-2.5 text-white sm:pb-[calc(0.625rem+env(safe-area-inset-bottom))] lg:hidden"
       >
         <div className="mx-auto flex max-w-[1040px] items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-grotesk text-[15px] font-bold tabular-nums text-[#0E0F10]">
+            <p className="font-grotesk text-[15.5px] font-bold tabular-nums text-white">
               {formatPriceLabel(session.pricingType, session.priceKrw)}
             </p>
-            <p className="truncate text-[11px] text-[#5A5D62]">
+            <p
+              className={`truncate text-[11px] font-semibold tabular-nums ${
+                !myRegistration && isUrgent ? "text-[#E8451E]" : "text-white/70"
+              }`}
+            >
               {myRegistration && statusInfo
                 ? statusInfo.label
                 : counts.spotsLeft > 0
@@ -910,7 +966,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
             <button
               type="button"
               onClick={openMobileSheet}
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-4 text-[13px] font-bold text-white"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[8px] bg-white px-4 text-[13px] font-bold text-[#0B0C0B]"
             >
               <Ticket className="h-3.5 w-3.5" />
               내 패스
@@ -919,7 +975,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
             <button
               type="button"
               onClick={() => void handleKakaoOneSecLogin()}
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[6px] bg-[#FEE500] px-4 text-[13px] font-bold text-[#191919]"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[8px] bg-[#FEE500] px-4 text-[13px] font-bold text-[#191919]"
             >
               카카오 1초 참여
             </button>
@@ -927,7 +983,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
             <button
               type="button"
               onClick={openMobileSheet}
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-5 text-[13px] font-bold text-white"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[8px] bg-white px-5 text-[13px] font-bold text-[#0B0C0B]"
             >
               참여 신청
             </button>
@@ -941,14 +997,14 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
           role="dialog"
           aria-modal="true"
           aria-label="세션 참여 신청"
-          className="fixed inset-0 z-50 flex items-end bg-[#0E0F10]/55 lg:hidden"
+          className="fixed inset-0 z-50 flex items-end bg-[#0B0C0B]/65 lg:hidden"
           onClick={closeMobileSheet}
         >
           <div
-            className="max-h-[85vh] w-full overflow-y-auto rounded-t-[10px] border-t border-[#0E0F10] bg-white p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+            className="max-h-[85vh] w-full overflow-y-auto rounded-t-[12px] border-t border-[#0E0F10] bg-white p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-4 flex items-center justify-between border-b border-[#E6E5E0] pb-3">
+            <div className="mb-4 flex items-center justify-between border-b border-[#E6E3DC] pb-3">
               <p className="truncate pr-4 font-display text-[16px] font-extrabold text-[#0E0F10]">
                 {session.title}
               </p>
@@ -956,12 +1012,12 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                 type="button"
                 onClick={closeMobileSheet}
                 aria-label="닫기"
-                className="rounded-[6px] border border-[#E6E5E0] p-1 text-[#5A5D62]"
+                className="rounded-[8px] border border-[#E6E3DC] p-1 text-[#5A5D62]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            {renderRsvpBody()}
+            {renderRsvpBody(false)}
           </div>
         </div>
       )}

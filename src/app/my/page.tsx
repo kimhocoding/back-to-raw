@@ -176,14 +176,14 @@ function MySpaceContent() {
   if (!isAuthenticated) {
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center">
-        <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-8 space-y-5">
+        <div className="rounded-[12px] border border-[#E6E3DC] bg-white p-8 space-y-5">
           <h1 className="font-display text-[22px] font-extrabold text-[#0E0F10]">
             내 공간
           </h1>
           <button
             type="button"
             onClick={() => openAuthModal("", "/my")}
-            className="inline-flex h-11 w-full items-center justify-center rounded-[6px] bg-[#FEE500] text-[14px] font-bold text-[#191919] hover:bg-[#F5DC00]"
+            className="inline-flex h-11 w-full items-center justify-center rounded-[8px] bg-[#FEE500] text-[14px] font-bold text-[#191919] transition-colors hover:bg-[#F5DC00]"
           >
             카카오로 1초 로그인
           </button>
@@ -259,9 +259,9 @@ function MySpaceContent() {
   return (
     <div className="mx-auto max-w-[1040px] px-4 py-8 pb-20 sm:px-6 sm:py-12">
       {/* HEADER */}
-      <header className="flex flex-col justify-between gap-4 border-b border-[#0E0F10] pb-6 sm:flex-row sm:items-center">
+      <header className="flex flex-col justify-between gap-4 border-b border-[#E6E3DC] pb-6 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3.5">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[6px] bg-[#0E0F10] font-display text-[15px] font-extrabold text-white">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] bg-[#0B0C0B] font-display text-[15px] font-extrabold text-white">
             {currentUser.avatarInitials}
           </span>
           <div>
@@ -279,7 +279,7 @@ function MySpaceContent() {
           <button
             type="button"
             onClick={openProfileEditor}
-            className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#DCDAD3] bg-white px-3 text-[12px] font-semibold text-[#0E0F10] hover:border-[#0E0F10]"
+            className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[#D8D4CA] bg-white px-3 text-[12px] font-semibold text-[#0E0F10] transition-colors hover:border-[#0E0F10]"
           >
             <Settings className="h-3.5 w-3.5" />
             내 정보
@@ -287,7 +287,7 @@ function MySpaceContent() {
           <button
             type="button"
             onClick={() => void signOut()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#E6E5E0] bg-white px-3 text-[12px] font-semibold text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
+            className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[#E6E3DC] bg-white px-3 text-[12px] font-semibold text-[#5A5D62] transition-colors hover:border-[#0E0F10] hover:text-[#0E0F10]"
           >
             <LogOut className="h-3.5 w-3.5" />
             로그아웃
@@ -337,7 +337,7 @@ function MySpaceContent() {
       )}
 
       {/* 2 TABS */}
-      <div className="mt-6 flex items-center justify-between border-b border-[#E6E5E0]">
+      <div className="mt-6 flex items-center justify-between border-b border-[#E6E3DC]">
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -345,7 +345,7 @@ function MySpaceContent() {
             onClick={() => setTab("schedule")}
             className={`min-h-[42px] border-b-2 px-4 text-[13.5px] font-bold transition-colors ${
               activeTab === "schedule"
-                ? "border-[#0E0F10] text-[#0E0F10]"
+                ? "border-[#0B0C0B] text-[#0E0F10]"
                 : "border-transparent text-[#5A5D62] hover:text-[#0E0F10]"
             }`}
           >
@@ -359,7 +359,7 @@ function MySpaceContent() {
               onClick={() => setTab("host")}
               className={`min-h-[42px] border-b-2 px-4 text-[13.5px] font-bold transition-colors ${
                 activeTab === "host"
-                  ? "border-[#0E0F10] text-[#0E0F10]"
+                  ? "border-[#0B0C0B] text-[#0E0F10]"
                   : "border-transparent text-[#5A5D62] hover:text-[#0E0F10]"
               }`}
             >
@@ -370,7 +370,7 @@ function MySpaceContent() {
 
         <Link
           href="/new"
-          className="inline-flex h-8 items-center gap-1 rounded-[6px] bg-[#0E0F10] px-3 text-[12px] font-bold text-white hover:bg-[#E8451E]"
+          className="inline-flex h-9 items-center gap-1 rounded-[8px] bg-[#0B0C0B] px-3.5 text-[12px] font-bold text-white transition-colors hover:bg-[#E8451E]"
         >
           <Plus className="h-3.5 w-3.5" />
           세션 만들기
@@ -386,27 +386,27 @@ function MySpaceContent() {
             </h2>
 
             {myRegistrations.length === 0 ? (
-              <div className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] px-6 py-10 text-center">
+              <div className="rounded-[10px] border border-[#E6E3DC] bg-white px-6 py-10 text-center">
                 <p className="text-[13.5px] font-bold text-[#0E0F10]">
                   신청한 세션이 없습니다.
                 </p>
                 <div className="mt-4 flex justify-center gap-2">
                   <Link
                     href="/explore"
-                    className="inline-flex h-9 items-center rounded-[6px] border border-[#DCDAD3] bg-white px-4 text-[12.5px] font-semibold text-[#0E0F10]"
+                    className="inline-flex h-9 items-center rounded-[8px] border border-[#D8D4CA] bg-white px-4 text-[12.5px] font-semibold text-[#0E0F10]"
                   >
-                    둘러보기
+                    캘린더
                   </Link>
                   <Link
                     href="/new"
-                    className="inline-flex h-9 items-center rounded-[6px] bg-[#0E0F10] px-4 text-[12.5px] font-bold text-white hover:bg-[#E8451E]"
+                    className="inline-flex h-9 items-center rounded-[8px] bg-[#0B0C0B] px-4 text-[12.5px] font-bold text-white hover:bg-[#E8451E]"
                   >
                     세션 만들기
                   </Link>
                 </div>
               </div>
             ) : (
-              <div className="divide-y divide-[#E6E5E0] overflow-hidden rounded-[6px] border border-[#E6E5E0] bg-white">
+              <div className="divide-y divide-[#E6E3DC] overflow-hidden rounded-[10px] border border-[#E6E3DC] bg-white">
                 {myRegistrations.map((reg) => {
                   const sess = getSessionById(reg.sessionId);
                   if (!sess) return null;
@@ -521,7 +521,7 @@ function MySpaceContent() {
       {activeTab === "host" && hasHostAccess && (
         <div className="mt-6 space-y-10">
           {myHostProfile && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#E6E3DC] bg-white p-4">
               <div>
                 <p className="font-display text-[16px] font-extrabold text-[#0E0F10]">
                   {myHostProfile.name}{" "}
@@ -654,7 +654,7 @@ function MySpaceContent() {
               내 세션 ({myOwnedSessions.length + coHostedSessions.length})
             </h2>
 
-            <div className="divide-y divide-[#E6E5E0] overflow-hidden rounded-[6px] border border-[#E6E5E0] bg-white">
+            <div className="divide-y divide-[#E6E3DC] overflow-hidden rounded-[10px] border border-[#E6E3DC] bg-white">
               {[...myOwnedSessions, ...coHostedSessions].map((sess) => {
                 const counts = getSessionCounts(sess.id);
                 const isMine = myHostProfile && sess.hostId === myHostProfile.id;
@@ -784,7 +784,7 @@ function MySpaceContent() {
               {hostCrewMembers.length === 0 ? (
                 <p className="text-[13px] text-[#8E9298]">신청 대기 중인 정회원이 없습니다.</p>
               ) : (
-                <div className="divide-y divide-[#E6E5E0] overflow-hidden rounded-[6px] border border-[#E6E5E0] bg-white">
+                <div className="divide-y divide-[#E6E3DC] overflow-hidden rounded-[10px] border border-[#E6E3DC] bg-white">
                   {hostCrewMembers.map((m) => {
                     const isBusy = busyCrewId === m.id;
                     return (
@@ -869,7 +869,7 @@ function MySpaceContent() {
             {regularMembersCrm.length === 0 ? (
               <p className="text-[13px] text-[#8E9298]">아직 참여 기록이 없습니다.</p>
             ) : (
-              <div className="divide-y divide-[#E6E5E0] overflow-hidden rounded-[6px] border border-[#E6E5E0] bg-white">
+              <div className="divide-y divide-[#E6E3DC] overflow-hidden rounded-[10px] border border-[#E6E3DC] bg-white">
                 {regularMembersCrm.slice(0, 30).map((m) => {
                   const rate =
                     m.attended + m.noshow === 0

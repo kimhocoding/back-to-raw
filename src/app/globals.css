@@ -2,20 +2,26 @@
 @import "maplibre-gl/dist/maplibre-gl.css";
 
 :root {
-  --bg-canvas: #ffffff;
-  --bg-stone: #f5f4f0;
+  --bg-canvas: #faf9f7;
+  --bg-surface: #ffffff;
+  --bg-stone: #f1efea;
+  --bg-obsidian: #0b0c0b;
+  --bg-obsidian-elevated: #161716;
   --ink-primary: #0e0f10;
   --ink-secondary: #5a5d62;
   --ink-muted: #8e9298;
   --signal: #e8451e;
-  --border-hairline: #e6e5e0;
-  --border-control: #dcdad3;
+  --border-hairline: #e6e3dc;
+  --border-control: #d8d4ca;
   --border-strong: #0e0f10;
+  --border-dark: rgba(255, 255, 255, 0.12);
 }
 
 @theme inline {
   --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
   --color-stone: var(--bg-stone);
+  --color-obsidian: var(--bg-obsidian);
   --color-ink: var(--ink-primary);
   --color-signal: var(--signal);
   --font-sans: "SUIT Variable", var(--font-grotesk-face), -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
@@ -30,7 +36,7 @@
 
 html,
 body {
-  background-color: #ffffff;
+  background-color: #faf9f7;
   color: #0e0f10;
   color-scheme: light;
   caret-color: #0e0f10;
@@ -65,7 +71,7 @@ select {
   width: 16px;
   height: 16px;
   border-radius: 9999px;
-  background: #f5f4f0;
+  background: #faf9f7;
   transform: translateY(-50%);
 }
 .luma-ticket-cut::before {
