@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { normalizeKrPhone } from "@/lib/format";
 
 function getSafeNext(rawNext: string | null, fallback = "/"): string {
   if (!rawNext) return fallback;
@@ -20,6 +21,30 @@ function getRedirectBase(request: Request, origin: string): string {
     return `${forwardedProto}://${forwardedHost}`;
   }
   return origin;
+}
+
+async function syncKakaoPhoneIfPresent(
+  supabase: NonNullable<Awaited<ReturnType<typeof createServerSupabaseClient>>>
+) {
+  try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return;
+    const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+    const rawPhone =
+      (typeof user.phone === "string" && user.phone.trim()) ||
+      (typeof meta.phone_number === "string" && meta.phone_number.trim()) ||
+      (typeof meta.phone === "string" && meta.phone.trim()) ||
+      (typeof meta.emergency_contact === "string" && meta.emergency_contact.trim()) ||
+      "";
+    if (!rawPhone) return;
+    const normalized = normalizeKrPhone(rawPhone);
+    if (!normalized) return;
+    await supabase.rpc("sync_my_kakao_phone", { p_raw_phone: normalized });
+  } catch (err) {
+    console.error("[auth/callback] Kakao phone sync skipped:", err);
+  }
 }
 
 export async function GET(request: Request) {
@@ -48,7 +73,11 @@ export async function GET(request: Request) {
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      const next = getSafeNext(rawNext, type === "recovery" ? "/auth/reset-password" : "/");
+      await syncKakaoPhoneIfPresent(supabase);
+      const next = getSafeNext(
+        rawNext,
+        type === "recovery" ? "/auth/reset-password" : "/"
+      );
       return NextResponse.redirect(`${redirectBase}${next}`);
     }
     return NextResponse.redirect(
@@ -64,6 +93,7 @@ export async function GET(request: Request) {
       token_hash: tokenHash,
     });
     if (!error) {
+      await syncKakaoPhoneIfPresent(supabase);
       const fallback = type === "recovery" ? "/auth/reset-password" : "/";
       const next = getSafeNext(rawNext, fallback);
       return NextResponse.redirect(`${redirectBase}${next}`);

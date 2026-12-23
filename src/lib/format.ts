@@ -1,9 +1,11 @@
 import {
   AttributionRef,
   FeePayer,
+  HostProfile,
   PricingType,
   RegistrationStatus,
   SessionItem,
+  SPORT_META_CONFIG,
   TimeSlotFilter,
 } from "./types";
 
@@ -11,6 +13,7 @@ const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
 export function formatSessionDate(iso: string): string {
   const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
   const m = d.getMonth() + 1;
   const day = d.getDate();
   const w = WEEKDAYS[d.getDay()];
@@ -19,13 +22,27 @@ export function formatSessionDate(iso: string): string {
   return `${m}.${day} (${w}) ${hh}:${mm}`;
 }
 
+export function formatSessionDateLong(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const y = d.getFullYear();
+  const m = d.getMonth() + 1;
+  const day = d.getDate();
+  const w = WEEKDAYS[d.getDay()];
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  return `${y}년 ${m}월 ${day}일 (${w}) ${hh}:${mm}`;
+}
+
 export function formatDateShort(iso: string): string {
   const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
   return `${d.getMonth() + 1}/${d.getDate()} (${WEEKDAYS[d.getDay()]})`;
 }
 
 export function formatTimeOnly(iso: string): string {
   const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
@@ -38,12 +55,47 @@ export function formatDurationKo(minutes: number): string {
   return `${m}분`;
 }
 
-/**
- * Returns the effective display/sorting ISO timestamp for a session.
- * - Regular recurring sessions (`scheduleType === "regular"`): uses future `nextOccurrenceAt`
- *   if available, otherwise rolls forward in 7-day increments to the nearest upcoming matching weekday & time.
- * - Single sessions (`scheduleType !== "regular"`): returns original `startsAt`.
- */
+export function normalizeKrPhone(raw?: string | null): string {
+  if (!raw) return "";
+  let digits = raw.replace(/[^\d]/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("8210")) digits = `0${digits.slice(2)}`;
+  else if (digits.startsWith("8201")) digits = digits.slice(2);
+  else if (digits.startsWith("821") && (digits.length === 11 || digits.length === 12)) {
+    digits = `0${digits.slice(2)}`;
+  }
+  if (/^01[016789]\d{8}$/.test(digits)) {
+    return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
+  }
+  if (/^01[016789]\d{7}$/.test(digits)) {
+    return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
+  }
+  return raw.trim();
+}
+
+export function detectTransferLinkLabel(url?: string | null): string {
+  const clean = (url || "").trim().toLowerCase();
+  if (!clean) return "간편 송금 링크 열기";
+  if (clean.includes("toss.me") || clean.includes("supertoss") || clean.includes("toss.im")) {
+    return "토스 송금하기";
+  }
+  if (clean.includes("kakaopay") || clean.includes("qr.kakaopay")) {
+    return "카카오페이 송금하기";
+  }
+  return "간편 송금 링크 열기";
+}
+
+export function isValidHttpsUrl(raw?: string | null): boolean {
+  const s = (raw || "").trim();
+  if (!s) return true;
+  try {
+    const u = new URL(s);
+    return u.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export function getEffectiveSessionStart(
   session: Pick<SessionItem, "scheduleType" | "startsAt" | "nextOccurrenceAt">,
   nowMs: number = Date.now()
@@ -79,8 +131,8 @@ export function isPastSingleSession(
 }
 
 export function formatPriceLabel(pricingType: PricingType, priceKrw: number): string {
-  if (pricingType === "free") return "FREE";
-  if (pricingType === "sponsor") return "BRAND FREE";
+  if (pricingType === "free") return "무료";
+  if (pricingType === "sponsor") return "무료 (브랜드)";
   if (pricingType === "deposit") {
     return `보증금 ${priceKrw.toLocaleString("ko-KR")}원`;
   }
@@ -93,50 +145,37 @@ export function formatPriceSubtext(
 ): string {
   void _feePayer;
   if (pricingType === "free") return "무료 오픈 세션";
-  if (pricingType === "sponsor") return "브랜드 스폰서 · 무료 시착";
-  if (pricingType === "deposit") return "참가비 0원 · 출석 시 100% 자동 환급";
-  return "호스트 100% 정산 · 수수료 게스트 부담";
+  if (pricingType === "sponsor") return "브랜드 스폰서 · 무료 참여";
+  if (pricingType === "deposit") return "추가 수수료 0원 · 호스트 직접 정산";
+  return "추가 수수료 0원 · 호스트 계좌·송금 직접 정산";
 }
 
 export function calculateGuestFee(
   pricingType: PricingType,
   priceKrw: number,
-  refType: AttributionRef,
+  _refType: AttributionRef = "host_link",
   _feePayer: FeePayer = "guest"
 ): {
   basePriceKrw: number;
-  feeRatePct: 0 | 7 | 10;
-  platformFeeKrw: number;
+  feeRatePct: 0;
+  platformFeeKrw: 0;
   totalKrw: number;
   hostPayoutKrw: number;
   feePayer: FeePayer;
   feeLabel: string;
 } {
+  void _refType;
   void _feePayer;
-  if (pricingType !== "paid" || priceKrw <= 0) {
-    return {
-      basePriceKrw: pricingType === "deposit" ? priceKrw : 0,
-      feeRatePct: 0,
-      platformFeeKrw: 0,
-      totalKrw: pricingType === "deposit" ? priceKrw : 0,
-      hostPayoutKrw: 0,
-      feePayer: "guest",
-      feeLabel: pricingType === "deposit" ? "보증금 수수료 0%" : "무료",
-    };
-  }
-  const feeRatePct: 7 | 10 = refType === "host_link" ? 7 : 10;
-  const platformFeeKrw = Math.round((priceKrw * feeRatePct) / 100);
+  const amount =
+    pricingType === "free" || pricingType === "sponsor" ? 0 : Math.max(0, priceKrw);
   return {
-    basePriceKrw: priceKrw,
-    feeRatePct,
-    platformFeeKrw,
-    totalKrw: priceKrw + platformFeeKrw,
-    hostPayoutKrw: priceKrw,
+    basePriceKrw: amount,
+    feeRatePct: 0,
+    platformFeeKrw: 0,
+    totalKrw: amount,
+    hostPayoutKrw: amount,
     feePayer: "guest",
-    feeLabel:
-      feeRatePct === 7
-        ? "공유 링크 우대 수수료 (7%)"
-        : "플랫폼 탐색 수수료 (10%)",
+    feeLabel: amount > 0 ? "호스트 직접 정산 · 추가 수수료 0원" : "무료",
   };
 }
 
@@ -156,19 +195,19 @@ export function getStatusLabel(
         Boolean(session?.approvalRequired) &&
         (session?.pricingType === "free" || session?.pricingType === "sponsor");
       return {
-        label: isFreeApproval ? "승인 대기" : "입금·결제 확인 대기",
+        label: isFreeApproval ? "승인 대기" : "입금 확인 대기",
         tone: "amber",
       };
     }
     case "waitlisted":
       return {
-        label: waitlistPosition ? `현재 대기 ${waitlistPosition}번` : "대기자 등록",
+        label: waitlistPosition ? `대기 ${waitlistPosition}번` : "대기자",
         tone: "blue",
       };
     case "attended":
       return { label: "출석 완료", tone: "dark" };
     case "noshow":
-      return { label: "노쇼 기록", tone: "red" };
+      return { label: "노쇼", tone: "red" };
     case "cancelled":
       return { label: "취소됨", tone: "muted" };
   }
@@ -193,7 +232,7 @@ export function isCancelDeadlinePassed(
 export function matchesTimeSlot(iso: string, slot: TimeSlotFilter): boolean {
   if (slot === "all") return true;
   const d = new Date(iso);
-  const day = d.getDay(); // 0 Sun, 6 Sat
+  const day = d.getDay();
   const hour = d.getHours();
   if (slot === "weekend") return day === 0 || day === 6;
   if (slot === "morning") return hour < 12;
@@ -222,9 +261,75 @@ export function buildGoogleCalendarUrl(session: SessionItem): string {
     text: `[Back to Raw] ${session.title}`,
     dates: `${fmt(start)}/${fmt(end)}`,
     location: `${session.locationName} (${session.region})`,
-    details: `${session.subtitle}\n\n세션 상세: https://backtoraw.kr/s/${encodeURIComponent(session.slug)}`,
+    details: `${session.subtitle || session.title}\n\n초대장 보기: https://backtoraw.kr/s/${encodeURIComponent(session.slug)}`,
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+export function downloadSessionIcs(session: SessionItem): void {
+  const start = new Date(getEffectiveSessionStart(session));
+  const end = new Date(start.getTime() + session.durationMin * 60 * 1000);
+  const fmt = (dt: Date) =>
+    dt.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  const escapeIcs = (str: string) =>
+    str
+      .replace(/\\/g, "\\\\")
+      .replace(/\n/g, "\\n")
+      .replace(/,/g, "\\,")
+      .replace(/;/g, "\\;");
+
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Back to Raw//Wellness Community OS//KO",
+    "BEGIN:VEVENT",
+    `UID:${session.id}@backtoraw.kr`,
+    `DTSTAMP:${fmt(new Date())}`,
+    `DTSTART:${fmt(start)}`,
+    `DTEND:${fmt(end)}`,
+    `SUMMARY:${escapeIcs(`[Back to Raw] ${session.title}`)}`,
+    `LOCATION:${escapeIcs(`${session.locationName} (${session.region})`)}`,
+    `DESCRIPTION:${escapeIcs(
+      `${session.subtitle ? `${session.subtitle}\n` : ""}초대장: https://backtoraw.kr/s/${encodeURIComponent(session.slug)}`
+    )}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ];
+  const blob = new Blob([lines.join("\r\n")], {
+    type: "text/calendar;charset=utf-8",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${session.slug || "backtoraw-session"}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+export function buildKakaoGroupShareText(
+  session: SessionItem,
+  host?: HostProfile,
+  inviteUrl?: string
+): string {
+  const url =
+    inviteUrl ||
+    `https://backtoraw.kr/s/${encodeURIComponent(session.slug)}?ref=host`;
+  const sport = SPORT_META_CONFIG[session.sportCategory]?.shortLabel || "웰니스";
+  const dateLabel = formatSessionDate(getEffectiveSessionStart(session));
+  const priceLabel = formatPriceLabel(session.pricingType, session.priceKrw);
+  const lines = [
+    `[${sport}] ${session.title}`,
+    host ? `호스트: ${host.name}` : "",
+    `일시: ${dateLabel} (${formatDurationKo(session.durationMin)})`,
+    `장소: ${session.locationName}${session.region ? ` (${session.region})` : ""}`,
+    `정원: ${session.capacity}명 · 참가비: ${priceLabel}`,
+    "",
+    `참여 신청 (카카오 1초):`,
+    url,
+  ].filter((line, idx, arr) => line !== "" || (idx > 0 && arr[idx - 1] !== ""));
+  return lines.join("\n");
 }
 
 export function generateCheckinCode(): string {

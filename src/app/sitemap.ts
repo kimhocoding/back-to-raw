@@ -11,8 +11,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${siteUrl}/`, changeFrequency: "daily", priority: 1.0 },
-    { url: `${siteUrl}/sessions`, changeFrequency: "daily", priority: 0.9 },
-    { url: `${siteUrl}/hosts`, changeFrequency: "daily", priority: 0.85 },
+    { url: `${siteUrl}/explore`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${siteUrl}/new`, changeFrequency: "weekly", priority: 0.85 },
     { url: `${siteUrl}/terms`, changeFrequency: "monthly", priority: 0.3 },
     { url: `${siteUrl}/privacy`, changeFrequency: "monthly", priority: 0.3 },
     { url: `${siteUrl}/refund-policy`, changeFrequency: "monthly", priority: 0.3 },
@@ -35,6 +35,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .select("slug, updated_at")
         .eq("status", "open")
         .eq("visibility", "public")
+        .eq("is_public_explore", true)
         .limit(200),
       supabase.from("hosts").select("handle, updated_at").limit(200),
     ]);

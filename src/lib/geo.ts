@@ -1,4 +1,4 @@
-import { SessionItem, SportCategory } from "./types";
+import { SessionItem, SPORT_META_CONFIG } from "./types";
 
 export interface GeoCoords {
   lat: number;
@@ -13,44 +13,39 @@ export const DEFAULT_MAP_CENTER: GeoCoords = {
 export const OPENFREEMAP_POSITRON_STYLE =
   "https://tiles.openfreemap.org/styles/positron";
 
-export const MAP_JUMP_HUBS: Array<{
-  id: string;
-  label: string;
-  lat: number;
-  lng: number;
-  zoom: number;
-}> = [
-  { id: "all", label: "서울 전체", lat: 37.542, lng: 127.005, zoom: 10.7 },
-  { id: "hangang", label: "한강", lat: 37.518, lng: 127.002, zoom: 12 },
-  { id: "seongsu", label: "성수·남산", lat: 37.545, lng: 127.028, zoom: 12.6 },
-  { id: "mountain", label: "북한산·청계산", lat: 37.565, lng: 127.002, zoom: 10.5 },
-];
-
 export const HOST_PIN_PRESETS: Array<{
   label: string;
   region: string;
   lat: number;
   lng: number;
 }> = [
+  { label: "성수 · 서울숲", region: "서울·성동", lat: 37.5443, lng: 127.0374 },
   { label: "반포 한강공원", region: "서울·서초", lat: 37.5105, lng: 126.9958 },
-  { label: "성수 · 서울숲", region: "서울·성수", lat: 37.5443, lng: 127.0374 },
-  { label: "잠실 종합운동장", region: "서울·송파", lat: 37.5158, lng: 127.0728 },
-  { label: "여의나루 한강", region: "서울·영등포", lat: 37.5271, lng: 126.9327 },
-  { label: "한강진 · 남산", region: "서울·용산", lat: 37.546, lng: 127.001 },
-  { label: "북한산 우이", region: "서울·강북", lat: 37.6634, lng: 127.0119 },
-  { label: "인왕산 성곽길", region: "서울·종로", lat: 37.5776, lng: 126.9665 },
-  { label: "청계산입구", region: "경기·과천", lat: 37.448, lng: 127.0558 },
+  { label: "광안리 해수욕장", region: "부산·수영", lat: 35.1532, lng: 129.1186 },
+  { label: "제주 애월 해안도로", region: "제주·제주시", lat: 33.4622, lng: 126.3112 },
+  { label: "강릉 경포호", region: "강원·강릉", lat: 37.7955, lng: 128.9082 },
+  { label: "대구 수성못", region: "대구·수성", lat: 35.8277, lng: 128.6177 },
+  { label: "대전 갑천 엑스포다리", region: "대전·유성", lat: 36.3747, lng: 127.3863 },
+  { label: "판교 화랑공원", region: "경기·성남", lat: 37.402, lng: 127.1086 },
 ];
 
 const KEYWORD_FALLBACKS: Array<{ keywords: string[]; coords: GeoCoords }> = [
   { keywords: ["반포", "서초", "달빛광장"], coords: { lat: 37.5105, lng: 126.9958 } },
   { keywords: ["잠실", "송파", "올림픽"], coords: { lat: 37.5158, lng: 127.0728 } },
   { keywords: ["여의도", "여의나루", "영등포"], coords: { lat: 37.5271, lng: 126.9327 } },
-  { keywords: ["서울숲", "성수", "뚝섬"], coords: { lat: 37.5443, lng: 127.0374 } },
-  { keywords: ["북한산", "강북", "우이"], coords: { lat: 37.6634, lng: 127.0119 } },
+  { keywords: ["서울숲", "성수", "뚝섬", "성동"], coords: { lat: 37.5443, lng: 127.0374 } },
+  { keywords: ["북한산", "강북", "우이", "노원"], coords: { lat: 37.6634, lng: 127.0119 } },
   { keywords: ["인왕산", "종로", "경복궁"], coords: { lat: 37.5776, lng: 126.9665 } },
   { keywords: ["남산", "한남", "용산", "한강진"], coords: { lat: 37.546, lng: 127.001 } },
-  { keywords: ["청계산", "과천", "판교", "분당", "경기"], coords: { lat: 37.448, lng: 127.0558 } },
+  { keywords: ["청계산", "과천", "판교", "분당", "성남", "경기"], coords: { lat: 37.448, lng: 127.0558 } },
+  { keywords: ["인천", "송도"], coords: { lat: 37.3925, lng: 126.6396 } },
+  { keywords: ["부산", "해운대", "광안리", "수영"], coords: { lat: 35.1532, lng: 129.1186 } },
+  { keywords: ["제주", "애월", "서귀포", "함덕"], coords: { lat: 33.4996, lng: 126.5312 } },
+  { keywords: ["강릉", "양양", "속초", "강원"], coords: { lat: 37.7955, lng: 128.9082 } },
+  { keywords: ["대구", "수성"], coords: { lat: 35.8714, lng: 128.6014 } },
+  { keywords: ["대전", "유성", "세종"], coords: { lat: 36.3504, lng: 127.3845 } },
+  { keywords: ["광주", "전주", "여수", "전라"], coords: { lat: 35.1595, lng: 126.8526 } },
+  { keywords: ["울산", "창원", "경남"], coords: { lat: 35.5384, lng: 129.3114 } },
 ];
 
 export function getSessionCoords(
@@ -102,21 +97,10 @@ export function formatDistanceKm(km: number): string {
   return `${Math.round(km)}km`;
 }
 
-const SPORT_EMOJI: Record<SportCategory, string> = {
-  running: "🏃",
-  trail: "⛰️",
-  hiking: "🥾",
-  hyrox: "🔥",
-  wellness: "🧘",
-  cycling: "🚴",
-  climbing: "🧗",
-};
-
 export function formatShortPrice(
   session: Pick<SessionItem, "pricingType" | "priceKrw">
 ): string {
-  if (session.pricingType === "free") return "FREE";
-  if (session.pricingType === "sponsor") return "FREE";
+  if (session.pricingType === "free" || session.pricingType === "sponsor") return "무료";
   if (session.pricingType === "deposit") {
     const shortWon =
       session.priceKrw >= 10000
@@ -133,24 +117,9 @@ export function getShortSpotName(
   session: Pick<SessionItem, "locationName" | "region">
 ): string {
   const loc = session.locationName.trim();
-  const knownSpots = [
-    "여의나루",
-    "반포 한강",
-    "잠실",
-    "북한산",
-    "인왕산",
-    "서울숲",
-    "성수",
-    "한강진",
-    "청계산",
-    "남산",
-  ];
-  for (const spot of knownSpots) {
-    if (loc.includes(spot)) return spot;
-  }
   const firstToken = loc.split(/\s+/)[0];
-  if (firstToken && firstToken.length <= 8) return firstToken;
-  return session.region.split("·").pop() || "서울";
+  if (firstToken && firstToken.length <= 10) return firstToken;
+  return session.region.split("·").pop() || session.region || "장소";
 }
 
 export function formatBeaconTooltip(
@@ -160,14 +129,14 @@ export function formatBeaconTooltip(
 }
 
 export function formatPinLabel(
-  session: Pick<SessionItem, "sportCategory" | "pricingType" | "priceKrw" | "isSponsored">
+  session: Pick<SessionItem, "sportCategory" | "pricingType" | "priceKrw">
 ): string {
-  const emoji = session.isSponsored ? "⚡" : SPORT_EMOJI[session.sportCategory] ?? "⚡";
-  return `${emoji} ${formatShortPrice(session)}`;
+  const tag = SPORT_META_CONFIG[session.sportCategory]?.shortLabel ?? "세션";
+  return `${tag} · ${formatShortPrice(session)}`;
 }
 
 export function getSessionSpecStamp(session: SessionItem): string {
-  const meta = session.sportMeta;
+  const meta = session.sportMeta || {};
   const parts: string[] = [];
   if (meta.distanceKm) {
     parts.push(`${meta.distanceKm}KM`);
@@ -179,13 +148,8 @@ export function getSessionSpecStamp(session: SessionItem): string {
   } else if (meta.difficulty) {
     parts.push(meta.difficulty);
   }
-  if (parts.length < 2) {
-    if (meta.paceGroups && meta.paceGroups.length > 0 && meta.paceGroups[0].includes(":")) {
-      const first = meta.paceGroups[0].split(" ")[0].replace("/km", "");
-      parts.push(first);
-    } else if (session.durationMin) {
-      parts.push(`${session.durationMin}MIN`);
-    }
+  if (parts.length < 2 && session.durationMin) {
+    parts.push(`${session.durationMin}MIN`);
   }
   return parts.slice(0, 2).join(" · ");
 }

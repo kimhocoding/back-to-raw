@@ -71,7 +71,7 @@ export default function AcceptCohostInvitePage() {
       }
       await refreshData();
       showToast(data.message || "공동 운영진으로 합류했습니다!", "volt");
-      router.push(`/studio/sessions/${data.session_id}`);
+      router.push(`/manage/${data.session_id}`);
     } finally {
       setAccepting(false);
     }

@@ -31,11 +31,11 @@ const SITE_URL = (
 ).replace(/\/+$/, "");
 
 const DEFAULT_TITLE =
-  "Back to Raw (백투로우) — 서울 러닝 크루 · 하이록스 · 트레일 · 클래스";
+  "Back to Raw (백투로우) — 전국 웰니스 커뮤니티 OS · 30초 세션 개설";
 const DEFAULT_DESCRIPTION =
-  "서울 러닝 크루, 한강 러닝, 트레일 러닝, 하이록스, 러너스 요가·모빌리티 클래스를 지도와 피드로 한눈에 발견하고 5초 만에 참여하세요. 호스트 운영은 평생 월 0원입니다.";
+  "본래의 에너지는 함께 움직이고, 숨 쉬고, 회복할 때 깨어난다. 러닝·트레일·요가·명상·리커버리·티 세레모니 호스트를 위한 30초 세션 생성, 카카오 알림톡, 0% 송금 정산, 공유 포토 앨범 커뮤니티 OS.";
 const DEFAULT_OG_IMAGE =
-  "/api/og?title=Back+to+Raw&subtitle=Return+to+Raw+Energy";
+  "/api/og?title=Back+to+Raw&subtitle=%EC%A0%84%EA%B5%AD+%EC%9B%B0%EB%8B%88%EC%8A%A4+%EC%BB%A4%EB%AE%A4%EB%8B%88%ED%8B%B0+OS";
 
 const googleVerification =
   process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim() || undefined;
@@ -55,15 +55,15 @@ export const metadata: Metadata = {
   },
   description: DEFAULT_DESCRIPTION,
   keywords: [
-    "서울 러닝 크루",
-    "한강 러닝",
+    "웰니스 커뮤니티",
+    "러닝 크루 운영",
+    "요가 명상 모임",
+    "사운드배스",
     "트레일 러닝",
-    "하이록스",
-    "HYROX 서울",
-    "러너스 요가",
-    "모빌리티 클래스",
-    "러닝 모임",
-    "아웃도어 커뮤니티",
+    "리커버리",
+    "티 세레모니",
+    "런앤커피",
+    "모임 초대장",
     "Back to Raw",
     "백투로우",
   ],
@@ -82,7 +82,7 @@ export const metadata: Metadata = {
         url: DEFAULT_OG_IMAGE,
         width: 1200,
         height: 630,
-        alt: "Back to Raw — 서울 러닝 크루 · 하이록스 · 트레일 · 클래스",
+        alt: "Back to Raw — 전국 웰니스 커뮤니티 OS",
       },
     ],
   },
@@ -125,7 +125,7 @@ const siteJsonLd = [
       "@type": "SearchAction",
       target: {
         "@type": "EntryPoint",
-        urlTemplate: `${SITE_URL}/sessions?q={search_term_string}`,
+        urlTemplate: `${SITE_URL}/explore?q={search_term_string}`,
       },
       "query-input": "required name=search_term_string",
     },
@@ -151,7 +151,7 @@ export default function RootLayout({
         <link
           rel="alternate"
           type="application/rss+xml"
-          title="Back to Raw 서울 오픈 세션"
+          title="Back to Raw 전국 웰니스 오픈 세션"
           href="/rss.xml"
         />
         <script

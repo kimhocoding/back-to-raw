@@ -23,6 +23,7 @@ import {
   OccurrenceCheckinItem,
   OccurrenceCheckinStatus,
   PaymentMethod,
+  PublicAttendee,
   RegistrationItem,
   RegistrationStatus,
   ReviewItem,
@@ -30,6 +31,7 @@ import {
   SessionCohostItem,
   SessionItem,
   SessionOccurrenceItem,
+  SessionPhotoItem,
   SessionPillar,
   SessionVisibility,
   SportCategory,
@@ -37,7 +39,6 @@ import {
   TicketTier,
   UserProfile,
 } from "./types";
-import { isPgEnabledByEnv } from "./payments";
 import {
   SEED_FOLLOWS,
   SEED_HOSTS,
@@ -46,7 +47,12 @@ import {
   SEED_SESSIONS,
   SEED_USERS,
 } from "./seed";
-import { generateCheckinCode, safeDecodeSlug, slugifyTitle } from "./format";
+import {
+  generateCheckinCode,
+  normalizeKrPhone,
+  safeDecodeSlug,
+  slugifyTitle,
+} from "./format";
 import { createClient, isSupabaseConfigured } from "./supabase/client";
 
 const STORAGE_KEY = "back_to_raw_os_state_v21";
@@ -87,6 +93,7 @@ interface PersistedState {
   crewMembers: CrewMember[];
   crewChatUrls: Record<string, string>;
   hostPayoutAccount: HostPayoutAccount | null;
+  sessionPhotos: SessionPhotoItem[];
 }
 
 export interface CreateOccurrenceInput {
@@ -99,6 +106,9 @@ export const RESERVED_HOST_HANDLES = new Set([
   "studio",
   "sessions",
   "hosts",
+  "explore",
+  "new",
+  "manage",
   "my",
   "admin",
   "auth",
@@ -137,6 +147,7 @@ export interface CreateHostProfileInput {
   primarySports: SportCategory[];
   coverUrl: string;
   bankInfo: string;
+  defaultPaymentLink?: string;
   homeRegion?: string;
   regularSchedule?: string;
   paceRange?: string;
@@ -171,6 +182,9 @@ export interface CreateSessionInput {
   scheduleType: ScheduleType;
   visibility?: SessionVisibility;
   approvalRequired?: boolean;
+  requireWaiver?: boolean;
+  isPublicExplore?: boolean;
+  paymentLink?: string;
   isSponsored?: boolean;
   recurrenceLabel?: string;
   inviteCode?: string;
@@ -216,6 +230,7 @@ interface ApplySessionInput {
   selectedOption: string;
   customAnswer?: string;
   emergencyContact: string;
+  depositorName?: string;
   refType: AttributionRef;
   paymentMethod?: PaymentMethod;
   inviteCode?: string;
@@ -241,7 +256,8 @@ interface AppContextValue {
   isAuthenticated: boolean;
   authModalOpen: boolean;
   authModalReason: string;
-  openAuthModal: (reason?: string) => void;
+  authModalNextPath: string;
+  openAuthModal: (reason?: string, nextPath?: string) => void;
   closeAuthModal: () => void;
   currentUser: UserProfile;
   users: UserProfile[];
@@ -256,6 +272,7 @@ interface AppContextValue {
   crewMembers: CrewMember[];
   crewChatUrls: Record<string, string>;
   hostPayoutAccount: HostPayoutAccount | null;
+  sessionPhotos: SessionPhotoItem[];
   myHostProfile: HostProfile | undefined;
   coHostedSessions: SessionItem[];
   toast: ToastMessage | null;
@@ -285,6 +302,14 @@ interface AppContextValue {
   }) => Promise<void>;
   signOut: () => Promise<void>;
   uploadPoster: (file: File) => Promise<string | null>;
+  uploadSessionPhoto: (
+    sessionId: string,
+    file: File,
+    caption?: string
+  ) => Promise<{ ok: boolean; photo?: SessionPhotoItem; message: string }>;
+  deleteSessionPhoto: (photoId: string) => Promise<{ ok: boolean; message: string }>;
+  getPhotosBySessionId: (sessionId: string) => SessionPhotoItem[];
+  fetchSessionAttendees: (sessionId: string) => Promise<PublicAttendee[]>;
   refreshData: () => Promise<void>;
   toggleFollowHost: (hostId: string) => Promise<void>;
   getHostById: (hostId: string) => HostProfile | undefined;
@@ -403,6 +428,7 @@ const defaultDemoState: PersistedState = {
   crewMembers: [],
   crewChatUrls: {},
   hostPayoutAccount: null,
+  sessionPhotos: [],
 };
 
 const emptyLiveState: PersistedState = {
@@ -419,6 +445,7 @@ const emptyLiveState: PersistedState = {
   crewMembers: [],
   crewChatUrls: {},
   hostPayoutAccount: null,
+  sessionPhotos: [],
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -439,6 +466,7 @@ function mapHostRow(row: any): HostProfile {
     isVerified: Boolean(row.is_verified),
     isFoundingHost: Boolean(row.is_founding_host),
     bankInfo: row.bank_info ?? "",
+    defaultPaymentLink: row.default_payment_link ?? "",
     totalSessionsHosted: Number(row.total_sessions_hosted ?? 0),
     avgAttendanceRate: Number(row.avg_attendance_rate ?? 100),
     followerCount: Number(row.follower_count ?? 0),
@@ -511,6 +539,10 @@ function mapSessionRow(
     parentSessionId: row.parent_session_id ?? null,
     visibility: (row.visibility ?? "public") as SessionVisibility,
     approvalRequired: Boolean(row.approval_required),
+    requireWaiver: row.require_waiver === undefined ? true : Boolean(row.require_waiver),
+    isPublicExplore:
+      row.is_public_explore === undefined ? true : Boolean(row.is_public_explore),
+    paymentLink: row.payment_link ?? "",
     isSponsored: Boolean(row.is_sponsored),
     recurrenceLabel: row.recurrence_label ?? "",
     nextOccurrenceAt: row.next_occurrence_at ?? row.starts_at,
@@ -598,6 +630,7 @@ function mapRegistrationRow(row: any): RegistrationItem {
     selectedOption: row.selected_option ?? "",
     customAnswer: row.custom_answer || undefined,
     emergencyContact: row.emergency_contact ?? "",
+    depositorName: row.depositor_name ?? "",
     waiverAgreedAt: row.waiver_agreed_at,
     refType: row.ref_type ?? "discover",
     checkinCode: row.checkin_code,
@@ -663,6 +696,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalReason, setAuthModalReason] = useState("");
+  const [authModalNextPath, setAuthModalNextPath] = useState("/");
   const mountedRef = useRef(true);
 
   const showToast = useCallback(
@@ -676,8 +710,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const openAuthModal = useCallback((reason = "") => {
+  const openAuthModal = useCallback((reason = "", nextPath?: string) => {
     setAuthModalReason(reason);
+    if (nextPath) {
+      setAuthModalNextPath(nextPath);
+    } else if (typeof window !== "undefined") {
+      setAuthModalNextPath(`${window.location.pathname}${window.location.search}`);
+    } else {
+      setAuthModalNextPath("/");
+    }
     setAuthModalOpen(true);
   }, []);
 
@@ -698,6 +739,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         occurrencesRes,
         reviewsRes,
         statsRes,
+        photosRes,
       ] = await Promise.all([
         supabase.auth.getUser(),
         supabase.from("hosts").select("*").order("follower_count", { ascending: false }),
@@ -708,6 +750,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           .order("week_number", { ascending: true }),
         supabase.from("reviews").select("*").order("created_at", { ascending: false }),
         supabase.rpc("get_session_public_stats"),
+        supabase
+          .from("session_photos")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(300),
       ]);
 
       if (!mountedRef.current) return;
@@ -735,6 +782,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const hosts = (hostsRes.data ?? []).map(mapHostRow);
       const occurrences = (occurrencesRes.data ?? []).map(mapOccurrenceRow);
       const reviews = (reviewsRes.data ?? []).map(mapReviewRow);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const sessionPhotos: SessionPhotoItem[] = (photosRes.data ?? []).map((row: any) => ({
+        id: row.id,
+        sessionId: row.session_id,
+        uploaderUserId: row.uploader_user_id,
+        uploaderName: row.uploader_name ?? "멤버",
+        storagePath: row.storage_path ?? "",
+        publicUrl: row.public_url ?? "",
+        caption: row.caption ?? "",
+        createdAt: row.created_at ?? new Date().toISOString(),
+      }));
 
       const statsMap: Record<string, PublicSessionStat> = {};
       if (Array.isArray(statsRes.data)) {
@@ -882,7 +940,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           }
         }
         if (profileRes.data) {
-          users = [mapProfileRow(profileRes.data, ownedHost?.id)];
+          const mappedProfile = mapProfileRow(profileRes.data, ownedHost?.id);
+          // Auto-sync Kakao Biz App phone_number if profile emergency_contact is still empty
+          if (!mappedProfile.emergencyContact && authUser) {
+            const meta = (authUser.user_metadata ?? {}) as Record<string, unknown>;
+            const rawPhone =
+              (typeof authUser.phone === "string" && authUser.phone.trim()) ||
+              (typeof meta.phone_number === "string" && meta.phone_number.trim()) ||
+              (typeof meta.phone === "string" && meta.phone.trim()) ||
+              "";
+            if (rawPhone) {
+              const normalized = normalizeKrPhone(rawPhone);
+              if (normalized) {
+                mappedProfile.emergencyContact = normalized;
+                void supabase.rpc("sync_my_kakao_phone", { p_raw_phone: normalized });
+              }
+            }
+          }
+          users = [mappedProfile];
         } else if (authUser) {
           const fallbackName =
             (authUser.user_metadata?.display_name as string) ||
@@ -919,6 +994,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         crewMembers,
         crewChatUrls,
         hostPayoutAccount,
+        sessionPhotos,
       });
     } catch (err) {
       console.error("Failed to sync Supabase data:", err);
@@ -1427,6 +1503,180 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [isLiveMode, authUserId, openAuthModal, showToast]
   );
 
+  const uploadSessionPhoto = useCallback(
+    async (
+      sessionId: string,
+      file: File,
+      caption = ""
+    ): Promise<{ ok: boolean; photo?: SessionPhotoItem; message: string }> => {
+      if (!file.type.startsWith("image/")) {
+        const msg = "이미지 파일(JPG, PNG, WEBP)만 업로드할 수 있습니다.";
+        showToast(msg, "error");
+        return { ok: false, message: msg };
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        const msg = "사진은 10MB 이하만 업로드할 수 있습니다.";
+        showToast(msg, "error");
+        return { ok: false, message: msg };
+      }
+
+      if (!isLiveMode) {
+        const localUrl = URL.createObjectURL(file);
+        const demoPhoto: SessionPhotoItem = {
+          id: `photo-${Date.now()}`,
+          sessionId,
+          uploaderUserId: currentUser.id,
+          uploaderName: currentUser.displayName,
+          storagePath: `demo/${file.name}`,
+          publicUrl: localUrl,
+          caption: caption.trim(),
+          createdAt: new Date().toISOString(),
+        };
+        setState((prev) => ({
+          ...prev,
+          sessionPhotos: [demoPhoto, ...prev.sessionPhotos],
+        }));
+        showToast("세션 사진이 앨범에 업로드되었습니다.", "volt");
+        return { ok: true, photo: demoPhoto, message: "업로드 완료" };
+      }
+
+      const supabase = createClient();
+      if (!supabase || !authUserId) {
+        openAuthModal("사진을 올리려면 먼저 로그인해 주세요.");
+        return { ok: false, message: "로그인이 필요합니다." };
+      }
+
+      const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+      const safeExt = ["jpg", "jpeg", "png", "webp", "avif"].includes(ext) ? ext : "jpg";
+      const storagePath = `${sessionId}/${authUserId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${safeExt}`;
+
+      const { error: uploadErr } = await supabase.storage
+        .from("session-photos")
+        .upload(storagePath, file, { upsert: false, contentType: file.type });
+
+      if (uploadErr) {
+        const msg = `사진 업로드 실패: ${uploadErr.message}`;
+        showToast(msg, "error");
+        return { ok: false, message: msg };
+      }
+
+      const { data: pub } = supabase.storage
+        .from("session-photos")
+        .getPublicUrl(storagePath);
+
+      const { data: inserted, error: dbErr } = await supabase
+        .from("session_photos")
+        .insert({
+          session_id: sessionId,
+          uploader_user_id: authUserId,
+          uploader_name: currentUser.displayName || "멤버",
+          storage_path: storagePath,
+          public_url: pub.publicUrl,
+          caption: caption.trim().slice(0, 140),
+        })
+        .select("*")
+        .single();
+
+      if (dbErr || !inserted) {
+        const msg = `사진 정보 저장 실패: ${dbErr?.message ?? "권한을 확인해 주세요."}`;
+        showToast(msg, "error");
+        return { ok: false, message: msg };
+      }
+
+      await refreshData();
+      const photo: SessionPhotoItem = {
+        id: inserted.id,
+        sessionId: inserted.session_id,
+        uploaderUserId: inserted.uploader_user_id,
+        uploaderName: inserted.uploader_name,
+        storagePath: inserted.storage_path,
+        publicUrl: inserted.public_url,
+        caption: inserted.caption ?? "",
+        createdAt: inserted.created_at,
+      };
+      showToast("현장 사진이 공유 포토 앨범에 등록되었습니다.", "volt");
+      return { ok: true, photo, message: "업로드 완료" };
+    },
+    [isLiveMode, authUserId, currentUser, openAuthModal, refreshData, showToast]
+  );
+
+  const deleteSessionPhoto = useCallback(
+    async (photoId: string): Promise<{ ok: boolean; message: string }> => {
+      const target = state.sessionPhotos.find((p) => p.id === photoId);
+      if (!isLiveMode) {
+        setState((prev) => ({
+          ...prev,
+          sessionPhotos: prev.sessionPhotos.filter((p) => p.id !== photoId),
+        }));
+        showToast("사진을 삭제했습니다.", "dark");
+        return { ok: true, message: "삭제 완료" };
+      }
+
+      const supabase = createClient();
+      if (!supabase || !authUserId) {
+        return { ok: false, message: "로그인이 필요합니다." };
+      }
+      const { error } = await supabase.from("session_photos").delete().eq("id", photoId);
+      if (error) {
+        showToast(`삭제 실패: ${error.message}`, "error");
+        return { ok: false, message: error.message };
+      }
+      if (target?.storagePath) {
+        await supabase.storage
+          .from("session-photos")
+          .remove([target.storagePath])
+          .catch(() => {});
+      }
+      await refreshData();
+      showToast("사진이 삭제되었습니다.", "dark");
+      return { ok: true, message: "삭제 완료" };
+    },
+    [isLiveMode, authUserId, state.sessionPhotos, refreshData, showToast]
+  );
+
+  const getPhotosBySessionId = useCallback(
+    (sessionId: string) =>
+      state.sessionPhotos
+        .filter((p) => p.sessionId === sessionId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    [state.sessionPhotos]
+  );
+
+  const fetchSessionAttendees = useCallback(
+    async (sessionId: string): Promise<PublicAttendee[]> => {
+      if (!isLiveMode) {
+        return state.registrations
+          .filter(
+            (r) =>
+              r.sessionId === sessionId &&
+              (r.status === "confirmed" || r.status === "attended")
+          )
+          .map((r) => ({
+            displayName: r.applicantName,
+            avatarInitials: r.applicantInitials,
+            avatarBg: "#0E0F10",
+            totalAttended: 1,
+            status: r.status,
+          }));
+      }
+      const supabase = createClient();
+      if (!supabase) return [];
+      const { data, error } = await supabase.rpc("get_session_public_attendees", {
+        p_session_id: sessionId,
+      });
+      if (error || !Array.isArray(data)) return [];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return data.map((row: any) => ({
+        displayName: row.display_name ?? "멤버",
+        avatarInitials: row.avatar_initials ?? "BR",
+        avatarBg: row.avatar_bg ?? "#0E0F10",
+        totalAttended: Number(row.total_attended ?? 0),
+        status: row.status ?? "confirmed",
+      }));
+    },
+    [isLiveMode, state.registrations]
+  );
+
   // ============================================================
   // DATA READ HELPERS
   // ============================================================
@@ -1611,6 +1861,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           registration_id?: string;
           message: string;
         };
+        if (
+          res.ok &&
+          res.registration_id &&
+          (input.paymentMethod === "bank_transfer" || Boolean(input.depositorName?.trim()))
+        ) {
+          await supabase.rpc("finalize_v2_bank_transfer", {
+            p_registration_id: res.registration_id,
+            p_depositor_name: input.depositorName?.trim() ?? "",
+          });
+        }
         if (res.ok && (res.status === "confirmed" || res.status === "pending_payment")) {
           void fetch("/api/notifications/send", {
             method: "POST",
@@ -1900,6 +2160,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               is_verified: false,
               is_founding_host: true,
               bank_info: input.bankAccountNotice,
+              default_payment_link: input.paymentLink?.trim() ?? "",
             })
             .select("*")
             .single();
@@ -1909,6 +2170,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             return null;
           }
           hostId = newHost.id;
+        } else if (
+          myHostProfile &&
+          ((input.bankAccountNotice?.trim() && !myHostProfile.bankInfo) ||
+            (input.paymentLink?.trim() && !myHostProfile.defaultPaymentLink))
+        ) {
+          const hostAutoPatch: Record<string, string> = {};
+          if (input.bankAccountNotice?.trim() && !myHostProfile.bankInfo) {
+            hostAutoPatch.bank_info = input.bankAccountNotice.trim();
+          }
+          if (input.paymentLink?.trim() && !myHostProfile.defaultPaymentLink) {
+            hostAutoPatch.default_payment_link = input.paymentLink.trim();
+          }
+          await supabase
+            .from("hosts")
+            .update(hostAutoPatch)
+            .eq("id", myHostProfile.id);
         }
 
         const slug = slugifyTitle(input.title);
@@ -1927,6 +2204,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             schedule_type: input.scheduleType,
             visibility: input.visibility ?? "public",
             approval_required: Boolean(input.approvalRequired),
+            require_waiver: input.requireWaiver ?? true,
+            is_public_explore: input.isPublicExplore ?? true,
+            payment_link: input.paymentLink?.trim() ?? "",
             is_sponsored: Boolean(input.isSponsored),
             recurrence_label: input.recurrenceLabel ?? "",
             has_invite_code: false,
@@ -2065,6 +2345,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           schedule_type: input.scheduleType,
           visibility: input.visibility ?? "public",
           approval_required: Boolean(input.approvalRequired),
+          require_waiver: input.requireWaiver ?? true,
+          is_public_explore: input.isPublicExplore ?? true,
+          payment_link: input.paymentLink?.trim() ?? "",
           recurrence_label: input.recurrenceLabel ?? "",
           cancel_deadline_hours: input.cancelDeadlineHours ?? 24,
           pricing_type: input.pricingType,
@@ -2175,6 +2458,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         scheduleType: input.scheduleType,
         visibility: input.visibility ?? "public",
         approvalRequired: Boolean(input.approvalRequired),
+        requireWaiver: input.requireWaiver ?? true,
+        isPublicExplore: input.isPublicExplore ?? true,
+        paymentLink: input.paymentLink?.trim() ?? "",
         recurrenceLabel: input.recurrenceLabel ?? "",
         cancelDeadlineHours: input.cancelDeadlineHours ?? 24,
         pricingType: input.pricingType,
@@ -2232,13 +2518,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         nextDate.setDate(nextDate.getDate() + 7);
       }
 
-      const pgEnabled = isPgEnabledByEnv();
-      const shouldFallbackFree =
-        !pgEnabled &&
-        (origin.pricingType === "paid" || origin.pricingType === "deposit");
-      const nextPricingType = shouldFallbackFree ? "free" : origin.pricingType;
-      const nextPriceKrw = shouldFallbackFree ? 0 : origin.priceKrw;
-
       const created = await createSession({
         title: origin.title,
         subtitle: origin.subtitle,
@@ -2250,12 +2529,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         scheduleType: origin.scheduleType,
         visibility: origin.visibility,
         approvalRequired: origin.approvalRequired,
+        requireWaiver: origin.requireWaiver ?? true,
+        isPublicExplore: origin.isPublicExplore ?? true,
+        paymentLink: origin.paymentLink ?? "",
         isSponsored: origin.isSponsored,
         recurrenceLabel: origin.recurrenceLabel,
         cancelDeadlineHours: origin.cancelDeadlineHours,
-        pricingType: nextPricingType,
+        pricingType: origin.pricingType,
         feePayer: "guest",
-        priceKrw: nextPriceKrw,
+        priceKrw: origin.priceKrw,
         bankAccountNotice: origin.bankAccountNotice,
         refundPolicy: origin.refundPolicy,
         region: origin.region,
@@ -2268,9 +2550,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         allowWaitlist: origin.allowWaitlist,
         waiverText: origin.waiverText,
         sportMeta: origin.sportMeta,
-        ticketTiers: shouldFallbackFree
-          ? (origin.ticketTiers ?? []).map((t) => ({ ...t, priceKrw: 0 }))
-          : origin.ticketTiers ?? [],
+        ticketTiers: origin.ticketTiers ?? [],
         classDetails: origin.classDetails ?? {},
         customQuestionLabel: origin.customQuestionLabel,
         openchatUrl: origin.openchatUrl,
@@ -2452,6 +2732,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             is_verified: false,
             is_founding_host: true,
             bank_info: cleanBank,
+            default_payment_link: input.defaultPaymentLink?.trim() ?? "",
             home_region: input.homeRegion?.trim() ?? "",
             regular_schedule: input.regularSchedule?.trim() ?? "",
             pace_range: input.paceRange?.trim() ?? "",
@@ -2632,6 +2913,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (patch.bio !== undefined) dbPatch.bio = patch.bio.trim();
       if (nextInsta !== undefined) dbPatch.instagram_handle = nextInsta;
       if (patch.bankInfo !== undefined) dbPatch.bank_info = patch.bankInfo.trim();
+      if (patch.defaultPaymentLink !== undefined) {
+        dbPatch.default_payment_link = patch.defaultPaymentLink.trim();
+      }
       if (patch.primarySports !== undefined) dbPatch.primary_sports = patch.primarySports;
       if (patch.coverUrl !== undefined) dbPatch.cover_url = patch.coverUrl;
       if (nextInitials !== undefined) dbPatch.avatar_initials = nextInitials;
@@ -3331,6 +3615,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         isAuthenticated,
         authModalOpen,
         authModalReason,
+        authModalNextPath,
         openAuthModal,
         closeAuthModal,
         currentUser,
@@ -3346,6 +3631,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         crewMembers: state.crewMembers,
         crewChatUrls: state.crewChatUrls,
         hostPayoutAccount: state.hostPayoutAccount,
+        sessionPhotos: state.sessionPhotos,
         myHostProfile,
         coHostedSessions,
         toast,
@@ -3362,6 +3648,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updateMyProfile,
         signOut,
         uploadPoster,
+        uploadSessionPhoto,
+        deleteSessionPhoto,
+        getPhotosBySessionId,
+        fetchSessionAttendees,
         refreshData,
         toggleFollowHost,
         getHostById,

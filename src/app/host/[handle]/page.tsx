@@ -1,157 +1,67 @@
+import React from "react";
 import type { Metadata } from "next";
-import { SEED_HOSTS } from "@/lib/seed";
-import { safeDecodeSlug } from "@/lib/format";
-import { HostLinkInBioClient } from "@/components/HostLinkInBioClient";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { HostCalendarHubClient } from "@/components/HostCalendarHubClient";
+import { safeDecodeSlug } from "@/lib/format";
 
-interface PageProps {
+export async function generateMetadata({
+  params,
+}: {
   params: Promise<{ handle: string }>;
-}
+}): Promise<Metadata> {
+  const { handle: rawHandle } = await params;
+  const handle = safeDecodeSlug(rawHandle);
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || "https://backtoraw.kr"
+  ).replace(/\/+$/, "");
 
-interface HostSeoData {
-  handle: string;
-  name: string;
-  tagline: string;
-  bio: string;
-  coverUrl: string;
-  instagramHandle: string;
-  homeRegion: string;
-  totalSessionsHosted: number;
-  avgAttendanceRate: number;
-}
+  try {
+    const supabase = await createServerSupabaseClient();
+    if (supabase) {
+      const { data } = await supabase
+        .from("hosts")
+        .select("name, handle, tagline, home_region")
+        .ilike("handle", handle)
+        .maybeSingle();
 
-function getSiteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL || "https://backtoraw.kr").replace(
-    /\/+$/,
-    ""
-  );
-}
+      if (data) {
+        const ogUrl = `/api/og?title=${encodeURIComponent(
+          data.name
+        )}&subtitle=${encodeURIComponent(
+          data.tagline || "Back to Raw 공식 웰니스 호스트 캘린더"
+        )}&badge=${encodeURIComponent(
+          `@${data.handle}`
+        )}&meta=${encodeURIComponent(
+          `${data.home_region || "전국"} · 다가오는 세션 & 포토 아카이브`
+        )}`;
 
-async function loadHostSeoData(rawHandle: string): Promise<HostSeoData | null> {
-  const decodedHandle = safeDecodeSlug(rawHandle);
-  const supabase = await createServerSupabaseClient();
-  if (supabase) {
-    const { data } = await supabase
-      .from("hosts")
-      .select(
-        "handle, name, tagline, bio, cover_url, instagram_handle, home_region, total_sessions_hosted, avg_attendance_rate"
-      )
-      .ilike("handle", decodedHandle)
-      .maybeSingle();
-
-    if (data) {
-      return {
-        handle: data.handle,
-        name: data.name,
-        tagline: data.tagline ?? "",
-        bio: data.bio ?? "",
-        coverUrl: data.cover_url ?? "/posters/run-club.jpg",
-        instagramHandle: data.instagram_handle ?? "",
-        homeRegion: data.home_region ?? "",
-        totalSessionsHosted: Number(data.total_sessions_hosted ?? 0),
-        avgAttendanceRate: Number(data.avg_attendance_rate ?? 100),
-      };
+        return {
+          title: `${data.name} (/@${data.handle})`,
+          description: data.tagline || `${data.name}의 공식 웰니스 캘린더 홈입니다.`,
+          openGraph: {
+            title: `${data.name} | Back to Raw`,
+            description: data.tagline || `${data.name}의 공식 웰니스 캘린더 홈입니다.`,
+            url: `${siteUrl}/@${encodeURIComponent(data.handle)}`,
+            images: [{ url: ogUrl, width: 1200, height: 630, alt: data.name }],
+          },
+        };
+      }
     }
+  } catch {
+    // fallback below
   }
 
-  const seed = SEED_HOSTS.find(
-    (h) => safeDecodeSlug(h.handle).toLowerCase() === decodedHandle.toLowerCase()
-  );
-  if (!seed) return null;
   return {
-    handle: seed.handle,
-    name: seed.name,
-    tagline: seed.tagline,
-    bio: seed.bio,
-    coverUrl: seed.coverUrl,
-    instagramHandle: seed.instagramHandle,
-    homeRegion: seed.homeRegion,
-    totalSessionsHosted: seed.totalSessionsHosted,
-    avgAttendanceRate: seed.avgAttendanceRate,
+    title: `@${handle} 호스트 캘린더`,
+    description: "Back to Raw 웰니스 호스트 공식 캘린더 홈입니다.",
   };
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+export default async function HostCalendarPage({
+  params,
+}: {
+  params: Promise<{ handle: string }>;
+}) {
   const { handle } = await params;
-  const decodedHandle = safeDecodeSlug(handle);
-  const host = await loadHostSeoData(decodedHandle);
-  const canonicalHandle = host?.handle ?? decodedHandle;
-  const encodedHandle = encodeURIComponent(canonicalHandle);
-  const title = host?.name
-    ? `${host.name} (@${canonicalHandle})`
-    : `@${canonicalHandle}`;
-  const subtitle =
-    host?.tagline ||
-    host?.bio ||
-    "Back to Raw 서울 러닝·트레일·하이록스·리커버리 공식 크루 & 호스트";
-  const ogUrl = `/api/og?title=${encodeURIComponent(
-    host?.name || `@${canonicalHandle}`
-  )}&subtitle=${encodeURIComponent(subtitle)}&badge=CREW+%26+HOST&meta=${encodeURIComponent(
-    `/@${canonicalHandle} · 누적 세션 ${host?.totalSessionsHosted ?? 0}회 · 출석률 ${host?.avgAttendanceRate ?? 100}%`
-  )}`;
-
-  return {
-    title,
-    description: subtitle,
-    alternates: {
-      canonical: `/@${encodedHandle}`,
-    },
-    openGraph: {
-      type: "profile",
-      locale: "ko_KR",
-      siteName: "Back to Raw",
-      title: `${title} | Back to Raw`,
-      description: subtitle,
-      url: `${getSiteUrl()}/@${encodedHandle}`,
-      images: [{ url: ogUrl, width: 1200, height: 630, alt: title }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${title} | Back to Raw`,
-      description: subtitle,
-      images: [ogUrl],
-    },
-  };
-}
-
-export default async function HostPage({ params }: PageProps) {
-  const { handle } = await params;
-  const decodedHandle = safeDecodeSlug(handle);
-  const host = await loadHostSeoData(decodedHandle);
-  const siteUrl = getSiteUrl();
-
-  const sportsOrgJsonLd = host
-    ? {
-        "@context": "https://schema.org",
-        "@type": "SportsOrganization",
-        name: host.name,
-        url: `${siteUrl}/@${encodeURIComponent(host.handle)}`,
-        description: host.tagline || host.bio,
-        image: host.coverUrl.startsWith("http")
-          ? host.coverUrl
-          : `${siteUrl}${host.coverUrl.startsWith("/") ? "" : "/"}${host.coverUrl}`,
-        ...(host.instagramHandle
-          ? {
-              sameAs: [
-                `https://instagram.com/${host.instagramHandle.replace(/^@+/, "")}`,
-              ],
-            }
-          : {}),
-        ...(host.homeRegion ? { areaServed: host.homeRegion } : {}),
-      }
-    : null;
-
-  return (
-    <>
-      {sportsOrgJsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(sportsOrgJsonLd),
-          }}
-        />
-      )}
-      <HostLinkInBioClient handle={decodedHandle} />
-    </>
-  );
+  return <HostCalendarHubClient handle={handle} />;
 }

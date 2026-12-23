@@ -2,15 +2,15 @@ import { ImageResponse } from "next/og";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const title = (searchParams.get("title") || "Back to Raw").slice(0, 60);
+  const title = (searchParams.get("title") || "Back to Raw").slice(0, 64);
   const subtitle = (
     searchParams.get("subtitle") ||
-    "서울에서 지금, 함께 움직이는 시간 · 스포츠 커뮤니티 OS"
-  ).slice(0, 84);
-  const badge = (searchParams.get("badge") || "SEOUL SESSION").slice(0, 28);
+    "본래의 에너지는 함께 움직이고, 숨 쉬고, 회복할 때 깨어난다."
+  ).slice(0, 88);
+  const badge = (searchParams.get("badge") || "WELLNESS COMMUNITY OS").slice(0, 32);
   const meta = (
-    searchParams.get("meta") || "backtoraw.kr · 호스트 평생 월 0원"
-  ).slice(0, 56);
+    searchParams.get("meta") || "전국 웰니스 호스트 30초 세션 개설 · 수수료 0%"
+  ).slice(0, 64);
 
   return new ImageResponse(
     (
@@ -28,7 +28,6 @@ export async function GET(request: Request) {
           borderTop: "10px solid #0E0F10",
         }}
       >
-        {/* Top Masthead Row */}
         <div
           style={{
             display: "flex",
@@ -39,7 +38,7 @@ export async function GET(request: Request) {
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <span
               style={{
-                fontSize: "26px",
+                fontSize: "24px",
                 fontWeight: 800,
                 letterSpacing: "0.08em",
                 color: "#0E0F10",
@@ -63,7 +62,7 @@ export async function GET(request: Request) {
               color: "#0E0F10",
               padding: "10px 18px",
               borderRadius: "6px",
-              fontSize: "17px",
+              fontSize: "16px",
               fontWeight: 700,
               letterSpacing: "0.04em",
             }}
@@ -72,13 +71,12 @@ export async function GET(request: Request) {
           </div>
         </div>
 
-        {/* Editorial Headline & Subcopy */}
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
           <div
             style={{
-              fontSize: "60px",
+              fontSize: "58px",
               fontWeight: 800,
-              lineHeight: 1.12,
+              lineHeight: 1.14,
               letterSpacing: "-0.035em",
               color: "#0E0F10",
             }}
@@ -87,9 +85,9 @@ export async function GET(request: Request) {
           </div>
           <div
             style={{
-              fontSize: "26px",
+              fontSize: "25px",
               color: "#5A5D62",
-              lineHeight: 1.45,
+              lineHeight: 1.48,
               fontWeight: 500,
             }}
           >
@@ -97,7 +95,6 @@ export async function GET(request: Request) {
           </div>
         </div>
 
-        {/* Bottom 1px Strong Rule */}
         <div
           style={{
             display: "flex",
