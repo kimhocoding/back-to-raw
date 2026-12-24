@@ -43,7 +43,7 @@ const naverVerification =
   process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION?.trim() || undefined;
 
 export const viewport: Viewport = {
-  themeColor: "#FCFCFB",
+  themeColor: "#F6F4EF",
   colorScheme: "light",
 };
 
@@ -164,7 +164,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }}
         />
       </head>
-      <body className="min-h-full bg-[#FCFCFB] text-[#141618] font-sans selection:bg-[#141618] selection:text-white">
+      <body className="min-h-full bg-[#F6F4EF] text-[#161614] font-sans selection:bg-[#161614] selection:text-[#FDFCF9]">
         <AppProvider>
           <AppShell>{children}</AppShell>
         </AppProvider>
