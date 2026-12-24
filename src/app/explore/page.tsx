@@ -335,7 +335,6 @@ function ExploreContent() {
 
     const upcomingAll = sessions.filter((s) => {
       if (s.status !== "open") return false;
-      if (s.visibility === "members_only") return false;
       if (s.isPublicExplore === false) return false;
       if (isPastSingleSession(s, nowMs)) return false;
       if (

@@ -107,10 +107,7 @@ export default function ProductHomePage() {
 
   const publicExploreSessions = useMemo(() => {
     const visible = sessions.filter(
-      (s) =>
-        s.status === "open" &&
-        s.visibility !== "members_only" &&
-        s.isPublicExplore !== false
+      (s) => s.status === "open" && s.isPublicExplore !== false
     );
     const filtered =
       selectedPillar === "all"
