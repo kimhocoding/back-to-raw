@@ -22,6 +22,12 @@ interface EditorialSessionCardProps {
   spotsLeft: number;
 }
 
+const MINI_AVATAR_TONES = [
+  "bg-[#141618]",
+  "bg-[#3B7A5E]",
+  "bg-[#9C8574]",
+] as const;
+
 export function EditorialSessionCard({
   session,
   host,
@@ -37,14 +43,15 @@ export function EditorialSessionCard({
   const priceLabel = formatPriceLabel(session.pricingType, session.priceKrw);
   const isUrgent = spotsLeft > 0 && spotsLeft <= 4;
   const isFull = spotsLeft <= 0;
+  const miniAvatarCount = Math.min(confirmedCount, 3);
 
   return (
     <Link
       href={`/s/${encodeURIComponent(session.slug)}`}
-      className="group block rounded-[18px] border border-[#141618]/[0.07] bg-white p-3.5 shadow-[0_12px_36px_-14px_rgba(20,22,24,0.07)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-[#141618]/[0.16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141618]"
+      className="group block rounded-[20px] border border-[#141618]/[0.07] bg-white p-3.5 shadow-[0_14px_38px_-16px_rgba(20,22,24,0.08),0_1px_2px_rgba(20,22,24,0.04)] transition-[transform,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-[3px] hover:border-[#141618]/[0.15] hover:shadow-[0_20px_44px_-16px_rgba(20,22,24,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141618]"
     >
       {/* Strictly 4:3, 100% Sticker-Free Photography */}
-      <div className="aspect-[4/3] w-full overflow-hidden rounded-[12px] bg-[#F4F5F4]">
+      <div className="aspect-[4/3] w-full overflow-hidden rounded-[13px] bg-[#F4F5F4]">
         <img
           src={session.posterUrl || "/posters/run-club.jpg"}
           alt={session.title}
@@ -78,24 +85,41 @@ export function EditorialSessionCard({
           {formatSessionDate(effectiveStart)} · {session.locationName}
         </p>
 
-        <div className="flex items-center justify-between border-t border-[#141618]/[0.06] pt-2.5 text-[12.5px] tabular-nums">
-          <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center justify-between gap-2 border-t border-[#141618]/[0.06] pt-2.5 text-[12.5px] tabular-nums">
+          <div className="flex min-w-0 items-center gap-2">
             <span className="font-grotesk font-bold text-[#141618]">{priceLabel}</span>
             {host && (
               <span className="truncate text-[11.5px] text-[#8E949B]">{host.name}</span>
             )}
           </div>
-          {isFull ? (
-            <span className="shrink-0 font-medium text-[#8E949B]">대기 접수</span>
-          ) : isUrgent ? (
-            <span className="shrink-0 font-bold text-[#D94F2B]">
-              잔여 {spotsLeft}자리
-            </span>
-          ) : (
-            <span className="shrink-0 font-medium text-[#5E646B]">
-              {confirmedCount}/{session.capacity}명
-            </span>
-          )}
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            {miniAvatarCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="flex -space-x-1.5"
+              >
+                {Array.from({ length: miniAvatarCount }).map((_, idx) => (
+                  <span
+                    key={idx}
+                    className={`inline-block h-5 w-5 rounded-full border-[1.5px] border-white ${MINI_AVATAR_TONES[idx]}`}
+                  />
+                ))}
+              </span>
+            )}
+
+            {isFull ? (
+              <span className="font-medium text-[#8E949B]">대기 접수</span>
+            ) : isUrgent ? (
+              <span className="font-bold text-[#D94F2B]">
+                잔여 {spotsLeft}자리
+              </span>
+            ) : (
+              <span className="font-medium text-[#5E646B]">
+                {confirmedCount}/{session.capacity}명
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </Link>
