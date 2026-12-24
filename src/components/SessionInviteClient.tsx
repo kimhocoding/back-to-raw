@@ -6,12 +6,15 @@ import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   Calendar,
+  Check,
   CheckCircle2,
   Copy,
   ExternalLink,
+  Link2,
   Loader2,
   Lock,
   MapPin,
+  MessageSquareText,
   Navigation,
   Share2,
   Ticket,
@@ -29,6 +32,7 @@ import {
 } from "@/lib/types";
 import {
   buildGoogleCalendarUrl,
+  buildKakaoGroupShareText,
   buildKakaoMapUrl,
   buildNaverMapUrl,
   detectTransferLinkLabel,
@@ -111,6 +115,9 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
   const [submitting, setSubmitting] = useState(false);
   const [kakaoRedirecting, setKakaoRedirecting] = useState(false);
   const [passOpen, setPassOpen] = useState(false);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedNotice, setCopiedNotice] = useState(false);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
 
@@ -289,11 +296,70 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
     showToast(`체크인 코드 ${myRegistration.checkinCode} 복사 완료`, "dark");
   };
 
-  const handleShareSession = async () => {
-    const shareUrl = `${window.location.origin}/s/${encodeURIComponent(
-      session.slug
-    )}`;
-    if (navigator.share) {
+  const copyTextSafely = async (text: string): Promise<boolean> => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      // fall through to execCommand fallback
+    }
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-9999px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch {
+      return false;
+    }
+  };
+
+  const getInviteShareUrl = () => {
+    const origin =
+      typeof window !== "undefined" && window.location.origin
+        ? window.location.origin
+        : "https://backtoraw.kr";
+    return `${origin}/s/${encodeURIComponent(session.slug)}`;
+  };
+
+  const handleCopyInviteLink = async () => {
+    const shareUrl = getInviteShareUrl();
+    const ok = await copyTextSafely(shareUrl);
+    if (ok) {
+      setCopiedLink(true);
+      showToast("초대 링크 복사 완료", "dark");
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    } else {
+      showToast("링크를 길게 눌러 복사해 주세요.", "error");
+    }
+  };
+
+  const handleCopyGroupNotice = async () => {
+    const shareUrl = getInviteShareUrl();
+    const notice = buildKakaoGroupShareText(session, host, shareUrl);
+    const ok = await copyTextSafely(notice);
+    if (ok) {
+      setCopiedNotice(true);
+      showToast("단톡 공지 복사 완료", "dark");
+      window.setTimeout(() => setCopiedNotice(false), 2000);
+    } else {
+      showToast("복사에 실패했습니다. 다시 시도해 주세요.", "error");
+    }
+  };
+
+  const handleNativeShareSession = async () => {
+    const shareUrl = getInviteShareUrl();
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
       try {
         await navigator.share({
           title: session.title,
@@ -301,12 +367,17 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
           url: shareUrl,
         });
         return;
-      } catch {
-        // fallback to clipboard
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") return;
       }
     }
-    navigator.clipboard?.writeText(shareUrl);
-    showToast("초대 링크 복사 완료", "dark");
+    await handleCopyInviteLink();
+  };
+
+  const handleOpenShareModal = () => {
+    setCopiedLink(false);
+    setCopiedNotice(false);
+    setShareModalOpen(true);
   };
 
   const handleSubmitRsvp = async (e: React.FormEvent) => {
@@ -584,7 +655,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
             </button>
             <button
               type="button"
-              onClick={() => void handleShareSession()}
+              onClick={handleOpenShareModal}
               className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#121F18]/[0.12] bg-white text-[12.5px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332]/35 hover:text-[#1B4332]"
             >
               <Share2 className="h-3.5 w-3.5" />
@@ -898,7 +969,8 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
             )}
             <button
               type="button"
-              onClick={() => void handleShareSession()}
+              data-testid="invite-share-btn"
+              onClick={handleOpenShareModal}
               className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#121F18]/[0.10] bg-white px-3.5 text-[12.5px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332]/30 hover:text-[#1B4332]"
             >
               <Share2 className="h-3.5 w-3.5" strokeWidth={2} />
@@ -1424,6 +1496,115 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
 
             {renderTicketSummaryHeader()}
             <div className="mt-4.5">{renderRsvpBody("mobile")}</div>
+          </div>
+        </div>
+      )}
+
+      {shareModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="초대 링크 공유"
+          data-testid="invite-share-modal"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#121F18]/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+          onClick={() => setShareModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-t-[26px] border border-[#121F18]/[0.10] bg-white p-5 pb-[calc(24px+env(safe-area-inset-bottom))] shadow-[0_28px_60px_-20px_rgba(18,31,24,0.36)] sm:rounded-[24px] sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className="mx-auto mb-3 h-1 w-10 rounded-full bg-[#121F18]/15 sm:hidden"
+              aria-hidden="true"
+            />
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[16px] font-extrabold tracking-[-0.02em] text-[#121F18]">
+                  초대 링크 공유
+                </p>
+                <p className="mt-0.5 truncate text-[12.5px] text-[#53635A]">
+                  {session.title}
+                </p>
+              </div>
+              <button
+                type="button"
+                data-testid="invite-share-modal-close"
+                aria-label="공유 창 닫기"
+                onClick={() => setShareModalOpen(false)}
+                className="rounded-full border border-[#121F18]/[0.10] p-1.5 text-[#53635A] transition-colors hover:border-[#1B4332]/30 hover:text-[#121F18]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Invite Link Copy Box */}
+            <div className="mt-4 rounded-[16px] border border-[#121F18]/[0.09] bg-[#FAFBF9] p-3">
+              <p className="mb-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-[#53635A]">
+                <Link2 className="h-3.5 w-3.5 text-[#1B4332]" />
+                세션 초대 링크
+              </p>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  readOnly
+                  aria-label="초대 링크 주소"
+                  data-testid="invite-share-url-input"
+                  value={getInviteShareUrl()}
+                  onFocus={(e) => e.currentTarget.select()}
+                  className="h-10 min-w-0 flex-1 rounded-[10px] border border-[#121F18]/[0.09] bg-white px-3 font-grotesk text-[12.5px] font-medium text-[#121F18] focus:border-[#1B4332] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  data-testid="invite-copy-link-btn"
+                  onClick={() => void handleCopyInviteLink()}
+                  className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#1B4332] px-4 text-[12.5px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741]"
+                >
+                  {copiedLink ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" />
+                      복사됨
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      링크 복사
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Secondary Share Actions */}
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                data-testid="invite-copy-notice-btn"
+                onClick={() => void handleCopyGroupNotice()}
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#121F18]/[0.10] bg-white px-3.5 text-[12.5px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332]/35 hover:text-[#1B4332]"
+              >
+                {copiedNotice ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-[#1B4332]" />
+                    공지 복사됨
+                  </>
+                ) : (
+                  <>
+                    <MessageSquareText className="h-3.5 w-3.5 text-[#1B4332]" />
+                    단톡 공지 복사
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                data-testid="invite-native-share-btn"
+                onClick={() => void handleNativeShareSession()}
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-[#121F18]/[0.10] bg-white px-3.5 text-[12.5px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332]/35 hover:text-[#1B4332]"
+              >
+                <Share2 className="h-3.5 w-3.5 text-[#1B4332]" />
+                다른 앱으로 공유
+              </button>
+            </div>
           </div>
         </div>
       )}
