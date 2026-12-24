@@ -397,12 +397,164 @@ select {
   animation: rawPreviewEnter 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* ============================================================ */
+/* /explore SPATIAL PINE MAP — PILL PINS & RAW PEBBLE BEACON    */
+/* ============================================================ */
+.explore-map-canvas .maplibregl-canvas {
+  filter: sepia(0.06) hue-rotate(92deg) saturate(1.12) brightness(1.01) contrast(0.99);
+}
+
+.explore-pin-root {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 1.5px solid #1b4332;
+  color: #121f18;
+  font-family: "Pretendard Variable", "SUIT Variable", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 8px 18px -10px rgba(18, 31, 24, 0.28);
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.18s ease,
+    padding 0.16s ease;
+}
+
+.explore-pin-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #1b4332;
+  flex-shrink: 0;
+  transition: background-color 0.16s ease;
+}
+
+.explore-pin-label {
+  display: inline-block;
+  max-width: 148px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.explore-pin-root.is-compact {
+  padding: 0;
+  width: 15px;
+  height: 15px;
+  justify-content: center;
+  border-width: 2px;
+  border-color: #ffffff;
+  background: #1b4332;
+  box-shadow: 0 3px 10px rgba(27, 67, 50, 0.34);
+}
+
+.explore-pin-root.is-compact .explore-pin-dot,
+.explore-pin-root.is-compact .explore-pin-label {
+  display: none;
+}
+
+.explore-pin-root.is-compact:hover,
+.explore-pin-root.is-compact.is-active {
+  width: auto;
+  height: auto;
+  padding: 5px 10px;
+  border-width: 1.5px;
+  border-color: #1b4332;
+}
+
+.explore-pin-root.is-compact:hover .explore-pin-dot,
+.explore-pin-root.is-compact.is-active .explore-pin-dot,
+.explore-pin-root.is-compact:hover .explore-pin-label,
+.explore-pin-root.is-compact.is-active .explore-pin-label {
+  display: inline-block;
+}
+
+.explore-pin-root:hover,
+.explore-pin-root.is-active {
+  background: #1b4332;
+  color: #fafbf9;
+  border-color: #1b4332;
+  transform: scale(1.06);
+  box-shadow: 0 12px 24px -10px rgba(27, 67, 50, 0.45);
+}
+
+.explore-pin-root:hover .explore-pin-dot,
+.explore-pin-root.is-active .explore-pin-dot {
+  background: #9fd3b8;
+}
+
+.explore-user-beacon {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.explore-user-ring {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid #1b4332;
+  box-shadow: 0 6px 16px -6px rgba(27, 67, 50, 0.42);
+}
+
+.explore-user-ring::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border-radius: 9999px;
+  background: rgba(27, 67, 50, 0.16);
+  animation: exploreUserPulse 2.4s ease-out infinite;
+  z-index: -1;
+}
+
+.explore-user-tag {
+  margin-top: 3px;
+  border-radius: 9999px;
+  background: #121f18;
+  color: #fafbf9;
+  padding: 1.5px 6.5px;
+  font-family: "Pretendard Variable", sans-serif;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  box-shadow: 0 4px 10px -4px rgba(18, 31, 24, 0.35);
+}
+
+@keyframes exploreUserPulse {
+  0% {
+    transform: scale(0.72);
+    opacity: 0.78;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pine-mist-backdrop::before,
   .pine-mist-backdrop::after,
   .raw-beacon-pulse,
   .raw-user-dot::after,
-  .raw-preview-enter {
+  .raw-preview-enter,
+  .explore-user-ring::before {
     animation: none !important;
   }
 }
