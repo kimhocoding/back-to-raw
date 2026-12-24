@@ -4,7 +4,6 @@ import React, { useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  Camera,
   Download,
   Loader2,
   Trash2,
@@ -12,7 +11,8 @@ import {
   X,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
-import { SessionPhotoItem } from "@/lib/types";
+import { SessionPhotoItem, WellnessPillarId } from "@/lib/types";
+import { RawPebbleCharacter } from "@/components/RawPebbleCharacter";
 
 interface SessionPhotoAlbumProps {
   sessionId: string;
@@ -20,6 +20,7 @@ interface SessionPhotoAlbumProps {
   canUpload: boolean;
   canManageAll: boolean;
   compactHeader?: boolean;
+  pillarId?: WellnessPillarId;
 }
 
 async function compressImageIfNeeded(file: File): Promise<File> {
@@ -61,6 +62,7 @@ export function SessionPhotoAlbum({
   sessionTitle,
   canUpload,
   canManageAll,
+  pillarId = "move",
 }: SessionPhotoAlbumProps) {
   const {
     currentUser,
@@ -147,9 +149,9 @@ export function SessionPhotoAlbum({
       className="space-y-4"
     >
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-display text-[17px] font-extrabold tracking-[-0.025em] text-[#0E0F10]">
+        <h2 className="font-display text-[17px] font-bold tracking-[-0.025em] text-[#121F18]">
           포토 앨범{" "}
-          <span className="font-grotesk text-[14.5px] font-semibold tabular-nums text-[#8E9298]">
+          <span className="font-grotesk text-[14.5px] font-bold tabular-nums text-[#2D6A4F]">
             {photos.length}
           </span>
         </h2>
@@ -169,7 +171,7 @@ export function SessionPhotoAlbum({
               data-testid="photo-upload-btn"
               disabled={uploading}
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex h-9 items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-3.5 text-[12.5px] font-bold text-white transition-colors hover:bg-[#E8451E] disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1B4332] px-4 text-[12.5px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:opacity-50"
             >
               {uploading ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -189,14 +191,22 @@ export function SessionPhotoAlbum({
           value={caption}
           onChange={(e) => setCaption(e.target.value)}
           placeholder="한 줄 메모 (선택)"
-          className="h-9 w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 text-[12.5px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none"
+          className="h-10 w-full rounded-full border border-[#121F18]/[0.1] bg-white px-4 text-[12.5px] text-[#121F18] placeholder:text-[#7C8C83] transition-colors focus:border-[#1B4332] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20"
         />
       )}
 
       {photos.length === 0 ? (
-        <div className="flex items-center justify-center gap-2 rounded-[6px] border border-dashed border-[#DCDAD3] bg-[#F5F4F0]/50 py-8 text-[13px] text-[#8E9298]">
-          <Camera className="h-4 w-4" />
-          <span>아직 사진이 없습니다.</span>
+        <div
+          data-testid="photo-album-empty"
+          className="flex flex-col items-center rounded-[20px] border border-dashed border-[#121F18]/[0.12] bg-[#FAFBF9] px-5 py-10 text-center"
+        >
+          <RawPebbleCharacter variant={pillarId} size={64} />
+          <p className="mt-3 text-[14.5px] font-bold text-[#121F18]">
+            아직 공유된 사진이 없어요
+          </p>
+          <p className="mt-1 text-[12.5px] text-[#53635A]">
+            세션의 좋은 에너지를 첫 사진으로 남겨보세요.
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -207,30 +217,30 @@ export function SessionPhotoAlbum({
             return (
               <div
                 key={photo.id}
-                className="group relative overflow-hidden rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0]"
+                className="group relative overflow-hidden rounded-[14px] border border-[#121F18]/[0.06] bg-[#EEF4F0]"
               >
                 <button
                   type="button"
                   onClick={() => setLightboxPhoto(photo)}
-                  className="block aspect-[4/3] w-full overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
+                  className="block aspect-[4/3] w-full overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]"
                 >
                   <img
                     src={photo.publicUrl}
                     alt={photo.caption || `${sessionTitle} 현장 사진`}
                     loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                    className="h-full w-full object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                   />
                 </button>
-                <div className="flex items-center justify-between gap-1.5 border-t border-[#E6E5E0] bg-white px-2.5 py-2 text-[11px]">
-                  <span className="truncate font-semibold text-[#0E0F10]">
+                <div className="flex items-center justify-between gap-1.5 border-t border-[#121F18]/[0.06] bg-white px-2.5 py-2 text-[11px]">
+                  <span className="truncate font-semibold text-[#121F18]">
                     {photo.uploaderName}
                   </span>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex shrink-0 items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => void handleDownloadOriginal(photo)}
                       aria-label="원본 저장"
-                      className="text-[#5A5D62] hover:text-[#0E0F10]"
+                      className="text-[#53635A] transition-colors hover:text-[#1B4332]"
                     >
                       <Download className="h-3.5 w-3.5" />
                     </button>
@@ -240,7 +250,7 @@ export function SessionPhotoAlbum({
                         disabled={deletingId === photo.id}
                         onClick={() => void handleDelete(photo)}
                         aria-label="사진 삭제"
-                        className="text-[#8E9298] hover:text-[#E8451E] disabled:opacity-40"
+                        className="text-[#7C8C83] transition-colors hover:text-[#B84A32] disabled:opacity-40"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -259,16 +269,16 @@ export function SessionPhotoAlbum({
           role="dialog"
           aria-modal="true"
           aria-label="사진 원본 보기"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0E0F10]/85 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#121F18]/85 p-4 backdrop-blur-md"
           onClick={() => setLightboxPhoto(null)}
         >
           <div
-            className="w-full max-w-3xl overflow-hidden rounded-[8px] border border-[#2C2E33] bg-[#0E0F10] text-white"
+            className="w-full max-w-3xl overflow-hidden rounded-[22px] border border-white/10 bg-[#121F18] text-[#FAFBF9] shadow-[0_28px_64px_-20px_rgba(0,0,0,0.5)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
               <div className="min-w-0">
-                <p className="truncate text-[13px] font-bold">
+                <p className="truncate text-[13px] font-bold text-[#FAFBF9]">
                   {lightboxPhoto.uploaderName}
                 </p>
                 {lightboxPhoto.caption && (
@@ -277,11 +287,11 @@ export function SessionPhotoAlbum({
                   </p>
                 )}
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex shrink-0 items-center gap-2">
                 <button
                   type="button"
                   onClick={() => void handleDownloadOriginal(lightboxPhoto)}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-white px-3 text-[12px] font-bold text-[#0E0F10] transition-colors hover:bg-[#E8451E] hover:text-white"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-3.5 text-[12px] font-bold text-[#121F18] transition-colors hover:bg-[#1B4332] hover:text-[#FAFBF9]"
                 >
                   <Download className="h-3.5 w-3.5" />
                   원본 저장
@@ -293,7 +303,7 @@ export function SessionPhotoAlbum({
                     type="button"
                     disabled={deletingId === lightboxPhoto.id}
                     onClick={() => void handleDelete(lightboxPhoto)}
-                    className="inline-flex h-8 items-center gap-1 rounded-[6px] border border-white/20 px-2.5 text-[12px] font-semibold text-white/80 hover:border-[#E8451E] hover:text-[#E8451E]"
+                    className="inline-flex h-8 items-center gap-1 rounded-full border border-white/20 px-3 text-[12px] font-semibold text-white/85 transition-colors hover:border-[#B84A32] hover:bg-[#B84A32] hover:text-white"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     삭제
@@ -303,7 +313,7 @@ export function SessionPhotoAlbum({
                   type="button"
                   onClick={() => setLightboxPhoto(null)}
                   aria-label="닫기"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-white/20 text-white/80 hover:text-white"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -318,12 +328,12 @@ export function SessionPhotoAlbum({
               />
             </div>
 
-            <div className="flex items-center justify-between border-t border-white/10 px-4 py-2.5 text-[11px] text-white/60">
+            <div className="flex items-center justify-between border-t border-white/10 px-4 py-2.5 text-[11.5px] text-white/65">
               <span className="truncate">{sessionTitle}</span>
               <Link
                 href="/new"
                 onClick={() => setLightboxPhoto(null)}
-                className="inline-flex shrink-0 items-center gap-1 font-semibold text-white hover:text-[#E8451E]"
+                className="inline-flex shrink-0 items-center gap-1 font-semibold text-white transition-colors hover:text-[#C9DFD2]"
               >
                 나도 세션 열기
                 <ArrowRight className="h-3 w-3" />

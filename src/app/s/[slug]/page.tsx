@@ -93,7 +93,7 @@ export default async function SessionInvitePage({
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-[1040px] px-4 py-20 text-center text-sm text-[#8E9298]">
+        <div className="mx-auto max-w-[1060px] px-4 py-20 text-center text-sm text-[#53635A]">
           초대장을 불러오는 중...
         </div>
       }
