@@ -29,7 +29,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-[#FCFCFB] text-[#141618]">
       {/* TOP PORCELAIN FROSTED GLASS HEADER */}
-      <header className="sticky top-0 z-40 border-b border-[#141618]/[0.07] bg-[#FCFCFB]/75 backdrop-blur-md">
+      <header
+        className={`sticky top-0 z-40 border-b ${
+          isHome
+            ? "border-[#141618]/[0.05] bg-[#FCFCFB]/68 backdrop-blur-xl"
+            : "border-[#141618]/[0.07] bg-[#FCFCFB]/75 backdrop-blur-md"
+        }`}
+      >
         <div className="mx-auto flex h-[64px] max-w-[1160px] items-center justify-between gap-3 px-4 sm:px-6">
           {/* Brand Wordmark (Plus Jakarta Sans + 5px Eucalyptus Sage Round Dot) */}
           <Link
@@ -67,12 +73,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               내 공간
             </Link>
 
-            <Link
-              href="/new"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#141618] px-[18px] text-[13px] font-semibold text-white transition-colors hover:bg-[#3B7A5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141618]"
-            >
-              세션 만들기
-            </Link>
+            {!isHome && (
+              <Link
+                href="/new"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#141618] px-[18px] text-[13px] font-semibold text-white transition-colors hover:bg-[#3B7A5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141618]"
+              >
+                세션 만들기
+              </Link>
+            )}
 
             {isAuthenticated ? (
               <Link
@@ -86,7 +94,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => openAuthModal("카카오 1초 로그인으로 바로 시작하세요.")}
-                className="inline-flex h-9 items-center rounded-full border border-[#141618]/[0.12] bg-white/80 px-3.5 text-[13px] font-medium text-[#141618] transition-colors hover:border-[#141618]/35 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141618]"
+                className={
+                  isHome
+                    ? "inline-flex h-9 items-center rounded-md px-1 text-[13.5px] font-semibold text-[#141618] transition-colors hover:text-[#3B7A5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141618]"
+                    : "inline-flex h-9 items-center rounded-full border border-[#141618]/[0.12] bg-white/80 px-3.5 text-[13px] font-medium text-[#141618] transition-colors hover:border-[#141618]/35 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141618]"
+                }
               >
                 로그인
               </button>
@@ -107,7 +119,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => openAuthModal("카카오 1초 로그인으로 바로 시작하세요.")}
-                className="inline-flex h-9 items-center rounded-full border border-[#141618]/[0.12] bg-white/85 px-3.5 text-[12.5px] font-medium text-[#141618]"
+                className={
+                  isHome
+                    ? "inline-flex h-9 items-center rounded-md px-1 text-[13px] font-semibold text-[#141618] transition-colors hover:text-[#3B7A5E]"
+                    : "inline-flex h-9 items-center rounded-full border border-[#141618]/[0.12] bg-white/85 px-3.5 text-[12.5px] font-medium text-[#141618]"
+                }
               >
                 로그인
               </button>

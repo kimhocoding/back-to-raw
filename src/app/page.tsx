@@ -2,18 +2,10 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Camera,
-  CheckCircle2,
-  ChevronRight,
-  MessageCircle,
-  PlusCircle,
-  Share2,
-  Users,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { EditorialSessionCard } from "@/components/EditorialSessionCard";
+import { HomeOsStage } from "@/components/HomeOsStage";
 import {
   getPillarConfig,
   getPillarForCategory,
@@ -21,48 +13,6 @@ import {
   WellnessPillarId,
 } from "@/lib/types";
 import { getEffectiveSessionStart, isPastSingleSession } from "@/lib/format";
-
-const DEFAULT_FLOW_CAPTION =
-  "단 한 번의 생성으로 운영·관리·애프터까지 한 번에";
-
-const FLOW_STEPS = [
-  {
-    id: "create",
-    label: "생성",
-    icon: PlusCircle,
-    detail: "필수 5항목으로 30초 만에 초대장 완성",
-  },
-  {
-    id: "share",
-    label: "공유",
-    icon: Share2,
-    detail: "초대 링크 · 9:16 인스타 포스터 · 단톡 요약 1초 복사",
-  },
-  {
-    id: "manage",
-    label: "참가자 관리",
-    icon: Users,
-    detail: "0% 계좌·송금 링크 확인과 대기자 자동 승격",
-  },
-  {
-    id: "alimtalk",
-    label: "알림톡",
-    icon: MessageCircle,
-    detail: "확정 · 리마인더 · 현장 공지 카카오 알림톡 발송",
-  },
-  {
-    id: "checkin",
-    label: "현장 출석",
-    icon: CheckCircle2,
-    detail: "스마트폰 한 손 원터치 출석 · QR 체크인",
-  },
-  {
-    id: "photos",
-    label: "사진 공유",
-    icon: Camera,
-    detail: "세션 종료 후 단체사진 공유 포토 앨범",
-  },
-] as const;
 
 export default function ProductHomePage() {
   const {
@@ -76,7 +26,6 @@ export default function ProductHomePage() {
   } = useApp();
 
   const [selectedPillar, setSelectedPillar] = useState<"all" | WellnessPillarId>("all");
-  const [activeFlowIdx, setActiveFlowIdx] = useState<number | null>(null);
   const [nowMs] = useState(() => Date.now());
 
   const publicExploreSessions = useMemo(() => {
@@ -109,7 +58,6 @@ export default function ProductHomePage() {
   const showFeedSkeleton = !hydrated || (loadingLive && sessions.length === 0);
   const activePillarObj =
     selectedPillar !== "all" ? getPillarConfig(selectedPillar) : null;
-  const activeFlowStep = activeFlowIdx !== null ? FLOW_STEPS[activeFlowIdx] : null;
 
   return (
     <div className="dawn-mist-bg relative bg-[#FCFCFB]">
@@ -122,40 +70,45 @@ export default function ProductHomePage() {
       {/* Ultra-Fine Cotton Paper Grain */}
       <div aria-hidden="true" className="dawn-grain" />
 
-      {/* SECTION 1: PHOTO-FREE CONTINUOUS DAWN MIST HERO */}
+      {/* SECTION 1: HIGH-CONTRAST SCULPTURAL TYPOGRAPHY HERO */}
       <section data-testid="dawn-mist-hero" className="relative z-10">
-        <div className="mx-auto max-w-[1160px] px-4 pb-8 pt-14 text-center sm:px-6 sm:pb-10 sm:pt-20">
-          {/* Apple/Linear-Grade 2-Line Sculptural Typography */}
-          <h1 className="mx-auto max-w-3xl font-display text-[36px] font-bold leading-[1.12] tracking-[-0.04em] break-keep [text-wrap:balance] sm:text-[54px] lg:text-[62px]">
-            <span className="block text-[#525860]">30초 만에,</span>
-            <span className="block text-[#141618]">첫 세션을 열어보세요.</span>
+        <div className="mx-auto max-w-[1120px] px-4 pb-8 pt-12 text-center sm:px-6 sm:pb-12 sm:pt-[76px]">
+          <h1 className="mx-auto max-w-3xl font-display text-[36px] font-extrabold leading-[1.11] tracking-[-0.045em] break-keep [text-wrap:balance] sm:text-[56px] lg:text-[64px]">
+            <span className="block">
+              <span className="bg-gradient-to-r from-[#236147] via-[#3B7A5E] to-[#141618] bg-clip-text text-transparent">
+                30초
+              </span>{" "}
+              <span className="text-[#111315]">만에,</span>
+            </span>
+            <span className="block text-[#111315]">첫 세션을 열어보세요.</span>
           </h1>
 
-          {/* Confirmed Subheadline */}
-          <p className="mt-4 text-[15px] font-medium tracking-[-0.015em] text-[#5E646B] sm:text-[17px]">
+          <p className="mt-4 text-[15px] font-medium tracking-[-0.015em] text-[#3A3F45] sm:mt-5 sm:text-[17.5px]">
             30초 생성 · 1초 공유 · 수수료 0원.
           </p>
 
-          {/* 2 Tactile Soft Pill CTAs */}
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          {/* Single Filled Primary CTA + Box-less Secondary Text Link */}
+          <div className="mt-7 flex items-center justify-center gap-5 sm:mt-8 sm:gap-6">
             <Link
               href="/new"
               data-testid="hero-create-session-cta"
-              className="inline-flex h-12 items-center justify-center rounded-full bg-[#141618] px-7 text-[14.5px] font-semibold text-white shadow-[0_10px_28px_-10px_rgba(20,22,24,0.42)] transition-[background-color,transform] duration-200 hover:-translate-y-[1px] hover:bg-[#3B7A5E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141618]"
+              className="group inline-flex h-[50px] items-center gap-2 rounded-full bg-[#111315] px-7 text-[15px] font-bold text-white shadow-[0_16px_34px_-12px_rgba(17,19,21,0.42),0_0_0_4px_rgba(59,122,94,0.10)] transition-[background-color,transform,box-shadow] duration-200 hover:-translate-y-[1px] hover:bg-[#2B6B50] hover:shadow-[0_18px_38px_-12px_rgba(43,107,80,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141618] sm:h-[54px] sm:px-8"
             >
-              세션 만들기
+              <span>세션 만들기</span>
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </Link>
 
             <Link
               href="/explore"
-              className="inline-flex h-12 items-center justify-center rounded-full border border-[#141618]/[0.11] bg-white/85 px-6 text-[14.5px] font-medium text-[#141618] shadow-[0_4px_16px_-8px_rgba(20,22,24,0.08)] backdrop-blur-md transition-colors hover:border-[#141618]/30 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141618]"
+              className="group inline-flex h-[50px] items-center gap-1.5 rounded-md text-[15px] font-semibold text-[#2A2E33] transition-colors hover:text-[#111315] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141618]"
             >
-              둘러보기
+              <span>둘러보기</span>
+              <ArrowRight className="h-4 w-4 text-[#6B7280] transition-[transform,color] duration-200 group-hover:translate-x-0.5 group-hover:text-[#111315]" />
             </Link>
           </div>
 
           {isAuthenticated && myHostProfile && (
-            <div className="mt-3.5">
+            <div className="mt-3">
               <Link
                 href="/my?tab=host"
                 className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#5E646B] underline underline-offset-4 transition-colors hover:text-[#3B7A5E]"
@@ -165,117 +118,22 @@ export default function ProductHomePage() {
               </Link>
             </div>
           )}
-
-          {/* COMPACT INTERACTIVE FROSTED FLOW DOCK */}
-          <div className="mt-9 sm:mt-11">
-            {/* Desktop Fit-Content Frosted Pill Dock */}
-            <div
-              data-testid="all-in-one-flow-bar"
-              onMouseLeave={() => setActiveFlowIdx(null)}
-              className="hidden sm:inline-flex w-fit max-w-full items-center gap-0.5 rounded-full border border-[#141618]/[0.08] bg-white/82 px-2.5 py-2 shadow-[0_14px_38px_-16px_rgba(20,22,24,0.10),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl"
-            >
-              {FLOW_STEPS.map((step, idx) => {
-                const Icon = step.icon;
-                const isActive = activeFlowIdx === idx;
-                return (
-                  <React.Fragment key={step.id}>
-                    <button
-                      type="button"
-                      data-testid={`flow-step-${step.id}`}
-                      onMouseEnter={() => setActiveFlowIdx(idx)}
-                      onFocus={() => setActiveFlowIdx(idx)}
-                      onBlur={() => setActiveFlowIdx(null)}
-                      onClick={() =>
-                        setActiveFlowIdx((prev) => (prev === idx ? null : idx))
-                      }
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141618] ${
-                        isActive
-                          ? "bg-[#141618]/[0.05] text-[#141618]"
-                          : "text-[#3F444B] hover:text-[#141618]"
-                      }`}
-                    >
-                      <Icon
-                        className={`h-[14px] w-[14px] transition-colors ${
-                          isActive ? "text-[#3B7A5E]" : "text-[#7A8189]"
-                        }`}
-                        strokeWidth={1.9}
-                      />
-                      <span>{step.label}</span>
-                    </button>
-                    {idx < FLOW_STEPS.length - 1 && (
-                      <ChevronRight
-                        className="h-3.5 w-3.5 shrink-0 text-[#C2C7CD]"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </div>
-
-            {/* Mobile Compact 3x2 Frosted Glass Grid */}
-            <div
-              data-testid="all-in-one-flow-bar-mobile"
-              className="grid grid-cols-3 gap-1.5 rounded-[20px] border border-[#141618]/[0.08] bg-white/82 p-2 shadow-[0_14px_38px_-16px_rgba(20,22,24,0.10),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-xl sm:hidden"
-            >
-              {FLOW_STEPS.map((step, idx) => {
-                const Icon = step.icon;
-                const isActive = activeFlowIdx === idx;
-                return (
-                  <button
-                    key={step.id}
-                    type="button"
-                    onClick={() =>
-                      setActiveFlowIdx((prev) => (prev === idx ? null : idx))
-                    }
-                    className={`flex items-center justify-center gap-1.5 rounded-[12px] py-2 text-[12px] font-semibold transition-colors ${
-                      isActive
-                        ? "bg-[#141618]/[0.06] text-[#141618]"
-                        : "bg-[#FCFCFB]/70 text-[#3F444B]"
-                    }`}
-                  >
-                    <Icon
-                      className={`h-[13.5px] w-[13.5px] shrink-0 transition-colors ${
-                        isActive ? "text-[#3B7A5E]" : "text-[#7A8189]"
-                      }`}
-                      strokeWidth={1.9}
-                    />
-                    <span>{step.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Reactive Micro-Interaction Caption */}
-            <p
-              data-testid="flow-dock-caption"
-              className={`mt-3 min-h-[20px] text-[12.5px] font-medium transition-colors ${
-                activeFlowStep ? "text-[#3B7A5E]" : "text-[#8E949B]"
-              }`}
-            >
-              {activeFlowStep ? activeFlowStep.detail : DEFAULT_FLOW_CAPTION}
-            </p>
-          </div>
         </div>
       </section>
 
-      {/* SECTION 2: SLIM 5-PILLAR PILL RAIL + ABOVE-THE-FOLD FLOATING FEED */}
-      <section className="relative z-10 mx-auto max-w-[1160px] px-4 pb-16 pt-4 sm:px-6 sm:pb-24 sm:pt-6">
+      {/* SIGNATURE INTERACTIVE ALL-IN-ONE OS STAGE */}
+      <HomeOsStage />
+
+      {/* SECTION 2: UNDERLINE-TAB 5-PILLAR FILTER & UPCOMING SESSIONS */}
+      <section className="relative z-10 mx-auto mt-14 max-w-[1120px] px-4 pb-20 sm:mt-20 sm:px-6 sm:pb-28">
         {/* 1-Line Header */}
         <div className="mb-4 flex items-center justify-between gap-3">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h2 className="font-display text-[21px] font-bold tracking-[-0.03em] text-[#141618] sm:text-[24px]">
-              다가오는 세션{" "}
-              <span className="font-grotesk text-[15.5px] font-semibold tabular-nums text-[#8E949B]">
-                {showFeedSkeleton ? "" : publicExploreSessions.length}
-              </span>
-            </h2>
-            {activePillarObj && (
-              <span className="text-[12.5px] font-semibold text-[#3B7A5E]">
-                {activePillarObj.number} {activePillarObj.en} · {activePillarObj.ko}
-              </span>
-            )}
-          </div>
+          <h2 className="font-display text-[22px] font-bold tracking-[-0.035em] text-[#111315] sm:text-[25px]">
+            다가오는 세션{" "}
+            <span className="font-grotesk text-[15.5px] font-semibold tabular-nums text-[#6B7280]">
+              {showFeedSkeleton ? "" : publicExploreSessions.length}
+            </span>
+          </h2>
 
           <Link
             href="/explore"
@@ -286,51 +144,76 @@ export default function ProductHomePage() {
           </Link>
         </div>
 
-        {/* SLIM FROSTED 5-PILLAR PILL RAIL */}
-        <div
-          data-testid="five-pillars-bar"
-          className="no-scrollbar mb-7 flex items-center gap-2 overflow-x-auto pb-1"
-        >
-          <button
-            type="button"
-            data-testid="home-pillar-all"
-            onClick={() => setSelectedPillar("all")}
-            className={`min-h-[38px] shrink-0 rounded-full px-4 text-[12.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141618] ${
-              selectedPillar === "all"
-                ? "bg-[#141618] text-white shadow-[0_6px_16px_-8px_rgba(20,22,24,0.35)]"
-                : "border border-[#141618]/[0.09] bg-white/85 text-[#5E646B] hover:border-[#141618]/25 hover:text-[#141618]"
-            }`}
+        {/* Box-less Underline Text Tab Rail */}
+        <div className="mb-7">
+          <div
+            data-testid="five-pillars-bar"
+            role="tablist"
+            aria-label="5대 웰니스 축"
+            className="no-scrollbar scroll-fade-x flex items-center gap-5 overflow-x-auto border-b border-[#141618]/[0.08] sm:gap-7"
           >
-            전체
-          </button>
-          {WELLNESS_PILLARS.map((pillar) => {
-            const active = selectedPillar === pillar.id;
-            return (
-              <button
-                key={pillar.id}
-                type="button"
-                data-testid={`home-pillar-${pillar.id}`}
-                title={`${pillar.en} · ${pillar.ko}`}
-                onClick={() =>
-                  setSelectedPillar((prev) => (prev === pillar.id ? "all" : pillar.id))
-                }
-                className={`min-h-[38px] shrink-0 rounded-full px-4 text-[12.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141618] ${
-                  active
-                    ? "bg-[#141618] text-white shadow-[0_6px_16px_-8px_rgba(20,22,24,0.35)]"
-                    : "border border-[#141618]/[0.09] bg-white/85 text-[#5E646B] hover:border-[#141618]/25 hover:text-[#141618]"
-                }`}
-              >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={selectedPillar === "all"}
+              data-testid="home-pillar-all"
+              onClick={() => setSelectedPillar("all")}
+              className={`relative shrink-0 pb-3 pt-1 text-[13.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141618] ${
+                selectedPillar === "all"
+                  ? "font-bold text-[#111315]"
+                  : "font-semibold text-[#6B7280] hover:text-[#111315]"
+              }`}
+            >
+              전체
+              {selectedPillar === "all" && (
                 <span
-                  className={`mr-1.5 font-grotesk text-[11px] font-semibold tabular-nums ${
-                    active ? "text-[#7CD1AA]" : "text-[#3B7A5E]"
+                  className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#111315]"
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+
+            {WELLNESS_PILLARS.map((pillar) => {
+              const active = selectedPillar === pillar.id;
+              return (
+                <button
+                  key={pillar.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  data-testid={`home-pillar-${pillar.id}`}
+                  title={`${pillar.en} · ${pillar.ko}`}
+                  onClick={() =>
+                    setSelectedPillar((prev) =>
+                      prev === pillar.id ? "all" : pillar.id
+                    )
+                  }
+                  className={`relative shrink-0 pb-3 pt-1 text-[13.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141618] ${
+                    active
+                      ? "font-bold text-[#111315]"
+                      : "font-semibold text-[#6B7280] hover:text-[#111315]"
                   }`}
                 >
-                  {pillar.number}
-                </span>
-                <span className="font-jakarta font-bold">{pillar.en}</span>
-              </button>
-            );
-          })}
+                  <span className="mr-1 font-grotesk text-[11px] font-bold tabular-nums text-[#3B7A5E]">
+                    {pillar.number}
+                  </span>
+                  <span className="font-jakarta">{pillar.en}</span>
+                  {active && (
+                    <span
+                      className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#111315]"
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {activePillarObj && (
+            <p className="mt-3 text-[12.5px] font-medium text-[#3B7A5E]">
+              {activePillarObj.number} {activePillarObj.en} · {activePillarObj.ko}
+            </p>
+          )}
         </div>
 
         {/* FLOATING SESSION CARD GRID */}

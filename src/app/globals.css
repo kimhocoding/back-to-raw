@@ -74,25 +74,71 @@ select {
   pointer-events: none;
   z-index: -1;
   border-radius: 9999px;
-  filter: blur(96px);
+  filter: blur(88px);
+  will-change: transform;
 }
 
-/* Orb 1: Pale Eucalyptus Sage (Top-Left) */
+/* Orb 1: Fresh Eucalyptus Mist (Top-Left) */
 .dawn-mist-bg::before {
-  top: -110px;
-  left: 8%;
-  width: min(680px, 85vw);
-  height: 500px;
-  background: rgba(184, 224, 205, 0.58);
+  top: -140px;
+  left: 2%;
+  width: min(740px, 92vw);
+  height: 520px;
+  background: radial-gradient(
+    circle,
+    rgba(164, 224, 198, 0.56) 0%,
+    rgba(206, 238, 224, 0.24) 55%,
+    transparent 75%
+  );
+  animation: dawnFloatA 16s ease-in-out infinite alternate;
 }
 
-/* Orb 2: Warm Morning Peach (Top-Right) */
+/* Orb 2: Warm Sunrise Apricot (Top-Right) */
 .dawn-mist-bg::after {
-  top: -80px;
-  right: 6%;
-  width: min(640px, 82vw);
-  height: 480px;
-  background: rgba(248, 214, 184, 0.54);
+  top: -110px;
+  right: 2%;
+  width: min(720px, 90vw);
+  height: 500px;
+  background: radial-gradient(
+    circle,
+    rgba(253, 204, 162, 0.54) 0%,
+    rgba(254, 226, 198, 0.24) 55%,
+    transparent 75%
+  );
+  animation: dawnFloatB 19s ease-in-out infinite alternate;
+}
+
+@keyframes dawnFloatA {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(28px, 18px, 0) scale(1.06);
+  }
+}
+
+@keyframes dawnFloatB {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(-26px, 22px, 0) scale(1.05);
+  }
+}
+
+@keyframes stageReveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stage-reveal {
+  animation: stageReveal 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* Ultra-Fine Editorial Cotton Paper Grain */
@@ -347,6 +393,9 @@ select {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .dawn-mist-bg::before,
+  .dawn-mist-bg::after,
+  .stage-reveal,
   .raw-beacon-pulse,
   .raw-user-dot::after,
   .raw-preview-enter {
