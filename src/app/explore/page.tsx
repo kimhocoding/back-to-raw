@@ -30,7 +30,6 @@ import {
 } from "@/lib/types";
 import {
   formatPriceLabel,
-  formatSessionDate,
   formatTimeOnly,
   getEffectiveSessionStart,
   isPastSingleSession,
@@ -329,16 +328,16 @@ function ExploreContent() {
     mapSessions,
     upcomingSessions,
     upcomingGroups,
-    pastSessions,
     distanceMap,
     nearestSpotLabel,
   } = useMemo(() => {
     const q = query.trim().toLowerCase();
 
-    const baseFiltered = sessions.filter((s) => {
+    const upcomingAll = sessions.filter((s) => {
       if (s.status !== "open") return false;
       if (s.visibility === "members_only") return false;
       if (s.isPublicExplore === false) return false;
+      if (isPastSingleSession(s, nowMs)) return false;
       if (
         pillarId !== "all" &&
         getPillarForCategory(s.sportCategory) !== pillarId
@@ -362,7 +361,7 @@ function ExploreContent() {
     let closestKm = Infinity;
 
     if (userCoords) {
-      for (const s of baseFiltered) {
+      for (const s of upcomingAll) {
         const c = getSessionCoords(s);
         const km = haversineKm(userCoords.lat, userCoords.lng, c.lat, c.lng);
         dMap.set(s.id, km);
@@ -372,13 +371,6 @@ function ExploreContent() {
         }
       }
     }
-
-    const upcomingAll = baseFiltered.filter(
-      (s) => !isPastSingleSession(s, nowMs)
-    );
-    const pastAll = baseFiltered
-      .filter((s) => isPastSingleSession(s, nowMs))
-      .sort((a, b) => b.startsAt.localeCompare(a.startsAt));
 
     const inBoundsUpcoming = boundsFilter
       ? upcomingAll.filter((s) => {
@@ -412,7 +404,6 @@ function ExploreContent() {
       mapSessions: upcomingAll,
       upcomingSessions: sortedUpcoming,
       upcomingGroups: groupSessionsByDate(sortedUpcoming, nowMs),
-      pastSessions: pastAll,
       distanceMap: dMap,
       nearestSpotLabel: closestKm <= 12 ? closestSpot : null,
     };
@@ -642,7 +633,7 @@ function ExploreContent() {
               </div>
             ))}
           </div>
-        ) : upcomingSessions.length === 0 && pastSessions.length === 0 ? (
+        ) : upcomingSessions.length === 0 ? (
           <div
             data-testid="explore-empty-cta"
             className="soft-card mt-6 flex flex-col items-center px-6 py-14 text-center"
@@ -692,39 +683,8 @@ function ExploreContent() {
             </div>
           </div>
         ) : (
-          <div data-testid="explore-timeline" className="mt-5 space-y-12">
-            {/* UPCOMING SESSIONS */}
-            {upcomingSessions.length === 0 ? (
-              <div
-                data-testid="explore-empty-cta"
-                className="soft-card flex flex-col items-center px-6 py-10 text-center"
-              >
-                <RawPebbleCharacter
-                  variant={pillarId === "all" ? "default" : pillarId}
-                  size={56}
-                />
-                <p className="mt-3 text-[14.5px] font-bold text-[#121F18]">
-                  선택한 영역에 예정된 세션이 없습니다.
-                </p>
-                <div className="mt-4 flex items-center gap-2.5">
-                  {hasActiveFilters && (
-                    <button
-                      type="button"
-                      onClick={resetAllFilters}
-                      className="btn-pine-soft inline-flex h-9 items-center rounded-full px-4 text-[12.5px] font-semibold"
-                    >
-                      전체 보기
-                    </button>
-                  )}
-                  <Link
-                    href="/new"
-                    className="btn-pine-primary inline-flex h-9 items-center gap-1 rounded-full px-4 text-[12.5px] font-bold"
-                  >
-                    + 세션 만들기
-                  </Link>
-                </div>
-              </div>
-            ) : sortMode === "nearest" ? (
+          <div data-testid="explore-timeline" className="mt-5">
+            {sortMode === "nearest" ? (
               /* NEAREST SORT: DISTANCE-ORDERED NATURAL SCROLL */
               <div className="space-y-3">
                 {upcomingSessions.map((session) => {
@@ -821,44 +781,6 @@ function ExploreContent() {
                   </section>
                 ))}
               </div>
-            )}
-
-            {/* PAST SESSIONS ARCHIVE */}
-            {pastSessions.length > 0 && (
-              <section className="border-t border-[#121F18]/[0.08] pt-8">
-                <h2 className="mb-4 text-[16.5px] font-bold tracking-[-0.025em] text-[#53635A]">
-                  지난 세션{" "}
-                  <span className="font-grotesk text-[14px] font-bold tabular-nums text-[#2D6A4F]">
-                    {pastSessions.length}
-                  </span>
-                </h2>
-                <div className="divide-y divide-[#121F18]/[0.06] overflow-hidden rounded-[18px] border border-[#121F18]/[0.08] bg-white shadow-[0_10px_24px_-18px_rgba(18,31,24,0.1)]">
-                  {pastSessions.map((s) => {
-                    const host = getHostById(s.hostId);
-                    return (
-                      <Link
-                        key={s.id}
-                        href={`/s/${encodeURIComponent(s.slug)}`}
-                        className="flex items-center justify-between gap-4 px-4 py-3.5 transition-colors hover:bg-[#FAFBF9]"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate text-[14.5px] font-bold text-[#121F18]">
-                            {s.title}
-                          </p>
-                          <p className="mt-0.5 truncate text-[12px] text-[#53635A]">
-                            {host ? host.name : "Back to Raw"} ·{" "}
-                            {s.locationName}
-                            {s.region ? ` (${s.region})` : ""}
-                          </p>
-                        </div>
-                        <span className="shrink-0 font-grotesk text-[12px] font-semibold tabular-nums text-[#8B9B92]">
-                          {formatSessionDate(s.startsAt)}
-                        </span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </section>
             )}
           </div>
         )}
