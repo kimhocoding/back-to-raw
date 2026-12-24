@@ -104,7 +104,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
   const [sheetDismissed, setSheetDismissed] = useState(false);
   const [selectedTierName, setSelectedTierName] = useState<string | null>(null);
   const [phoneOverride, setPhoneOverride] = useState<string | null>(null);
-  const [depositorOverride, setDepositorOverride] = useState<string | null>(null);
+  const [depositorName, setDepositorName] = useState("");
   const [customAnswer, setCustomAnswer] = useState("");
   const [waiverChecked, setWaiverChecked] = useState(true);
   const [waiverOpen, setWaiverOpen] = useState(false);
@@ -141,12 +141,6 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
       ? phoneOverride
       : isAuthenticated && currentUser.emergencyContact
         ? normalizeKrPhone(currentUser.emergencyContact)
-        : "";
-  const depositorName =
-    depositorOverride !== null
-      ? depositorOverride
-      : isAuthenticated && currentUser.displayName
-        ? currentUser.displayName
         : "";
   const mobileSheetOpen =
     sheetManuallyOpened ||
@@ -330,7 +324,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
       return;
     }
     if (isPaidOrDeposit && !depositorName.trim()) {
-      showToast("입금자명을 입력해 주세요.", "error");
+      showToast("송금자 이름을 입력해 주세요.", "error");
       return;
     }
 
@@ -491,7 +485,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
     </ul>
   );
 
-  const renderRsvpBody = () => {
+  const renderRsvpBody = (scope: "desktop" | "mobile") => {
     // 1. ALREADY REGISTERED
     if (myRegistration && statusInfo) {
       return (
@@ -519,6 +513,14 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                   수수료 0원
                 </span>
               </p>
+              {myRegistration.depositorName && (
+                <p className="text-[12px] font-medium text-[#53635A]">
+                  송금자 이름 ·{" "}
+                  <span className="font-bold text-[#121F18]">
+                    {myRegistration.depositorName}
+                  </span>
+                </p>
+              )}
               {session.bankAccountNotice && (
                 <button
                   type="button"
@@ -770,21 +772,30 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               )}
-              <input
-                id="rsvp-depositor"
-                aria-label="입금자명"
-                type="text"
-                required
-                value={depositorName}
-                onChange={(e) => setDepositorOverride(e.target.value)}
-                placeholder="입금자명 *"
-                className="w-full rounded-[12px] border border-[#121F18]/[0.1] bg-white px-3.5 py-2.5 text-[13px] text-[#121F18] placeholder:text-[#7C8C83] focus:border-[#1B4332] focus:outline-none focus:ring-2 focus:ring-[#EEF4F0]"
-              />
+              <div>
+                <label
+                  htmlFor={`rsvp-depositor-${scope}`}
+                  className="mb-1 block text-[11.5px] font-bold text-[#121F18]"
+                >
+                  송금자 이름 <span className="text-[#B84A32]">*</span>
+                </label>
+                <input
+                  id={`rsvp-depositor-${scope}`}
+                  data-testid="rsvp-depositor-input"
+                  aria-label="송금자 이름"
+                  type="text"
+                  required
+                  value={depositorName}
+                  onChange={(e) => setDepositorName(e.target.value)}
+                  placeholder="실제 송금할 이름을 직접 입력해 주세요"
+                  className="w-full rounded-[12px] border border-[#121F18]/[0.1] bg-white px-3.5 py-2.5 text-[13px] text-[#121F18] placeholder:text-[#7C8C83] focus:border-[#1B4332] focus:outline-none focus:ring-2 focus:ring-[#EEF4F0]"
+                />
+              </div>
             </div>
           )}
 
           <input
-            id="rsvp-phone"
+            id={`rsvp-phone-${scope}`}
             aria-label="연락처"
             type="tel"
             value={phone}
@@ -796,13 +807,13 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
           {session.customQuestionLabel && (
             <div>
               <label
-                htmlFor="rsvp-custom-answer"
+                htmlFor={`rsvp-custom-answer-${scope}`}
                 className="mb-1 block text-[12px] font-bold text-[#121F18]"
               >
                 {session.customQuestionLabel} *
               </label>
               <input
-                id="rsvp-custom-answer"
+                id={`rsvp-custom-answer-${scope}`}
                 type="text"
                 required
                 value={customAnswer}
@@ -1305,7 +1316,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
               className="rounded-[24px] border border-[#121F18]/[0.09] bg-white p-[22px] shadow-[0_20px_48px_-24px_rgba(18,31,24,0.16)]"
             >
               {renderTicketSummaryHeader()}
-              <div className="mt-4.5">{renderRsvpBody()}</div>
+              <div className="mt-4.5">{renderRsvpBody("desktop")}</div>
             </div>
           </aside>
         </div>
@@ -1412,7 +1423,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
             </div>
 
             {renderTicketSummaryHeader()}
-            <div className="mt-4.5">{renderRsvpBody()}</div>
+            <div className="mt-4.5">{renderRsvpBody("mobile")}</div>
           </div>
         </div>
       )}
