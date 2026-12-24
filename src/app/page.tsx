@@ -1,10 +1,20 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { EditorialSessionCard } from "@/components/EditorialSessionCard";
+import {
+  FlowStepIcon,
+  FlowStepIconId,
+  PillarIcon,
+} from "@/components/PineIcons";
+import {
+  RawPebbleCharacter,
+  RawPebbleVariant,
+} from "@/components/RawPebbleCharacter";
 import {
   getPillarConfig,
   getPillarForCategory,
@@ -13,41 +23,55 @@ import {
 } from "@/lib/types";
 import { getEffectiveSessionStart, isPastSingleSession } from "@/lib/format";
 
-const ARCHITECTURAL_FLOW_STEPS = [
+interface AllInOneStep {
+  id: FlowStepIconId;
+  number: string;
+  label: string;
+  shortSub: string;
+  detail: string;
+}
+
+const ALL_IN_ONE_STEPS: readonly AllInOneStep[] = [
   {
     id: "create",
     number: "01",
     label: "생성",
+    shortSub: "필수 5항목 30초 완성",
     detail: "필수 5항목으로 30초 만에 초대장 완성",
   },
   {
     id: "share",
     number: "02",
     label: "공유",
+    shortSub: "링크·9:16 스토리 포스터",
     detail: "초대 링크 · 9:16 인스타 포스터 · 단톡 공지 1초 복사",
   },
   {
     id: "manage",
     number: "03",
     label: "참가자 관리",
+    shortSub: "0% 송금·자동 대기승격",
     detail: "수수료 0% 계좌·송금 링크 확인과 대기자 자동 승격",
   },
   {
     id: "alimtalk",
     number: "04",
     label: "알림톡",
+    shortSub: "확정·리마인더 3초 발송",
     detail: "확정 · 리마인더 · 현장 공지 카카오 알림톡 발송",
   },
   {
     id: "checkin",
     number: "05",
     label: "현장 출석",
+    shortSub: "한 손 원터치·QR 체크인",
     detail: "스마트폰 한 손 원터치 출석과 QR 체크인",
   },
   {
     id: "photos",
     number: "06",
     label: "사진 공유",
+    shortSub: "종료 후 공유 포토 앨범",
     detail: "세션 종료 후 단체사진 공유 포토 앨범",
   },
 ] as const;
@@ -63,337 +87,408 @@ export default function ProductHomePage() {
     getSessionCounts,
   } = useApp();
 
-  const [selectedPillar, setSelectedPillar] = useState<"all" | WellnessPillarId>("all");
+  const shouldReduceMotion = useReducedMotion();
+  const [selectedPillar, setSelectedPillar] = useState<"all" | WellnessPillarId>(
+    "all"
+  );
+  const [ctaHovered, setCtaHovered] = useState(false);
+  const [activeFlowIdx, setActiveFlowIdx] = useState(0);
+  const [flowPaused, setFlowPaused] = useState(false);
+  const [flowLocked, setFlowLocked] = useState(false);
   const [nowMs] = useState(() => Date.now());
 
-  const allPublicSessions = useMemo(() => {
+  useEffect(() => {
+    if (flowPaused || flowLocked || shouldReduceMotion) return;
+    const timer = window.setInterval(() => {
+      setActiveFlowIdx((prev) => (prev + 1) % ALL_IN_ONE_STEPS.length);
+    }, 4200);
+    return () => window.clearInterval(timer);
+  }, [flowPaused, flowLocked, shouldReduceMotion]);
+
+  const publicExploreSessions = useMemo(() => {
     const visible = sessions.filter(
       (s) =>
         s.status === "open" &&
         s.visibility !== "members_only" &&
         s.isPublicExplore !== false
     );
+    const filtered =
+      selectedPillar === "all"
+        ? visible
+        : visible.filter(
+            (s) => getPillarForCategory(s.sportCategory) === selectedPillar
+          );
 
-    const upcoming = visible
+    const upcoming = filtered
       .filter((s) => !isPastSingleSession(s, nowMs))
       .sort((a, b) =>
         getEffectiveSessionStart(a, nowMs).localeCompare(
           getEffectiveSessionStart(b, nowMs)
         )
       );
-    const recentPast = visible
+    const recentPast = filtered
       .filter((s) => isPastSingleSession(s, nowMs))
       .sort((a, b) => b.startsAt.localeCompare(a.startsAt));
-
     return [...upcoming, ...recentPast];
-  }, [sessions, nowMs]);
-
-  const publicExploreSessions = useMemo(() => {
-    if (selectedPillar === "all") return allPublicSessions;
-    return allPublicSessions.filter(
-      (s) => getPillarForCategory(s.sportCategory) === selectedPillar
-    );
-  }, [allPublicSessions, selectedPillar]);
+  }, [sessions, selectedPillar, nowMs]);
 
   const showFeedSkeleton = !hydrated || (loadingLive && sessions.length === 0);
   const activePillarObj =
     selectedPillar !== "all" ? getPillarConfig(selectedPillar) : null;
+  const activeFlowStep = ALL_IN_ONE_STEPS[activeFlowIdx];
 
-  const featuredSession = allPublicSessions[0] ?? null;
-  const featuredPillar = featuredSession
-    ? getPillarConfig(getPillarForCategory(featuredSession.sportCategory))
-    : getPillarConfig("move");
-  const featuredPoster = featuredSession?.posterUrl || "/posters/run-club.jpg";
-  const featuredTitle = featuredSession?.title || "한강 선라이즈 5K";
-  const featuredRegion = featuredSession ? featuredSession.region : "서울 반포";
-  const featuredHref = featuredSession
-    ? `/s/${encodeURIComponent(featuredSession.slug)}`
-    : "/explore";
+  const pebbleVariant: RawPebbleVariant =
+    selectedPillar === "all" ? "default" : selectedPillar;
+
+  const pebbleWhisper = ctaHovered
+    ? "30초면 충분해요"
+    : activePillarObj
+      ? activePillarObj.ko
+      : "좋은 사람들과 좋은 에너지를!";
 
   return (
-    <div className="bg-[#F6F4EF] text-[#161614]">
-      {/* SECTION 1: CENTRAL TYPOGRAPHY SANCTUARY + SINGLE UNADORNED EDITORIAL PHOTO PLATE */}
+    <div className="pine-mist-backdrop bg-[#FAFBF9] text-[#121F18]">
+      {/* SECTION 1: DEEP PINE × RAW PEBBLE HERO */}
       <section
         data-testid="dawn-mist-hero"
-        className="mx-auto max-w-[1200px] px-5 pb-16 pt-14 sm:px-8 sm:pb-24 sm:pt-24"
+        className="mx-auto max-w-[800px] px-4 pb-6 pt-5 text-center sm:px-6 sm:pb-8 sm:pt-9"
       >
-        <div className="mx-auto max-w-[740px] text-center">
-          <p className="font-jakarta text-[11px] font-semibold uppercase tracking-[0.18em] text-[#64615B]">
-            WELLNESS COMMUNITY OS
-          </p>
+        <div className="flex justify-center">
+          <RawPebbleCharacter
+            variant={pebbleVariant}
+            mood={ctaHovered ? "curious" : "idle"}
+            boxClassName="h-[78px] w-[78px] sm:h-[92px] sm:w-[92px]"
+            whisper={pebbleWhisper}
+            interactive
+          />
+        </div>
 
-          <h1 className="mt-5 text-[34px] font-semibold leading-[1.14] tracking-[-0.038em] text-[#161614] break-keep [text-wrap:balance] sm:text-[52px] lg:text-[60px]">
-            <span className="block">30초 만에,</span>
-            <span className="block">첫 세션을 열어보세요.</span>
-          </h1>
+        <h1 className="mt-3 text-[32px] font-bold leading-[1.16] tracking-[-0.04em] text-[#121F18] break-keep [text-wrap:balance] sm:mt-4 sm:text-[48px] lg:text-[54px]">
+          <span className="block">
+            <span className="text-[#1B4332]">30초</span> 만에,
+          </span>
+          <span className="block">첫 세션을 열어보세요.</span>
+        </h1>
 
-          <p className="mt-5 text-[15px] font-normal tracking-[-0.015em] text-[#64615B] sm:text-[16.5px]">
-            30초 생성 · 1초 공유 · 수수료 0원.
-          </p>
+        <p className="mt-3 text-[14px] font-medium tracking-[-0.015em] text-[#53635A] sm:text-[16.5px]">
+          30초 생성 · 1초 공유 · 수수료 0원.
+        </p>
 
-          <div className="mt-9 flex items-center justify-center gap-7 sm:gap-9">
+        {/* Pillowy Pine Primary + Crisp Soft White Secondary */}
+        <div className="mt-5 flex items-center justify-center gap-3 sm:mt-7">
+          <motion.div
+            whileHover={shouldReduceMotion ? undefined : { scale: 1.025 }}
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.965 }}
+            transition={{ type: "spring", stiffness: 420, damping: 24 }}
+            onMouseEnter={() => setCtaHovered(true)}
+            onMouseLeave={() => setCtaHovered(false)}
+          >
             <Link
               href="/new"
               data-testid="hero-create-session-cta"
-              className="inline-flex h-[48px] items-center justify-center rounded-[2px] bg-[#161614] px-8 text-[14px] font-semibold tracking-[-0.01em] text-[#FDFCF9] transition-colors duration-200 hover:bg-[#2D3B32] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#161614] focus-visible:ring-offset-4 focus-visible:ring-offset-[#F6F4EF]"
+              onFocus={() => setCtaHovered(true)}
+              onBlur={() => setCtaHovered(false)}
+              className="btn-pine-primary inline-flex h-[46px] items-center gap-2 rounded-full px-6 text-[14.5px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAFBF9] sm:h-[50px] sm:px-7 sm:text-[15px]"
             >
-              세션 만들기
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M8 3.2V12.8M3.2 8H12.8"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span>세션 만들기</span>
             </Link>
+          </motion.div>
 
+          <motion.div
+            whileHover={shouldReduceMotion ? undefined : { scale: 1.02 }}
+            whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
+            transition={{ type: "spring", stiffness: 420, damping: 24 }}
+          >
             <Link
               href="/explore"
-              className="group inline-flex items-center gap-1.5 border-b border-[#161614]/35 pb-1 text-[14px] font-medium text-[#161614] transition-colors hover:border-[#161614] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#161614] focus-visible:ring-offset-4 focus-visible:ring-offset-[#F6F4EF]"
+              className="btn-pine-soft group inline-flex h-[46px] items-center gap-1.5 rounded-full px-5 text-[14px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAFBF9] sm:h-[50px] sm:px-6 sm:text-[14.5px]"
             >
               <span>둘러보기</span>
               <ArrowRight
-                className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
-                strokeWidth={1.75}
+                className="h-3.5 w-3.5 text-[#53635A] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[#1B4332]"
+                strokeWidth={2}
               />
             </Link>
+          </motion.div>
+        </div>
+
+        {isAuthenticated && myHostProfile && (
+          <div className="mt-3">
+            <Link
+              href="/my?tab=host"
+              className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#1B4332] underline decoration-[#1B4332]/40 underline-offset-4 transition-opacity hover:opacity-75"
+            >
+              /@{myHostProfile.handle} 관리 →
+            </Link>
           </div>
-
-          {isAuthenticated && myHostProfile && (
-            <div className="mt-5">
-              <Link
-                href="/my?tab=host"
-                className="inline-flex items-center gap-1 border-b border-[#64615B]/35 pb-0.5 text-[12.5px] font-medium text-[#64615B] transition-colors hover:border-[#161614] hover:text-[#161614]"
-              >
-                /@{myHostProfile.handle} 관리 →
-              </Link>
-            </div>
-          )}
-        </div>
-
-        {/* Single Unadorned Editorial Photograph Plate */}
-        <div className="mt-14 sm:mt-20">
-          <Link
-            href={featuredHref}
-            data-testid="hero-editorial-plate"
-            className="group block focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#161614] focus-visible:ring-offset-4 focus-visible:ring-offset-[#F6F4EF]"
-          >
-            <div className="aspect-[4/3] w-full overflow-hidden rounded-[2px] bg-[#EDEAE2] sm:aspect-[21/9]">
-              <img
-                src={featuredPoster}
-                alt={featuredTitle}
-                className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.018]"
-              />
-            </div>
-
-            <div className="mt-3 flex items-center justify-between gap-4 border-t border-[#161614]/[0.10] pt-3 text-[12px] text-[#64615B]">
-              <span className="truncate">
-                <span className="mr-1.5 font-grotesk font-semibold text-[#2D3B32]">
-                  {featuredPillar.number} {featuredPillar.en}
-                </span>
-                — {featuredTitle}
-                {featuredRegion ? ` · ${featuredRegion}` : ""}
-              </span>
-              <span className="shrink-0 font-jakarta text-[11px] font-semibold uppercase tracking-[0.1em] text-[#161614]">
-                INVITE ↗
-              </span>
-            </div>
-          </Link>
-        </div>
+        )}
       </section>
 
-      {/* SECTION 2: ARCHITECTURAL 6-STEP SPECIFICATION INDEX */}
-      <section className="mx-auto max-w-[1200px] px-5 sm:px-8">
-        <div className="border-t border-[#161614]/[0.12] py-16 sm:py-24">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
-            <div className="lg:col-span-4">
-              <p className="font-jakarta text-[11px] font-semibold uppercase tracking-[0.16em] text-[#64615B]">
-                ALL-IN-ONE FLOW
-              </p>
-              <h2
+      {/* SECTION 2: 6-STEP PINE DUOTONE ALL-IN-ONE CARDS */}
+      <section className="mx-auto mt-6 max-w-[1140px] px-4 sm:mt-8 sm:px-7">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center rounded-full bg-[#EEF4F0] px-2.5 py-0.5 font-jakarta text-[10.5px] font-extrabold uppercase tracking-[0.06em] text-[#1B4332]">
+              ALL-IN-ONE
+            </span>
+            <h2 className="text-[13.5px] font-bold tracking-[-0.02em] text-[#121F18] sm:text-[14px]">
+              단 한 번의 생성으로 운영·관리·애프터까지 한 번에
+            </h2>
+          </div>
+
+          <div className="hidden min-h-[20px] items-center sm:flex">
+            <AnimatePresence mode="wait">
+              <motion.p
+                key={activeFlowStep.id}
                 data-testid="flow-dock-caption"
-                className="mt-4 text-[22px] font-semibold leading-[1.28] tracking-[-0.03em] text-[#161614] break-keep sm:text-[26px]"
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
+                transition={{ duration: 0.18 }}
+                className="text-[12.5px] font-semibold text-[#2D6A4F]"
               >
-                단 한 번의 생성으로
-                <br className="hidden sm:block" /> 운영·관리·애프터까지 한 번에.
-              </h2>
-            </div>
-
-            <div className="lg:col-span-8">
-              <div
-                data-testid="all-in-one-flow-bar"
-                className="grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3"
-              >
-                {ARCHITECTURAL_FLOW_STEPS.map((step) => (
-                  <div
-                    key={step.id}
-                    data-testid={`flow-step-${step.id}`}
-                    className="group border-t border-[#161614]/[0.14] pt-4 transition-colors duration-200 hover:border-[#161614]"
-                  >
-                    <span className="font-grotesk text-[11.5px] font-semibold tabular-nums text-[#2D3B32]">
-                      {step.number}
-                    </span>
-                    <h3 className="mt-2 text-[16px] font-semibold tracking-[-0.02em] text-[#161614]">
-                      {step.label}
-                    </h3>
-                    <p className="mt-1.5 text-[13.5px] leading-[1.55] text-[#64615B] break-keep">
-                      {step.detail}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
+                <span className="font-grotesk font-bold tabular-nums">
+                  {activeFlowStep.number}
+                </span>{" "}
+                {activeFlowStep.label} · {activeFlowStep.detail}
+              </motion.p>
+            </AnimatePresence>
           </div>
+        </div>
+
+        <div
+          data-testid="all-in-one-flow-bar"
+          onMouseEnter={() => setFlowPaused(true)}
+          onMouseLeave={() => setFlowPaused(false)}
+          className="grid grid-cols-3 gap-2 sm:gap-2.5 lg:grid-cols-6"
+        >
+          {ALL_IN_ONE_STEPS.map((step, idx) => {
+            const isActive = idx === activeFlowIdx;
+            return (
+              <motion.button
+                key={step.id}
+                type="button"
+                data-testid={`flow-step-${step.id}`}
+                aria-pressed={isActive}
+                whileHover={shouldReduceMotion ? undefined : { y: -2 }}
+                whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
+                transition={{ type: "spring", stiffness: 420, damping: 26 }}
+                onClick={() => {
+                  setActiveFlowIdx(idx);
+                  setFlowLocked(true);
+                }}
+                onMouseEnter={() => {
+                  if (!flowLocked) setActiveFlowIdx(idx);
+                }}
+                className={`group flex flex-col justify-between rounded-[16px] p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] sm:p-3.5 ${
+                  isActive
+                    ? "border-[1.5px] border-[#1B4332] bg-white shadow-[0_12px_26px_-14px_rgba(27,67,50,0.22)]"
+                    : "border border-[#121F18]/[0.08] bg-white/90 hover:border-[#1B4332]/30"
+                }`}
+              >
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span
+                    className={`inline-flex h-8 w-8 items-center justify-center rounded-[10px] transition-colors ${
+                      isActive ? "bg-[#1B4332]" : "bg-[#EEF4F0]"
+                    }`}
+                  >
+                    <FlowStepIcon step={step.id} active={isActive} size={17} />
+                  </span>
+                  <span
+                    className={`font-grotesk text-[11px] font-bold tabular-nums transition-colors ${
+                      isActive ? "text-[#121F18]" : "text-[#8B9B92]"
+                    }`}
+                  >
+                    {step.number}
+                  </span>
+                </div>
+
+                <div className="mt-3">
+                  <span className="block text-[13.5px] font-bold tracking-[-0.02em] text-[#121F18] sm:text-[14px]">
+                    {step.label}
+                  </span>
+                  <span className="mt-0.5 hidden text-[11.5px] leading-snug text-[#53635A] break-keep sm:block">
+                    {step.shortSub}
+                  </span>
+                </div>
+              </motion.button>
+            );
+          })}
         </div>
       </section>
 
-      {/* SECTION 3: FRAMELESS GALLERY CATALOGUE — UPCOMING SESSIONS */}
-      <section className="mx-auto max-w-[1200px] px-5 sm:px-8">
-        <div className="border-t border-[#161614]/[0.12] pb-24 pt-16 sm:pb-32 sm:pt-24">
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 className="text-[24px] font-semibold tracking-[-0.03em] text-[#161614] sm:text-[28px]">
+      {/* SECTION 3: UNIFIED DEEP PINE 5-PILLAR FILTER & UPCOMING SESSIONS */}
+      <section className="mx-auto mt-7 max-w-[1140px] px-4 pb-20 sm:mt-10 sm:px-7 sm:pb-28">
+        <div className="flex items-baseline justify-between gap-3">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+            <h2 className="text-[20px] font-bold tracking-[-0.03em] text-[#121F18] sm:text-[22px]">
               다가오는 세션
-              <span className="ml-1.5 font-grotesk text-[16px] font-medium tabular-nums text-[#8A867E]">
+              <span className="ml-1.5 font-grotesk text-[15px] font-bold tabular-nums text-[#2D6A4F]">
                 {showFeedSkeleton ? "" : publicExploreSessions.length}
               </span>
             </h2>
-
-            <Link
-              href="/explore"
-              data-testid="home-explore-all-link"
-              className="inline-flex shrink-0 items-center gap-1 border-b border-[#161614]/30 pb-0.5 text-[13px] font-medium text-[#161614] transition-colors hover:border-[#161614]"
-            >
-              전체 캘린더 →
-            </Link>
+            {activePillarObj && (
+              <span className="text-[12.5px] font-semibold text-[#2D6A4F]">
+                {activePillarObj.number} {activePillarObj.en} ·{" "}
+                {activePillarObj.ko}
+              </span>
+            )}
           </div>
 
-          {/* Hairline 5-Pillar Filter Tabs (Zero Pills, Zero Boxes) */}
-          <div
-            data-testid="five-pillars-bar"
-            role="tablist"
-            aria-label="5대 웰니스 축"
-            className="no-scrollbar scroll-fade-x mt-8 flex items-center gap-6 overflow-x-auto border-b border-[#161614]/[0.12] sm:gap-8"
+          <Link
+            href="/explore"
+            data-testid="home-explore-all-link"
+            className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-[#53635A] transition-colors hover:text-[#1B4332]"
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={selectedPillar === "all"}
-              data-testid="home-pillar-all"
-              onClick={() => setSelectedPillar("all")}
-              className={`relative shrink-0 pb-3.5 text-[13px] tracking-[0.02em] transition-colors focus-visible:outline-none ${
-                selectedPillar === "all"
-                  ? "font-semibold text-[#161614]"
-                  : "font-medium text-[#64615B] hover:text-[#161614]"
-              }`}
-            >
-              전체
-              {selectedPillar === "all" && (
-                <span
-                  className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#161614]"
-                  aria-hidden="true"
-                />
-              )}
-            </button>
+            전체 캘린더 →
+          </Link>
+        </div>
 
-            {WELLNESS_PILLARS.map((pillar) => {
-              const active = selectedPillar === pillar.id;
-              return (
-                <button
-                  key={pillar.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  data-testid={`home-pillar-${pillar.id}`}
-                  title={`${pillar.en} · ${pillar.ko}`}
-                  onClick={() =>
-                    setSelectedPillar((prev) =>
-                      prev === pillar.id ? "all" : pillar.id
-                    )
-                  }
-                  className={`relative shrink-0 pb-3.5 text-[13px] tracking-[0.02em] transition-colors focus-visible:outline-none ${
-                    active
-                      ? "font-semibold text-[#161614]"
-                      : "font-medium text-[#64615B] hover:text-[#161614]"
+        {/* Unified Deep Pine 5-Pillar Filter Bar */}
+        <div
+          data-testid="five-pillars-bar"
+          role="tablist"
+          aria-label="5대 웰니스 축"
+          className="no-scrollbar scroll-fade-x mt-3.5 flex items-center gap-2 overflow-x-auto pb-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={selectedPillar === "all"}
+            data-testid="home-pillar-all"
+            onClick={() => setSelectedPillar("all")}
+            className={`inline-flex h-[36px] shrink-0 items-center rounded-full px-4 text-[12.5px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] ${
+              selectedPillar === "all"
+                ? "bg-[#1B4332] text-[#FAFBF9] shadow-[0_8px_18px_-10px_rgba(27,67,50,0.45)]"
+                : "border border-[#121F18]/[0.09] bg-white text-[#53635A] hover:border-[#1B4332]/30 hover:text-[#121F18]"
+            }`}
+          >
+            전체
+          </button>
+
+          {WELLNESS_PILLARS.map((pillar) => {
+            const active = selectedPillar === pillar.id;
+            return (
+              <button
+                key={pillar.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                data-testid={`home-pillar-${pillar.id}`}
+                title={`${pillar.en} · ${pillar.ko}`}
+                onClick={() =>
+                  setSelectedPillar((prev) =>
+                    prev === pillar.id ? "all" : pillar.id
+                  )
+                }
+                className={`inline-flex h-[36px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] ${
+                  active
+                    ? "bg-[#1B4332] text-[#FAFBF9] shadow-[0_8px_18px_-10px_rgba(27,67,50,0.45)]"
+                    : "border border-[#121F18]/[0.09] bg-white text-[#53635A] hover:border-[#1B4332]/30 hover:text-[#121F18]"
+                }`}
+              >
+                <PillarIcon pillar={pillar.id} active={active} size={14} />
+                <span
+                  className={`font-grotesk text-[11px] font-bold tabular-nums ${
+                    active ? "text-[#C9DFD2]" : "text-[#2D6A4F]"
                   }`}
                 >
-                  <span className="mr-1.5 font-grotesk text-[11px] font-semibold tabular-nums text-[#2D3B32]">
-                    {pillar.number}
-                  </span>
-                  <span className="font-jakarta uppercase tracking-[0.06em]">
-                    {pillar.en}
-                  </span>
-                  {active && (
-                    <span
-                      className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#161614]"
-                      aria-hidden="true"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+                  {pillar.number}
+                </span>
+                <span className="font-jakarta font-bold">{pillar.en}</span>
+              </button>
+            );
+          })}
+        </div>
 
-          {activePillarObj && (
-            <p className="mt-4 text-[13px] text-[#64615B]">
-              {activePillarObj.number} {activePillarObj.en} — {activePillarObj.ko}
-            </p>
-          )}
-
-          {/* Frameless Gallery Catalogue Grid */}
-          <div className="mt-10">
-            {showFeedSkeleton ? (
-              <div
-                data-testid="home-sessions-skeleton"
-                className="grid grid-cols-1 gap-x-7 gap-y-12 sm:grid-cols-2 lg:grid-cols-3"
-              >
-                {[0, 1, 2].map((i) => (
-                  <div key={i} className="animate-pulse">
-                    <div className="aspect-[4/3] w-full rounded-[2px] bg-[#EDEAE2]" />
-                    <div className="mt-4 h-3 w-1/2 rounded-[2px] bg-[#EDEAE2]" />
-                    <div className="mt-2.5 h-5 w-4/5 rounded-[2px] bg-[#EDEAE2]" />
-                    <div className="mt-3.5 border-t border-[#161614]/[0.10] pt-3">
-                      <div className="h-3 w-2/3 rounded-[2px] bg-[#EDEAE2]" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : publicExploreSessions.length === 0 ? (
-              <div className="border-b border-t border-[#161614]/[0.12] py-16 text-center">
-                <p className="text-[14.5px] font-medium text-[#161614]">
-                  해당 축에 예정된 공개 세션이 없습니다.
-                </p>
-                <div className="mt-5 flex items-center justify-center gap-3">
-                  {selectedPillar !== "all" && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedPillar("all")}
-                      className="inline-flex h-10 items-center rounded-[2px] border border-[#161614]/25 bg-[#FDFCF9] px-5 text-[13px] font-semibold text-[#161614] transition-colors hover:border-[#161614]"
-                    >
-                      전체 보기
-                    </button>
-                  )}
-                  <Link
-                    href="/new"
-                    className="inline-flex h-10 items-center rounded-[2px] bg-[#161614] px-5 text-[13px] font-semibold text-[#FDFCF9] transition-colors hover:bg-[#2D3B32]"
-                  >
-                    첫 세션 열기
-                  </Link>
+        {/* Session Card Grid */}
+        <div className="mt-5">
+          {showFeedSkeleton ? (
+            <div
+              data-testid="home-sessions-skeleton"
+              className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
+            >
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="space-y-3 rounded-[20px] border border-[#121F18]/[0.07] bg-white p-2.5 animate-pulse"
+                >
+                  <div className="aspect-[4/3] w-full rounded-[13px] bg-[#EEF2EF]" />
+                  <div className="h-3 w-1/2 rounded bg-[#EEF2EF]" />
+                  <div className="h-5 w-4/5 rounded bg-[#EEF2EF]" />
+                  <div className="h-3 w-2/3 rounded bg-[#EEF2EF]" />
                 </div>
+              ))}
+            </div>
+          ) : publicExploreSessions.length === 0 ? (
+            <div className="soft-card flex flex-col items-center px-6 py-14 text-center">
+              <RawPebbleCharacter variant={pebbleVariant} size={68} />
+              <p className="mt-4 text-[14.5px] font-semibold text-[#121F18]">
+                해당 축에 예정된 공개 세션이 없습니다.
+              </p>
+              <div className="mt-4 flex items-center justify-center gap-2.5">
+                {selectedPillar !== "all" && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPillar("all")}
+                    className="btn-pine-soft inline-flex h-10 items-center rounded-full px-5 text-[13px] font-semibold"
+                  >
+                    전체 보기
+                  </button>
+                )}
+                <Link
+                  href="/new"
+                  className="btn-pine-primary inline-flex h-10 items-center rounded-full px-5 text-[13px] font-bold"
+                >
+                  첫 세션 열기
+                </Link>
               </div>
-            ) : (
-              <div
-                data-testid="home-public-sessions-grid"
-                className="grid grid-cols-1 gap-x-7 gap-y-12 sm:grid-cols-2 lg:grid-cols-3"
-              >
-                {publicExploreSessions.map((session) => {
-                  const host = getHostById(session.hostId);
-                  const counts = getSessionCounts(session.id);
-                  return (
+            </div>
+          ) : (
+            <div
+              data-testid="home-public-sessions-grid"
+              className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
+            >
+              {publicExploreSessions.map((session, idx) => {
+                const host = getHostById(session.hostId);
+                const counts = getSessionCounts(session.id);
+                return (
+                  <motion.div
+                    key={session.id}
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.15 }}
+                    transition={{
+                      duration: 0.35,
+                      delay: Math.min(idx * 0.04, 0.2),
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                  >
                     <EditorialSessionCard
-                      key={session.id}
                       session={session}
                       host={host}
                       confirmedCount={counts.confirmed}
                       spotsLeft={counts.spotsLeft}
                     />
-                  );
-                })}
-              </div>
-            )}
-          </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
     </div>
