@@ -3,7 +3,15 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type * as MapLibreTypes from "maplibre-gl";
-import { LocateFixed, MapPin, Maximize2, Minimize2, X } from "lucide-react";
+import {
+  LocateFixed,
+  MapPin,
+  Maximize2,
+  Minimize2,
+  Minus,
+  Plus,
+  X,
+} from "lucide-react";
 import type { SessionItem } from "@/lib/types";
 import {
   DEFAULT_MAP_CENTER,
@@ -46,6 +54,10 @@ export interface ExploreSpatialMapProps {
   };
   nowMs: number;
 }
+
+const MIN_ZOOM = 5.5;
+const MAX_ZOOM = 17;
+const DEFAULT_ZOOM = 11.4;
 
 function createUserPebbleBeaconElement(): HTMLDivElement {
   const root = document.createElement("div");
@@ -148,6 +160,7 @@ export default function ExploreSpatialMapInner({
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [zoomLevel, setZoomLevel] = useState(DEFAULT_ZOOM);
   const [mapMovedByUser, setMapMovedByUser] = useState(false);
   const [latestBounds, setLatestBounds] = useState<MapBounds | null>(null);
   const [previewDismissed, setPreviewDismissed] = useState(false);
@@ -204,10 +217,11 @@ export default function ExploreSpatialMapInner({
         container: el,
         style: OPENFREEMAP_POSITRON_STYLE,
         center: [DEFAULT_MAP_CENTER.lng, DEFAULT_MAP_CENTER.lat],
-        zoom: 11.4,
-        maxZoom: 17,
-        minZoom: 5.5,
+        zoom: DEFAULT_ZOOM,
+        maxZoom: MAX_ZOOM,
+        minZoom: MIN_ZOOM,
         scrollZoom: false,
+        touchZoomRotate: true,
         attributionControl: false,
       });
 
@@ -219,6 +233,10 @@ export default function ExploreSpatialMapInner({
 
       map.on("load", () => {
         collapseAttributionControl(el);
+        if (map) {
+          map.touchZoomRotate.enable();
+          setZoomLevel(map.getZoom());
+        }
         setMapReady(true);
       });
 
@@ -230,8 +248,13 @@ export default function ExploreSpatialMapInner({
           userInteractingRef.current = true;
         }
       });
+      map.on("zoomend", () => {
+        if (!map) return;
+        setZoomLevel(map.getZoom());
+      });
       map.on("moveend", () => {
         if (!map) return;
+        setZoomLevel(map.getZoom());
         const b = readMapBounds(map);
         setLatestBounds(b);
         if (userInteractingRef.current) {
@@ -277,10 +300,16 @@ export default function ExploreSpatialMapInner({
     }
   }, []);
 
-  // 2. Sync map.resize() smoothly when height expands/collapses
+  // 2. Sync map.resize() and scrollZoom smoothly when height expands/collapses
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+    if (isExpanded) {
+      map.scrollZoom.enable();
+    } else {
+      map.scrollZoom.disable();
+    }
+    map.touchZoomRotate.enable();
     const t1 = window.setTimeout(() => map.resize(), 80);
     const t2 = window.setTimeout(() => map.resize(), 200);
     const t3 = window.setTimeout(() => map.resize(), 340);
@@ -289,7 +318,7 @@ export default function ExploreSpatialMapInner({
       window.clearTimeout(t2);
       window.clearTimeout(t3);
     };
-  }, [isExpanded]);
+  }, [isExpanded, mapReady]);
 
   // 3. Render/sync session markers
   useEffect(() => {
@@ -394,6 +423,27 @@ export default function ExploreSpatialMapInner({
     });
   }, [userCoords, mapReady]);
 
+  const canZoomIn = zoomLevel < MAX_ZOOM - 0.05;
+  const canZoomOut = zoomLevel > MIN_ZOOM + 0.05;
+
+  const handleZoomIn = () => {
+    const map = mapRef.current;
+    if (!map || !canZoomIn) return;
+    map.stop();
+    userInteractingRef.current = true;
+    setMapMovedByUser(true);
+    map.zoomIn({ duration: 240 });
+  };
+
+  const handleZoomOut = () => {
+    const map = mapRef.current;
+    if (!map || !canZoomOut) return;
+    map.stop();
+    userInteractingRef.current = true;
+    setMapMovedByUser(true);
+    map.zoomOut({ duration: 240 });
+  };
+
   const handleMyLocationClick = () => {
     onRequestLocation();
     if (userCoords && mapRef.current) {
@@ -445,6 +495,8 @@ export default function ExploreSpatialMapInner({
     <div
       data-testid="explore-spatial-map"
       data-expanded={isExpanded ? "true" : "false"}
+      data-scroll-zoom={isExpanded ? "enabled" : "disabled"}
+      data-zoom={zoomLevel.toFixed(2)}
       className={`explore-map-canvas relative w-full overflow-hidden rounded-[18px] border border-[#121F18]/[0.09] bg-[#EBF2EE] shadow-[0_12px_30px_-22px_rgba(18,31,24,0.22)] transition-[height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:rounded-[22px] ${heightClass}`}
     >
       {/* Map Canvas or Graceful WebGL Fallback */}
@@ -484,7 +536,7 @@ export default function ExploreSpatialMapInner({
       )}
 
       {/* TOP-LEFT FLOATING STATUS & BOUNDS FILTER PILLS */}
-      <div className="pointer-events-none absolute left-3 top-3 z-20 flex flex-wrap items-center gap-1.5">
+      <div className="pointer-events-none absolute left-3 top-3 z-20 flex flex-col items-start gap-1.5 sm:flex-row sm:flex-wrap sm:items-center">
         <div
           data-testid="explore-map-status-pill"
           className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#121F18]/[0.08] bg-white/95 px-3 py-1 text-[11.5px] font-semibold text-[#121F18] shadow-[0_6px_16px_-8px_rgba(18,31,24,0.22)] backdrop-blur-sm"
@@ -562,6 +614,36 @@ export default function ExploreSpatialMapInner({
           )}
         </button>
       </div>
+
+      {/* VERTICAL ZOOM IN / OUT PILL CONTROL */}
+      {!mapError && (
+        <div
+          role="group"
+          aria-label="지도 확대 및 축소"
+          className="absolute right-3 top-12 z-20 flex flex-col overflow-hidden rounded-full border border-[#121F18]/[0.09] bg-white/95 shadow-[0_6px_16px_-8px_rgba(18,31,24,0.2)] backdrop-blur-sm"
+        >
+          <button
+            type="button"
+            data-testid="explore-map-zoom-in"
+            aria-label="지도 확대"
+            disabled={!canZoomIn}
+            onClick={handleZoomIn}
+            className="inline-flex h-[30px] w-[30px] items-center justify-center border-b border-[#121F18]/[0.08] text-[#121F18] transition-colors hover:bg-[#EEF4F0] hover:text-[#1B4332] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1B4332] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-[#121F18]"
+          >
+            <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
+          </button>
+          <button
+            type="button"
+            data-testid="explore-map-zoom-out"
+            aria-label="지도 축소"
+            disabled={!canZoomOut}
+            onClick={handleZoomOut}
+            className="inline-flex h-[30px] w-[30px] items-center justify-center text-[#121F18] transition-colors hover:bg-[#EEF4F0] hover:text-[#1B4332] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1B4332] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-[#121F18]"
+          >
+            <Minus className="h-3.5 w-3.5" strokeWidth={2.2} />
+          </button>
+        </div>
+      )}
 
       {/* DESKTOP BOTTOM-RIGHT FLOATING MINI PREVIEW CARD */}
       {selectedSession && selectedMeta && (
