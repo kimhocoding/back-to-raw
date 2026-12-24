@@ -1,8 +1,8 @@
-# DESIGN.md — Back to Raw Design System (v2.1)
+# DESIGN.md — Back to Raw Design System (v2.2)
 
-**Visual World:** `Obsidian & Daylight` — *Minimal Modern Luxury, Architectural Contrast, Radical Copy Economy*  
-**Reference Benchmarks:** On Running · Apple · Luma  
-**Principle:** *"Contrast creates presence; restraint creates clarity."* Anchor hero, ticket headers, host hub banners, and command mastheads in deep Obsidian Black (`#0B0C0B`) with full-bleed high-contrast photography and dark glass; open browsing, creating, and managing onto warm Daylight Canvas (`#FAF9F7`) with elevated Pure Surface (`#FFFFFF`) cards.
+**Visual World:** `Mood 2-A · Dawn Mist & Soft Glass` — *Luminous Porcelain, Morning Eucalyptus Mist, Frosted Glass Precision*  
+**Reference Benchmarks:** Luma · Apple Daylight  
+**Principle:** *"Airy clarity over heavy chrome."* Replace dark sports aggression with serene porcelain daylight (`#FCFCFB`), subtle eucalyptus & morning peach ambient mist, frosted floating surfaces (`rgba(255,255,255,0.88)`), and crisp Pretendard × Plus Jakarta Sans typography.
 
 ---
 
@@ -10,67 +10,57 @@
 
 | Token | Value | Role |
 |---|---|---|
-| `--bg-canvas` | `#FAF9F7` | Warm Daylight Canvas — primary canvas across all pages |
-| `--bg-surface` | `#FFFFFF` | Pure Surface — elevated cards, inputs on stone, timeline rows |
-| `--bg-stone` | `#F1EFEA` | Warm Stone — secondary surfaces, subtle fills, footer, chips |
-| `--bg-obsidian` | `#0B0C0B` | Obsidian Anchor — full-bleed hero, manage masthead, host hub banner, ticket card header, mobile dark RSVP bar |
-| `--bg-obsidian-elevated` | `#161716` | Elevated dark surfaces inside Obsidian bands |
-| `--border-dark` | `rgba(255, 255, 255, 0.12)` | Crisp 1px divider & control borders inside Obsidian bands |
-| `--ink-primary` | `#0E0F10` | Primary ink — headlines, titles, prices, active states |
-| `--ink-secondary` | `#5A5D62` | Secondary ink — venues, specs, metadata (WCAG AA ≥ 4.5:1) |
-| `--ink-muted` | `#8E9298` | Muted ink — dates, secondary counts, placeholders |
-| `--border-hairline` | `#E6E3DC` | 1px daylight hairline dividers & card borders |
-| `--border-control` | `#D8D4CA` | 1px control outline for buttons, segmented bars, inputs |
-| `--border-strong` | `#0E0F10` | Active underline, focus ring, strong emphasis |
-| `--signal` | `#E8451E` | Single Signal Accent — wordmark 5px square, Today dot, urgent seats (≤4), CTA hover |
+| `--bg-canvas` | `#FCFCFB` | Luminous Porcelain White — default site-wide canvas |
+| `--bg-surface` | `#FFFFFF` | Pure Floating Surface — cards, tickets, timeline rows |
+| `--bg-glass` | `rgba(255, 255, 255, 0.78)` | Frosted Glass (`backdrop-filter: blur(14px)`) |
+| `--bg-subtle` | `#F4F5F4` | Secondary fill — inputs, subtle chips |
+| `--ink-primary` | `#141618` | Deep Graphite — headlines, primary CTAs, active borders |
+| `--ink-secondary` | `#5E646B` | Mist Slate — venues, metadata, subcopy (WCAG AA ≥ 4.5:1) |
+| `--ink-muted` | `#8E949B` | Soft Gray — captions, secondary counters, placeholders |
+| `--border-hairline` | `rgba(20, 22, 24, 0.08)` | Delicate structural hairline borders |
+| `--border-control` | `rgba(20, 22, 24, 0.14)` | Crisp input & secondary button borders |
+| `--accent-sage` | `#3B7A5E` | Eucalyptus Sage — brand dot, active wellness pillar, CTA hover, availability |
+| `--accent-urgent` | `#D94F2B` | Warm Terracotta — urgent seats (≤4) & destructive warnings only |
 
-Dark Glass material inside Obsidian anchors: `bg-white/10 backdrop-blur-md border border-white/20`.
+### Dawn Mist Ambient Halo (`.dawn-mist-bg`)
+Three ultra-soft `pointer-events: none` blurred radial orbs (`blur(88px)`):
+- Top-left: `rgba(206, 232, 219, 0.60)` (Pale Eucalyptus Sage)
+- Top-right: `rgba(249, 226, 204, 0.54)` (Warm Morning Peach-Cream)
+- Center-bottom: `rgba(232, 241, 248, 0.34)` (Soft Daylight Sky)
+
+### Soft Floating Elevation (`.soft-card`)
+`background: rgba(255, 255, 255, 0.88); border: 1px solid rgba(20, 22, 24, 0.08); box-shadow: 0 12px 36px -14px rgba(20, 22, 24, 0.08), 0 1px 2px rgba(20, 22, 24, 0.04);`
 
 ---
 
 ## 2. Typography & Radical Copy Economy
 
-- **Display / Headings / Prices:** `Bricolage Grotesque` + `SUIT Variable` (`font-display`, bold/extrabold, tracking `-0.03em` to `-0.04em`, `[text-wrap:balance]`, `break-keep`).
-- **Kinetic Numerals & Times:** `Space Grotesk` (`font-grotesk`, `tabular-nums` mandatory on dates, times, prices, seat counts, attendance metrics).
-- **Technical Specs & Handles:** `font-mono` (`tabular-nums`, used strictly for measured data like `12.26`, `07:00`, `/@handle`).
-- **Body / Korean Copy:** `SUIT Variable` (`word-break: keep-all`).
-- **Radical Copy Economy:** Show through photography, contrast, typography, and numbers rather than prose. No redundant English eyebrows above Korean titles, no multi-line subtitle paragraphs, no helper paragraphs below inputs. Max 1 concise line (~20–25 Korean characters) for supporting copy.
+- **Korean Display & Body:** `Pretendard Variable` (fallback `SUIT Variable`), headlines at refined `font-bold (700)` with `tracking-[-0.035em]`, `break-keep`, `[text-wrap:balance]`.
+- **English Wordmark & 5 Wellness Pillars:** `Plus Jakarta Sans` (`font-jakarta`, weights `500/600/700/800`).
+- **Numerals, Dates, Times & Prices:** `Space Grotesk` (`font-grotesk`, `tabular-nums` mandatory).
+- **Radical Copy Economy:** Show through airiness, typography, and structured cards — never multi-line prose explanations, redundant English eyebrows, or input helper paragraphs.
 
 ---
 
-## 3. Geometry & Elevation
+## 3. Geometry & 5 Wellness Pillars
 
-- **Containers, Cards, Hero Media & Ticket Cards:** `rounded-[10px]` to `rounded-[12px]`
-- **Buttons, Inputs & Segmented Controls:** `rounded-[8px]`
-- **Compact Status Tags & Micro Chips:** `rounded-[5px]` (avoid blanket `rounded-full` pills)
-- **Architectural Elevation:** Communicate depth through Warm Daylight (`#FAF9F7`) vs Pure Surface (`#FFFFFF`) vs Obsidian (`#0B0C0B`) contrast and crisp `1px solid #E6E3DC` borders — never blurry cloud shadows or nested box-in-box clutter.
-- **Photography Rule:** All `4:3` session thumbnails are **100% sticker-free** — never paste pills or badges on top of session card photos.
-
----
-
-## 4. Map Language (OpenFreeMap Positron)
-
-- **Vector Style:** `https://tiles.openfreemap.org/styles/positron` with subtle warm architectural filter.
-- **Beacon Pins:** `#0E0F10` dot + `2px` white ring; active/hover `#E8451E` signal dot + crisp tooltip.
+- **Cards, Tickets & Section Containers:** `rounded-[16px]` to `rounded-[20px]`
+- **Primary CTAs (Hero, Header, Publish, Subscribe):** Soft pill `rounded-full`
+- **Form Inputs & Secondary Controls:** `rounded-[10px]` to `rounded-[12px]`
+- **4:3 Session Photos:** `rounded-[12px]`, **100% sticker-free** (zero badge overlays on photos).
+- **5 Wellness Pillars (`WELLNESS_PILLARS`):**
+  - `01 MOVE` — 움직이고 활동하기
+  - `02 RECOVER` — 쉬고 회복하기
+  - `03 MIND` — 마음 돌보기
+  - `04 GROW` — 배우고 성장하기
+  - `05 EXPLORE` — 새로운 경험하기
 
 ---
 
-## 5. Anti-AI Ban List (Strictly Prohibited)
+## 4. Guardrails
 
-- ❌ Top radial gradient ambient fog (`.luma-page-bg`)
-- ❌ Pulsing green-dot live status pills above headlines
-- ❌ Highlighter marker spans (`.volt-highlight`) or multi-color gradient text
-- ❌ Neon lime (`#C8FF00`, `#D8FF33`) badges, pills, or buttons
-- ❌ Dark glass spec stickers pasted on top of 4:3 session card thumbnails
-- ❌ Floating rounded-full mobile dock pills (use solid full-width flat 4-tab bar)
-- ❌ Blanket `rounded-full` pill styling on buttons, prices, and filter chips
-- ❌ `transition-all` or `outline-none` without `focus-visible` replacement
-
----
-
-## 6. Interaction & Accessibility Floor
-
-- `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]` (or `ring-white` on Obsidian surfaces).
-- Explicit transition properties (`transition-colors`, `transition-transform`, `transition-opacity`) with `cubic-bezier(0.22, 1, 0.36, 1)`.
-- Respect `@media (prefers-reduced-motion: reduce)`.
-- Minimum `40px` touch target height on mobile controls; `env(safe-area-inset-bottom)` on fixed bottom bars.
+- ❌ Heavy black hero scrims or dark sports banners
+- ❌ Neon lime (`#C8FF00`) or saturated rainbow gradients
+- ❌ Stickers or glass pills overlaid onto 4:3 session card thumbnails
+- ❌ `transition-all` or missing `focus-visible` rings
+- ✅ `env(safe-area-inset-bottom)` + minimum `40px` touch targets on mobile

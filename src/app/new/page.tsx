@@ -19,13 +19,14 @@ import { useApp } from "@/lib/store";
 import {
   COVER_GALLERY_PRESETS,
   DEFAULT_WAIVER_TEXT,
-  getSpectrumForCategory,
+  getPillarConfig,
+  getPillarForCategory,
   PricingType,
   SessionItem,
   SPORT_META_CONFIG,
   SportCategory,
-  WELLNESS_SPECTRUMS,
-  WellnessSpectrum,
+  WELLNESS_PILLARS,
+  WellnessPillarId,
 } from "@/lib/types";
 import { isValidHttpsUrl } from "@/lib/format";
 import { HOST_PIN_PRESETS } from "@/lib/geo";
@@ -71,7 +72,7 @@ function getNextWeekDateTime(iso: string): { date: string; time: string } {
 }
 
 const inputCls =
-  "w-full rounded-[8px] border border-[#D8D4CA] bg-[#FAF9F7] px-3.5 py-2.5 text-[13.5px] text-[#0E0F10] placeholder:text-[#8E9298] transition-colors focus:border-[#0E0F10] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]";
+  "w-full rounded-[10px] border border-[#141618]/[0.1] bg-[#F4F5F4] px-3.5 py-2.5 text-[13.5px] text-[#141618] placeholder:text-[#8E949B] transition-colors focus:border-[#141618] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#141618]";
 
 function NewSessionBuilderInner({
   editTarget,
@@ -109,8 +110,8 @@ function NewSessionBuilderInner({
   const coverInputRef = useRef<HTMLInputElement>(null);
 
   const [title, setTitle] = useState(src?.title ?? "");
-  const [spectrum, setSpectrum] = useState<WellnessSpectrum>(
-    src ? getSpectrumForCategory(src.sportCategory) : "move"
+  const [pillarId, setPillarId] = useState<WellnessPillarId>(
+    src ? getPillarForCategory(src.sportCategory) : "move"
   );
   const [sportCategory, setSportCategory] = useState<SportCategory>(
     src?.sportCategory ?? "running"
@@ -193,8 +194,7 @@ function NewSessionBuilderInner({
     return Number.isNaN(dt.getTime()) ? new Date().toISOString() : dt.toISOString();
   }, [dateStr, timeStr]);
 
-  const activeSpectrumObj =
-    WELLNESS_SPECTRUMS.find((s) => s.id === spectrum) ?? WELLNESS_SPECTRUMS[0];
+  const activePillar = getPillarConfig(pillarId);
 
   const handleSelectCategory = (cat: SportCategory) => {
     setSportCategory(cat);
@@ -329,561 +329,583 @@ function NewSessionBuilderInner({
   };
 
   return (
-    <div className="mx-auto max-w-[960px] px-4 py-8 sm:px-6 sm:py-12">
-      {/* Slim Top Breadcrumb */}
-      <div className="mb-6 flex items-center justify-between">
-        <Link
-          href={isEditMode && editTarget ? `/manage/${editTarget.id}` : "/"}
-          className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#5A5D62] transition-colors hover:text-[#0E0F10]"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          {isEditMode ? "운영 룸" : duplicateId ? "복제" : "홈"}
-        </Link>
-        {(isEditMode || duplicateId) && (
-          <span className="rounded-[5px] bg-[#F1EFEA] px-2.5 py-1 text-[11.5px] font-bold text-[#0E0F10]">
-            {isEditMode ? "세션 수정" : "세션 복제"}
-          </span>
-        )}
-      </div>
-
-      {/* UNIFIED 1-CANVAS LUMA-STYLE BUILDER */}
-      <form
-        onSubmit={handleSubmit}
-        data-testid="new-session-form"
-        className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10"
-      >
-        {/* LEFT: STICKY COVER CANVAS */}
-        <div className="space-y-3 lg:col-span-5 lg:sticky lg:top-20 lg:self-start">
-          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[12px] border border-[#E6E3DC] bg-[#F1EFEA] sm:aspect-[4/3]">
-            <img
-              src={posterUrl}
-              alt="세션 커버"
-              onClick={() => setCoverPickerOpen((v) => !v)}
-              className="h-full w-full cursor-pointer object-cover"
-            />
-            <button
-              type="button"
-              data-testid="builder-cover-toggle"
-              onClick={() => setCoverPickerOpen((v) => !v)}
-              className="absolute bottom-3 right-3 inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-white/20 bg-[#0B0C0B]/70 px-3 text-[12px] font-semibold text-white backdrop-blur-md transition-colors hover:bg-[#0B0C0B]"
-            >
-              <ImageIcon className="h-3.5 w-3.5" />
-              커버 변경
-            </button>
-          </div>
-
-          {/* Live Mono Status Line Directly Below Cover */}
-          <div className="flex items-center justify-between px-0.5 font-mono text-[11.5px] font-medium text-[#5A5D62]">
-            <span className="truncate">
-              {SPORT_META_CONFIG[sportCategory]?.shortLabel || "웰니스"} ·{" "}
-              {region.trim() || "전국"}
+    <div className="dawn-mist-bg min-h-screen bg-[#FCFCFB]">
+      <div className="mx-auto max-w-[960px] px-4 py-8 sm:px-6 sm:py-12">
+        {/* Slim Breadcrumb */}
+        <div className="mb-6 flex items-center justify-between">
+          <Link
+            href={isEditMode && editTarget ? `/manage/${editTarget.id}` : "/"}
+            className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#5E646B] transition-colors hover:text-[#141618]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            {isEditMode ? "운영 룸" : duplicateId ? "복제" : "홈"}
+          </Link>
+          {(isEditMode || duplicateId) && (
+            <span className="rounded-full border border-[#141618]/[0.08] bg-white/80 px-3 py-1 text-[11.5px] font-semibold text-[#141618]">
+              {isEditMode ? "세션 수정" : "세션 복제"}
             </span>
-            <span className="shrink-0 text-[#8E9298]">
-              {membersOnly
-                ? "정회원 전용"
-                : isPublicExplore
-                  ? "공개 캘린더"
-                  : "링크 전용"}
-            </span>
-          </div>
-
-          {/* Inline Cover Picker Drawer */}
-          {coverPickerOpen && (
-            <div className="space-y-3 rounded-[10px] border border-[#E6E3DC] bg-white p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-[12.5px] font-bold text-[#0E0F10]">커버 선택</span>
-                <div>
-                  <input
-                    ref={coverInputRef}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/avif"
-                    onChange={handleCoverUpload}
-                    className="hidden"
-                  />
-                  <button
-                    type="button"
-                    disabled={uploadingCover}
-                    onClick={() => coverInputRef.current?.click()}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-[#0B0C0B] px-3 text-[11.5px] font-bold text-white transition-colors hover:bg-[#E8451E] disabled:opacity-50"
-                  >
-                    {uploadingCover ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                    ) : (
-                      <Upload className="h-3 w-3" />
-                    )}
-                    사진 업로드
-                  </button>
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                {COVER_GALLERY_PRESETS.map((preset) => (
-                  <button
-                    key={preset.url}
-                    type="button"
-                    onClick={() => {
-                      setPosterUrl(preset.url);
-                      setCoverPickerOpen(false);
-                    }}
-                    className={`overflow-hidden rounded-[8px] border text-left transition-colors ${
-                      posterUrl === preset.url
-                        ? "border-[#0E0F10] ring-2 ring-[#0E0F10]"
-                        : "border-[#E6E3DC]"
-                    }`}
-                  >
-                    <div className="aspect-[4/3] w-full bg-[#F1EFEA]">
-                      <img
-                        src={preset.url}
-                        alt={preset.label}
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
           )}
         </div>
 
-        {/* RIGHT: DIRECT EDITORIAL CANVAS */}
-        <div className="space-y-5 lg:col-span-7">
-          {/* Editorial Inline Title Input */}
-          <div>
-            <input
-              id="session-title"
-              aria-label="세션 제목"
-              type="text"
-              required
-              maxLength={80}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="세션 제목"
-              className="w-full border-b border-[#D8D4CA] bg-transparent pb-3 font-display text-[26px] font-extrabold leading-tight tracking-[-0.035em] text-[#0E0F10] placeholder:text-[#8E9298]/70 transition-colors focus:border-[#0E0F10] focus:outline-none sm:text-[32px]"
-            />
-          </div>
-
-          {/* Slim Spectrum + Category Selector */}
-          <div className="space-y-2.5">
-            <div className="grid grid-cols-3 gap-1 rounded-[8px] border border-[#E6E3DC] bg-[#F1EFEA] p-1">
-              {WELLNESS_SPECTRUMS.map((sp) => (
-                <button
-                  key={sp.id}
-                  type="button"
-                  onClick={() => {
-                    setSpectrum(sp.id);
-                    if (!sp.categories.includes(sportCategory)) {
-                      handleSelectCategory(sp.categories[0]);
-                    }
-                  }}
-                  className={`rounded-[6px] py-2 text-[12px] font-bold transition-colors ${
-                    spectrum === sp.id
-                      ? "bg-white text-[#0E0F10] border border-[#D8D4CA]"
-                      : "text-[#5A5D62] hover:text-[#0E0F10]"
-                  }`}
-                >
-                  {sp.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {activeSpectrumObj.categories.map((cat) => {
-                const meta = SPORT_META_CONFIG[cat];
-                const active = sportCategory === cat;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    data-testid={`builder-cat-${cat}`}
-                    onClick={() => handleSelectCategory(cat)}
-                    className={`min-h-[36px] rounded-[8px] border px-3 text-[12px] font-semibold transition-colors ${
-                      active
-                        ? "border-[#0B0C0B] bg-[#0B0C0B] text-white"
-                        : "border-[#D8D4CA] bg-white text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
-                    }`}
-                  >
-                    {meta.shortLabel}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* ARCHITECTURAL ROW CARD 1: 일시 */}
-          <section className="space-y-3 rounded-[10px] border border-[#E6E3DC] bg-white p-4 sm:p-5">
-            <div className="flex items-center gap-2 text-[13px] font-bold text-[#0E0F10]">
-              <Calendar className="h-4 w-4 text-[#5A5D62]" />
-              <span>일시</span>
-            </div>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-              <input
-                id="session-date"
-                aria-label="날짜"
-                type="date"
-                required
-                value={dateStr}
-                onChange={(e) => setDateStr(e.target.value)}
-                className={`${inputCls} tabular-nums`}
+        {/* UNIFIED 1-CANVAS MOOD 2-A BUILDER */}
+        <form
+          onSubmit={handleSubmit}
+          data-testid="new-session-form"
+          className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10"
+        >
+          {/* LEFT: STICKY COVER CANVAS */}
+          <div className="space-y-3 lg:col-span-5 lg:sticky lg:top-22 lg:self-start">
+            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[18px] border border-[#141618]/[0.08] bg-[#F4F5F4] shadow-[0_16px_40px_-16px_rgba(20,22,24,0.12)] sm:aspect-[4/3]">
+              <img
+                src={posterUrl}
+                alt="세션 커버"
+                onClick={() => setCoverPickerOpen((v) => !v)}
+                className="h-full w-full cursor-pointer object-cover"
               />
-              <input
-                id="session-time"
-                aria-label="시작 시간"
-                type="time"
-                required
-                value={timeStr}
-                onChange={(e) => setTimeStr(e.target.value)}
-                className={`${inputCls} tabular-nums`}
-              />
-              <DurationSplitInput
-                value={durationMin}
-                onChange={setDurationMin}
-                idPrefix="builder-duration"
-              />
-            </div>
-          </section>
-
-          {/* ARCHITECTURAL ROW CARD 2: 장소 */}
-          <section className="space-y-3 rounded-[10px] border border-[#E6E3DC] bg-white p-4 sm:p-5">
-            <div className="flex items-center gap-2 text-[13px] font-bold text-[#0E0F10]">
-              <MapPin className="h-4 w-4 text-[#5A5D62]" />
-              <span>장소</span>
+              <button
+                type="button"
+                data-testid="builder-cover-toggle"
+                onClick={() => setCoverPickerOpen((v) => !v)}
+                className="absolute bottom-3 right-3 inline-flex h-9 items-center gap-1.5 rounded-full border border-[#141618]/[0.1] bg-white/88 px-3.5 text-[12px] font-semibold text-[#141618] shadow-sm backdrop-blur-md transition-colors hover:bg-white"
+              >
+                <ImageIcon className="h-3.5 w-3.5 text-[#3B7A5E]" />
+                커버 변경
+              </button>
             </div>
 
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E9298]" />
-              <input
-                type="text"
-                data-testid="place-search-input"
-                value={placeQuery}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setPlaceQuery(val);
-                  if (val.trim().length < 2) setPlaceResults([]);
-                }}
-                placeholder="장소 검색 (광안리, 애월, 서울숲 등)"
-                className={`${inputCls} pl-10`}
-              />
-              {searchingPlaces && (
-                <Loader2 className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#8E9298]" />
-              )}
+            {/* Live Status Line Below Cover */}
+            <div className="flex items-center justify-between px-1 text-[12px]">
+              <span className="truncate font-jakarta font-bold text-[#3B7A5E]">
+                {activePillar.number} {activePillar.en}
+                <span className="font-sans font-medium text-[#5E646B]">
+                  {" "}
+                  · {SPORT_META_CONFIG[sportCategory]?.shortLabel || "웰니스"} ·{" "}
+                  {region.trim() || "전국"}
+                </span>
+              </span>
+              <span className="shrink-0 text-[#8E949B]">
+                {membersOnly
+                  ? "정회원 전용"
+                  : isPublicExplore
+                    ? "공개 캘린더"
+                    : "링크 전용"}
+              </span>
+            </div>
 
-              {placeResults.length > 0 && (
-                <div
-                  data-testid="place-search-results"
-                  className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-[8px] border border-[#0E0F10] bg-white divide-y divide-[#E6E3DC]"
-                >
-                  {placeResults.map((item, idx) => (
+            {/* Inline Cover Picker Drawer */}
+            {coverPickerOpen && (
+              <div className="soft-card space-y-3 rounded-[16px] p-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-[12.5px] font-bold text-[#141618]">커버 선택</span>
+                  <div>
+                    <input
+                      ref={coverInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/avif"
+                      onChange={handleCoverUpload}
+                      className="hidden"
+                    />
                     <button
-                      key={`${item.name}-${idx}`}
                       type="button"
-                      onClick={() => handleSelectPlace(item)}
-                      className="flex w-full items-start justify-between gap-2 px-3.5 py-2.5 text-left transition-colors hover:bg-[#FAF9F7]"
+                      disabled={uploadingCover}
+                      onClick={() => coverInputRef.current?.click()}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#141618] px-3.5 text-[11.5px] font-semibold text-white transition-colors hover:bg-[#3B7A5E] disabled:opacity-50"
                     >
-                      <div className="min-w-0">
-                        <p className="truncate text-[13px] font-bold text-[#0E0F10]">
-                          {item.name}
-                        </p>
-                        <p className="truncate text-[11.5px] text-[#5A5D62]">
-                          {item.address}
-                        </p>
+                      {uploadingCover ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Upload className="h-3 w-3" />
+                      )}
+                      사진 업로드
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {COVER_GALLERY_PRESETS.map((preset) => (
+                    <button
+                      key={preset.url}
+                      type="button"
+                      onClick={() => {
+                        setPosterUrl(preset.url);
+                        setCoverPickerOpen(false);
+                      }}
+                      className={`overflow-hidden rounded-[10px] border text-left transition-colors ${
+                        posterUrl === preset.url
+                          ? "border-[#141618] ring-2 ring-[#141618]"
+                          : "border-[#141618]/[0.08]"
+                      }`}
+                    >
+                      <div className="aspect-[4/3] w-full bg-[#F4F5F4]">
+                        <img
+                          src={preset.url}
+                          alt={preset.label}
+                          className="h-full w-full object-cover"
+                        />
                       </div>
-                      <span className="shrink-0 rounded-[5px] bg-[#F1EFEA] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#0E0F10]">
-                        {item.region}
-                      </span>
                     </button>
                   ))}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
+          </div>
 
-            <div className="flex flex-wrap gap-1.5">
-              {HOST_PIN_PRESETS.slice(0, 6).map((preset) => (
-                <button
-                  key={preset.label}
-                  type="button"
-                  onClick={() =>
-                    handleSelectPlace({
-                      name: preset.label,
-                      address: preset.region,
-                      region: preset.region,
-                      lat: preset.lat,
-                      lng: preset.lng,
-                    })
-                  }
-                  className="rounded-[5px] border border-[#E6E3DC] bg-[#FAF9F7] px-2.5 py-1 text-[11px] font-medium text-[#5A5D62] transition-colors hover:border-[#0E0F10] hover:text-[#0E0F10]"
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          {/* RIGHT: DIRECT EDITORIAL CANVAS */}
+          <div className="space-y-5 lg:col-span-7">
+            {/* Editorial Inline Title Input */}
+            <div>
               <input
-                id="session-location"
-                aria-label="집결지"
+                id="session-title"
+                aria-label="세션 제목"
                 type="text"
                 required
-                value={locationName}
-                onChange={(e) => setLocationName(e.target.value)}
-                placeholder="집결지 · 스튜디오명"
-                className={`${inputCls} sm:col-span-2`}
-              />
-              <input
-                id="session-region"
-                aria-label="지역"
-                type="text"
-                value={region}
-                onChange={(e) => setRegion(e.target.value)}
-                placeholder="지역 (예: 부산·수영)"
-                className={inputCls}
+                maxLength={80}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="세션 제목"
+                className="w-full border-b border-[#141618]/[0.14] bg-transparent pb-3 font-display text-[28px] font-bold leading-tight tracking-[-0.035em] text-[#141618] placeholder:text-[#8E949B]/70 transition-colors focus:border-[#141618] focus:outline-none sm:text-[34px]"
               />
             </div>
 
-            {lat !== null && lng !== null && (
-              <MiniPinMap lat={lat} lng={lng} label={locationName || "장소"} />
-            )}
-          </section>
-
-          {/* ARCHITECTURAL ROW CARD 3: 정원 · 참가비 */}
-          <section className="space-y-4 rounded-[10px] border border-[#E6E3DC] bg-white p-4 sm:p-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-[13px] font-bold text-[#0E0F10]">
-                <Users className="h-4 w-4 text-[#5A5D62]" />
-                <span>정원 · 참가비</span>
+            {/* 5 WELLNESS PILLARS + SUB-CATEGORY CHIPS */}
+            <div className="space-y-3">
+              <div
+                data-testid="builder-five-pillars"
+                className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:grid sm:grid-cols-5 sm:overflow-visible"
+              >
+                {WELLNESS_PILLARS.map((pillar) => {
+                  const active = pillarId === pillar.id;
+                  return (
+                    <button
+                      key={pillar.id}
+                      type="button"
+                      data-testid={`builder-pillar-${pillar.id}`}
+                      onClick={() => {
+                        setPillarId(pillar.id);
+                        if (!pillar.categories.includes(sportCategory)) {
+                          handleSelectCategory(pillar.categories[0]);
+                        }
+                      }}
+                      className={`shrink-0 rounded-[12px] border px-3 py-2 text-left transition-colors ${
+                        active
+                          ? "border-[#141618] bg-white shadow-xs"
+                          : "border-[#141618]/[0.08] bg-white/70 hover:border-[#141618]/25 hover:bg-white"
+                      }`}
+                    >
+                      <p
+                        className={`font-grotesk text-[10px] font-semibold ${
+                          active ? "text-[#3B7A5E]" : "text-[#8E949B]"
+                        }`}
+                      >
+                        {pillar.number}
+                      </p>
+                      <p className="font-jakarta text-[12.5px] font-extrabold text-[#141618]">
+                        {pillar.en}
+                      </p>
+                    </button>
+                  );
+                })}
               </div>
-              <span className="rounded-[5px] bg-[#F1EFEA] px-2 py-0.5 text-[11px] font-semibold text-[#5A5D62]">
-                수수료 0%
-              </span>
+
+              <div className="flex flex-wrap gap-1.5">
+                {activePillar.categories.map((cat) => {
+                  const meta = SPORT_META_CONFIG[cat];
+                  const active = sportCategory === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      data-testid={`builder-cat-${cat}`}
+                      onClick={() => handleSelectCategory(cat)}
+                      className={`min-h-[36px] rounded-full border px-3.5 text-[12px] font-semibold transition-colors ${
+                        active
+                          ? "border-[#141618] bg-[#141618] text-white"
+                          : "border-[#141618]/[0.1] bg-white text-[#5E646B] hover:border-[#141618]/35 hover:text-[#141618]"
+                      }`}
+                    >
+                      {meta.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4">
-              <div className="w-28">
+            {/* SOFT FLOATING CARD 1: 일시 */}
+            <section className="soft-card space-y-3 rounded-[16px] p-4 sm:p-5">
+              <div className="flex items-center gap-2 text-[13px] font-bold text-[#141618]">
+                <Calendar className="h-4 w-4 text-[#3B7A5E]" />
+                <span>일시</span>
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 <input
-                  id="session-capacity"
-                  aria-label="정원"
-                  type="number"
-                  min={1}
-                  max={500}
+                  id="session-date"
+                  aria-label="날짜"
+                  type="date"
                   required
-                  value={capacity}
-                  onChange={(e) => setCapacity(Number(e.target.value))}
+                  value={dateStr}
+                  onChange={(e) => setDateStr(e.target.value)}
                   className={`${inputCls} tabular-nums`}
                 />
-              </div>
-
-              <label className="inline-flex cursor-pointer items-center gap-2 text-[13px] font-medium text-[#0E0F10]">
                 <input
-                  type="checkbox"
-                  checked={allowWaitlist}
-                  onChange={(e) => setAllowWaitlist(e.target.checked)}
-                  className="h-4 w-4 rounded-[3px] accent-[#0B0C0B]"
-                />
-                대기열 사용
-              </label>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  { id: "free", label: "무료" },
-                  { id: "paid", label: "유료" },
-                  { id: "deposit", label: "보증금" },
-                ] as Array<{ id: PricingType; label: string }>
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  data-testid={`builder-pricing-${opt.id}`}
-                  onClick={() => setPricingType(opt.id)}
-                  className={`min-h-[40px] rounded-[8px] border px-3 text-[12.5px] font-bold transition-colors ${
-                    pricingType === opt.id
-                      ? "border-[#0B0C0B] bg-[#0B0C0B] text-white"
-                      : "border-[#D8D4CA] bg-[#FAF9F7] text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-
-            {(pricingType === "paid" || pricingType === "deposit") && (
-              <div className="space-y-2.5 border-t border-[#E6E3DC] pt-3.5">
-                <input
-                  id="session-price"
-                  aria-label="금액"
-                  type="number"
-                  min={1000}
-                  step={1000}
+                  id="session-time"
+                  aria-label="시작 시간"
+                  type="time"
                   required
-                  value={priceKrw}
-                  onChange={(e) => setPriceKrw(Number(e.target.value))}
-                  placeholder="금액 (원)"
+                  value={timeStr}
+                  onChange={(e) => setTimeStr(e.target.value)}
                   className={`${inputCls} tabular-nums`}
                 />
+                <DurationSplitInput
+                  value={durationMin}
+                  onChange={setDurationMin}
+                  idPrefix="builder-duration"
+                />
+              </div>
+            </section>
+
+            {/* SOFT FLOATING CARD 2: 장소 */}
+            <section className="soft-card space-y-3 rounded-[16px] p-4 sm:p-5">
+              <div className="flex items-center gap-2 text-[13px] font-bold text-[#141618]">
+                <MapPin className="h-4 w-4 text-[#3B7A5E]" />
+                <span>장소</span>
+              </div>
+
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E949B]" />
                 <input
-                  id="session-bank"
-                  aria-label="입금 계좌번호"
                   type="text"
-                  value={bankAccountNotice}
-                  onChange={(e) => setBankAccountNotice(e.target.value)}
-                  placeholder="계좌번호 (예: 토스뱅크 1000-1234-5678 홍길동)"
-                  className={inputCls}
+                  data-testid="place-search-input"
+                  value={placeQuery}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setPlaceQuery(val);
+                    if (val.trim().length < 2) setPlaceResults([]);
+                  }}
+                  placeholder="장소 검색 (광안리, 애월, 서울숲 등)"
+                  className={`${inputCls} pl-10`}
+                />
+                {searchingPlaces && (
+                  <Loader2 className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#8E949B]" />
+                )}
+
+                {placeResults.length > 0 && (
+                  <div
+                    data-testid="place-search-results"
+                    className="absolute inset-x-0 top-full z-20 mt-1.5 overflow-hidden rounded-[12px] border border-[#141618]/[0.14] bg-white shadow-lg divide-y divide-[#141618]/[0.06]"
+                  >
+                    {placeResults.map((item, idx) => (
+                      <button
+                        key={`${item.name}-${idx}`}
+                        type="button"
+                        onClick={() => handleSelectPlace(item)}
+                        className="flex w-full items-start justify-between gap-2 px-3.5 py-2.5 text-left transition-colors hover:bg-[#FCFCFB]"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-[13px] font-bold text-[#141618]">
+                            {item.name}
+                          </p>
+                          <p className="truncate text-[11.5px] text-[#5E646B]">
+                            {item.address}
+                          </p>
+                        </div>
+                        <span className="shrink-0 rounded-[6px] bg-[#F4F5F4] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#141618]">
+                          {item.region}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {HOST_PIN_PRESETS.slice(0, 6).map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() =>
+                      handleSelectPlace({
+                        name: preset.label,
+                        address: preset.region,
+                        region: preset.region,
+                        lat: preset.lat,
+                        lng: preset.lng,
+                      })
+                    }
+                    className="rounded-full border border-[#141618]/[0.08] bg-[#FCFCFB] px-3 py-1 text-[11px] font-medium text-[#5E646B] transition-colors hover:border-[#141618]/30 hover:text-[#141618]"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <input
+                  id="session-location"
+                  aria-label="집결지"
+                  type="text"
+                  required
+                  value={locationName}
+                  onChange={(e) => setLocationName(e.target.value)}
+                  placeholder="집결지 · 스튜디오명"
+                  className={`${inputCls} sm:col-span-2`}
                 />
                 <input
-                  id="session-payment-link"
-                  aria-label="송금 링크"
-                  type="url"
-                  value={paymentLink}
-                  onChange={(e) => setPaymentLink(e.target.value)}
-                  placeholder="토스 · 카카오페이 송금 링크 (https://...)"
+                  id="session-region"
+                  aria-label="지역"
+                  type="text"
+                  value={region}
+                  onChange={(e) => setRegion(e.target.value)}
+                  placeholder="지역 (예: 부산·수영)"
                   className={inputCls}
                 />
               </div>
-            )}
-          </section>
 
-          {/* COLLAPSIBLE OPTIONAL SETTINGS */}
-          <section>
-            <button
-              type="button"
-              data-testid="builder-advanced-toggle"
-              onClick={() => setAdvancedOpen((v) => !v)}
-              className="flex w-full items-center justify-between rounded-[10px] border border-[#E6E3DC] bg-white px-4 py-3.5 text-left transition-colors hover:border-[#0E0F10]"
-            >
-              <span className="text-[13px] font-bold text-[#0E0F10]">
-                상세 옵션 (선택)
-              </span>
-              {advancedOpen ? (
-                <ChevronUp className="h-4 w-4 text-[#0E0F10]" />
-              ) : (
-                <ChevronDown className="h-4 w-4 text-[#5A5D62]" />
+              {lat !== null && lng !== null && (
+                <MiniPinMap lat={lat} lng={lng} label={locationName || "장소"} />
               )}
-            </button>
+            </section>
 
-            {advancedOpen && (
-              <div className="mt-2.5 space-y-4 rounded-[10px] border border-[#E6E3DC] bg-white p-4 sm:p-5">
-                <div className="grid grid-cols-2 gap-2 text-[12.5px]">
-                  <label className="flex cursor-pointer items-center gap-2 rounded-[8px] border border-[#E6E3DC] bg-[#FAF9F7] p-2.5 font-semibold text-[#0E0F10]">
-                    <input
-                      type="checkbox"
-                      checked={approvalRequired}
-                      onChange={(e) => setApprovalRequired(e.target.checked)}
-                      className="h-4 w-4 rounded-[3px] accent-[#0B0C0B]"
-                    />
-                    승인제
-                  </label>
+            {/* SOFT FLOATING CARD 3: 정원 · 참가비 */}
+            <section className="soft-card space-y-4 rounded-[16px] p-4 sm:p-5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-[13px] font-bold text-[#141618]">
+                  <Users className="h-4 w-4 text-[#3B7A5E]" />
+                  <span>정원 · 참가비</span>
+                </div>
+                <span className="rounded-full bg-[#3B7A5E]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#3B7A5E]">
+                  수수료 0%
+                </span>
+              </div>
 
-                  <label className="flex cursor-pointer items-center gap-2 rounded-[8px] border border-[#E6E3DC] bg-[#FAF9F7] p-2.5 font-semibold text-[#0E0F10]">
-                    <input
-                      type="checkbox"
-                      checked={membersOnly}
-                      onChange={(e) => setMembersOnly(e.target.checked)}
-                      className="h-4 w-4 rounded-[3px] accent-[#0B0C0B]"
-                    />
-                    정회원 전용
-                  </label>
-
-                  <label className="flex cursor-pointer items-center gap-2 rounded-[8px] border border-[#E6E3DC] bg-[#FAF9F7] p-2.5 font-semibold text-[#0E0F10]">
-                    <input
-                      type="checkbox"
-                      data-testid="toggle-require-waiver"
-                      checked={requireWaiver}
-                      onChange={(e) => setRequireWaiver(e.target.checked)}
-                      className="h-4 w-4 rounded-[3px] accent-[#0B0C0B]"
-                    />
-                    안전 면책
-                  </label>
-
-                  <label className="flex cursor-pointer items-center gap-2 rounded-[8px] border border-[#E6E3DC] bg-[#FAF9F7] p-2.5 font-semibold text-[#0E0F10]">
-                    <input
-                      type="checkbox"
-                      data-testid="toggle-public-explore"
-                      checked={isPublicExplore && !membersOnly}
-                      disabled={membersOnly}
-                      onChange={(e) => setIsPublicExplore(e.target.checked)}
-                      className="h-4 w-4 rounded-[3px] accent-[#0B0C0B]"
-                    />
-                    공개 캘린더 노출
-                  </label>
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="w-28">
+                  <input
+                    id="session-capacity"
+                    aria-label="정원"
+                    type="number"
+                    min={1}
+                    max={500}
+                    required
+                    value={capacity}
+                    onChange={(e) => setCapacity(Number(e.target.value))}
+                    className={`${inputCls} tabular-nums`}
+                  />
                 </div>
 
-                <div className="space-y-2.5 border-t border-[#E6E3DC] pt-4">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-[13px] font-medium text-[#141618]">
                   <input
-                    id="opt-subtitle"
-                    aria-label="한 줄 소개"
-                    type="text"
-                    maxLength={120}
-                    value={subtitle}
-                    onChange={(e) => setSubtitle(e.target.value)}
-                    placeholder="한 줄 소개"
-                    className={inputCls}
+                    type="checkbox"
+                    checked={allowWaitlist}
+                    onChange={(e) => setAllowWaitlist(e.target.checked)}
+                    className="h-4 w-4 rounded accent-[#141618]"
                   />
-                  <textarea
-                    id="opt-description"
-                    aria-label="상세 안내"
-                    rows={4}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="진행 순서 · 준비물"
+                  대기열 사용
+                </label>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    { id: "free", label: "무료" },
+                    { id: "paid", label: "유료" },
+                    { id: "deposit", label: "보증금" },
+                  ] as Array<{ id: PricingType; label: string }>
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    data-testid={`builder-pricing-${opt.id}`}
+                    onClick={() => setPricingType(opt.id)}
+                    className={`min-h-[40px] rounded-[10px] border px-3 text-[12.5px] font-semibold transition-colors ${
+                      pricingType === opt.id
+                        ? "border-[#141618] bg-[#141618] text-white"
+                        : "border-[#141618]/[0.1] bg-[#FCFCFB] text-[#5E646B] hover:border-[#141618]/35 hover:text-[#141618]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              {(pricingType === "paid" || pricingType === "deposit") && (
+                <div className="space-y-2.5 border-t border-[#141618]/[0.06] pt-3.5">
+                  <input
+                    id="session-price"
+                    aria-label="금액"
+                    type="number"
+                    min={1000}
+                    step={1000}
+                    required
+                    value={priceKrw}
+                    onChange={(e) => setPriceKrw(Number(e.target.value))}
+                    placeholder="금액 (원)"
+                    className={`${inputCls} tabular-nums`}
+                  />
+                  <input
+                    id="session-bank"
+                    aria-label="입금 계좌번호"
+                    type="text"
+                    value={bankAccountNotice}
+                    onChange={(e) => setBankAccountNotice(e.target.value)}
+                    placeholder="계좌번호 (예: 토스뱅크 1000-1234-5678 홍길동)"
                     className={inputCls}
                   />
                   <input
-                    id="opt-question"
-                    aria-label="사전 질문"
-                    type="text"
-                    maxLength={120}
-                    value={customQuestionLabel}
-                    onChange={(e) => setCustomQuestionLabel(e.target.value)}
-                    placeholder="사전 질문 (예: 평소 페이스)"
+                    id="session-payment-link"
+                    aria-label="송금 링크"
+                    type="url"
+                    value={paymentLink}
+                    onChange={(e) => setPaymentLink(e.target.value)}
+                    placeholder="토스 · 카카오페이 송금 링크 (https://...)"
                     className={inputCls}
                   />
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                </div>
+              )}
+            </section>
+
+            {/* COLLAPSIBLE OPTIONAL SETTINGS */}
+            <section>
+              <button
+                type="button"
+                data-testid="builder-advanced-toggle"
+                onClick={() => setAdvancedOpen((v) => !v)}
+                className="soft-card flex w-full items-center justify-between rounded-[16px] px-4 py-3.5 text-left transition-colors hover:border-[#141618]/25"
+              >
+                <span className="text-[13px] font-bold text-[#141618]">
+                  상세 옵션 (선택)
+                </span>
+                {advancedOpen ? (
+                  <ChevronUp className="h-4 w-4 text-[#141618]" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 text-[#5E646B]" />
+                )}
+              </button>
+
+              {advancedOpen && (
+                <div className="soft-card mt-2.5 space-y-4 rounded-[16px] p-4 sm:p-5">
+                  <div className="grid grid-cols-2 gap-2 text-[12.5px]">
+                    <label className="flex cursor-pointer items-center gap-2 rounded-[10px] border border-[#141618]/[0.08] bg-[#FCFCFB] p-2.5 font-semibold text-[#141618]">
+                      <input
+                        type="checkbox"
+                        checked={approvalRequired}
+                        onChange={(e) => setApprovalRequired(e.target.checked)}
+                        className="h-4 w-4 rounded accent-[#141618]"
+                      />
+                      승인제
+                    </label>
+
+                    <label className="flex cursor-pointer items-center gap-2 rounded-[10px] border border-[#141618]/[0.08] bg-[#FCFCFB] p-2.5 font-semibold text-[#141618]">
+                      <input
+                        type="checkbox"
+                        checked={membersOnly}
+                        onChange={(e) => setMembersOnly(e.target.checked)}
+                        className="h-4 w-4 rounded accent-[#141618]"
+                      />
+                      정회원 전용
+                    </label>
+
+                    <label className="flex cursor-pointer items-center gap-2 rounded-[10px] border border-[#141618]/[0.08] bg-[#FCFCFB] p-2.5 font-semibold text-[#141618]">
+                      <input
+                        type="checkbox"
+                        data-testid="toggle-require-waiver"
+                        checked={requireWaiver}
+                        onChange={(e) => setRequireWaiver(e.target.checked)}
+                        className="h-4 w-4 rounded accent-[#141618]"
+                      />
+                      안전 면책
+                    </label>
+
+                    <label className="flex cursor-pointer items-center gap-2 rounded-[10px] border border-[#141618]/[0.08] bg-[#FCFCFB] p-2.5 font-semibold text-[#141618]">
+                      <input
+                        type="checkbox"
+                        data-testid="toggle-public-explore"
+                        checked={isPublicExplore && !membersOnly}
+                        disabled={membersOnly}
+                        onChange={(e) => setIsPublicExplore(e.target.checked)}
+                        className="h-4 w-4 rounded accent-[#141618]"
+                      />
+                      공개 캘린더 노출
+                    </label>
+                  </div>
+
+                  <div className="space-y-2.5 border-t border-[#141618]/[0.06] pt-4">
                     <input
-                      id="opt-meeting-note"
-                      aria-label="확정자 상세 집결지"
+                      id="opt-subtitle"
+                      aria-label="한 줄 소개"
                       type="text"
-                      value={exactMeetingNote}
-                      onChange={(e) => setExactMeetingNote(e.target.value)}
-                      placeholder="확정자 전용 집결지 메모"
+                      maxLength={120}
+                      value={subtitle}
+                      onChange={(e) => setSubtitle(e.target.value)}
+                      placeholder="한 줄 소개"
+                      className={inputCls}
+                    />
+                    <textarea
+                      id="opt-description"
+                      aria-label="상세 안내"
+                      rows={4}
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="진행 순서 · 준비물"
                       className={inputCls}
                     />
                     <input
-                      id="opt-openchat"
-                      aria-label="오픈채팅 링크"
-                      type="url"
-                      value={openchatUrl}
-                      onChange={(e) => setOpenchatUrl(e.target.value)}
-                      placeholder="확정자 오픈채팅 (https://...)"
+                      id="opt-question"
+                      aria-label="사전 질문"
+                      type="text"
+                      maxLength={120}
+                      value={customQuestionLabel}
+                      onChange={(e) => setCustomQuestionLabel(e.target.value)}
+                      placeholder="사전 질문 (예: 평소 페이스)"
+                      className={inputCls}
+                    />
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <input
+                        id="opt-meeting-note"
+                        aria-label="확정자 상세 집결지"
+                        type="text"
+                        value={exactMeetingNote}
+                        onChange={(e) => setExactMeetingNote(e.target.value)}
+                        placeholder="확정자 전용 집결지 메모"
+                        className={inputCls}
+                      />
+                      <input
+                        id="opt-openchat"
+                        aria-label="오픈채팅 링크"
+                        type="url"
+                        value={openchatUrl}
+                        onChange={(e) => setOpenchatUrl(e.target.value)}
+                        placeholder="확정자 오픈채팅 (https://...)"
+                        className={inputCls}
+                      />
+                    </div>
+                    <input
+                      id="opt-refund"
+                      aria-label="환불 안내"
+                      type="text"
+                      value={refundPolicy}
+                      onChange={(e) => setRefundPolicy(e.target.value)}
+                      placeholder="취소 · 환불 안내"
                       className={inputCls}
                     />
                   </div>
-                  <input
-                    id="opt-refund"
-                    aria-label="환불 안내"
-                    type="text"
-                    value={refundPolicy}
-                    onChange={(e) => setRefundPolicy(e.target.value)}
-                    placeholder="취소 · 환불 안내"
-                    className={inputCls}
-                  />
                 </div>
-              </div>
-            )}
-          </section>
+              )}
+            </section>
 
-          {/* OBSIDIAN PUBLISH CTA */}
-          <div className="pt-1">
-            <button
-              type="submit"
-              data-testid="publish-session-btn"
-              disabled={submitting}
-              className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#0B0C0B] text-[15px] font-bold text-white transition-colors hover:bg-[#E8451E] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E0F10]"
-            >
-              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-              {isEditMode ? "저장" : "세션 발행"}
-            </button>
+            {/* FULL-WIDTH PILL PUBLISH CTA */}
+            <div className="pt-1">
+              <button
+                type="submit"
+                data-testid="publish-session-btn"
+                disabled={submitting}
+                className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#141618] text-[15px] font-semibold text-white shadow-[0_10px_28px_-10px_rgba(20,22,24,0.38)] transition-colors hover:bg-[#3B7A5E] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#141618]"
+              >
+                {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                {isEditMode ? "저장" : "세션 발행"}
+              </button>
+            </div>
           </div>
-        </div>
-      </form>
+        </form>
+      </div>
     </div>
   );
 }
@@ -923,7 +945,7 @@ export default function NewSessionPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-[960px] px-4 py-16 text-center text-sm text-[#8E9298]">
+        <div className="mx-auto max-w-[960px] px-4 py-16 text-center text-sm text-[#8E949B]">
           불러오는 중...
         </div>
       }

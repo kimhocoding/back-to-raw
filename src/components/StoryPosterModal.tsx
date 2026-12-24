@@ -2,7 +2,13 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Download, Loader2, X } from "lucide-react";
-import { HostProfile, SessionItem, SPORT_META_CONFIG } from "@/lib/types";
+import {
+  getPillarConfig,
+  getPillarForCategory,
+  HostProfile,
+  SessionItem,
+  SPORT_META_CONFIG,
+} from "@/lib/types";
 import {
   formatDurationKo,
   formatPriceLabel,
@@ -15,6 +21,23 @@ interface StoryPosterModalProps {
   session: SessionItem;
   host?: HostProfile;
   onClose: () => void;
+}
+
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
 }
 
 function drawWrappedText(
@@ -77,54 +100,72 @@ export function StoryPosterModal({
       if (!ctx) return;
 
       const isDark = theme === "dark";
-      const bg = isDark ? "#0E0F10" : "#FFFFFF";
-      const stone = isDark ? "#181A1C" : "#F5F4F0";
-      const ink = isDark ? "#FFFFFF" : "#0E0F10";
-      const sub = isDark ? "#A6ABB2" : "#5A5D62";
-      const hairline = isDark ? "#2A2D31" : "#E6E5E0";
-      const signal = "#E8451E";
+      const bg = isDark ? "#141618" : "#FCFCFB";
+      const surface = isDark ? "#1D2023" : "#FFFFFF";
+      const ink = isDark ? "#FFFFFF" : "#141618";
+      const sub = isDark ? "#A6ADB5" : "#5E646B";
+      const hairline = isDark ? "rgba(255,255,255,0.12)" : "rgba(20,22,24,0.09)";
+      const sage = isDark ? "#5CA783" : "#3B7A5E";
 
-      // Background
+      // Porcelain or Graphite Background
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, 1080, 1920);
 
-      // Top 14px Architectural Accent Bar
-      ctx.fillStyle = isDark ? "#FFFFFF" : "#0E0F10";
-      ctx.fillRect(0, 0, 1080, 14);
+      // Subtle Dawn Mist radial glows on Light theme
+      if (!isDark) {
+        const g1 = ctx.createRadialGradient(220, 220, 20, 220, 220, 560);
+        g1.addColorStop(0, "rgba(206, 232, 219, 0.55)");
+        g1.addColorStop(1, "rgba(252, 252, 251, 0)");
+        ctx.fillStyle = g1;
+        ctx.fillRect(0, 0, 1080, 1000);
+
+        const g2 = ctx.createRadialGradient(880, 320, 20, 880, 320, 540);
+        g2.addColorStop(0, "rgba(249, 226, 204, 0.48)");
+        g2.addColorStop(1, "rgba(252, 252, 251, 0)");
+        ctx.fillStyle = g2;
+        ctx.fillRect(0, 0, 1080, 1000);
+      }
 
       const pad = 80;
 
-      // Top Masthead
+      // Top Masthead (BACK TO RAW + Sage round dot)
       ctx.fillStyle = ink;
-      ctx.font = "800 32px 'Space Grotesk', 'SUIT Variable', sans-serif";
-      ctx.fillText("BACK TO RAW", pad, 118);
+      ctx.font = "800 32px 'Plus Jakarta Sans', 'Pretendard Variable', sans-serif";
+      ctx.fillText("BACK TO RAW", pad, 122);
 
       const brandW = ctx.measureText("BACK TO RAW").width;
-      ctx.fillStyle = signal;
-      ctx.fillRect(pad + brandW + 14, 96, 14, 14);
+      ctx.fillStyle = sage;
+      ctx.beginPath();
+      ctx.arc(pad + brandW + 20, 111, 7, 0, Math.PI * 2);
+      ctx.fill();
 
+      const pillar = getPillarConfig(getPillarForCategory(session.sportCategory));
       const sport = SPORT_META_CONFIG[session.sportCategory] ?? {
         tag: "WELLNESS",
         shortLabel: "웰니스",
       };
-      const tagText = `${sport.tag} · ${session.region || "NATIONWIDE"}`;
-      ctx.font = "700 24px monospace";
+      const tagText = `${pillar.number} ${pillar.en} · ${sport.shortLabel}`;
+      ctx.font = "700 22px 'Plus Jakarta Sans', 'Pretendard Variable', sans-serif";
       const tagW = ctx.measureText(tagText).width;
-      ctx.fillStyle = stone;
-      ctx.fillRect(1080 - pad - tagW - 36, 82, tagW + 36, 48);
+      drawRoundedRect(ctx, 1080 - pad - tagW - 44, 86, tagW + 44, 48, 24);
+      ctx.fillStyle = surface;
+      ctx.fill();
       ctx.strokeStyle = hairline;
       ctx.lineWidth = 2;
-      ctx.strokeRect(1080 - pad - tagW - 36, 82, tagW + 36, 48);
-      ctx.fillStyle = ink;
-      ctx.fillText(tagText, 1080 - pad - tagW - 18, 114);
+      ctx.stroke();
+      ctx.fillStyle = sage;
+      ctx.fillText(tagText, 1080 - pad - tagW - 22, 118);
 
-      // 4:3 Cover Photography Block (920 x 690)
+      // 4:3 Rounded Cover Photography Block (920 x 690)
       const imgX = pad;
-      const imgY = 176;
+      const imgY = 184;
       const imgW = 920;
       const imgH = 690;
 
-      ctx.fillStyle = stone;
+      ctx.save();
+      drawRoundedRect(ctx, imgX, imgY, imgW, imgH, 28);
+      ctx.clip();
+      ctx.fillStyle = surface;
       ctx.fillRect(imgX, imgY, imgW, imgH);
 
       try {
@@ -137,7 +178,6 @@ export function StoryPosterModal({
           img.src = src;
         });
 
-        // Object-cover crop into 4:3 frame
         const targetRatio = imgW / imgH;
         const srcRatio = img.width / img.height;
         let sx = 0;
@@ -153,26 +193,27 @@ export function StoryPosterModal({
         }
         ctx.drawImage(img, sx, sy, sw, sh, imgX, imgY, imgW, imgH);
       } catch {
-        // Clean Swiss typographic fallback if external CORS blocks image
         ctx.fillStyle = sub;
-        ctx.font = "700 28px monospace";
+        ctx.font = "700 28px sans-serif";
         ctx.fillText("WELLNESS SESSION", imgX + 40, imgY + imgH / 2);
       }
+      ctx.restore();
 
+      drawRoundedRect(ctx, imgX, imgY, imgW, imgH, 28);
       ctx.strokeStyle = hairline;
       ctx.lineWidth = 2;
-      ctx.strokeRect(imgX, imgY, imgW, imgH);
+      ctx.stroke();
 
       // Title
       ctx.fillStyle = ink;
-      ctx.font = "800 64px 'SUIT Variable', -apple-system, sans-serif";
+      ctx.font = "700 62px 'Pretendard Variable', 'SUIT Variable', -apple-system, sans-serif";
       const afterTitleY = drawWrappedText(
         ctx,
         session.title,
         pad,
-        960,
+        966,
         920,
-        84,
+        82,
         3
       );
 
@@ -180,17 +221,18 @@ export function StoryPosterModal({
       let cursorY = afterTitleY + 12;
       if (session.subtitle) {
         ctx.fillStyle = sub;
-        ctx.font = "500 32px 'SUIT Variable', -apple-system, sans-serif";
-        cursorY = drawWrappedText(ctx, session.subtitle, pad, cursorY, 920, 48, 2);
+        ctx.font = "500 30px 'Pretendard Variable', 'SUIT Variable', -apple-system, sans-serif";
+        cursorY = drawWrappedText(ctx, session.subtitle, pad, cursorY, 920, 46, 2);
       }
 
-      // 1px Hairline Divider
-      cursorY = Math.max(cursorY + 34, 1260);
+      // Soft Info Card Container
+      const cardY = Math.max(cursorY + 34, 1245);
+      const cardH = 385;
+      drawRoundedRect(ctx, pad, cardY, 920, cardH, 28);
+      ctx.fillStyle = surface;
+      ctx.fill();
       ctx.strokeStyle = hairline;
       ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(pad, cursorY);
-      ctx.lineTo(1080 - pad, cursorY);
       ctx.stroke();
 
       // Metadata Table (Date / Place / Host / Price)
@@ -217,36 +259,36 @@ export function StoryPosterModal({
         ],
       ];
 
-      let rowY = cursorY + 64;
+      let rowY = cardY + 76;
       for (const [label, val] of rows) {
-        ctx.fillStyle = signal;
-        ctx.font = "700 22px monospace";
-        ctx.fillText(label, pad, rowY);
+        ctx.fillStyle = sage;
+        ctx.font = "700 20px 'Plus Jakarta Sans', monospace";
+        ctx.fillText(label, pad + 40, rowY);
 
         ctx.fillStyle = ink;
-        ctx.font = "700 32px 'SUIT Variable', -apple-system, sans-serif";
-        drawWrappedText(ctx, val, pad + 150, rowY, 770, 44, 1);
-        rowY += 78;
+        ctx.font = "600 30px 'Pretendard Variable', 'SUIT Variable', sans-serif";
+        drawWrappedText(ctx, val, pad + 185, rowY, 695, 42, 1);
+        rowY += 80;
       }
 
       // Bottom Footer Strip
-      const footerY = 1765;
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 3;
+      const footerY = 1785;
+      ctx.strokeStyle = hairline;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(pad, footerY - 46);
-      ctx.lineTo(1080 - pad, footerY - 46);
+      ctx.moveTo(pad, footerY - 48);
+      ctx.lineTo(1080 - pad, footerY - 48);
       ctx.stroke();
 
       ctx.fillStyle = sub;
-      ctx.font = "600 26px 'SUIT Variable', sans-serif";
-      ctx.fillText("프로필 링크 또는 초대 링크에서 카카오 1초 참여", pad, footerY + 14);
+      ctx.font = "500 25px 'Pretendard Variable', sans-serif";
+      ctx.fillText("초대 링크에서 카카오 1초 참여", pad, footerY + 12);
 
       ctx.fillStyle = ink;
-      ctx.font = "800 30px monospace";
+      ctx.font = "700 28px 'Plus Jakarta Sans', monospace";
       const domainStr = "backtoraw.kr";
       const domW = ctx.measureText(domainStr).width;
-      ctx.fillText(domainStr, 1080 - pad - domW, footerY + 14);
+      ctx.fillText(domainStr, 1080 - pad - domW, footerY + 12);
 
       if (!cancelled) {
         try {
@@ -283,20 +325,20 @@ export function StoryPosterModal({
       role="dialog"
       aria-modal="true"
       aria-label="인스타 스토리 9:16 포스터 생성기"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0E0F10]/65 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#141618]/45 p-4 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-[8px] border border-[#0E0F10] bg-white"
+        className="flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-[20px] border border-[#141618]/[0.1] bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E6E5E0] px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-[#141618]/[0.07] px-5 py-3.5">
           <div>
-            <p className="font-mono text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#E8451E]">
+            <p className="font-jakarta text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#3B7A5E]">
               INSTAGRAM STORY · 1080×1920
             </p>
-            <h2 className="font-display text-[16px] font-extrabold text-[#0E0F10]">
+            <h2 className="font-display text-[16px] font-bold text-[#141618]">
               9:16 에디토리얼 포스터
             </h2>
           </div>
@@ -304,44 +346,44 @@ export function StoryPosterModal({
             type="button"
             onClick={onClose}
             aria-label="닫기"
-            className="rounded-[6px] border border-[#E6E5E0] p-1.5 text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
+            className="rounded-full border border-[#141618]/[0.1] p-1.5 text-[#5E646B] hover:border-[#141618] hover:text-[#141618]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Theme Switcher */}
-        <div className="flex items-center justify-between border-b border-[#E6E5E0] bg-[#F5F4F0] px-5 py-2.5">
-          <span className="text-[12px] font-semibold text-[#5A5D62]">테마 선택</span>
-          <div className="inline-flex rounded-[6px] border border-[#DCDAD3] bg-white p-0.5 text-[12px] font-bold">
+        <div className="flex items-center justify-between border-b border-[#141618]/[0.07] bg-[#FCFCFB] px-5 py-2.5">
+          <span className="text-[12px] font-semibold text-[#5E646B]">테마 선택</span>
+          <div className="inline-flex rounded-full border border-[#141618]/[0.1] bg-white p-0.5 text-[12px] font-semibold">
             <button
               type="button"
               data-testid="poster-theme-light"
               onClick={() => setTheme("light")}
-              className={`rounded-[4px] px-3 py-1 transition-colors ${
-                theme === "light" ? "bg-[#0E0F10] text-white" : "text-[#5A5D62]"
+              className={`rounded-full px-3.5 py-1 transition-colors ${
+                theme === "light" ? "bg-[#141618] text-white" : "text-[#5E646B]"
               }`}
             >
-              Light
+              Dawn Mist
             </button>
             <button
               type="button"
               data-testid="poster-theme-dark"
               onClick={() => setTheme("dark")}
-              className={`rounded-[4px] px-3 py-1 transition-colors ${
-                theme === "dark" ? "bg-[#0E0F10] text-white" : "text-[#5A5D62]"
+              className={`rounded-full px-3.5 py-1 transition-colors ${
+                theme === "dark" ? "bg-[#141618] text-white" : "text-[#5E646B]"
               }`}
             >
-              Dark
+              Graphite
             </button>
           </div>
         </div>
 
         {/* Preview */}
-        <div className="flex-1 overflow-y-auto bg-[#F5F4F0] p-4 flex justify-center">
+        <div className="flex flex-1 justify-center overflow-y-auto bg-[#F4F5F4] p-4">
           <canvas ref={canvasRef} className="hidden" />
           {rendering ? (
-            <div className="flex h-[380px] items-center justify-center text-sm text-[#5A5D62]">
+            <div className="flex h-[380px] items-center justify-center text-sm text-[#5E646B]">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               포스터 렌더링 중...
             </div>
@@ -349,19 +391,19 @@ export function StoryPosterModal({
             <img
               src={dataUrl}
               alt="9:16 인스타 스토리 포스터 미리보기"
-              className="h-[420px] w-auto rounded-[6px] border border-[#DCDAD3] object-contain"
+              className="h-[420px] w-auto rounded-[12px] border border-[#141618]/[0.1] object-contain shadow-sm"
             />
           )}
         </div>
 
         {/* Download CTA */}
-        <div className="border-t border-[#E6E5E0] bg-white p-4">
+        <div className="border-t border-[#141618]/[0.07] bg-white p-4">
           <button
             type="button"
             data-testid="poster-download-btn"
             disabled={rendering || !dataUrl}
             onClick={handleDownload}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-[6px] bg-[#0E0F10] text-[13.5px] font-bold text-white transition-colors hover:bg-[#E8451E] disabled:opacity-50"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#141618] text-[13.5px] font-semibold text-white transition-colors hover:bg-[#3B7A5E] disabled:opacity-50"
           >
             <Download className="h-4 w-4" />
             1080×1920 PNG 저장하기

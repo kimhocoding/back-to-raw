@@ -5,11 +5,11 @@ export async function GET(request: Request) {
   const title = (searchParams.get("title") || "Back to Raw").slice(0, 64);
   const subtitle = (
     searchParams.get("subtitle") ||
-    "본래의 에너지는 함께 움직이고, 숨 쉬고, 회복할 때 깨어난다."
+    "30초 만에, 첫 세션을 열어보세요."
   ).slice(0, 88);
   const badge = (searchParams.get("badge") || "WELLNESS COMMUNITY OS").slice(0, 32);
   const meta = (
-    searchParams.get("meta") || "전국 웰니스 호스트 30초 세션 개설 · 수수료 0%"
+    searchParams.get("meta") || "30초 생성 · 1초 공유 · 수수료 0원"
   ).slice(0, 64);
 
   return new ImageResponse(
@@ -22,10 +22,10 @@ export async function GET(request: Request) {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "64px 72px",
-          backgroundColor: "#FFFFFF",
-          color: "#0E0F10",
+          background:
+            "linear-gradient(135deg, #F3F8F5 0%, #FCFCFB 50%, #FBF5EE 100%)",
+          color: "#141618",
           fontFamily: "sans-serif",
-          borderTop: "10px solid #0E0F10",
         }}
       >
         <div
@@ -41,7 +41,7 @@ export async function GET(request: Request) {
                 fontSize: "24px",
                 fontWeight: 800,
                 letterSpacing: "0.08em",
-                color: "#0E0F10",
+                color: "#141618",
               }}
             >
               BACK TO RAW
@@ -50,18 +50,19 @@ export async function GET(request: Request) {
               style={{
                 width: "10px",
                 height: "10px",
-                backgroundColor: "#E8451E",
+                borderRadius: "9999px",
+                backgroundColor: "#3B7A5E",
               }}
             />
           </div>
 
           <div
             style={{
-              backgroundColor: "#F5F4F0",
-              border: "1px solid #DCDAD3",
-              color: "#0E0F10",
-              padding: "10px 18px",
-              borderRadius: "6px",
+              backgroundColor: "rgba(255,255,255,0.85)",
+              border: "1px solid rgba(20,22,24,0.1)",
+              color: "#3B7A5E",
+              padding: "10px 20px",
+              borderRadius: "9999px",
               fontSize: "16px",
               fontWeight: 700,
               letterSpacing: "0.04em",
@@ -75,18 +76,18 @@ export async function GET(request: Request) {
           <div
             style={{
               fontSize: "58px",
-              fontWeight: 800,
-              lineHeight: 1.14,
+              fontWeight: 700,
+              lineHeight: 1.15,
               letterSpacing: "-0.035em",
-              color: "#0E0F10",
+              color: "#141618",
             }}
           >
             {title}
           </div>
           <div
             style={{
-              fontSize: "25px",
-              color: "#5A5D62",
+              fontSize: "26px",
+              color: "#5E646B",
               lineHeight: 1.48,
               fontWeight: 500,
             }}
@@ -100,17 +101,17 @@ export async function GET(request: Request) {
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            borderTop: "2px solid #0E0F10",
-            paddingTop: "22px",
+            borderTop: "1px solid rgba(20,22,24,0.12)",
+            paddingTop: "24px",
             fontSize: "20px",
-            color: "#5A5D62",
+            color: "#5E646B",
           }}
         >
           <span>{meta}</span>
           <span
             style={{
-              color: "#0E0F10",
-              fontWeight: 800,
+              color: "#141618",
+              fontWeight: 700,
               letterSpacing: "-0.01em",
             }}
           >

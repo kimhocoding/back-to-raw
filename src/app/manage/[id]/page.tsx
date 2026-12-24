@@ -339,26 +339,26 @@ function ManageRoomContent() {
   };
 
   return (
-    <div className="bg-[#FAF9F7] pb-20">
-      {/* FULL-WIDTH OBSIDIAN COMMAND MASTHEAD */}
+    <div className="bg-[#FCFCFB] pb-20">
+      {/* DAWN MIST HEADER & FLOATING SHARE KIT */}
       <section
-        data-testid="obsidian-manage-masthead"
-        className="border-b border-white/10 bg-[#0B0C0B] text-white"
+        data-testid="dawn-manage-header"
+        className="dawn-mist-bg border-b border-[#141618]/[0.07]"
       >
-        <div className="mx-auto max-w-[1120px] px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mx-auto max-w-[1120px] px-4 py-6 sm:px-6 sm:py-9">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div className="min-w-0">
               <Link
                 href="/my?tab=host"
-                className="inline-flex items-center gap-1 text-[12px] font-semibold text-white/65 transition-colors hover:text-white"
+                className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#5E646B] transition-colors hover:text-[#141618]"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 호스트 관리
               </Link>
-              <h1 className="mt-1.5 font-display text-[22px] font-extrabold leading-snug tracking-[-0.03em] text-white break-keep sm:text-[28px]">
+              <h1 className="mt-1.5 font-display text-[22px] font-bold leading-snug tracking-[-0.03em] text-[#141618] break-keep sm:text-[28px]">
                 {session.title}
               </h1>
-              <p className="mt-1 font-mono text-[12px] tabular-nums text-white/65">
+              <p className="mt-1 font-mono text-[12px] tabular-nums text-[#5E646B]">
                 {formatSessionDate(getEffectiveSessionStart(session))} · {session.locationName}
                 {session.region ? ` (${session.region})` : ""} ·{" "}
                 {formatPriceLabel(session.pricingType, session.priceKrw)}
@@ -369,7 +369,7 @@ function ManageRoomContent() {
               <Link
                 href={`/s/${encodeURIComponent(session.slug)}`}
                 target="_blank"
-                className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-white/15 bg-white/10 px-3 text-[12.5px] font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/20"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#141618]/[0.12] bg-white/85 px-3.5 text-[12.5px] font-semibold text-[#141618] backdrop-blur-md transition-colors hover:border-[#141618] hover:bg-white"
               >
                 초대장
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -378,7 +378,7 @@ function ManageRoomContent() {
               {isManager && (
                 <Link
                   href={`/new?edit=${encodeURIComponent(session.id)}`}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-white/15 bg-white/10 px-3 text-[12.5px] font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/20"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#141618]/[0.12] bg-white/85 px-3.5 text-[12.5px] font-semibold text-[#141618] backdrop-blur-md transition-colors hover:border-[#141618] hover:bg-white"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                   수정
@@ -389,17 +389,17 @@ function ManageRoomContent() {
                 type="button"
                 aria-label="더보기"
                 onClick={() => setMoreMenuOpen((v) => !v)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-white/15 bg-white/10 text-white backdrop-blur-md transition-colors hover:bg-white/20"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#141618]/[0.12] bg-white/85 text-[#141618] backdrop-blur-md transition-colors hover:border-[#141618] hover:bg-white"
               >
                 <MoreHorizontal className="h-4 w-4" />
               </button>
 
               {moreMenuOpen && (
-                <div className="absolute right-0 top-11 z-30 w-40 overflow-hidden rounded-[8px] border border-[#0E0F10] bg-white py-1 text-[12.5px] text-[#0E0F10]">
+                <div className="absolute right-0 top-11 z-30 w-40 overflow-hidden rounded-[12px] border border-[#141618]/[0.12] bg-white py-1 text-[12.5px] text-[#141618] shadow-lg">
                   <button
                     type="button"
                     onClick={() => void handleClone()}
-                    className="flex w-full items-center gap-2 px-3.5 py-2 text-left font-semibold text-[#0E0F10] hover:bg-[#FAF9F7]"
+                    className="flex w-full items-center gap-2 px-3.5 py-2 text-left font-semibold text-[#141618] hover:bg-[#FCFCFB]"
                   >
                     <Copy className="h-3.5 w-3.5" />
                     세션 복제
@@ -410,7 +410,7 @@ function ManageRoomContent() {
                       setMoreMenuOpen(false);
                       setActiveTab("cohosts");
                     }}
-                    className="flex w-full items-center gap-2 px-3.5 py-2 text-left font-semibold text-[#0E0F10] hover:bg-[#FAF9F7]"
+                    className="flex w-full items-center gap-2 px-3.5 py-2 text-left font-semibold text-[#141618] hover:bg-[#FCFCFB]"
                   >
                     <UserPlus className="h-3.5 w-3.5" />
                     운영진 초대
@@ -422,7 +422,7 @@ function ManageRoomContent() {
                         setMoreMenuOpen(false);
                         setConfirmDeleteOpen(true);
                       }}
-                      className="flex w-full items-center gap-2 border-t border-[#E6E3DC] px-3.5 py-2 text-left font-semibold text-[#E8451E] hover:bg-[#FAF9F7]"
+                      className="flex w-full items-center gap-2 border-t border-[#141618]/[0.06] px-3.5 py-2 text-left font-semibold text-[#D94F2B] hover:bg-[#FCFCFB]"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       세션 삭제
@@ -433,19 +433,19 @@ function ManageRoomContent() {
             </div>
           </div>
 
-          {/* 1-SECOND VIRAL SHARE KIT INSIDE OBSIDIAN MASTHEAD */}
+          {/* FLOATING WHITE 1-SECOND VIRAL SHARE KIT CARD */}
           <div
             data-testid="viral-share-kit-bar"
-            className="mt-5 rounded-[10px] border border-white/12 bg-[#161716] p-4"
+            className="soft-card mt-5 rounded-[18px] p-4"
           >
             <div className="mb-3 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="h-[6px] w-[6px] bg-[#E8451E]" aria-hidden="true" />
-                <p className="text-[13px] font-extrabold text-white">
+                <span className="h-[6px] w-[6px] rounded-full bg-[#3B7A5E]" aria-hidden="true" />
+                <p className="text-[13px] font-bold text-[#141618]">
                   {justCreated ? "발행 완료 · 공유하기" : "공유 키트"}
                 </p>
               </div>
-              <span className="max-w-[200px] truncate font-mono text-[11px] text-white/55">
+              <span className="max-w-[200px] truncate font-mono text-[11px] text-[#8E949B]">
                 /s/{session.slug}
               </span>
             </div>
@@ -455,7 +455,7 @@ function ManageRoomContent() {
                 type="button"
                 data-testid="share-kit-link"
                 onClick={handleCopyInviteLink}
-                className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-[8px] bg-white px-3 text-[12.5px] font-bold text-[#0B0C0B] transition-colors hover:bg-[#E8451E] hover:text-white"
+                className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-[#141618] px-3 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#3B7A5E]"
               >
                 <Copy className="h-3.5 w-3.5" />
                 링크 복사
@@ -465,7 +465,7 @@ function ManageRoomContent() {
                 type="button"
                 data-testid="share-kit-kakao"
                 onClick={() => void handleShareKakao()}
-                className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-[8px] bg-[#FEE500] px-3 text-[12.5px] font-bold text-[#191919] transition-colors hover:bg-[#F5DC00]"
+                className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-[#FEE500] px-3 text-[12.5px] font-bold text-[#191919] transition-colors hover:bg-[#F5DC00]"
               >
                 <Share2 className="h-3.5 w-3.5" />
                 카카오톡
@@ -475,9 +475,9 @@ function ManageRoomContent() {
                 type="button"
                 data-testid="share-kit-poster"
                 onClick={() => setPosterModalOpen(true)}
-                className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-[8px] border border-white/20 bg-white/10 px-3 text-[12.5px] font-bold text-white transition-colors hover:bg-white/20"
+                className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-[#141618]/[0.14] bg-white px-3 text-[12.5px] font-semibold text-[#141618] transition-colors hover:border-[#141618]"
               >
-                <ImageIcon className="h-3.5 w-3.5" />
+                <ImageIcon className="h-3.5 w-3.5 text-[#3B7A5E]" />
                 9:16 포스터
               </button>
 
@@ -485,7 +485,7 @@ function ManageRoomContent() {
                 type="button"
                 data-testid="share-kit-group-text"
                 onClick={handleCopyGroupText}
-                className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-[8px] border border-white/15 bg-transparent px-3 text-[12.5px] font-semibold text-white/90 transition-colors hover:border-white/40 hover:bg-white/10"
+                className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-[#141618]/[0.1] bg-[#FCFCFB] px-3 text-[12.5px] font-semibold text-[#5E646B] transition-colors hover:border-[#141618]/30 hover:text-[#141618]"
               >
                 <MessageSquare className="h-3.5 w-3.5" />
                 단톡 복사
@@ -495,12 +495,12 @@ function ManageRoomContent() {
         </div>
       </section>
 
-      {/* DAYLIGHT OPS BODY */}
+      {/* PORCELAIN OPS BODY */}
       <div className="mx-auto max-w-[1120px] px-4 pt-5 sm:px-6 sm:pt-6">
       {/* SLIM 1-LINE STATUS STRIP */}
       <div
         data-testid="manage-status-strip"
-        className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-[10px] border border-[#E6E3DC] bg-white px-4 py-3 font-grotesk text-[13px] tabular-nums"
+        className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-[14px] border border-[#141618]/[0.07] bg-white px-4 py-3 font-grotesk text-[13px] tabular-nums"
       >
         <span>
           확정{" "}
@@ -636,11 +636,11 @@ function ManageRoomContent() {
           </div>
 
           {filteredRegs.length === 0 ? (
-            <div className="rounded-[10px] border border-dashed border-[#D8D4CA] bg-white py-10 text-center text-[13px] text-[#8E9298]">
+            <div className="rounded-[16px] border border-dashed border-[#141618]/[0.12] bg-white py-10 text-center text-[13px] text-[#8E949B]">
               아직 참가자가 없습니다.
             </div>
           ) : (
-            <div className="divide-y divide-[#E6E3DC] overflow-hidden rounded-[10px] border border-[#E6E3DC] bg-white">
+            <div className="divide-y divide-[#141618]/[0.06] overflow-hidden rounded-[16px] border border-[#141618]/[0.07] bg-white">
               {filteredRegs.map((reg) => {
                 const st = getStatusLabel(reg.status, session);
                 const visits = regularCountMap.get(reg.userId) ?? 1;
@@ -977,13 +977,13 @@ function ManageRoomContent() {
           onClick={() => !deletingSession && setConfirmDeleteOpen(false)}
         >
           <div
-            className="w-full max-w-sm rounded-[8px] border border-[#0E0F10] bg-white p-6 space-y-4"
+            className="w-full max-w-sm rounded-[20px] border border-[#141618]/[0.1] bg-white p-6 space-y-4 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="font-display text-[17px] font-extrabold text-[#0E0F10]">
+            <h2 className="font-display text-[17px] font-bold text-[#141618]">
               세션을 삭제할까요?
             </h2>
-            <p className="text-[13px] text-[#5A5D62] break-keep">
+            <p className="text-[13px] text-[#5E646B] break-keep">
               삭제된 세션은 복구할 수 없습니다.
             </p>
             <div className="flex items-center justify-end gap-2 pt-2">
@@ -991,7 +991,7 @@ function ManageRoomContent() {
                 type="button"
                 disabled={deletingSession}
                 onClick={() => setConfirmDeleteOpen(false)}
-                className="h-9 rounded-[6px] border border-[#DCDAD3] bg-white px-3.5 text-[12.5px] font-semibold text-[#0E0F10]"
+                className="h-9 rounded-full border border-[#141618]/[0.12] bg-white px-4 text-[12.5px] font-semibold text-[#141618]"
               >
                 취소
               </button>
@@ -999,7 +999,7 @@ function ManageRoomContent() {
                 type="button"
                 disabled={deletingSession}
                 onClick={() => void handleConfirmDeleteSession()}
-                className="inline-flex h-9 items-center gap-1.5 rounded-[6px] bg-[#E8451E] px-4 text-[12.5px] font-bold text-white hover:bg-[#0E0F10] disabled:opacity-50"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#D94F2B] px-4 text-[12.5px] font-bold text-white hover:bg-[#141618] disabled:opacity-50"
               >
                 {deletingSession && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 삭제 확정

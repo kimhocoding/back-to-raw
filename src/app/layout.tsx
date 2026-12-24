@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import {
-  Bricolage_Grotesque,
+  Plus_Jakarta_Sans,
   Space_Grotesk,
   JetBrains_Mono,
 } from "next/font/google";
@@ -8,10 +8,10 @@ import "./globals.css";
 import { AppProvider } from "@/lib/store";
 import { AppShell } from "@/components/AppShell";
 
-const bricolage = Bricolage_Grotesque({
+const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["500", "600", "700", "800"],
-  variable: "--font-display-face",
+  variable: "--font-jakarta-face",
 });
 
 const spaceGrotesk = Space_Grotesk({
@@ -33,9 +33,9 @@ const SITE_URL = (
 const DEFAULT_TITLE =
   "Back to Raw (백투로우) — 전국 웰니스 커뮤니티 OS · 30초 세션 개설";
 const DEFAULT_DESCRIPTION =
-  "본래의 에너지는 함께 움직이고, 숨 쉬고, 회복할 때 깨어난다. 러닝·트레일·요가·명상·리커버리·티 세레모니 호스트를 위한 30초 세션 생성, 카카오 알림톡, 0% 송금 정산, 공유 포토 앨범 커뮤니티 OS.";
+  "30초 만에, 첫 세션을 열어보세요. MOVE·RECOVER·MIND·GROW·EXPLORE 전국 웰니스 호스트를 위한 30초 세션 생성, 1초 공유, 카카오 알림톡, 0% 송금 정산, 공유 포토 앨범 커뮤니티 OS.";
 const DEFAULT_OG_IMAGE =
-  "/api/og?title=Back+to+Raw&subtitle=%EC%A0%84%EA%B5%AD+%EC%9B%B0%EB%8B%88%EC%8A%A4+%EC%BB%A4%EB%AE%A4%EB%8B%88%ED%8B%B0+OS";
+  "/api/og?title=Back+to+Raw&subtitle=30%EC%B4%88+%EB%A7%8C%EC%97%90%2C+%EC%B2%AB+%EC%84%B8%EC%85%98%EC%9D%84+%EC%97%B4%EC%96%B4%EB%B3%B4%EC%84%B8%EC%9A%94.";
 
 const googleVerification =
   process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim() || undefined;
@@ -43,7 +43,7 @@ const naverVerification =
   process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION?.trim() || undefined;
 
 export const viewport: Viewport = {
-  themeColor: "#FFFFFF",
+  themeColor: "#FCFCFB",
   colorScheme: "light",
 };
 
@@ -140,9 +140,14 @@ export default function RootLayout({
   return (
     <html
       lang="ko"
-      className={`${bricolage.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${plusJakarta.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <head>
+        <link
+          rel="stylesheet"
+          crossOrigin="anonymous"
+          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+        />
         <link
           rel="stylesheet"
           crossOrigin="anonymous"
@@ -159,7 +164,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }}
         />
       </head>
-      <body className="min-h-full bg-white text-[#0E0F10] font-sans selection:bg-[#0E0F10] selection:text-white">
+      <body className="min-h-full bg-[#FCFCFB] text-[#141618] font-sans selection:bg-[#141618] selection:text-white">
         <AppProvider>
           <AppShell>{children}</AppShell>
         </AppProvider>
