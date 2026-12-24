@@ -184,12 +184,12 @@ export default function MiniPinMapInner({
     <div
       data-testid="mini-pin-map"
       data-zoom={zoomLevel.toFixed(2)}
-      className={`explore-map-canvas relative w-full overflow-hidden rounded-[20px] border border-[#121F18]/[0.09] bg-[#EEF4F0]/50 ${heightClassName}`}
+      className={`explore-map-canvas relative isolate z-0 w-full overflow-hidden rounded-[20px] border border-[#121F18]/[0.09] bg-[#EEF4F0]/50 ${heightClassName}`}
     >
       <div ref={containerRef} className="h-full w-full" />
 
       {/* Top-Right Deep Pine Zoom & Recenter Control Stack */}
-      <div className="absolute right-3 top-3 z-[400] flex flex-col gap-1.5">
+      <div className="absolute right-3 top-3 z-10 flex flex-col gap-1.5">
         <div
           role="group"
           aria-label="지도 확대 및 축소"

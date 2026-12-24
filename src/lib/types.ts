@@ -433,7 +433,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "move",
     spectrum: "move",
-    defaultPoster: "/posters/run-club.jpg",
+    defaultPoster: "/posters/print-move-01.jpg",
   },
   trail: {
     label: "트레일 러닝",
@@ -442,7 +442,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "move",
     spectrum: "move",
-    defaultPoster: "/posters/trail-run.jpg",
+    defaultPoster: "/posters/print-move-01.jpg",
   },
   hiking: {
     label: "하이킹 · 등산",
@@ -451,7 +451,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "move",
     spectrum: "move",
-    defaultPoster: "/posters/hiking.jpg",
+    defaultPoster: "/posters/print-move-01.jpg",
   },
   fitness: {
     label: "피트니스",
@@ -460,7 +460,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "move",
     spectrum: "move",
-    defaultPoster: "/posters/hyrox.jpg",
+    defaultPoster: "/posters/print-move-02.jpg",
   },
   hyrox: {
     label: "HYROX · 기능성 트레이닝",
@@ -469,7 +469,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "move",
     spectrum: "move",
-    defaultPoster: "/posters/hyrox.jpg",
+    defaultPoster: "/posters/print-move-02.jpg",
   },
   yoga: {
     label: "요가",
@@ -478,7 +478,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "move",
     spectrum: "move",
-    defaultPoster: "/posters/wellness.jpg",
+    defaultPoster: "/posters/print-move-02.jpg",
   },
   pilates: {
     label: "필라테스 · 발레핏",
@@ -487,7 +487,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "move",
     spectrum: "move",
-    defaultPoster: "/posters/wellness.jpg",
+    defaultPoster: "/posters/print-move-02.jpg",
   },
   cycling: {
     label: "사이클",
@@ -496,7 +496,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "move",
     spectrum: "move",
-    defaultPoster: "/posters/run-club.jpg",
+    defaultPoster: "/posters/print-move-01.jpg",
   },
   climbing: {
     label: "클라이밍",
@@ -505,7 +505,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "move",
     spectrum: "move",
-    defaultPoster: "/posters/hiking.jpg",
+    defaultPoster: "/posters/print-move-01.jpg",
   },
   water: {
     label: "수영 · 서핑",
@@ -514,7 +514,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "move",
     spectrum: "move",
-    defaultPoster: "/posters/wellness.jpg",
+    defaultPoster: "/posters/print-move-02.jpg",
   },
   // 02 RECOVER
   recovery: {
@@ -524,7 +524,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "recover",
     spectrum: "recover",
-    defaultPoster: "/posters/wellness.jpg",
+    defaultPoster: "/posters/print-recover-01.jpg",
   },
   mobility: {
     label: "모빌리티 · 스트레칭",
@@ -533,7 +533,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "recover",
     spectrum: "recover",
-    defaultPoster: "/posters/wellness.jpg",
+    defaultPoster: "/posters/print-recover-01.jpg",
   },
   sauna: {
     label: "사우나 · 콜드플런지",
@@ -542,7 +542,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "recover",
     spectrum: "recover",
-    defaultPoster: "/posters/wellness.jpg",
+    defaultPoster: "/posters/print-recover-02.jpg",
   },
   therapy: {
     label: "아로마 · 테라피",
@@ -551,7 +551,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "recover",
     spectrum: "recover",
-    defaultPoster: "/posters/wellness.jpg",
+    defaultPoster: "/posters/print-recover-02.jpg",
   },
   wellness: {
     label: "휴식 · 수면 웰니스",
@@ -560,7 +560,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "recover",
     spectrum: "recover",
-    defaultPoster: "/posters/wellness.jpg",
+    defaultPoster: "/posters/print-recover-01.jpg",
   },
   // 03 MIND
   mindfulness: {
@@ -570,7 +570,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "mind",
     spectrum: "mind",
-    defaultPoster: "/posters/wellness.jpg",
+    defaultPoster: "/posters/print-mind-01.jpg",
   },
   breathwork: {
     label: "호흡법 (Breathwork)",
@@ -579,7 +579,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "mind",
     spectrum: "mind",
-    defaultPoster: "/posters/wellness.jpg",
+    defaultPoster: "/posters/print-mind-01.jpg",
   },
   soundbath: {
     label: "사운드배스 · 싱잉볼",
@@ -588,7 +588,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "mind",
     spectrum: "mind",
-    defaultPoster: "/posters/wellness.jpg",
+    defaultPoster: "/posters/print-mind-02.jpg",
   },
   journaling: {
     label: "저널링 · 글쓰기",
@@ -597,7 +597,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "mind",
     spectrum: "mind",
-    defaultPoster: "/posters/shoe-trial.jpg",
+    defaultPoster: "/posters/print-mind-01.jpg",
   },
   tea: {
     label: "티 세레모니 · 차 명상",
@@ -606,7 +606,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "mind",
     spectrum: "mind",
-    defaultPoster: "/posters/shoe-trial.jpg",
+    defaultPoster: "/posters/print-mind-02.jpg",
   },
   // 04 GROW
   workshop: {
@@ -616,7 +616,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "grow",
     spectrum: "grow",
-    defaultPoster: "/posters/shoe-trial.jpg",
+    defaultPoster: "/posters/print-grow-02.jpg",
   },
   coaching: {
     label: "코칭 · 클리닉",
@@ -625,7 +625,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "grow",
     spectrum: "grow",
-    defaultPoster: "/posters/run-club.jpg",
+    defaultPoster: "/posters/print-grow-01.jpg",
   },
   reading: {
     label: "독서 · 인사이트 살롱",
@@ -634,7 +634,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "grow",
     spectrum: "grow",
-    defaultPoster: "/posters/shoe-trial.jpg",
+    defaultPoster: "/posters/print-grow-02.jpg",
   },
   nutrition: {
     label: "영양 · 건강식 클래스",
@@ -643,7 +643,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "grow",
     spectrum: "grow",
-    defaultPoster: "/posters/wellness.jpg",
+    defaultPoster: "/posters/print-grow-01.jpg",
   },
   routine: {
     label: "모닝 루틴 · 자기계발",
@@ -652,7 +652,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "grow",
     spectrum: "grow",
-    defaultPoster: "/posters/wellness.jpg",
+    defaultPoster: "/posters/print-grow-01.jpg",
   },
   // 05 EXPLORE
   earthing: {
@@ -662,7 +662,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "explore",
     spectrum: "explore",
-    defaultPoster: "/posters/hiking.jpg",
+    defaultPoster: "/posters/print-explore-02.jpg",
   },
   retreat: {
     label: "웰니스 리트릿",
@@ -671,7 +671,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "explore",
     spectrum: "explore",
-    defaultPoster: "/posters/hiking.jpg",
+    defaultPoster: "/posters/print-explore-02.jpg",
   },
   social: {
     label: "논알코올 소셜 · 런앤커피",
@@ -680,7 +680,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "explore",
     spectrum: "explore",
-    defaultPoster: "/posters/shoe-trial.jpg",
+    defaultPoster: "/posters/print-explore-01.jpg",
   },
   outdoor: {
     label: "아웃도어 탐험",
@@ -689,7 +689,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "explore",
     spectrum: "explore",
-    defaultPoster: "/posters/trail-run.jpg",
+    defaultPoster: "/posters/print-explore-02.jpg",
   },
   ritual: {
     label: "로컬 리추얼 · 팝업",
@@ -698,7 +698,7 @@ export const SPORT_META_CONFIG: Record<
     emoji: "",
     pillar: "explore",
     spectrum: "explore",
-    defaultPoster: "/posters/shoe-trial.jpg",
+    defaultPoster: "/posters/print-explore-01.jpg",
   },
 };
 
@@ -719,12 +719,16 @@ export const COVER_GALLERY_PRESETS: Array<{
   label: string;
   pillar: WellnessPillarId;
 }> = [
-  { url: "/posters/run-club.jpg", label: "시티 러닝 · 크루", pillar: "move" },
-  { url: "/posters/trail-run.jpg", label: "트레일 · 아웃도어", pillar: "explore" },
-  { url: "/posters/hiking.jpg", label: "하이킹 · 숲치유", pillar: "explore" },
-  { url: "/posters/hyrox.jpg", label: "HYROX · 피트니스", pillar: "move" },
-  { url: "/posters/wellness.jpg", label: "요가 · 명상 · 회복", pillar: "recover" },
-  { url: "/posters/shoe-trial.jpg", label: "티 · 워크숍 · 소셜", pillar: "grow" },
+  { url: "/posters/print-move-01.jpg", label: "MOVE · 파인 리듬", pillar: "move" },
+  { url: "/posters/print-move-02.jpg", label: "MOVE · 모닝 트랙", pillar: "move" },
+  { url: "/posters/print-recover-01.jpg", label: "RECOVER · 스틸 워터", pillar: "recover" },
+  { url: "/posters/print-recover-02.jpg", label: "RECOVER · 써멀 스팀", pillar: "recover" },
+  { url: "/posters/print-mind-01.jpg", label: "MIND · 콰이어트 호라이즌", pillar: "mind" },
+  { url: "/posters/print-mind-02.jpg", label: "MIND · 사운드 웨이브", pillar: "mind" },
+  { url: "/posters/print-grow-01.jpg", label: "GROW · 보태니컬 스프라우트", pillar: "grow" },
+  { url: "/posters/print-grow-02.jpg", label: "GROW · 살롱 폼즈", pillar: "grow" },
+  { url: "/posters/print-explore-01.jpg", label: "EXPLORE · 파인 릿지", pillar: "explore" },
+  { url: "/posters/print-explore-02.jpg", label: "EXPLORE · 트레일 컨투어", pillar: "explore" },
 ];
 
 export const PILLAR_CONFIG: Record<

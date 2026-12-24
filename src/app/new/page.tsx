@@ -8,6 +8,7 @@ import {
   Calendar,
   ChevronDown,
   ChevronUp,
+  FileText,
   Image as ImageIcon,
   Loader2,
   MapPin,
@@ -27,7 +28,6 @@ import {
   getPillarForCategory,
   PricingType,
   SessionItem,
-  SPORT_META_CONFIG,
   SportCategory,
   WELLNESS_PILLARS,
   WellnessPillarId,
@@ -179,7 +179,7 @@ function NewSessionBuilderInner({
     src?.sportCategory ?? WELLNESS_PILLARS[0].categories[0]
   );
 
-  const initialPosterUrl = src?.posterUrl || "/posters/run-club.jpg";
+  const initialPosterUrl = src?.posterUrl || "/posters/print-move-01.jpg";
   const [posterUrl, setPosterUrl] = useState(initialPosterUrl);
   const [uploadedCoverUrl, setUploadedCoverUrl] = useState<string | null>(
     COVER_GALLERY_PRESETS.some((p) => p.url === initialPosterUrl)
@@ -291,9 +291,11 @@ function NewSessionBuilderInner({
       (p) => p.url === posterUrl
     );
     if (isUsingPresetCover) {
-      const repMeta = SPORT_META_CONFIG[nextPillar.categories[0]];
-      if (repMeta?.defaultPoster) {
-        setPosterUrl(repMeta.defaultPoster);
+      const pillarPoster = COVER_GALLERY_PRESETS.find(
+        (p) => p.pillar === nextId
+      );
+      if (pillarPoster) {
+        setPosterUrl(pillarPoster.url);
       }
     }
   };
@@ -446,15 +448,34 @@ function NewSessionBuilderInner({
   })();
 
   const coverThumbnails = useMemo(() => {
-    const base = COVER_GALLERY_PRESETS.slice(0, 5).map((p) => ({
+    const base = COVER_GALLERY_PRESETS.map((p) => ({
       url: p.url,
       label: p.label,
     }));
     if (uploadedCoverUrl && !base.some((b) => b.url === uploadedCoverUrl)) {
-      return [{ url: uploadedCoverUrl, label: "업로드 커버" }, ...base];
+      return [{ url: uploadedCoverUrl, label: "직접 업로드" }, ...base];
     }
     return base;
   }, [uploadedCoverUrl]);
+
+  const activePosterLabel = useMemo(() => {
+    const found = coverThumbnails.find((t) => t.url === posterUrl);
+    return found ? found.label : "직접 업로드";
+  }, [coverThumbnails, posterUrl]);
+
+  const extraOpsFilledCount = useMemo(() => {
+    return [
+      customQuestionLabel,
+      exactMeetingNote,
+      openchatUrl,
+      refundPolicy,
+    ].filter((v) => v.trim().length > 0).length;
+  }, [customQuestionLabel, exactMeetingNote, openchatUrl, refundPolicy]);
+
+  const previewHelperCopy =
+    previewMode === "invite"
+      ? "카톡·인스타 링크(/s/...)로 공유했을 때 게스트에게 보이는 화면"
+      : "전국 캘린더(/explore) 목록에 노출되는 카드";
 
   const renderPreviewModeSwitcher = (scope: "desktop" | "mobile") => (
     <div
@@ -474,7 +495,7 @@ function NewSessionBuilderInner({
             : "font-semibold text-[#53635A] hover:text-[#121F18]"
         }`}
       >
-        초대장 화면
+        공유 초대장
       </button>
       <button
         type="button"
@@ -488,7 +509,7 @@ function NewSessionBuilderInner({
             : "font-semibold text-[#53635A] hover:text-[#121F18]"
         }`}
       >
-        캘린더 카드
+        캘린더 목록
       </button>
     </div>
   );
@@ -828,40 +849,22 @@ function NewSessionBuilderInner({
               })}
             </div>
 
-            {/* 3. INLINE COVER IMAGE STRIP + UPLOAD */}
+            {/* 3. PRINT POSTER GALLERY (10종 5x2 그리드) + CUSTOM UPLOAD */}
             <section className="rounded-[18px] border border-[#121F18]/[0.08] bg-white p-4 sm:p-5">
-              <div className="mb-3 flex items-center gap-2 text-[13px] font-bold text-[#121F18]">
-                <span className="flex h-6 w-6 items-center justify-center rounded-[8px] bg-[#EEF4F0] text-[#1B4332]">
-                  <ImageIcon className="h-3.5 w-3.5" />
-                </span>
-                <span>커버 이미지</span>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5">
-                  {coverThumbnails.map((thumb) => {
-                    const selected = posterUrl === thumb.url;
-                    return (
-                      <button
-                        key={thumb.url}
-                        type="button"
-                        aria-label={thumb.label}
-                        aria-pressed={selected}
-                        onClick={() => setPosterUrl(thumb.url)}
-                        className={`relative h-[50px] w-[72px] shrink-0 overflow-hidden rounded-[10px] border transition-all ${
-                          selected
-                            ? "border-[#1B4332] ring-2 ring-[#1B4332] ring-offset-1"
-                            : "border-[#121F18]/[0.08] opacity-85 hover:opacity-100"
-                        }`}
-                      >
-                        <img
-                          src={thumb.url}
-                          alt={thumb.label}
-                          className="h-full w-full object-cover"
-                        />
-                      </button>
-                    );
-                  })}
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] bg-[#EEF4F0] text-[#1B4332]">
+                    <ImageIcon className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="text-[13px] font-bold text-[#121F18]">
+                    커버 포스터
+                  </span>
+                  <span
+                    data-testid="active-poster-label"
+                    className="truncate rounded-full bg-[#EEF4F0] px-2.5 py-0.5 text-[11px] font-semibold text-[#1B4332]"
+                  >
+                    {activePosterLabel}
+                  </span>
                 </div>
 
                 <input
@@ -876,15 +879,46 @@ function NewSessionBuilderInner({
                   data-testid="builder-cover-upload"
                   disabled={uploadingCover}
                   onClick={() => coverInputRef.current?.click()}
-                  className="inline-flex h-[50px] shrink-0 items-center gap-1.5 rounded-[12px] border border-dashed border-[#121F18]/[0.2] bg-[#FAFBF9] px-3.5 text-[12px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332] hover:bg-[#EEF4F0]/50 hover:text-[#1B4332] disabled:opacity-50"
+                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-dashed border-[#121F18]/[0.2] bg-[#FAFBF9] px-3 text-[11.5px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332] hover:bg-[#EEF4F0]/50 hover:text-[#1B4332] disabled:opacity-50"
                 >
                   {uploadingCover ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1B4332]" />
                   ) : (
                     <Upload className="h-3.5 w-3.5 text-[#1B4332]" />
                   )}
-                  <span>사진 업로드</span>
+                  <span>내 사진 업로드</span>
                 </button>
+              </div>
+
+              <div
+                data-testid="poster-gallery-grid"
+                className="grid grid-cols-5 gap-1.5 sm:gap-2"
+              >
+                {coverThumbnails.map((thumb) => {
+                  const selected = posterUrl === thumb.url;
+                  return (
+                    <button
+                      key={thumb.url}
+                      type="button"
+                      title={thumb.label}
+                      aria-label={thumb.label}
+                      aria-pressed={selected}
+                      data-testid={`poster-option-${thumb.url.replace(/[^a-z0-9]/gi, "-")}`}
+                      onClick={() => setPosterUrl(thumb.url)}
+                      className={`group relative aspect-[4/3] w-full overflow-hidden rounded-[10px] border transition-all ${
+                        selected
+                          ? "border-[#1B4332] ring-2 ring-[#1B4332] ring-offset-1"
+                          : "border-[#121F18]/[0.08] opacity-90 hover:border-[#1B4332]/40 hover:opacity-100"
+                      }`}
+                    >
+                      <img
+                        src={thumb.url}
+                        alt={thumb.label}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                      />
+                    </button>
+                  );
+                })}
               </div>
             </section>
 
@@ -1137,29 +1171,128 @@ function NewSessionBuilderInner({
               )}
             </section>
 
-            {/* 7. 공개 · 운영 옵션 (4개 완전 독립 스위치 + 접이식 상세 안내 입력) */}
-            <section className="space-y-3.5 rounded-[18px] border border-[#121F18]/[0.08] bg-white p-4 sm:p-5">
+            {/* 7. 독립된 세션 상세 안내 카드 (항상 노출: 한 줄 소개 · 상세 안내 + 접이식 추가 운영 정보) */}
+            <section
+              data-testid="session-details-card"
+              className="space-y-3 rounded-[18px] border border-[#121F18]/[0.08] bg-white p-4 sm:p-5"
+            >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-[13px] font-bold text-[#121F18]">
                   <span className="flex h-6 w-6 items-center justify-center rounded-[8px] bg-[#EEF4F0] text-[#1B4332]">
-                    <Settings2 className="h-3.5 w-3.5" />
+                    <FileText className="h-3.5 w-3.5" />
                   </span>
-                  <span>공개 · 운영 옵션</span>
+                  <span>세션 상세 안내</span>
                 </div>
+                <span className="text-[11px] font-semibold text-[#7C8C83]">
+                  선택 입력
+                </span>
+              </div>
 
+              <div className="space-y-2.5">
+                <input
+                  id="opt-subtitle"
+                  data-testid="opt-subtitle-input"
+                  aria-label="한 줄 소개"
+                  type="text"
+                  maxLength={120}
+                  value={subtitle}
+                  onChange={(e) => setSubtitle(e.target.value)}
+                  placeholder="세션의 핵심 분위기를 한 줄로 소개해 주세요 (제목 아래 표시)"
+                  className={fieldCls}
+                />
+                <textarea
+                  id="opt-description"
+                  data-testid="opt-description-input"
+                  aria-label="상세 안내"
+                  rows={4}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="진행 순서 · 준비물 · 페이스/난이도 · 집결 팁 등을 자유롭게 적어 주세요"
+                  className={textareaCls}
+                />
+              </div>
+
+              <div className="border-t border-[#121F18]/[0.07] pt-3">
                 <button
                   type="button"
                   data-testid="builder-advanced-toggle"
+                  aria-expanded={advancedOpen}
                   onClick={() => setAdvancedOpen((v) => !v)}
-                  className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#53635A] transition-colors hover:text-[#1B4332]"
+                  className="flex w-full items-center justify-between gap-2 rounded-[12px] bg-[#F7F9F7] px-3.5 py-2.5 text-left text-[12.5px] font-semibold text-[#24332B] transition-colors hover:bg-[#EEF4F0] hover:text-[#1B4332]"
                 >
-                  <span>상세 안내 입력</span>
-                  {advancedOpen ? (
-                    <ChevronUp className="h-3.5 w-3.5" />
-                  ) : (
-                    <ChevronDown className="h-3.5 w-3.5" />
-                  )}
+                  <span className="min-w-0 truncate">
+                    추가 운영 정보 (사전 질문 · 확정자 집결지 · 오픈채팅 · 환불)
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-2">
+                    {extraOpsFilledCount > 0 && (
+                      <span
+                        data-testid="extra-ops-count"
+                        className="rounded-full bg-[#1B4332] px-2 py-0.5 text-[10.5px] font-bold text-[#FAFBF9]"
+                      >
+                        {extraOpsFilledCount}개 입력됨
+                      </span>
+                    )}
+                    {advancedOpen ? (
+                      <ChevronUp className="h-4 w-4 text-[#1B4332]" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4 text-[#53635A]" />
+                    )}
+                  </span>
                 </button>
+
+                {advancedOpen && (
+                  <div className="mt-2.5 space-y-2.5">
+                    <input
+                      id="opt-question"
+                      aria-label="사전 질문"
+                      type="text"
+                      maxLength={120}
+                      value={customQuestionLabel}
+                      onChange={(e) => setCustomQuestionLabel(e.target.value)}
+                      placeholder="사전 질문 (예: 평소 페이스 · 원하시는 그룹)"
+                      className={fieldCls}
+                    />
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <input
+                        id="opt-meeting-note"
+                        aria-label="확정자 전용 집결지 메모"
+                        type="text"
+                        value={exactMeetingNote}
+                        onChange={(e) => setExactMeetingNote(e.target.value)}
+                        placeholder="확정자 전용 집결지 메모"
+                        className={fieldCls}
+                      />
+                      <input
+                        id="opt-openchat"
+                        aria-label="확정자 오픈채팅 링크"
+                        type="url"
+                        value={openchatUrl}
+                        onChange={(e) => setOpenchatUrl(e.target.value)}
+                        placeholder="확정자 오픈채팅 링크 (https://...)"
+                        className={fieldCls}
+                      />
+                    </div>
+                    <input
+                      id="opt-refund"
+                      aria-label="취소 · 환불 안내"
+                      type="text"
+                      value={refundPolicy}
+                      onChange={(e) => setRefundPolicy(e.target.value)}
+                      placeholder="취소 · 환불 안내"
+                      className={fieldCls}
+                    />
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* 8. 공개 · 운영 옵션 (4개 완전 독립 스위치) */}
+            <section className="space-y-3.5 rounded-[18px] border border-[#121F18]/[0.08] bg-white p-4 sm:p-5">
+              <div className="flex items-center gap-2 text-[13px] font-bold text-[#121F18]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-[8px] bg-[#EEF4F0] text-[#1B4332]">
+                  <Settings2 className="h-3.5 w-3.5" />
+                </span>
+                <span>공개 · 운영 옵션</span>
               </div>
 
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -1192,69 +1325,6 @@ function NewSessionBuilderInner({
                   onToggle={() => setRequireWaiver((v) => !v)}
                 />
               </div>
-
-              {advancedOpen && (
-                <div className="space-y-2.5 border-t border-[#121F18]/[0.07] pt-3.5">
-                  <input
-                    id="opt-subtitle"
-                    aria-label="한 줄 소개"
-                    type="text"
-                    maxLength={120}
-                    value={subtitle}
-                    onChange={(e) => setSubtitle(e.target.value)}
-                    placeholder="한 줄 소개 (제목 아래에 표시됩니다)"
-                    className={fieldCls}
-                  />
-                  <textarea
-                    id="opt-description"
-                    aria-label="상세 안내"
-                    rows={4}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="진행 순서 · 준비물 · 페이스 안내"
-                    className={textareaCls}
-                  />
-                  <input
-                    id="opt-question"
-                    aria-label="사전 질문"
-                    type="text"
-                    maxLength={120}
-                    value={customQuestionLabel}
-                    onChange={(e) => setCustomQuestionLabel(e.target.value)}
-                    placeholder="사전 질문 (예: 평소 페이스 · 원하시는 그룹)"
-                    className={fieldCls}
-                  />
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    <input
-                      id="opt-meeting-note"
-                      aria-label="확정자 전용 집결지 메모"
-                      type="text"
-                      value={exactMeetingNote}
-                      onChange={(e) => setExactMeetingNote(e.target.value)}
-                      placeholder="확정자 전용 집결지 메모"
-                      className={fieldCls}
-                    />
-                    <input
-                      id="opt-openchat"
-                      aria-label="확정자 오픈채팅 링크"
-                      type="url"
-                      value={openchatUrl}
-                      onChange={(e) => setOpenchatUrl(e.target.value)}
-                      placeholder="확정자 오픈채팅 링크 (https://...)"
-                      className={fieldCls}
-                    />
-                  </div>
-                  <input
-                    id="opt-refund"
-                    aria-label="취소 · 환불 안내"
-                    type="text"
-                    value={refundPolicy}
-                    onChange={(e) => setRefundPolicy(e.target.value)}
-                    placeholder="취소 · 환불 안내"
-                    className={fieldCls}
-                  />
-                </div>
-              )}
             </section>
 
             {/* 8. FULL-WIDTH DEEP PINE PUBLISH CTA */}
@@ -1275,7 +1345,7 @@ function NewSessionBuilderInner({
 
           {/* RIGHT 5 COLUMNS: DESKTOP STICKY REAL-TIME LIVE PREVIEW */}
           <aside className="hidden lg:sticky lg:top-[82px] lg:col-span-5 lg:flex lg:flex-col">
-            <div className="mb-3 flex items-center justify-between gap-2 px-0.5">
+            <div className="mb-1.5 flex items-center justify-between gap-2 px-0.5">
               <div className="inline-flex items-center gap-2">
                 <span className="relative flex h-2.5 w-2.5">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#1B4332]/45" />
@@ -1288,6 +1358,13 @@ function NewSessionBuilderInner({
 
               {renderPreviewModeSwitcher("desktop")}
             </div>
+
+            <p
+              data-testid="preview-helper-copy"
+              className="mb-2.5 px-0.5 text-[11.5px] font-medium text-[#7C8C83]"
+            >
+              {previewHelperCopy}
+            </p>
 
             {renderLivePreview()}
           </aside>
@@ -1313,7 +1390,7 @@ function NewSessionBuilderInner({
               aria-hidden="true"
             />
 
-            <div className="mb-3.5 flex items-center justify-between gap-2">
+            <div className="mb-1.5 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-[#1B4332]" aria-hidden="true" />
                 <span className="text-[14px] font-bold text-[#121F18]">
@@ -1334,6 +1411,10 @@ function NewSessionBuilderInner({
                 </button>
               </div>
             </div>
+
+            <p className="mb-3 text-[11.5px] font-medium text-[#7C8C83]">
+              {previewHelperCopy}
+            </p>
 
             {renderLivePreview()}
           </div>

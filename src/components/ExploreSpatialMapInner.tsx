@@ -497,7 +497,7 @@ export default function ExploreSpatialMapInner({
       data-expanded={isExpanded ? "true" : "false"}
       data-scroll-zoom={isExpanded ? "enabled" : "disabled"}
       data-zoom={zoomLevel.toFixed(2)}
-      className={`explore-map-canvas relative w-full overflow-hidden rounded-[18px] border border-[#121F18]/[0.09] bg-[#EBF2EE] shadow-[0_12px_30px_-22px_rgba(18,31,24,0.22)] transition-[height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:rounded-[22px] ${heightClass}`}
+      className={`explore-map-canvas relative isolate z-0 w-full overflow-hidden rounded-[18px] border border-[#121F18]/[0.09] bg-[#EBF2EE] shadow-[0_12px_30px_-22px_rgba(18,31,24,0.22)] transition-[height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:rounded-[22px] ${heightClass}`}
     >
       {/* Map Canvas or Graceful WebGL Fallback */}
       {mapError ? (
