@@ -77,15 +77,6 @@ function splitIsoToLocal(iso: string): { date: string; time: string } {
   return { date: `${yyyy}-${mm}-${dd}`, time: `${hh}:${mi}` };
 }
 
-function getNextWeekDateTime(iso: string): { date: string; time: string } {
-  const next = new Date(iso);
-  next.setDate(next.getDate() + 7);
-  while (next.getTime() <= Date.now()) {
-    next.setDate(next.getDate() + 7);
-  }
-  return splitIsoToLocal(next.toISOString());
-}
-
 const fieldCls =
   "h-[42px] w-full min-w-0 rounded-[11px] border border-[#121F18]/[0.10] bg-[#F7F9F7] px-3.5 text-[13px] font-medium text-[#121F18] placeholder:text-[#8A9A91] transition-colors focus:border-[#1B4332] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20";
 
@@ -136,14 +127,10 @@ function ToggleSwitchCard({
 
 function NewSessionBuilderInner({
   editTarget,
-  dupTarget,
   isEditMode,
-  duplicateId,
 }: {
   editTarget?: SessionItem;
-  dupTarget?: SessionItem;
   isEditMode: boolean;
-  duplicateId: string | null;
 }) {
   const router = useRouter();
   const {
@@ -158,16 +145,15 @@ function NewSessionBuilderInner({
     showToast,
   } = useApp();
 
-  const src = editTarget || dupTarget;
+  const src = editTarget;
   const originalEditPillarId: WellnessPillarId | null = editTarget
     ? getPillarForCategory(editTarget.sportCategory)
     : null;
 
   const initialDt = useMemo(() => {
     if (editTarget) return splitIsoToLocal(editTarget.startsAt);
-    if (dupTarget) return getNextWeekDateTime(dupTarget.startsAt);
     return getDefaultDateTimeLocal();
-  }, [editTarget, dupTarget]);
+  }, [editTarget]);
 
   const coverInputRef = useRef<HTMLInputElement>(null);
 
@@ -749,9 +735,9 @@ function NewSessionBuilderInner({
           </Link>
 
           <div className="flex items-center gap-2">
-            {(isEditMode || duplicateId) && (
+            {isEditMode && (
               <span className="rounded-full border border-[#121F18]/[0.08] bg-white px-3 py-1 text-[11.5px] font-semibold text-[#1B4332]">
-                {isEditMode ? "세션 수정" : "세션 복제"}
+                세션 수정
               </span>
             )}
 
@@ -1427,28 +1413,22 @@ function NewSessionBuilderInner({
 function NewSessionBuilderContent() {
   const searchParams = useSearchParams();
   const editId = searchParams.get("edit");
-  const duplicateId = searchParams.get("duplicate");
   const { hydrated, myHostProfile, getSessionById } = useApp();
 
   const editTarget = editId ? getSessionById(editId) : undefined;
-  const dupTarget = duplicateId ? getSessionById(duplicateId) : undefined;
   const isEditMode = Boolean(editId && editTarget);
 
   const formKey = !hydrated
     ? "loading"
     : editId
       ? `edit:${editId}:${editTarget ? "ready" : "wait"}`
-      : duplicateId
-        ? `dup:${duplicateId}:${dupTarget ? "ready" : "wait"}`
-        : `new:${myHostProfile?.id ?? "guest"}`;
+      : `new:${myHostProfile?.id ?? "guest"}`;
 
   return (
     <NewSessionBuilderInner
       key={formKey}
       editTarget={editTarget}
-      dupTarget={dupTarget}
       isEditMode={isEditMode}
-      duplicateId={duplicateId}
     />
   );
 }

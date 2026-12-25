@@ -2,7 +2,7 @@
 
 import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   Camera,
@@ -86,7 +86,6 @@ async function copyTextSafely(text: string): Promise<boolean> {
 }
 
 function MySpaceContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
 
@@ -107,7 +106,6 @@ function MySpaceContent() {
     updateMyProfile,
     updateHostProfile,
     reviewCrewMember,
-    cloneSession,
     deleteSession,
     signOut,
     openAuthModal,
@@ -1184,28 +1182,14 @@ function MySpaceContent() {
                                 링크 복사
                               </button>
                               {isMine && (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={async () => {
-                                      const cloned = await cloneSession(sess.id);
-                                      if (cloned) {
-                                        router.push(`/manage/${cloned.id}?created=1`);
-                                      }
-                                    }}
-                                    className="inline-flex h-9 items-center rounded-full border border-[#121F18]/[0.12] bg-white px-3 text-[12px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332]/40 hover:text-[#1B4332]"
-                                  >
-                                    복제
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setConfirmDeleteSessionId(sess.id)}
-                                    aria-label="세션 삭제"
-                                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#121F18]/[0.10] bg-white text-[#7C8C83] transition-colors hover:border-[#B84A32]/40 hover:bg-[#FDF2EF] hover:text-[#B84A32]"
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                  </button>
-                                </>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteSessionId(sess.id)}
+                                  aria-label="세션 삭제"
+                                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#121F18]/[0.10] bg-white text-[#7C8C83] transition-colors hover:border-[#B84A32]/40 hover:bg-[#FDF2EF] hover:text-[#B84A32]"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
                               )}
                             </>
                           )}

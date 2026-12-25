@@ -67,7 +67,6 @@ function ManageRoomContent() {
     canStaffSession,
     updateRegistrationStatus,
     updateSessionAnnouncement,
-    cloneSession,
     deleteSession,
     createCohostInvite,
     revokeCohost,
@@ -292,14 +291,6 @@ function ManageRoomContent() {
     showToast("CSV 저장 완료", "dark");
   };
 
-  const handleClone = async () => {
-    setMoreMenuOpen(false);
-    const cloned = await cloneSession(session.id);
-    if (cloned) {
-      router.push(`/manage/${cloned.id}?created=1`);
-    }
-  };
-
   const handleConfirmDeleteSession = async () => {
     setDeletingSession(true);
     try {
@@ -396,14 +387,6 @@ function ManageRoomContent() {
 
               {moreMenuOpen && (
                 <div className="absolute right-0 top-11 z-30 w-40 overflow-hidden rounded-[12px] border border-[#141618]/[0.12] bg-white py-1 text-[12.5px] text-[#141618] shadow-lg">
-                  <button
-                    type="button"
-                    onClick={() => void handleClone()}
-                    className="flex w-full items-center gap-2 px-3.5 py-2 text-left font-semibold text-[#141618] hover:bg-[#FCFCFB]"
-                  >
-                    <Copy className="h-3.5 w-3.5" />
-                    세션 복제
-                  </button>
                   <button
                     type="button"
                     onClick={() => {
