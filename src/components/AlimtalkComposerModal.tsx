@@ -136,6 +136,54 @@ function isKstNightTimeString(timeStr: string): boolean {
   return h > 20 || (h === 20 && m >= 50) || h < 8;
 }
 
+function formatKstDateInput(kstDate: Date): string {
+  const y = kstDate.getUTCFullYear();
+  const m = String(kstDate.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(kstDate.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function formatKstTimeInput(kstDate: Date): string {
+  const hh = String(kstDate.getUTCHours()).padStart(2, "0");
+  const mm = String(kstDate.getUTCMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
+function getNextKstMorning0805(now: Date = new Date()): {
+  date: string;
+  time: string;
+} {
+  const kst = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+  const h = kst.getUTCHours();
+  const m = kst.getUTCMinutes();
+  const target = new Date(kst.getTime());
+  if (h > 8 || (h === 8 && m >= 5)) {
+    target.setUTCDate(target.getUTCDate() + 1);
+  }
+  return {
+    date: formatKstDateInput(target),
+    time: "08:05",
+  };
+}
+
+function getSmartDefaultSchedule(now: Date = new Date()): {
+  date: string;
+  time: string;
+} {
+  if (isKstNightDate(now)) {
+    return getNextKstMorning0805(now);
+  }
+  const plus30 = new Date(now.getTime() + 30 * 60 * 1000);
+  if (isKstNightDate(plus30)) {
+    return getNextKstMorning0805(now);
+  }
+  const kstPlus30 = new Date(plus30.getTime() + 9 * 60 * 60 * 1000);
+  return {
+    date: formatKstDateInput(kstPlus30),
+    time: formatKstTimeInput(kstPlus30),
+  };
+}
+
 function formatScheduleShortLabel(dateStr: string, timeStr: string): string {
   const parts = dateStr.split("-");
   if (parts.length !== 3 || !timeStr) return "";
@@ -165,8 +213,12 @@ export function AlimtalkCenterPanel({
   );
   const [syncPinned, setSyncPinned] = useState(true);
   const [sendMode, setSendMode] = useState<"now" | "schedule">("now");
-  const [scheduleDate, setScheduleDate] = useState<string>("");
-  const [scheduleTime, setScheduleTime] = useState<string>("");
+  const [scheduleDate, setScheduleDate] = useState<string>(
+    () => getSmartDefaultSchedule().date
+  );
+  const [scheduleTime, setScheduleTime] = useState<string>(
+    () => getSmartDefaultSchedule().time
+  );
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [sending, setSending] = useState(false);
@@ -429,6 +481,11 @@ export function AlimtalkCenterPanel({
 
   const handleSelectSendMode = (mode: "now" | "schedule") => {
     setConfirmOpen(false);
+    if (mode === "schedule" && sendMode !== "schedule") {
+      const def = getSmartDefaultSchedule(new Date());
+      setScheduleDate(def.date);
+      setScheduleTime(def.time);
+    }
     setSendMode(mode);
   };
 
