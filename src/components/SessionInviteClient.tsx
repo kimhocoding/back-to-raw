@@ -761,14 +761,6 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
               )}
               카카오로 1초 참여하기
             </button>
-
-            <button
-              type="button"
-              onClick={() => openAuthModal("", returnPathWithRsvp)}
-              className="w-full text-center text-[12.5px] font-medium text-[#7C8C83] transition-colors hover:text-[#121F18]"
-            >
-              이메일 · Google로 계속하기
-            </button>
           </div>
 
           {renderTrustGuide()}

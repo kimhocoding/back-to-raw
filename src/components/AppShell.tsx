@@ -1,13 +1,16 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MotionConfig } from "framer-motion";
 import { Calendar, Home, Plus, User, X } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { AuthForm } from "@/components/AuthForm";
-import { RawPebbleLogoMark } from "@/components/RawPebbleCharacter";
+import {
+  RawPebbleCharacter,
+  RawPebbleLogoMark,
+} from "@/components/RawPebbleCharacter";
 import { BUSINESS_INFO } from "@/lib/business";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -27,6 +30,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isExplore = pathname === "/explore";
   const isNew = pathname === "/new";
   const isMy = pathname === "/my" || pathname.startsWith("/manage");
+
+  useEffect(() => {
+    if (!authModalOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        closeAuthModal();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [authModalOpen, closeAuthModal]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -268,30 +282,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="로그인"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#121F18]/45 p-4 backdrop-blur-xs"
+            aria-label="카카오로 1초 시작하기"
+            data-testid="global-auth-modal-backdrop"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) closeAuthModal();
+            }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#121F18]/45 p-4 backdrop-blur-sm"
           >
-            <div className="relative w-full max-w-md rounded-[22px] border border-[#121F18]/[0.1] bg-white p-6 shadow-[0_24px_60px_-18px_rgba(18,31,24,0.22)]">
+            <div
+              data-testid="global-auth-modal"
+              className="relative w-full max-w-[400px] rounded-[26px] border border-[#121F18]/[0.08] bg-white px-6 py-7 shadow-[0_28px_70px_-22px_rgba(18,31,24,0.28)] sm:px-7 sm:py-8"
+            >
               <button
                 type="button"
                 onClick={closeAuthModal}
                 aria-label="로그인 창 닫기"
-                className="absolute right-4 top-4 rounded-full border border-[#121F18]/[0.08] p-1.5 text-[#53635A] transition-colors hover:border-[#1B4332]/30 hover:text-[#121F18]"
+                data-testid="global-auth-modal-close"
+                className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full border border-[#121F18]/[0.08] bg-white text-[#53635A] transition-colors hover:border-[#1B4332]/25 hover:text-[#121F18]"
               >
                 <X className="h-4 w-4" />
               </button>
 
-              <div className="mb-5">
-                <div className="inline-flex items-center gap-2 font-jakarta text-[12px] font-extrabold uppercase tracking-[0.08em] text-[#121F18]">
-                  <RawPebbleLogoMark size={20} />
-                  <span>BACK TO RAW</span>
-                </div>
-                <h2 className="mt-2 font-display text-[20px] font-bold tracking-[-0.03em] text-[#121F18]">
-                  카카오 1초 로그인
+              <div className="mb-5 flex flex-col items-center text-center">
+                <RawPebbleCharacter variant="default" size={52} interactive />
+                <h2 className="mt-2 font-display text-[20px] font-extrabold tracking-[-0.03em] text-[#121F18]">
+                  카카오로 1초 시작하기
                 </h2>
               </div>
 
               <AuthForm
+                variant="modal"
                 reason={authModalReason}
                 nextPath={authModalNextPath}
                 onSuccess={closeAuthModal}
