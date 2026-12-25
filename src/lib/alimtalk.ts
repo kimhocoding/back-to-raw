@@ -28,6 +28,27 @@ export interface NotificationIntegrationStatus {
     status_approved: boolean;
     status_cancelled: boolean;
   };
+  brandTemplates: {
+    host_notice: boolean;
+    dday_reminder: boolean;
+    registration_confirmed: boolean;
+    registration_pending: boolean;
+  };
+}
+
+function isBrandMessageTemplateId(templateId?: string | null): boolean {
+  return Boolean(templateId && /^KA01BP/i.test(templateId.trim()));
+}
+
+export function isBrandMessageEvent(eventType: NotificationEventType): boolean {
+  return isBrandMessageTemplateId(getTemplateIdForEvent(eventType));
+}
+
+export function isKstNightRestricted(date: Date): boolean {
+  const kst = new Date(date.getTime() + 9 * 60 * 60 * 1000);
+  const h = kst.getUTCHours();
+  const m = kst.getUTCMinutes();
+  return h > 20 || (h === 20 && m >= 50) || h < 8;
 }
 
 export function getNotificationIntegrationStatus(): NotificationIntegrationStatus {
@@ -38,16 +59,27 @@ export function getNotificationIntegrationStatus(): NotificationIntegrationStatu
   const solapiReady = apiKey && apiSecret && pfId && sender;
   const resendReady = Boolean(process.env.RESEND_API_KEY?.trim());
 
+  const noticeTpl = process.env.SOLAPI_TPL_NOTICE?.trim();
+  const reminderTpl = process.env.SOLAPI_TPL_REMINDER?.trim();
+  const confirmedTpl = process.env.SOLAPI_TPL_CONFIRMED?.trim();
+  const pendingTpl = process.env.SOLAPI_TPL_PENDING?.trim();
+
   return {
     solapiReady,
     resendReady,
     templates: {
-      host_notice: Boolean(process.env.SOLAPI_TPL_NOTICE?.trim()),
-      dday_reminder: Boolean(process.env.SOLAPI_TPL_REMINDER?.trim()),
-      registration_confirmed: Boolean(process.env.SOLAPI_TPL_CONFIRMED?.trim()),
-      registration_pending: Boolean(process.env.SOLAPI_TPL_PENDING?.trim()),
+      host_notice: Boolean(noticeTpl),
+      dday_reminder: Boolean(reminderTpl),
+      registration_confirmed: Boolean(confirmedTpl),
+      registration_pending: Boolean(pendingTpl),
       status_approved: Boolean(process.env.SOLAPI_TPL_APPROVED?.trim()),
       status_cancelled: Boolean(process.env.SOLAPI_TPL_CANCELLED?.trim()),
+    },
+    brandTemplates: {
+      host_notice: isBrandMessageTemplateId(noticeTpl),
+      dday_reminder: isBrandMessageTemplateId(reminderTpl),
+      registration_confirmed: isBrandMessageTemplateId(confirmedTpl),
+      registration_pending: isBrandMessageTemplateId(pendingTpl),
     },
   };
 }
@@ -86,6 +118,7 @@ function getTemplateIdForEvent(eventType: NotificationEventType): string | null 
 export async function sendSolapiAlimtalk(params: {
   phone?: string | null;
   payload: EmailTemplatePayload;
+  scheduledAt?: string;
 }): Promise<{
   ok: boolean;
   skipped?: boolean;
@@ -141,7 +174,7 @@ export async function sendSolapiAlimtalk(params: {
     "#{공지내용}": params.payload.customMessage?.trim() || "",
   };
 
-  const isBrandMessageTemplate = /^KA01BP/i.test(templateId);
+  const isBrandMessageTemplate = isBrandMessageTemplateId(templateId);
   const rawTargeting = process.env.SOLAPI_BMS_TARGETING?.trim().toUpperCase();
   const bmsTargeting: "I" | "M" | "N" =
     rawTargeting === "M" || rawTargeting === "N" ? rawTargeting : "I";
@@ -153,20 +186,38 @@ export async function sendSolapiAlimtalk(params: {
     ...(isBrandMessageTemplate ? { bms: { targeting: bmsTargeting } } : {}),
   };
 
-  try {
-    const res = await fetch("https://api.solapi.com/messages/v4/send", {
-      method: "POST",
-      headers: {
-        Authorization: buildSolapiAuthHeader(apiKey, apiSecret),
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
+  const scheduledDate = params.scheduledAt?.trim() || "";
+  const endpoint = scheduledDate
+    ? "https://api.solapi.com/messages/v4/send-many/detail"
+    : "https://api.solapi.com/messages/v4/send";
+  const requestBody = scheduledDate
+    ? {
+        scheduledDate,
+        showMessageList: true,
+        messages: [
+          {
+            to: normalizedPhone,
+            from: senderPhone,
+            kakaoOptions,
+          },
+        ],
+      }
+    : {
         message: {
           to: normalizedPhone,
           from: senderPhone,
           kakaoOptions,
         },
-      }),
+      };
+
+  try {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        Authorization: buildSolapiAuthHeader(apiKey, apiSecret),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(requestBody),
     });
 
     if (!res.ok) {
@@ -296,6 +347,7 @@ export async function dispatchSmartNotification(params: {
   payload: EmailTemplatePayload;
   email?: string | null;
   phone?: string | null;
+  scheduledAt?: string;
 }): Promise<{
   channel: "alimtalk" | "email";
   status: NotificationSendStatus;
@@ -304,11 +356,13 @@ export async function dispatchSmartNotification(params: {
   errorMessage: string;
 }> {
   const emailContent = buildNotificationEmail(params.payload);
+  const scheduledAt = params.scheduledAt?.trim() || undefined;
 
   // 1. Try Kakao Alimtalk first
   const alimtalkRes = await sendSolapiAlimtalk({
     phone: params.phone,
     payload: params.payload,
+    scheduledAt,
   });
 
   if (alimtalkRes.ok) {
@@ -318,6 +372,35 @@ export async function dispatchSmartNotification(params: {
       subject: emailContent.subject,
       recipientContact: alimtalkRes.normalizedPhone || params.email || "",
       errorMessage: "",
+    };
+  }
+
+  // Scheduled dispatch uses Solapi native scheduling only (do not fire immediate fallback email)
+  if (scheduledAt) {
+    if (alimtalkRes.reason === "invalid_or_empty_phone") {
+      return {
+        channel: "alimtalk",
+        status: "skipped_no_key",
+        subject: emailContent.subject,
+        recipientContact: params.email?.trim() || "",
+        errorMessage: "예약 발송은 휴대폰 번호가 등록된 참가자에게만 지원됩니다.",
+      };
+    }
+    if (!alimtalkRes.skipped) {
+      return {
+        channel: "alimtalk",
+        status: "failed",
+        subject: emailContent.subject,
+        recipientContact: alimtalkRes.normalizedPhone || params.email?.trim() || "",
+        errorMessage: alimtalkRes.reason || "카카오 예약 발송 실패",
+      };
+    }
+    return {
+      channel: "alimtalk",
+      status: "skipped_no_key",
+      subject: emailContent.subject,
+      recipientContact: alimtalkRes.normalizedPhone || params.email?.trim() || "",
+      errorMessage: alimtalkRes.reason || "카카오 예약 발송 설정 없음",
     };
   }
 

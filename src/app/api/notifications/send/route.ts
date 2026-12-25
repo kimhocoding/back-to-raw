@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { NotificationEventType } from "@/lib/notifications";
-import { dispatchSmartNotification } from "@/lib/alimtalk";
+import {
+  dispatchSmartNotification,
+  isBrandMessageEvent,
+  isKstNightRestricted,
+} from "@/lib/alimtalk";
 import { ScheduleType } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -64,6 +68,17 @@ const BULK_ALLOWED_EVENTS = new Set<NotificationEventType>([
 
 const MAX_MANUAL_BATCHES_PER_24H = 5;
 const MIN_BATCH_COOLDOWN_MS = 60 * 1000;
+const MIN_SCHEDULE_LEAD_MS = 60 * 1000;
+const MAX_SCHEDULE_WINDOW_MS = 180 * 24 * 60 * 60 * 1000;
+
+function formatKstShortDateTime(date: Date): string {
+  const kst = new Date(date.getTime() + 9 * 60 * 60 * 1000);
+  const mm = String(kst.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(kst.getUTCDate()).padStart(2, "0");
+  const hh = String(kst.getUTCHours()).padStart(2, "0");
+  const min = String(kst.getUTCMinutes()).padStart(2, "0");
+  return `${mm}/${dd} ${hh}:${min}`;
+}
 
 function maskRecipientContact(raw: string): string {
   const cleaned = (raw || "").trim();
@@ -254,6 +269,7 @@ export async function POST(request: Request) {
       audience?: BulkAudience;
       registrationIds?: string[];
       customMessage?: string;
+      scheduledAt?: string;
     } | null;
 
     const eventType = body?.eventType;
@@ -316,6 +332,54 @@ export async function POST(request: Request) {
             message: "해당 세션의 호스트 또는 운영진만 일괄 알림을 발송할 수 있습니다.",
           },
           { status: 403 }
+        );
+      }
+
+      const rawScheduledAt =
+        typeof body?.scheduledAt === "string" ? body.scheduledAt.trim() : "";
+      let scheduledDateObj: Date | null = null;
+
+      if (rawScheduledAt) {
+        const dt = new Date(rawScheduledAt);
+        if (Number.isNaN(dt.getTime())) {
+          return NextResponse.json(
+            { ok: false, message: "유효하지 않은 예약 일시입니다." },
+            { status: 400 }
+          );
+        }
+        const nowMs = Date.now();
+        if (
+          dt.getTime() < nowMs + MIN_SCHEDULE_LEAD_MS ||
+          dt.getTime() > nowMs + MAX_SCHEDULE_WINDOW_MS
+        ) {
+          return NextResponse.json(
+            {
+              ok: false,
+              message:
+                "예약 시간은 현재 시각보다 최소 1분 이후, 6개월 이내로 설정해 주세요.",
+            },
+            { status: 400 }
+          );
+        }
+        if (isBrandMessageEvent(eventType) && isKstNightRestricted(dt)) {
+          return NextResponse.json(
+            {
+              ok: false,
+              message:
+                "브랜드 메시지는 20:50 ~ 다음 날 08:00 야간 발송이 제한됩니다. 08:00 ~ 20:49 사이로 예약해 주세요.",
+            },
+            { status: 400 }
+          );
+        }
+        scheduledDateObj = dt;
+      } else if (isBrandMessageEvent(eventType) && isKstNightRestricted(new Date())) {
+        return NextResponse.json(
+          {
+            ok: false,
+            message:
+              "현장 공지(브랜드 메시지)는 20:50 ~ 다음 날 08:00 야간 발송이 제한됩니다. '예약 발송'으로 오전 08:00 이후로 예약해 주세요.",
+          },
+          { status: 400 }
         );
       }
 
@@ -442,6 +506,10 @@ export async function POST(request: Request) {
       let failedCount = 0;
       const sess = payload.session;
 
+      const scheduledLabel = scheduledDateObj
+        ? formatKstShortDateTime(scheduledDateObj)
+        : "";
+
       for (const target of targets) {
         const result = await dispatchSmartNotification({
           payload: {
@@ -462,6 +530,7 @@ export async function POST(request: Request) {
           },
           email: target.email,
           phone: target.emergency_contact,
+          scheduledAt: rawScheduledAt || undefined,
         });
 
         if (result.status === "sent") {
@@ -474,6 +543,11 @@ export async function POST(request: Request) {
           failedCount += 1;
         }
 
+        const loggedSubject =
+          scheduledLabel && result.status === "sent"
+            ? `[예약 ${scheduledLabel}] ${result.subject}`
+            : result.subject;
+
         const { error: logErr } = await supabase.from("notification_logs").insert({
           session_id: sess.id,
           registration_id: target.registration_id,
@@ -482,7 +556,7 @@ export async function POST(request: Request) {
           channel: result.channel,
           event_type: eventType,
           status: result.status,
-          subject: result.subject,
+          subject: loggedSubject,
           error_message: result.errorMessage,
           batch_id: batchId,
         });
@@ -496,8 +570,17 @@ export async function POST(request: Request) {
       if (emailCount > 0) channelParts.push(`이메일 폴백 ${emailCount}건`);
       const channelSummary = channelParts.join(" · ");
 
-      const message =
-        skippedNoKey > 0 && sentCount === 0
+      const message = scheduledLabel
+        ? alimtalkCount > 0
+          ? `카카오 예약 발송 ${alimtalkCount}건 접수 완료 (${scheduledLabel})${
+              skippedNoKey > 0 ? ` · 휴대폰 미등록 제외 ${skippedNoKey}건` : ""
+            }${failedCount > 0 ? ` · 실패 ${failedCount}건` : ""}`
+          : failedCount > 0
+            ? `카카오 예약 발송 실패 ${failedCount}건${
+                skippedNoKey > 0 ? ` · 제외 ${skippedNoKey}건` : ""
+              }`
+            : `예약 발송 대상이 접수되지 않았습니다. (${skippedNoKey}건 제외)`
+        : skippedNoKey > 0 && sentCount === 0
           ? `대상 ${skippedNoKey}건이 기록되었습니다. (솔라피/Resend 키 설정 시 즉시 실제 발송됩니다)`
           : `${channelSummary || `${sentCount}건`} 발송 완료${
               skippedNoKey > 0 ? ` · 미설정 대기 ${skippedNoKey}건` : ""

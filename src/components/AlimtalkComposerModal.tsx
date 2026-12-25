@@ -34,6 +34,12 @@ interface IntegrationStatus {
     status_approved: boolean;
     status_cancelled: boolean;
   };
+  brandTemplates?: {
+    host_notice: boolean;
+    dday_reminder: boolean;
+    registration_confirmed: boolean;
+    registration_pending: boolean;
+  };
 }
 
 interface NotificationLogRow {
@@ -115,6 +121,75 @@ function formatLogTime(iso: string): string {
   return `${m}/${day} ${hh}:${mm}`;
 }
 
+function isKstNightDate(date: Date): boolean {
+  const kst = new Date(date.getTime() + 9 * 60 * 60 * 1000);
+  const h = kst.getUTCHours();
+  const m = kst.getUTCMinutes();
+  return h > 20 || (h === 20 && m >= 50) || h < 8;
+}
+
+function isKstNightTimeString(timeStr: string): boolean {
+  const match = timeStr.match(/^(\d{2}):(\d{2})$/);
+  if (!match) return false;
+  const h = Number(match[1]);
+  const m = Number(match[2]);
+  return h > 20 || (h === 20 && m >= 50) || h < 8;
+}
+
+function formatKstDateInput(kstDate: Date): string {
+  const y = kstDate.getUTCFullYear();
+  const m = String(kstDate.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(kstDate.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function formatKstTimeInput(kstDate: Date): string {
+  const hh = String(kstDate.getUTCHours()).padStart(2, "0");
+  const mm = String(kstDate.getUTCMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
+function getNextKstMorning0805(now: Date = new Date()): {
+  date: string;
+  time: string;
+} {
+  const kst = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+  const h = kst.getUTCHours();
+  const m = kst.getUTCMinutes();
+  const target = new Date(kst.getTime());
+  if (h > 8 || (h === 8 && m >= 5)) {
+    target.setUTCDate(target.getUTCDate() + 1);
+  }
+  return {
+    date: formatKstDateInput(target),
+    time: "08:05",
+  };
+}
+
+function getSmartDefaultSchedule(now: Date = new Date()): {
+  date: string;
+  time: string;
+} {
+  if (isKstNightDate(now)) {
+    return getNextKstMorning0805(now);
+  }
+  const plus30 = new Date(now.getTime() + 30 * 60 * 1000);
+  if (isKstNightDate(plus30)) {
+    return getNextKstMorning0805(now);
+  }
+  const kstPlus30 = new Date(plus30.getTime() + 9 * 60 * 60 * 1000);
+  return {
+    date: formatKstDateInput(kstPlus30),
+    time: formatKstTimeInput(kstPlus30),
+  };
+}
+
+function formatScheduleShortLabel(dateStr: string, timeStr: string): string {
+  const parts = dateStr.split("-");
+  if (parts.length !== 3 || !timeStr) return "";
+  return `${parts[1]}/${parts[2]} ${timeStr}`;
+}
+
 export interface AlimtalkCenterPanelProps {
   session: SessionItem;
   registrations: RegistrationItem[];
@@ -137,6 +212,14 @@ export function AlimtalkCenterPanel({
     session.hostAnnouncement || ""
   );
   const [syncPinned, setSyncPinned] = useState(true);
+  const [sendMode, setSendMode] = useState<"now" | "schedule">("now");
+  const [scheduleDate, setScheduleDate] = useState<string>(
+    () => getSmartDefaultSchedule().date
+  );
+  const [scheduleTime, setScheduleTime] = useState<string>(
+    () => getSmartDefaultSchedule().time
+  );
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [sending, setSending] = useState(false);
 
@@ -153,6 +236,12 @@ export function AlimtalkCenterPanel({
             registration_pending: false,
             status_approved: false,
             status_cancelled: false,
+          },
+          brandTemplates: {
+            host_notice: false,
+            dday_reminder: false,
+            registration_confirmed: false,
+            registration_pending: false,
           },
         }
   );
@@ -179,6 +268,7 @@ export function AlimtalkCenterPanel({
             solapiReady: sJson.solapiReady,
             resendReady: sJson.resendReady,
             templates: sJson.templates,
+            brandTemplates: sJson.brandTemplates,
           });
         }
       }
@@ -222,6 +312,7 @@ export function AlimtalkCenterPanel({
               solapiReady: sJson.solapiReady,
               resendReady: sJson.resendReady,
               templates: sJson.templates,
+              brandTemplates: sJson.brandTemplates,
             });
           }
         }
@@ -250,6 +341,13 @@ export function AlimtalkCenterPanel({
       cancelled = true;
     };
   }, [isLiveMode, session.id]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNowTick(Date.now());
+    }, 30000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const activeRegs = useMemo(
     () =>
@@ -350,8 +448,61 @@ export function AlimtalkCenterPanel({
     );
   };
 
+  const isSelectedBrandTemplate = Boolean(status?.brandTemplates?.[eventType]);
+  const isNightNow = isKstNightDate(new Date(nowTick));
+  const nightImmediateBlocked =
+    isSelectedBrandTemplate && isNightNow && sendMode === "now";
+
+  const scheduledIso =
+    sendMode === "schedule" && scheduleDate && scheduleTime
+      ? `${scheduleDate}T${scheduleTime}:00+09:00`
+      : "";
+  const scheduleShortLabel = formatScheduleShortLabel(scheduleDate, scheduleTime);
+
+  const scheduleValidationError = useMemo(() => {
+    if (sendMode !== "schedule") return "";
+    if (!scheduleDate || !scheduleTime) {
+      return "예약 날짜와 시간을 모두 선택해 주세요.";
+    }
+    const dt = new Date(`${scheduleDate}T${scheduleTime}:00+09:00`);
+    if (Number.isNaN(dt.getTime())) {
+      return "유효하지 않은 예약 일시입니다.";
+    }
+    const minMs = nowTick + 60 * 1000;
+    const maxMs = nowTick + 180 * 24 * 60 * 60 * 1000;
+    if (dt.getTime() < minMs || dt.getTime() > maxMs) {
+      return "예약 시간은 현재 시각보다 최소 1분 이후, 6개월 이내로 설정해 주세요.";
+    }
+    if (isSelectedBrandTemplate && isKstNightTimeString(scheduleTime)) {
+      return "브랜드 메시지는 20:50 ~ 다음 날 08:00 야간 발송이 제한됩니다. 08:00 ~ 20:49 사이로 설정해 주세요.";
+    }
+    return "";
+  }, [sendMode, scheduleDate, scheduleTime, nowTick, isSelectedBrandTemplate]);
+
+  const handleSelectSendMode = (mode: "now" | "schedule") => {
+    setConfirmOpen(false);
+    if (mode === "schedule" && sendMode !== "schedule") {
+      const def = getSmartDefaultSchedule(new Date());
+      setScheduleDate(def.date);
+      setScheduleTime(def.time);
+    }
+    setSendMode(mode);
+  };
+
+  const handleSwitchToMorning0805 = () => {
+    const nextMorning = getNextKstMorning0805(new Date());
+    setScheduleDate(nextMorning.date);
+    setScheduleTime(nextMorning.time);
+    setSendMode("schedule");
+    setConfirmOpen(false);
+  };
+
   const canSend =
-    targetRegs.length > 0 &&
+    (sendMode === "schedule"
+      ? alimtalkEligibleCount > 0 &&
+        Boolean(scheduledIso) &&
+        !scheduleValidationError
+      : targetRegs.length > 0 && !nightImmediateBlocked) &&
     (eventType !== "host_notice" || customMessage.trim().length > 0) &&
     !sending;
 
@@ -369,7 +520,9 @@ export function AlimtalkCenterPanel({
           await onSyncAnnouncement(customMessage.trim());
         }
         showToast(
-          `[데모] ${targetRegs.length}명에게 ${activeEventCard.label} 발송을 시뮬레이션했습니다.`,
+          sendMode === "schedule"
+            ? `[데모] ${scheduleShortLabel}에 ${alimtalkEligibleCount}명에게 ${activeEventCard.label} 예약을 시뮬레이션했습니다.`
+            : `[데모] ${targetRegs.length}명에게 ${activeEventCard.label} 발송을 시뮬레이션했습니다.`,
           "volt"
         );
         setConfirmOpen(false);
@@ -385,6 +538,7 @@ export function AlimtalkCenterPanel({
           audience,
           registrationIds: audience === "selected" ? selectedIds : undefined,
           customMessage: eventType === "host_notice" ? customMessage.trim() : undefined,
+          scheduledAt: sendMode === "schedule" ? scheduledIso : undefined,
         }),
       });
       const json = (await res.json().catch(() => ({}))) as {
@@ -405,7 +559,10 @@ export function AlimtalkCenterPanel({
         await onSyncAnnouncement(customMessage.trim());
       }
       showToast(
-        json.message || `${targetRegs.length}명에게 알림을 발송했습니다.`,
+        json.message ||
+          (sendMode === "schedule"
+            ? `${scheduleShortLabel} 예약 발송이 접수되었습니다.`
+            : `${targetRegs.length}명에게 알림을 발송했습니다.`),
         (json.sentCount ?? 0) > 0 ? "volt" : "dark"
       );
       setConfirmOpen(false);
@@ -509,6 +666,13 @@ export function AlimtalkCenterPanel({
                 );
               })}
             </div>
+
+            <p
+              data-testid="alimtalk-auto-dispatch-note"
+              className="text-[11.5px] text-[#7C8C83]"
+            >
+              승인 완료 · 취소 알림은 참가자 상태 변경 시 자동 발송됩니다.
+            </p>
           </div>
 
           {/* Step 2: Notice Content (Only when host_notice is selected) */}
@@ -698,6 +862,118 @@ export function AlimtalkCenterPanel({
             )}
           </div>
 
+          {/* Send Timing: Immediate vs Scheduled + Night Restriction Guide */}
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[12px] font-bold text-[#121F18]">
+                발송 시점
+              </span>
+              <div
+                role="radiogroup"
+                aria-label="발송 시점 선택"
+                className="inline-flex rounded-full bg-[#EEF2EF] p-0.5"
+              >
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={sendMode === "now"}
+                  data-testid="alimtalk-mode-now"
+                  onClick={() => handleSelectSendMode("now")}
+                  className={`rounded-full px-3 py-1 text-[11.5px] font-bold transition-colors ${
+                    sendMode === "now"
+                      ? "bg-[#1B4332] text-[#FAFBF9]"
+                      : "text-[#53635A] hover:text-[#121F18]"
+                  }`}
+                >
+                  즉시 발송
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={sendMode === "schedule"}
+                  data-testid="alimtalk-mode-schedule"
+                  onClick={() => handleSelectSendMode("schedule")}
+                  className={`rounded-full px-3 py-1 text-[11.5px] font-bold transition-colors ${
+                    sendMode === "schedule"
+                      ? "bg-[#1B4332] text-[#FAFBF9]"
+                      : "text-[#53635A] hover:text-[#121F18]"
+                  }`}
+                >
+                  예약 발송
+                </button>
+              </div>
+            </div>
+
+            {sendMode === "schedule" && (
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="date"
+                    aria-label="예약 날짜"
+                    data-testid="alimtalk-schedule-date"
+                    value={scheduleDate}
+                    onChange={(e) => {
+                      setScheduleDate(e.target.value);
+                      setConfirmOpen(false);
+                    }}
+                    className="h-10 w-full min-w-0 rounded-[11px] border border-[#121F18]/[0.10] bg-[#F7F9F7] px-3 text-[13px] font-medium text-[#121F18] transition-colors focus:border-[#1B4332] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20"
+                  />
+                  <input
+                    type="time"
+                    aria-label="예약 시간"
+                    data-testid="alimtalk-schedule-time"
+                    value={scheduleTime}
+                    onChange={(e) => {
+                      setScheduleTime(e.target.value);
+                      setConfirmOpen(false);
+                    }}
+                    className="h-10 w-full min-w-0 rounded-[11px] border border-[#121F18]/[0.10] bg-[#F7F9F7] px-3 text-[13px] font-medium text-[#121F18] transition-colors focus:border-[#1B4332] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20"
+                  />
+                </div>
+
+                {scheduleValidationError ? (
+                  <p
+                    data-testid="alimtalk-schedule-error"
+                    className="text-[11.5px] font-medium text-[#B84A32]"
+                  >
+                    {scheduleValidationError}
+                  </p>
+                ) : alimtalkEligibleCount === 0 ? (
+                  <p className="text-[11.5px] text-[#7C8C83]">
+                    예약 발송은 휴대폰 번호가 등록된 참가자에게만 지원됩니다.
+                  </p>
+                ) : null}
+              </div>
+            )}
+
+            {isSelectedBrandTemplate &&
+              (nightImmediateBlocked ? (
+                <div
+                  data-testid="alimtalk-night-block-banner"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[#B84A32]/20 bg-[#FDF2EF] px-3.5 py-2.5"
+                >
+                  <p className="text-[12px] font-medium text-[#8C3522]">
+                    야간 시간대(20:50~08:00)에는 브랜드 메시지 즉시 발송이 제한됩니다.
+                  </p>
+                  <button
+                    type="button"
+                    data-testid="alimtalk-switch-morning-btn"
+                    onClick={handleSwitchToMorning0805}
+                    className="shrink-0 rounded-full bg-[#1B4332] px-3 py-1.5 text-[11.5px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741]"
+                  >
+                    오전 08:05 예약으로 전환
+                  </button>
+                </div>
+              ) : (
+                <p
+                  data-testid="alimtalk-night-policy-note"
+                  className="text-[11.5px] text-[#7C8C83]"
+                >
+                  브랜드 메시지는 카카오 정책상 20:50 ~ 다음 날 08:00 야간 발송이 제한됩니다.
+                </p>
+              ))}
+          </div>
+
           {/* Primary Send Action + 1-Second Confirmation Bar */}
           <div className="space-y-2.5 pt-1">
             {!confirmOpen ? (
@@ -708,19 +984,40 @@ export function AlimtalkCenterPanel({
                 onClick={() => setConfirmOpen(true)}
                 className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1B4332] text-[14px] font-bold tabular-nums text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <Send className="h-4 w-4" />
-                {targetRegs.length}명에게 {activeEventCard.label} 보내기
+                {sendMode === "schedule" ? (
+                  <>
+                    <Clock className="h-4 w-4" />
+                    {scheduleShortLabel
+                      ? `${scheduleShortLabel}에 ${alimtalkEligibleCount}명에게 예약하기`
+                      : `${alimtalkEligibleCount}명에게 예약하기`}
+                  </>
+                ) : (
+                  <>
+                    <Send className="h-4 w-4" />
+                    {targetRegs.length}명에게 {activeEventCard.label} 보내기
+                  </>
+                )}
               </button>
             ) : (
               <div className="space-y-3 rounded-[16px] border border-[#1B4332]/25 bg-[#F3F7F4] p-4">
                 <div className="flex items-start gap-2 text-[12.5px] text-[#121F18]">
                   <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#B84A32]" />
-                  <p className="leading-relaxed break-keep">
-                    <strong className="font-bold">
-                      {targetRegs.length}명에게 &ldquo;{activeEventCard.label}&rdquo;
-                    </strong>
-                    을(를) 즉시 발송할까요? 발송 후에는 취소할 수 없으며, 60초 재발송 쿨다운과 24시간 최대 {maxBatchesPer24h}회 제한이 적용됩니다.
-                  </p>
+                  {sendMode === "schedule" ? (
+                    <p className="leading-relaxed break-keep">
+                      <strong className="font-bold">
+                        {scheduleShortLabel}에 {alimtalkEligibleCount}명에게 &ldquo;
+                        {activeEventCard.label}&rdquo;
+                      </strong>
+                      을(를) 예약할까요? 지정된 시각에 카카오톡으로 자동 발송됩니다.
+                    </p>
+                  ) : (
+                    <p className="leading-relaxed break-keep">
+                      <strong className="font-bold">
+                        {targetRegs.length}명에게 &ldquo;{activeEventCard.label}&rdquo;
+                      </strong>
+                      을(를) 즉시 발송할까요? 발송 후에는 취소할 수 없으며, 60초 재발송 쿨다운과 24시간 최대 {maxBatchesPer24h}회 제한이 적용됩니다.
+                    </p>
+                  )}
                 </div>
                 <div className="flex items-center justify-end gap-2">
                   <button
@@ -743,7 +1040,13 @@ export function AlimtalkCenterPanel({
                     ) : (
                       <Check className="h-3.5 w-3.5" />
                     )}
-                    {sending ? "발송 중..." : "지금 발송 확정"}
+                    {sending
+                      ? sendMode === "schedule"
+                        ? "예약 중..."
+                        : "발송 중..."
+                      : sendMode === "schedule"
+                        ? "예약 확정"
+                        : "지금 발송 확정"}
                   </button>
                 </div>
               </div>
@@ -828,53 +1131,69 @@ export function AlimtalkCenterPanel({
           </p>
         ) : (
           <div className="divide-y divide-[#121F18]/[0.06] overflow-hidden rounded-[14px] border border-[#121F18]/[0.08] bg-white">
-            {logs.map((log) => (
-              <div
-                key={log.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-[12px]"
-              >
-                <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 font-mono text-[11px] tabular-nums text-[#7C8C83]">
-                    <Clock className="h-3 w-3" />
-                    {formatLogTime(log.createdAt)}
-                  </span>
+            {logs.map((log) => {
+              const reserveMatch = log.subject.match(/^\[예약\s+([^\]]+)\]/);
+              const isScheduledLog = Boolean(reserveMatch);
+              const reservedAtText = reserveMatch?.[1] || "";
+
+              return (
+                <div
+                  key={log.id}
+                  className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-[12px]"
+                >
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1 font-mono text-[11px] tabular-nums text-[#7C8C83]">
+                      <Clock className="h-3 w-3" />
+                      {formatLogTime(log.createdAt)}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
+                        log.channel === "alimtalk"
+                          ? "bg-[#FEE500] text-[#191919]"
+                          : "bg-[#EEF2EF] text-[#53635A]"
+                      }`}
+                    >
+                      {log.channel === "alimtalk" ? "알림톡" : "이메일"}
+                    </span>
+                    {isScheduledLog && (
+                      <span className="rounded-full bg-[#EEF4F0] px-2 py-0.5 font-mono text-[10.5px] font-bold tabular-nums text-[#1B4332]">
+                        예약 {reservedAtText}
+                      </span>
+                    )}
+                    <span className="font-bold text-[#121F18]">
+                      {EVENT_TYPE_LABELS[log.eventType] || log.eventType}
+                    </span>
+                    <span className="text-[#53635A]">
+                      {log.recipientName}
+                      {log.recipientContact && log.recipientContact !== "-"
+                        ? ` (${log.recipientContact})`
+                        : ""}
+                    </span>
+                  </div>
+
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
-                      log.channel === "alimtalk"
-                        ? "bg-[#FEE500] text-[#191919]"
-                        : "bg-[#EEF2EF] text-[#53635A]"
+                    title={log.errorMessage || undefined}
+                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
+                      log.status === "sent"
+                        ? isScheduledLog
+                          ? "bg-[#EEF4F0] text-[#1B4332]"
+                          : "bg-[#1B4332] text-[#FAFBF9]"
+                        : log.status === "skipped_no_key"
+                          ? "bg-[#EEF2EF] text-[#53635A]"
+                          : "bg-[#FDF2EF] text-[#B84A32]"
                     }`}
                   >
-                    {log.channel === "alimtalk" ? "알림톡" : "이메일"}
-                  </span>
-                  <span className="font-bold text-[#121F18]">
-                    {EVENT_TYPE_LABELS[log.eventType] || log.eventType}
-                  </span>
-                  <span className="text-[#53635A]">
-                    {log.recipientName}
-                    {log.recipientContact && log.recipientContact !== "-"
-                      ? ` (${log.recipientContact})`
-                      : ""}
+                    {log.status === "sent"
+                      ? isScheduledLog
+                        ? "예약 접수"
+                        : "발송 완료"
+                      : log.status === "skipped_no_key"
+                        ? "기록 완료"
+                        : "발송 실패"}
                   </span>
                 </div>
-
-                <span
-                  className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
-                    log.status === "sent"
-                      ? "bg-[#1B4332] text-[#FAFBF9]"
-                      : log.status === "skipped_no_key"
-                        ? "bg-[#EEF2EF] text-[#53635A]"
-                        : "bg-[#FDF2EF] text-[#B84A32]"
-                  }`}
-                >
-                  {log.status === "sent"
-                    ? "발송 완료"
-                    : log.status === "skipped_no_key"
-                      ? "기록 완료"
-                      : "발송 실패"}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
