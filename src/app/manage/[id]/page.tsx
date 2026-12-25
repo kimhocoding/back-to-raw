@@ -1062,50 +1062,57 @@ function ManageRoomContent() {
             TAB 2: 알림톡 · 공지
         ============================================================ */}
         {activeTab === "alimtalk" && (
-          <div className="mt-5 space-y-6">
+          <div className="mt-5 space-y-5">
             {isManager && (
               <form
                 onSubmit={handleSaveAnnouncement}
                 data-testid="pinned-announcement-card"
-                className="space-y-3 rounded-[20px] border border-[#1B4332]/15 bg-white p-5 shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)]"
+                className="flex flex-col gap-3 rounded-[20px] border border-[#121F18]/[0.08] bg-white p-4 shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)] sm:flex-row sm:items-center sm:px-5 sm:py-3.5"
               >
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2">
                   <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-[#EEF4F0] text-[#1B4332]">
                     <Megaphone className="h-3.5 w-3.5" />
                   </span>
-                  <div>
-                    <label
-                      htmlFor="pinned-announcement"
-                      className="block font-display text-[14.5px] font-extrabold text-[#121F18]"
-                    >
-                      초대장 상단 고정 공지
-                    </label>
-                    <p className="text-[11.5px] text-[#7C8C83]">
-                      게스트 초대장(`/s/{session.slug}`) 소개 탭 맨 위에 고정 노출됩니다.
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <input
-                    id="pinned-announcement"
-                    type="text"
-                    value={noticeText}
-                    onChange={(e) => setNoticeDraft(e.target.value)}
-                    placeholder="우천 안내, 준비물, 집결 변경 등 상단에 고정할 공지를 입력하세요"
-                    className={`${inputCls} flex-1`}
-                  />
-                  <button
-                    type="submit"
-                    disabled={savingNotice}
-                    className="h-10 shrink-0 rounded-full bg-[#1B4332] px-5 text-[13px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:opacity-50"
+                  <label
+                    htmlFor="pinned-announcement"
+                    className="font-display text-[13.5px] font-extrabold text-[#121F18]"
                   >
-                    {savingNotice ? "저장 중" : "공지 저장"}
-                  </button>
+                    초대장 상단 고정 공지
+                  </label>
                 </div>
+
+                <input
+                  id="pinned-announcement"
+                  type="text"
+                  value={noticeText}
+                  onChange={(e) => setNoticeDraft(e.target.value)}
+                  placeholder="초대장 상단에 고정할 현장 안내를 입력해 주세요"
+                  className={`${inputCls} flex-1`}
+                />
+
+                <button
+                  type="submit"
+                  disabled={savingNotice}
+                  className="h-10 shrink-0 rounded-full bg-[#EEF4F0] px-5 text-[13px] font-bold text-[#1B4332] transition-colors hover:bg-[#1B4332] hover:text-[#FAFBF9] disabled:opacity-50"
+                >
+                  {savingNotice ? "저장 중" : "공지 저장"}
+                </button>
               </form>
             )}
 
-            <AlimtalkCenterPanel session={session} registrations={sessionRegs} />
+            <AlimtalkCenterPanel
+              session={session}
+              registrations={sessionRegs}
+              pinnedAnnouncement={noticeText}
+              onSyncAnnouncement={
+                isManager
+                  ? async (text: string) => {
+                      setNoticeDraft(text);
+                      await updateSessionAnnouncement(session.id, text);
+                    }
+                  : undefined
+              }
+            />
           </div>
         )}
 
