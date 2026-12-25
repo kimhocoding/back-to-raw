@@ -47,6 +47,35 @@ async function syncKakaoPhoneIfPresent(
   }
 }
 
+async function resolvePostAuthRedirect(
+  supabase: NonNullable<Awaited<ReturnType<typeof createServerSupabaseClient>>>,
+  next: string
+): Promise<string> {
+  if (next.startsWith("/auth/reset-password") || next.startsWith("/onboarding")) {
+    return next;
+  }
+  try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return next;
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("emergency_contact")
+      .eq("id", user.id)
+      .maybeSingle();
+    const hasPhone =
+      typeof profile?.emergency_contact === "string" &&
+      profile.emergency_contact.trim().length > 0;
+    if (!hasPhone) {
+      return `/onboarding?next=${encodeURIComponent(next)}`;
+    }
+  } catch (err) {
+    console.error("[auth/callback] Profile phone check skipped:", err);
+  }
+  return next;
+}
+
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
@@ -78,7 +107,8 @@ export async function GET(request: Request) {
         rawNext,
         type === "recovery" ? "/auth/reset-password" : "/"
       );
-      return NextResponse.redirect(`${redirectBase}${next}`);
+      const destination = await resolvePostAuthRedirect(supabase, next);
+      return NextResponse.redirect(`${redirectBase}${destination}`);
     }
     return NextResponse.redirect(
       `${redirectBase}/login?auth_error=${encodeURIComponent(
