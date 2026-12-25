@@ -136,54 +136,6 @@ function isKstNightTimeString(timeStr: string): boolean {
   return h > 20 || (h === 20 && m >= 50) || h < 8;
 }
 
-function formatKstDateInput(kstDate: Date): string {
-  const y = kstDate.getUTCFullYear();
-  const m = String(kstDate.getUTCMonth() + 1).padStart(2, "0");
-  const d = String(kstDate.getUTCDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function formatKstTimeInput(kstDate: Date): string {
-  const hh = String(kstDate.getUTCHours()).padStart(2, "0");
-  const mm = String(kstDate.getUTCMinutes()).padStart(2, "0");
-  return `${hh}:${mm}`;
-}
-
-function getNextKstMorning0805(now: Date = new Date()): {
-  date: string;
-  time: string;
-} {
-  const kst = new Date(now.getTime() + 9 * 60 * 60 * 1000);
-  const h = kst.getUTCHours();
-  const m = kst.getUTCMinutes();
-  const target = new Date(kst.getTime());
-  if (h > 8 || (h === 8 && m >= 5)) {
-    target.setUTCDate(target.getUTCDate() + 1);
-  }
-  return {
-    date: formatKstDateInput(target),
-    time: "08:05",
-  };
-}
-
-function getSmartDefaultSchedule(now: Date = new Date()): {
-  date: string;
-  time: string;
-} {
-  if (isKstNightDate(now)) {
-    return getNextKstMorning0805(now);
-  }
-  const plus30 = new Date(now.getTime() + 30 * 60 * 1000);
-  if (isKstNightDate(plus30)) {
-    return getNextKstMorning0805(now);
-  }
-  const kstPlus30 = new Date(plus30.getTime() + 9 * 60 * 60 * 1000);
-  return {
-    date: formatKstDateInput(kstPlus30),
-    time: formatKstTimeInput(kstPlus30),
-  };
-}
-
 function formatScheduleShortLabel(dateStr: string, timeStr: string): string {
   const parts = dateStr.split("-");
   if (parts.length !== 3 || !timeStr) return "";
@@ -213,12 +165,8 @@ export function AlimtalkCenterPanel({
   );
   const [syncPinned, setSyncPinned] = useState(true);
   const [sendMode, setSendMode] = useState<"now" | "schedule">("now");
-  const [scheduleDate, setScheduleDate] = useState<string>(
-    () => getSmartDefaultSchedule().date
-  );
-  const [scheduleTime, setScheduleTime] = useState<string>(
-    () => getSmartDefaultSchedule().time
-  );
+  const [scheduleDate, setScheduleDate] = useState<string>("");
+  const [scheduleTime, setScheduleTime] = useState<string>("");
   const [nowTick, setNowTick] = useState<number>(() => Date.now());
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [sending, setSending] = useState(false);
@@ -462,7 +410,7 @@ export function AlimtalkCenterPanel({
   const scheduleValidationError = useMemo(() => {
     if (sendMode !== "schedule") return "";
     if (!scheduleDate || !scheduleTime) {
-      return "예약 날짜와 시간을 모두 선택해 주세요.";
+      return "";
     }
     const dt = new Date(`${scheduleDate}T${scheduleTime}:00+09:00`);
     if (Number.isNaN(dt.getTime())) {
@@ -481,20 +429,7 @@ export function AlimtalkCenterPanel({
 
   const handleSelectSendMode = (mode: "now" | "schedule") => {
     setConfirmOpen(false);
-    if (mode === "schedule" && sendMode !== "schedule") {
-      const def = getSmartDefaultSchedule(new Date());
-      setScheduleDate(def.date);
-      setScheduleTime(def.time);
-    }
     setSendMode(mode);
-  };
-
-  const handleSwitchToMorning0805 = () => {
-    const nextMorning = getNextKstMorning0805(new Date());
-    setScheduleDate(nextMorning.date);
-    setScheduleTime(nextMorning.time);
-    setSendMode("schedule");
-    setConfirmOpen(false);
   };
 
   const canSend =
@@ -938,6 +873,10 @@ export function AlimtalkCenterPanel({
                   >
                     {scheduleValidationError}
                   </p>
+                ) : !scheduleDate || !scheduleTime ? (
+                  <p className="text-[11.5px] text-[#7C8C83]">
+                    원하시는 예약 날짜와 시간을 직접 선택해 주세요.
+                  </p>
                 ) : alimtalkEligibleCount === 0 ? (
                   <p className="text-[11.5px] text-[#7C8C83]">
                     예약 발송은 휴대폰 번호가 등록된 참가자에게만 지원됩니다.
@@ -953,15 +892,15 @@ export function AlimtalkCenterPanel({
                   className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[#B84A32]/20 bg-[#FDF2EF] px-3.5 py-2.5"
                 >
                   <p className="text-[12px] font-medium text-[#8C3522]">
-                    야간 시간대(20:50~08:00)에는 브랜드 메시지 즉시 발송이 제한됩니다.
+                    야간 시간대(20:50~08:00)에는 브랜드 메시지 즉시 발송이 제한됩니다. 원하시는 시간으로 예약 발송해 주세요.
                   </p>
                   <button
                     type="button"
-                    data-testid="alimtalk-switch-morning-btn"
-                    onClick={handleSwitchToMorning0805}
+                    data-testid="alimtalk-switch-schedule-btn"
+                    onClick={() => handleSelectSendMode("schedule")}
                     className="shrink-0 rounded-full bg-[#1B4332] px-3 py-1.5 text-[11.5px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741]"
                   >
-                    오전 08:05 예약으로 전환
+                    예약 발송으로 전환
                   </button>
                 </div>
               ) : (
