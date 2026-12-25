@@ -141,6 +141,18 @@ export async function sendSolapiAlimtalk(params: {
     "#{공지내용}": params.payload.customMessage?.trim() || "",
   };
 
+  const isBrandMessageTemplate = /^KA01BP/i.test(templateId);
+  const rawTargeting = process.env.SOLAPI_BMS_TARGETING?.trim().toUpperCase();
+  const bmsTargeting: "I" | "M" | "N" =
+    rawTargeting === "M" || rawTargeting === "N" ? rawTargeting : "I";
+
+  const kakaoOptions: Record<string, unknown> = {
+    pfId,
+    templateId,
+    variables,
+    ...(isBrandMessageTemplate ? { bms: { targeting: bmsTargeting } } : {}),
+  };
+
   try {
     const res = await fetch("https://api.solapi.com/messages/v4/send", {
       method: "POST",
@@ -152,34 +164,124 @@ export async function sendSolapiAlimtalk(params: {
         message: {
           to: normalizedPhone,
           from: senderPhone,
-          kakaoOptions: {
-            pfId,
-            templateId,
-            variables,
-          },
+          kakaoOptions,
         },
       }),
     });
 
     if (!res.ok) {
       const errJson = (await res.json().catch(() => ({}))) as {
+        errorCode?: string;
         errorMessage?: string;
         message?: string;
       };
+      const detailParts = [
+        errJson.errorCode,
+        errJson.errorMessage || errJson.message,
+      ].filter(Boolean);
+      const reason =
+        detailParts.length > 0
+          ? detailParts.join(": ")
+          : `Solapi HTTP ${res.status}`;
+      console.error("[solapi] send failed:", {
+        eventType: params.payload.eventType,
+        templateIdPrefix: templateId.slice(0, 6),
+        status: res.status,
+        reason,
+      });
       return {
         ok: false,
         skipped: false,
-        reason: errJson.errorMessage || errJson.message || `Solapi HTTP ${res.status}`,
+        reason,
+        normalizedPhone,
+      };
+    }
+
+    const okJson = (await res.json().catch(() => ({}))) as {
+      statusCode?: string | number;
+      statusMessage?: string;
+      errorCode?: string;
+      errorMessage?: string;
+      message?: string;
+      failedMessageList?: Array<{
+        statusCode?: string | number;
+        statusMessage?: string;
+        errorCode?: string;
+        errorMessage?: string;
+      }>;
+    };
+
+    if (
+      Array.isArray(okJson.failedMessageList) &&
+      okJson.failedMessageList.length > 0
+    ) {
+      const firstFail = okJson.failedMessageList[0];
+      const failParts = [
+        firstFail?.statusCode ? String(firstFail.statusCode) : firstFail?.errorCode,
+        firstFail?.statusMessage || firstFail?.errorMessage,
+      ].filter(Boolean);
+      const reason =
+        failParts.length > 0 ? failParts.join(": ") : "Solapi 발송 거절";
+      console.error("[solapi] send failed:", {
+        eventType: params.payload.eventType,
+        templateIdPrefix: templateId.slice(0, 6),
+        status: res.status,
+        reason,
+      });
+      return {
+        ok: false,
+        skipped: false,
+        reason,
+        normalizedPhone,
+      };
+    }
+
+    const statusCodeStr =
+      okJson.statusCode !== undefined && okJson.statusCode !== null
+        ? String(okJson.statusCode)
+        : "";
+    const isOkStatusCode =
+      !statusCodeStr ||
+      statusCodeStr === "2000" ||
+      statusCodeStr === "3000" ||
+      statusCodeStr === "4000";
+
+    if (okJson.errorCode || okJson.errorMessage || !isOkStatusCode) {
+      const failParts = [
+        okJson.errorCode || statusCodeStr,
+        okJson.errorMessage || okJson.statusMessage || okJson.message,
+      ].filter(Boolean);
+      const reason =
+        failParts.length > 0
+          ? failParts.join(": ")
+          : `Solapi 오류 (${statusCodeStr || "unknown"})`;
+      console.error("[solapi] send failed:", {
+        eventType: params.payload.eventType,
+        templateIdPrefix: templateId.slice(0, 6),
+        status: res.status,
+        reason,
+      });
+      return {
+        ok: false,
+        skipped: false,
+        reason,
         normalizedPhone,
       };
     }
 
     return { ok: true, normalizedPhone };
   } catch (err) {
+    const reason = err instanceof Error ? err.message : "Solapi 네트워크 오류";
+    console.error("[solapi] send failed:", {
+      eventType: params.payload.eventType,
+      templateIdPrefix: templateId.slice(0, 6),
+      status: 0,
+      reason,
+    });
     return {
       ok: false,
       skipped: false,
-      reason: err instanceof Error ? err.message : "Solapi 네트워크 오류",
+      reason,
       normalizedPhone,
     };
   }
@@ -227,6 +329,15 @@ export async function dispatchSmartNotification(params: {
       subject: emailContent.subject,
       html: emailContent.html,
     });
+    if (emailRes.status === "skipped_no_key" && !alimtalkRes.skipped) {
+      return {
+        channel: "alimtalk",
+        status: "failed",
+        subject: emailContent.subject,
+        recipientContact: alimtalkRes.normalizedPhone || emailTo,
+        errorMessage: alimtalkRes.reason || "카카오 발송 실패",
+      };
+    }
     return {
       channel: "email",
       status: emailRes.status,
