@@ -4,6 +4,7 @@ import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  ArrowRight,
   Camera,
   Check,
   Copy,
@@ -14,20 +15,75 @@ import {
   Settings,
   Ticket,
   Trash2,
-  UserCheck,
-  Users,
+  X,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import {
   formatPriceLabel,
   formatSessionDate,
+  formatSessionDateLong,
   getEffectiveSessionStart,
   getStatusLabel,
-  isValidHttpsUrl,
+  isPastSingleSession,
   normalizeKrPhone,
 } from "@/lib/format";
 import { RegistrationItem, SessionItem } from "@/lib/types";
 import { CheckinPassModal } from "@/components/CheckinPassModal";
+import { RawPebbleCharacter } from "@/components/RawPebbleCharacter";
+
+type HostSessionFilter = "upcoming" | "past" | "all";
+type MemberSubTab = "crm" | "crew";
+
+const inputCls =
+  "h-10 w-full min-w-0 rounded-[11px] border border-[#121F18]/[0.10] bg-[#F7F9F7] px-3 text-[13px] font-medium text-[#121F18] placeholder:text-[#7C8C83] transition-colors focus:border-[#1B4332] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20";
+
+function getDdayBadge(iso: string, nowMs: number): string | null {
+  const target = new Date(iso);
+  if (Number.isNaN(target.getTime())) return null;
+  const today = new Date(nowMs);
+  const startToday = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate()
+  ).getTime();
+  const startTarget = new Date(
+    target.getFullYear(),
+    target.getMonth(),
+    target.getDate()
+  ).getTime();
+  const diffDays = Math.round((startTarget - startToday) / (24 * 60 * 60 * 1000));
+  if (diffDays === 0) return "D-Day";
+  if (diffDays >= 1 && diffDays <= 7) return `D-${diffDays}`;
+  return null;
+}
+
+async function copyTextSafely(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // fallback
+  }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-9999px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}
 
 function MySpaceContent() {
   const router = useRouter();
@@ -58,6 +114,8 @@ function MySpaceContent() {
     showToast,
   } = useApp();
 
+  const [nowMs] = useState(() => Date.now());
+
   const myOwnedSessions = useMemo(() => {
     if (!myHostProfile) return [];
     return sessions
@@ -65,13 +123,21 @@ function MySpaceContent() {
       .sort((a, b) => b.startsAt.localeCompare(a.startsAt));
   }, [myHostProfile, sessions]);
 
-  const hasHostAccess = Boolean(
-    myHostProfile || myOwnedSessions.length > 0 || coHostedSessions.length > 0
+  const allHostedSessions = useMemo(
+    () => [...myOwnedSessions, ...coHostedSessions],
+    [myOwnedSessions, coHostedSessions]
   );
 
+  const hasHostAccess = Boolean(myHostProfile || allHostedSessions.length > 0);
+
   const [tab, setTab] = useState<"schedule" | "host">(
-    tabParam === "host" && hasHostAccess ? "host" : "schedule"
+    tabParam === "host" ? "host" : "schedule"
   );
+  const [hostSessionFilterOverride, setHostSessionFilterOverride] =
+    useState<HostSessionFilter | null>(null);
+  const [memberSubTabOverride, setMemberSubTabOverride] =
+    useState<MemberSubTab | null>(null);
+
   const [passTarget, setPassTarget] = useState<{
     session: SessionItem;
     registration: RegistrationItem;
@@ -87,29 +153,78 @@ function MySpaceContent() {
   const [hostTagline, setHostTagline] = useState("");
   const [hostInsta, setHostInsta] = useState("");
   const [hostRegion, setHostRegion] = useState("");
-  const [hostBank, setHostBank] = useState("");
-  const [hostPayLink, setHostPayLink] = useState("");
   const [savingHost, setSavingHost] = useState(false);
 
-  // 2-step inline delete session & crew review busy state
   const [confirmDeleteSessionId, setConfirmDeleteSessionId] = useState<string | null>(
     null
   );
   const [busyCrewId, setBusyCrewId] = useState<string | null>(null);
 
+  // Guest Registrations split into Upcoming (asc) & Past (desc)
   const myRegistrations = useMemo(() => {
     if (!isAuthenticated) return [];
-    return registrations
-      .filter((r) => r.userId === currentUser.id && r.status !== "cancelled")
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return registrations.filter(
+      (r) => r.userId === currentUser.id && r.status !== "cancelled"
+    );
   }, [isAuthenticated, registrations, currentUser.id]);
+
+  const { upcomingRegistrations, pastRegistrations } = useMemo(() => {
+    const upcoming: Array<{ reg: RegistrationItem; sess: SessionItem; startIso: string }> =
+      [];
+    const past: Array<{ reg: RegistrationItem; sess: SessionItem; startIso: string }> = [];
+
+    for (const reg of myRegistrations) {
+      const sess = getSessionById(reg.sessionId);
+      if (!sess) continue;
+      const startIso = getEffectiveSessionStart(sess, nowMs);
+      if (isPastSingleSession(sess, nowMs)) {
+        past.push({ reg, sess, startIso });
+      } else {
+        upcoming.push({ reg, sess, startIso });
+      }
+    }
+
+    upcoming.sort((a, b) => a.startIso.localeCompare(b.startIso));
+    past.sort((a, b) => b.sess.startsAt.localeCompare(a.sess.startsAt));
+    return { upcomingRegistrations: upcoming, pastRegistrations: past };
+  }, [myRegistrations, getSessionById, nowMs]);
 
   const subscribedHosts = useMemo(
     () => hosts.filter((h) => followedHostIds.includes(h.id)),
     [hosts, followedHostIds]
   );
 
-  // P0: Host Crew Members (pending + active) for members_only closed loop
+  // Host Sessions split into Upcoming & Past
+  const { upcomingHosted, pastHosted } = useMemo(() => {
+    const upcoming: SessionItem[] = [];
+    const past: SessionItem[] = [];
+    for (const sess of allHostedSessions) {
+      if (isPastSingleSession(sess, nowMs)) {
+        past.push(sess);
+      } else {
+        upcoming.push(sess);
+      }
+    }
+    upcoming.sort((a, b) =>
+      getEffectiveSessionStart(a, nowMs).localeCompare(
+        getEffectiveSessionStart(b, nowMs)
+      )
+    );
+    past.sort((a, b) => b.startsAt.localeCompare(a.startsAt));
+    return { upcomingHosted: upcoming, pastHosted: past };
+  }, [allHostedSessions, nowMs]);
+
+  const activeHostFilter: HostSessionFilter =
+    hostSessionFilterOverride ??
+    (upcomingHosted.length === 0 && pastHosted.length > 0 ? "all" : "upcoming");
+
+  const filteredHostedSessions = useMemo(() => {
+    if (activeHostFilter === "upcoming") return upcomingHosted;
+    if (activeHostFilter === "past") return pastHosted;
+    return [...upcomingHosted, ...pastHosted];
+  }, [activeHostFilter, upcomingHosted, pastHosted]);
+
+  // Host Crew Members (pending first, then active)
   const hostCrewMembers = useMemo(() => {
     if (!myHostProfile) return [];
     return crewMembers
@@ -125,10 +240,24 @@ function MySpaceContent() {
       });
   }, [myHostProfile, crewMembers]);
 
-  const hasMembersOnlySessions = myOwnedSessions.some(
-    (s) => s.visibility === "members_only"
+  const pendingCrewCount = useMemo(
+    () => hostCrewMembers.filter((m) => m.status === "pending").length,
+    [hostCrewMembers]
   );
 
+  const pendingSessionApprovalsCount = useMemo(
+    () =>
+      allHostedSessions.reduce(
+        (acc, sess) => acc + getSessionCounts(sess.id).pending,
+        0
+      ),
+    [allHostedSessions, getSessionCounts]
+  );
+
+  const hasPendingHostActions =
+    pendingCrewCount > 0 || pendingSessionApprovalsCount > 0;
+
+  // Regular Member CRM (all non-cancelled registrations across host's owned sessions)
   const regularMembersCrm = useMemo(() => {
     if (!myHostProfile) return [];
     const mySessionIds = new Set(myOwnedSessions.map((s) => s.id));
@@ -165,30 +294,56 @@ function MySpaceContent() {
     return Array.from(map.values()).sort((a, b) => b.total - a.total);
   }, [myHostProfile, myOwnedSessions, registrations]);
 
+  const activeMemberSubTab: MemberSubTab =
+    memberSubTabOverride ?? (pendingCrewCount > 0 ? "crew" : "crm");
+
+  const uniqueMemberCount = useMemo(() => {
+    const ids = new Set<string>();
+    for (const m of regularMembersCrm) ids.add(m.userId);
+    for (const m of hostCrewMembers) ids.add(m.userId);
+    return ids.size;
+  }, [regularMembersCrm, hostCrewMembers]);
+
+  // LOADING STATE
   if (!hydrated) {
     return (
-      <div className="mx-auto max-w-[1040px] px-4 py-20 text-center text-sm text-[#8E9298]">
+      <div className="flex min-h-[72vh] items-center justify-center bg-[#FAFBF9] px-4 py-20 text-center text-sm text-[#53635A]">
         불러오는 중...
       </div>
     );
   }
 
+  // UNAUTHENTICATED GATE
   if (!isAuthenticated) {
     return (
-      <div className="dawn-mist-bg min-h-[70vh] bg-[#FCFCFB]">
-        <div className="mx-auto max-w-md px-4 py-20 text-center">
-          <div className="soft-card rounded-[20px] p-8 space-y-5">
-            <h1 className="font-display text-[22px] font-bold text-[#141618]">
-              내 공간
-            </h1>
-            <button
-              type="button"
-              onClick={() => openAuthModal("", "/my")}
-              className="inline-flex h-12 w-full items-center justify-center rounded-full bg-[#FEE500] text-[14px] font-bold text-[#191919] transition-colors hover:bg-[#F5DC00]"
-            >
-              카카오로 1초 로그인
-            </button>
+      <div className="flex min-h-[72vh] items-center justify-center bg-[#FAFBF9] px-4 py-16">
+        <div
+          data-testid="my-unauth-gate"
+          className="w-full max-w-md rounded-[24px] border border-[#121F18]/[0.08] bg-white p-8 text-center shadow-[0_18px_42px_-26px_rgba(18,31,24,0.18)]"
+        >
+          <div className="mx-auto flex justify-center">
+            <RawPebbleCharacter variant="default" size={72} interactive />
           </div>
+          <h1 className="mt-4 font-display text-[22px] font-extrabold tracking-[-0.03em] text-[#121F18]">
+            내 공간
+          </h1>
+          <p className="mt-2 text-[13.5px] leading-relaxed text-[#53635A] break-keep">
+            신청한 웰니스 일정과 호스트 세션을 한곳에서 관리하세요.
+          </p>
+          <button
+            type="button"
+            data-testid="my-kakao-login-btn"
+            onClick={() => openAuthModal("", "/my")}
+            className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#FEE500] text-[14.5px] font-bold text-[#191919] transition-colors hover:bg-[#F5DC00]"
+          >
+            <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#191919"
+                d="M12 3C6.477 3 2 6.463 2 10.735c0 2.748 1.825 5.16 4.572 6.535-.199.742-.723 2.69-.828 3.106-.13.516.189.509.398.37.164-.109 2.607-1.771 3.662-2.487.705.1 1.437.152 2.196.152 5.523 0 10-3.463 10-7.676C22 6.463 17.523 3 12 3z"
+              />
+            </svg>
+            카카오로 1초 로그인
+          </button>
         </div>
       </div>
     );
@@ -216,27 +371,22 @@ function MySpaceContent() {
     setHostTagline(myHostProfile.tagline);
     setHostInsta(myHostProfile.instagramHandle);
     setHostRegion(myHostProfile.homeRegion);
-    setHostBank(myHostProfile.bankInfo);
-    setHostPayLink(myHostProfile.defaultPaymentLink || "");
     setHostSettingsOpen(true);
   };
 
   const handleSaveHostSettings = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (hostPayLink.trim() && !isValidHttpsUrl(hostPayLink.trim())) {
-      showToast("송금 링크는 https:// URL이어야 합니다.", "error");
-      return;
-    }
+    if (!myHostProfile) return;
     setSavingHost(true);
     try {
       const res = await updateHostProfile({
-        name: hostName,
-        handle: hostHandle,
-        tagline: hostTagline,
-        instagramHandle: hostInsta,
-        homeRegion: hostRegion,
-        bankInfo: hostBank,
-        defaultPaymentLink: hostPayLink.trim(),
+        name: hostName.trim(),
+        handle: hostHandle.trim(),
+        tagline: hostTagline.trim(),
+        instagramHandle: hostInsta.trim(),
+        homeRegion: hostRegion.trim(),
+        bankInfo: myHostProfile.bankInfo,
+        defaultPaymentLink: "",
       });
       if (res.ok) setHostSettingsOpen(false);
     } finally {
@@ -256,601 +406,808 @@ function MySpaceContent() {
     }
   };
 
+  const handleCopyHostInviteLink = async (slug: string) => {
+    const url = `${window.location.origin}/s/${encodeURIComponent(slug)}?ref=host`;
+    const ok = await copyTextSafely(url);
+    showToast(
+      ok ? "초대 링크 복사 완료" : "복사에 실패했습니다.",
+      ok ? "dark" : "error"
+    );
+  };
+
   const activeTab = tab === "host" && hasHostAccess ? "host" : "schedule";
 
   return (
-    <div className="mx-auto max-w-[1040px] px-4 py-8 pb-20 sm:px-6 sm:py-12">
-      {/* HEADER */}
-      <header className="flex flex-col justify-between gap-4 border-b border-[#141618]/[0.08] pb-6 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-3.5">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#141618] font-jakarta text-[15px] font-extrabold text-white">
-            {currentUser.avatarInitials}
-          </span>
-          <div>
-            <h1 className="font-display text-[22px] font-bold tracking-[-0.03em] text-[#141618]">
-              {currentUser.displayName}
-            </h1>
-            <p className="text-[12.5px] text-[#5E646B] tabular-nums">
-              {currentUser.emergencyContact || "연락처 미등록"}
-              {myHostProfile && ` · /@${myHostProfile.handle}`}
-            </p>
+    <div className="min-h-screen bg-[#FAFBF9]">
+      <div className="mx-auto max-w-[980px] px-4 py-6 pb-24 sm:px-7 sm:py-9 lg:pb-16">
+        {/* TOP PROFILE HEADER CARD */}
+        <header className="rounded-[22px] border border-[#121F18]/[0.08] bg-white p-4 shadow-[0_12px_32px_-22px_rgba(18,31,24,0.16)] sm:px-6 sm:py-5">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1B4332] font-jakarta text-[15px] font-extrabold text-[#FAFBF9] sm:h-[52px] sm:w-[52px] sm:text-[17px]">
+                {currentUser.avatarInitials}
+              </span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="truncate font-display text-[18px] font-extrabold tracking-[-0.03em] text-[#121F18] sm:text-[21px]">
+                    {currentUser.displayName}
+                  </h1>
+                  {myHostProfile && (
+                    <span className="rounded-full bg-[#EEF4F0] px-2.5 py-0.5 font-grotesk text-[11.5px] font-semibold text-[#1B4332]">
+                      /@{myHostProfile.handle}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 truncate text-[12.5px] tabular-nums text-[#53635A]">
+                  <span>{currentUser.emergencyContact || "연락처 미등록"}</span>
+                  <span className="mx-1.5 text-[#7C8C83]">·</span>
+                  <span>
+                    예정 <strong className="font-bold text-[#121F18]">{upcomingRegistrations.length}</strong>
+                  </span>
+                  <span className="mx-1.5 text-[#7C8C83]">·</span>
+                  <span>
+                    완료 <strong className="font-bold text-[#121F18]">{pastRegistrations.length}</strong>
+                  </span>
+                  <span className="mx-1.5 text-[#7C8C83]">·</span>
+                  <span>
+                    구독 <strong className="font-bold text-[#121F18]">{subscribedHosts.length}</strong>
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 sm:shrink-0">
+              <button
+                type="button"
+                data-testid="my-edit-profile-btn"
+                onClick={openProfileEditor}
+                className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#121F18]/[0.12] bg-white px-4 text-[12.5px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332]/40 hover:text-[#1B4332] sm:flex-none"
+              >
+                내 정보 수정
+              </button>
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#121F18]/[0.09] bg-[#FAFBF9] px-4 text-[12.5px] font-semibold text-[#53635A] transition-colors hover:border-[#121F18]/25 hover:text-[#121F18] sm:flex-none"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                로그아웃
+              </button>
+            </div>
           </div>
-        </div>
+        </header>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={openProfileEditor}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#141618]/[0.12] bg-white px-3.5 text-[12px] font-semibold text-[#141618] transition-colors hover:border-[#141618]"
+        {/* INLINE PROFILE EDITOR */}
+        {editingProfile && (
+          <form
+            onSubmit={handleSaveMyProfile}
+            data-testid="my-profile-editor-form"
+            className="mt-3 grid grid-cols-1 gap-2.5 rounded-[18px] border border-[#1B4332]/20 bg-white p-4 shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)] sm:grid-cols-3"
           >
-            <Settings className="h-3.5 w-3.5" />
-            내 정보
-          </button>
-          <button
-            type="button"
-            onClick={() => void signOut()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#141618]/[0.08] bg-white px-3.5 text-[12px] font-semibold text-[#5E646B] transition-colors hover:border-[#141618] hover:text-[#141618]"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            로그아웃
-          </button>
-        </div>
-      </header>
+            <input
+              aria-label="이름"
+              type="text"
+              required
+              value={displayNameInput}
+              onChange={(e) => setDisplayNameInput(e.target.value)}
+              placeholder="이름"
+              className={inputCls}
+            />
+            <input
+              aria-label="연락처"
+              type="tel"
+              value={phoneInput}
+              onChange={(e) => setPhoneInput(e.target.value)}
+              placeholder="연락처 (010-1234-5678)"
+              className={`${inputCls} tabular-nums`}
+            />
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                className="inline-flex h-10 flex-1 items-center justify-center rounded-full bg-[#1B4332] px-4 text-[13px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741]"
+              >
+                저장
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditingProfile(false)}
+                className="inline-flex h-10 items-center justify-center rounded-full border border-[#121F18]/[0.12] bg-white px-4 text-[13px] font-semibold text-[#53635A] transition-colors hover:border-[#121F18]/30 hover:text-[#121F18]"
+              >
+                취소
+              </button>
+            </div>
+          </form>
+        )}
 
-      {/* PROFILE EDITOR */}
-      {editingProfile && (
-        <form
-          onSubmit={handleSaveMyProfile}
-          className="mt-4 grid grid-cols-1 gap-3 rounded-[6px] border border-[#0E0F10] bg-[#F5F4F0] p-4 sm:grid-cols-3"
-        >
-          <input
-            aria-label="이름"
-            type="text"
-            required
-            value={displayNameInput}
-            onChange={(e) => setDisplayNameInput(e.target.value)}
-            placeholder="이름"
-            className="h-9 w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3 text-[13px]"
-          />
-          <input
-            aria-label="연락처"
-            type="tel"
-            value={phoneInput}
-            onChange={(e) => setPhoneInput(e.target.value)}
-            placeholder="010-1234-5678"
-            className="h-9 w-full rounded-[6px] border border-[#DCDAD3] bg-white px-3 text-[13px] tabular-nums"
-          />
-          <div className="flex items-center gap-2">
-            <button
-              type="submit"
-              className="h-9 flex-1 rounded-[6px] bg-[#0E0F10] text-[12.5px] font-bold text-white hover:bg-[#E8451E]"
-            >
-              저장
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditingProfile(false)}
-              className="h-9 rounded-[6px] border border-[#DCDAD3] bg-white px-3 text-[12.5px] font-semibold text-[#5A5D62]"
-            >
-              취소
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* 2 TABS */}
-      <div className="mt-6 flex items-center justify-between border-b border-[#141618]/[0.08]">
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            data-testid="my-tab-schedule"
-            onClick={() => setTab("schedule")}
-            className={`min-h-[42px] border-b-2 px-4 text-[13.5px] font-bold transition-colors ${
-              activeTab === "schedule"
-                ? "border-[#3B7A5E] text-[#141618]"
-                : "border-transparent text-[#5E646B] hover:text-[#141618]"
+        {/* SEGMENTED PILL TAB BAR + NEW SESSION CTA */}
+        <div className="mt-5 flex flex-col gap-3 sm:mt-6 sm:flex-row sm:items-center sm:justify-between">
+          <div
+            role="tablist"
+            aria-label="내 공간 탭"
+            className={`rounded-full border border-[#121F18]/[0.06] bg-[#EEF2EF] p-1 ${
+              hasHostAccess ? "grid grid-cols-2 sm:inline-flex" : "inline-flex self-start"
             }`}
           >
-            내 일정 ({myRegistrations.length})
-          </button>
-
-          {hasHostAccess && (
             <button
               type="button"
-              data-testid="my-tab-host"
-              onClick={() => setTab("host")}
-              className={`min-h-[42px] border-b-2 px-4 text-[13.5px] font-bold transition-colors ${
-                activeTab === "host"
-                  ? "border-[#3B7A5E] text-[#141618]"
-                  : "border-transparent text-[#5E646B] hover:text-[#141618]"
+              role="tab"
+              aria-selected={activeTab === "schedule"}
+              data-testid="my-tab-schedule"
+              onClick={() => setTab("schedule")}
+              className={`inline-flex h-[36px] items-center justify-center gap-1.5 rounded-full px-4 text-[13px] transition-all ${
+                activeTab === "schedule"
+                  ? "bg-[#1B4332] font-bold text-[#FAFBF9] shadow-[0_8px_18px_-10px_rgba(27,67,50,0.5)]"
+                  : "font-semibold text-[#53635A] hover:text-[#121F18]"
               }`}
             >
-              호스트 관리 ({myOwnedSessions.length + coHostedSessions.length})
+              <span>내 일정</span>
+              <span className="font-grotesk text-[11.5px] tabular-nums opacity-85">
+                {myRegistrations.length}
+              </span>
             </button>
-          )}
+
+            {hasHostAccess && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "host"}
+                data-testid="my-tab-host"
+                onClick={() => setTab("host")}
+                className={`inline-flex h-[36px] items-center justify-center gap-1.5 rounded-full px-4 text-[13px] transition-all ${
+                  activeTab === "host"
+                    ? "bg-[#1B4332] font-bold text-[#FAFBF9] shadow-[0_8px_18px_-10px_rgba(27,67,50,0.5)]"
+                    : "font-semibold text-[#53635A] hover:text-[#121F18]"
+                }`}
+              >
+                <span>호스트 관리</span>
+                <span className="font-grotesk text-[11.5px] tabular-nums opacity-85">
+                  {allHostedSessions.length}
+                </span>
+                {hasPendingHostActions && (
+                  <span
+                    aria-label="승인 대기 있음"
+                    data-testid="host-pending-dot"
+                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#B84A32]"
+                  />
+                )}
+              </button>
+            )}
+          </div>
+
+          <Link
+            href="/new"
+            className="hidden h-[38px] items-center gap-1.5 rounded-full bg-[#1B4332] px-[18px] text-[12.5px] font-bold text-[#FAFBF9] shadow-[0_10px_24px_-14px_rgba(27,67,50,0.55)] transition-colors hover:bg-[#245741] sm:inline-flex"
+          >
+            <Plus className="h-3.5 w-3.5" strokeWidth={2.4} />
+            세션 만들기
+          </Link>
         </div>
 
-        <Link
-          href="/new"
-          className="inline-flex h-9 items-center gap-1 rounded-full bg-[#141618] px-4 text-[12px] font-semibold text-white transition-colors hover:bg-[#3B7A5E]"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          세션 만들기
-        </Link>
-      </div>
-
-      {/* TAB 1: MY SCHEDULE */}
-      {activeTab === "schedule" && (
-        <div className="mt-6 space-y-10">
-          <section className="space-y-3">
-            <h2 className="font-display text-[17px] font-extrabold text-[#0E0F10]">
-              신청한 세션
-            </h2>
-
-            {myRegistrations.length === 0 ? (
-              <div className="rounded-[10px] border border-[#E6E3DC] bg-white px-6 py-10 text-center">
-                <p className="text-[13.5px] font-bold text-[#0E0F10]">
-                  신청한 세션이 없습니다.
-                </p>
-                <div className="mt-4 flex justify-center gap-2">
-                  <Link
-                    href="/explore"
-                    className="inline-flex h-9 items-center rounded-[8px] border border-[#D8D4CA] bg-white px-4 text-[12.5px] font-semibold text-[#0E0F10]"
-                  >
-                    캘린더
-                  </Link>
-                  <Link
-                    href="/new"
-                    className="inline-flex h-9 items-center rounded-[8px] bg-[#0B0C0B] px-4 text-[12.5px] font-bold text-white hover:bg-[#E8451E]"
-                  >
-                    세션 만들기
-                  </Link>
-                </div>
+        {/* ============================================================
+            TAB 1: 내 일정 (GUEST JOURNEY)
+        ============================================================ */}
+        {activeTab === "schedule" && (
+          <div data-testid="my-schedule-panel" className="mt-6 space-y-8">
+            {/* 1. 다가오는 세션 */}
+            <section className="space-y-3">
+              <div className="flex items-center gap-2">
+                <h2 className="font-display text-[16px] font-extrabold tracking-[-0.02em] text-[#121F18]">
+                  다가오는 세션
+                </h2>
+                <span className="inline-flex h-5 min-w-[22px] items-center justify-center rounded-full bg-[#EEF2EF] px-2 font-grotesk text-[11px] font-bold tabular-nums text-[#53635A]">
+                  {upcomingRegistrations.length}
+                </span>
               </div>
-            ) : (
-              <div className="divide-y divide-[#141618]/[0.06] overflow-hidden rounded-[16px] border border-[#141618]/[0.07] bg-white shadow-[0_10px_28px_-14px_rgba(20,22,24,0.06)]">
-                {myRegistrations.map((reg) => {
-                  const sess = getSessionById(reg.sessionId);
-                  if (!sess) return null;
-                  const st = getStatusLabel(reg.status, sess);
-                  return (
-                    <div
-                      key={reg.id}
-                      className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
+
+              {upcomingRegistrations.length === 0 ? (
+                <div className="rounded-[20px] border border-[#121F18]/[0.08] bg-white px-6 py-10 text-center shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)]">
+                  <div className="mx-auto flex justify-center">
+                    <RawPebbleCharacter variant="default" size={64} />
+                  </div>
+                  <p className="mt-3 text-[14.5px] font-bold text-[#121F18]">
+                    다가오는 세션 일정이 없어요
+                  </p>
+                  <p className="mt-1 text-[12.5px] text-[#7C8C83]">
+                    전국 웰니스 캘린더에서 함께 움직일 세션을 찾아보세요.
+                  </p>
+                  <div className="mt-5 flex flex-wrap justify-center gap-2">
+                    <Link
+                      href="/explore"
+                      className="inline-flex h-9 items-center rounded-full border border-[#121F18]/[0.12] bg-white px-4 text-[12.5px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332]/40 hover:text-[#1B4332]"
                     >
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <Link
-                          href={`/s/${encodeURIComponent(sess.slug)}`}
-                          className="h-14 w-[74px] shrink-0 overflow-hidden rounded-[4px] border border-[#E6E5E0] bg-[#F5F4F0]"
-                        >
-                          <img
-                            src={sess.posterUrl || "/posters/run-club.jpg"}
-                            alt={sess.title}
-                            className="h-full w-full object-cover"
-                          />
-                        </Link>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="rounded-[4px] bg-[#0E0F10] px-2 py-0.5 text-[10.5px] font-bold text-white">
-                              {st.label}
-                            </span>
-                            <span className="font-mono text-[11px] tabular-nums text-[#8E9298]">
-                              {reg.checkinCode}
-                            </span>
-                          </div>
+                      캘린더 둘러보기
+                    </Link>
+                    <Link
+                      href="/new"
+                      className="inline-flex h-9 items-center rounded-full bg-[#1B4332] px-4 text-[12.5px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741]"
+                    >
+                      세션 만들기
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {upcomingRegistrations.map(({ reg, sess, startIso }, idx) => {
+                    const st = getStatusLabel(reg.status, sess);
+                    const dday = getDdayBadge(startIso, nowMs);
+                    const isNextUp = idx === 0;
+                    const isPending = reg.status === "pending_payment";
+                    const isConfirmed =
+                      reg.status === "confirmed" || reg.status === "attended";
+
+                    return (
+                      <div
+                        key={reg.id}
+                        data-testid="my-upcoming-card"
+                        className={`flex flex-col justify-between gap-3.5 rounded-[18px] border p-3.5 shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)] transition-colors sm:flex-row sm:items-center sm:p-4 ${
+                          isNextUp
+                            ? "border-[#1B4332]/22 bg-gradient-to-br from-white to-[#F7FAF8]"
+                            : "border-[#121F18]/[0.08] bg-white"
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-3.5">
                           <Link
                             href={`/s/${encodeURIComponent(sess.slug)}`}
-                            className="mt-1 block truncate font-display text-[15px] font-bold text-[#0E0F10] hover:text-[#E8451E]"
+                            className="h-[54px] w-[72px] shrink-0 overflow-hidden rounded-[12px] border border-[#121F18]/[0.07] bg-[#EEF2EF] sm:h-[63px] sm:w-[84px]"
                           >
-                            {sess.title}
+                            <img
+                              src={sess.posterUrl || "/posters/print-move-01.jpg"}
+                              alt={sess.title}
+                              className="h-full w-full object-cover"
+                            />
                           </Link>
-                          <p className="truncate text-[12px] text-[#5A5D62] tabular-nums">
-                            {formatSessionDate(getEffectiveSessionStart(sess))} ·{" "}
-                            {sess.locationName}
+
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
+                                  isPending
+                                    ? "bg-[#FDF2EF] text-[#B84A32]"
+                                    : isNextUp && isConfirmed
+                                      ? "bg-[#1B4332] text-[#FAFBF9]"
+                                      : "bg-[#EEF4F0] text-[#1B4332]"
+                                }`}
+                              >
+                                {st.label}
+                              </span>
+                              {dday && (
+                                <span className="rounded-full bg-[#EEF4F0] px-2 py-0.5 font-grotesk text-[10.5px] font-bold tabular-nums text-[#1B4332]">
+                                  {dday}
+                                </span>
+                              )}
+                              <span className="font-mono text-[11px] font-medium tabular-nums text-[#7C8C83]">
+                                {reg.checkinCode}
+                              </span>
+                            </div>
+
+                            <Link
+                              href={`/s/${encodeURIComponent(sess.slug)}`}
+                              className="mt-1 block truncate font-display text-[15px] font-extrabold tracking-[-0.02em] text-[#121F18] transition-colors hover:text-[#1B4332]"
+                            >
+                              {sess.title}
+                            </Link>
+
+                            <p className="mt-0.5 truncate text-[12px] tabular-nums text-[#53635A]">
+                              {formatSessionDateLong(startIso)} · {sess.locationName}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:items-center">
+                          <button
+                            type="button"
+                            data-testid="my-open-pass-btn"
+                            onClick={() =>
+                              setPassTarget({ session: sess, registration: reg })
+                            }
+                            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#1B4332] px-4 text-[12.5px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741]"
+                          >
+                            <Ticket className="h-3.5 w-3.5" />
+                            디지털 패스
+                          </button>
+                          <Link
+                            href={`/s/${encodeURIComponent(sess.slug)}#photos`}
+                            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-[#121F18]/[0.12] bg-white px-3.5 text-[12.5px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332]/40 hover:text-[#1B4332]"
+                          >
+                            <Camera className="h-3.5 w-3.5 text-[#53635A]" />
+                            포토 앨범
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            {/* 2. 지난 세션 (아카이브) */}
+            {pastRegistrations.length > 0 && (
+              <section className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <h2 className="font-display text-[16px] font-extrabold tracking-[-0.02em] text-[#121F18]">
+                    지난 세션
+                  </h2>
+                  <span className="inline-flex h-5 min-w-[22px] items-center justify-center rounded-full bg-[#EEF2EF] px-2 font-grotesk text-[11px] font-bold tabular-nums text-[#53635A]">
+                    {pastRegistrations.length}
+                  </span>
+                </div>
+
+                <div className="space-y-2.5">
+                  {pastRegistrations.map(({ reg, sess, startIso }) => {
+                    const st = getStatusLabel(reg.status, sess);
+                    return (
+                      <div
+                        key={reg.id}
+                        data-testid="my-past-card"
+                        className="flex flex-col justify-between gap-3 rounded-[18px] border border-[#121F18]/[0.07] bg-white/85 p-3.5 opacity-90 transition-opacity hover:opacity-100 sm:flex-row sm:items-center sm:p-4"
+                      >
+                        <div className="flex min-w-0 items-center gap-3.5">
+                          <Link
+                            href={`/s/${encodeURIComponent(sess.slug)}`}
+                            className="h-[54px] w-[72px] shrink-0 overflow-hidden rounded-[12px] border border-[#121F18]/[0.06] bg-[#EEF2EF] sm:h-[60px] sm:w-[80px]"
+                          >
+                            <img
+                              src={sess.posterUrl || "/posters/print-move-01.jpg"}
+                              alt={sess.title}
+                              className="h-full w-full object-cover"
+                            />
+                          </Link>
+
+                          <div className="min-w-0">
+                            <span className="inline-flex rounded-full bg-[#EEF2EF] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#53635A]">
+                              {st.label}
+                            </span>
+                            <Link
+                              href={`/s/${encodeURIComponent(sess.slug)}`}
+                              className="mt-1 block truncate font-display text-[15px] font-bold text-[#24332B] transition-colors hover:text-[#1B4332]"
+                            >
+                              {sess.title}
+                            </Link>
+                            <p className="mt-0.5 truncate text-[12px] tabular-nums text-[#7C8C83]">
+                              {formatSessionDateLong(startIso)} · {sess.locationName}
+                            </p>
+                          </div>
+                        </div>
+
+                        <Link
+                          href={`/s/${encodeURIComponent(sess.slug)}#photos`}
+                          className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#121F18]/[0.12] bg-white px-4 text-[12.5px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332]/40 hover:text-[#1B4332]"
+                        >
+                          포토 앨범 보기
+                        </Link>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {/* 3. 구독 중인 호스트 */}
+            <section className="space-y-3">
+              <div className="flex items-center gap-2">
+                <h2 className="font-display text-[16px] font-extrabold tracking-[-0.02em] text-[#121F18]">
+                  구독 중인 호스트
+                </h2>
+                <span className="inline-flex h-5 min-w-[22px] items-center justify-center rounded-full bg-[#EEF2EF] px-2 font-grotesk text-[11px] font-bold tabular-nums text-[#53635A]">
+                  {subscribedHosts.length}
+                </span>
+              </div>
+
+              {subscribedHosts.length === 0 ? (
+                <div className="rounded-[18px] border border-[#121F18]/[0.07] bg-white px-5 py-6 text-center text-[13px] text-[#7C8C83]">
+                  아직 구독 중인 호스트가 없어요.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {subscribedHosts.map((h) => (
+                    <Link
+                      key={h.id}
+                      href={`/@${h.handle}`}
+                      className="group flex items-center justify-between gap-3 rounded-[16px] border border-[#121F18]/[0.08] bg-white px-4 py-3 shadow-[0_10px_28px_-20px_rgba(18,31,24,0.14)] transition-colors hover:border-[#1B4332]/30"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1B4332] font-grotesk text-[12px] font-bold text-[#FAFBF9]">
+                          {h.avatarInitials}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate font-display text-[14px] font-bold text-[#121F18] transition-colors group-hover:text-[#1B4332]">
+                            {h.name}
+                          </p>
+                          <p className="truncate font-grotesk text-[11.5px] text-[#7C8C83]">
+                            /@{h.handle}
                           </p>
                         </div>
                       </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => setPassTarget({ session: sess, registration: reg })}
-                          className="inline-flex h-9 items-center gap-1 rounded-[6px] bg-[#0E0F10] px-3 text-[12px] font-bold text-white hover:bg-[#E8451E]"
-                        >
-                          <Ticket className="h-3.5 w-3.5" />
-                          패스
-                        </button>
-                        <Link
-                          href={`/s/${encodeURIComponent(sess.slug)}#photos`}
-                          className="inline-flex h-9 items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-white px-3 text-[12px] font-semibold text-[#0E0F10] hover:border-[#0E0F10]"
-                        >
-                          <Camera className="h-3.5 w-3.5" />
-                          포토
-                        </Link>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-          <section className="space-y-3 border-t border-[#E6E5E0] pt-8">
-            <h2 className="font-display text-[17px] font-extrabold text-[#0E0F10]">
-              구독 호스트 ({subscribedHosts.length})
-            </h2>
-            {subscribedHosts.length === 0 ? (
-              <p className="text-[13px] text-[#8E9298]">구독 중인 호스트가 없습니다.</p>
-            ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {subscribedHosts.map((h) => (
-                  <Link
-                    key={h.id}
-                    href={`/@${h.handle}`}
-                    className="flex items-center gap-3 rounded-[6px] border border-[#E6E5E0] bg-white p-3.5 transition-colors hover:border-[#0E0F10]"
-                  >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] bg-[#0E0F10] font-grotesk text-[12px] font-bold text-white">
-                      {h.avatarInitials}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate font-display text-[14px] font-bold text-[#0E0F10]">
-                        {h.name}
-                      </p>
-                      <p className="truncate font-mono text-[11px] text-[#8E9298]">
-                        /@{h.handle}
-                      </p>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </section>
-
-          {!hasHostAccess && (
-            <div className="border-t border-[#E6E5E0] pt-5">
-              <Link
-                href="/new"
-                className="inline-flex items-center gap-1 text-[13px] font-bold text-[#5A5D62] hover:text-[#E8451E]"
-              >
-                호스트로 첫 세션 열기 →
-              </Link>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* TAB 2: HOST MANAGEMENT */}
-      {activeTab === "host" && hasHostAccess && (
-        <div className="mt-6 space-y-10">
-          {myHostProfile && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#E6E3DC] bg-white p-4">
-              <div>
-                <p className="font-display text-[16px] font-extrabold text-[#0E0F10]">
-                  {myHostProfile.name}{" "}
-                  <span className="font-mono text-[12.5px] font-medium text-[#5A5D62]">
-                    /@{myHostProfile.handle}
-                  </span>
-                </p>
-                <p className="mt-0.5 text-[12px] text-[#5A5D62]">
-                  계좌 {myHostProfile.bankInfo || "미설정"} · 송금 링크{" "}
-                  {myHostProfile.defaultPaymentLink ? "등록" : "미설정"}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  href={`/@${myHostProfile.handle}`}
-                  className="inline-flex h-9 items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-white px-3 text-[12px] font-semibold text-[#0E0F10] hover:border-[#0E0F10]"
-                >
-                  캘린더 홈
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={openHostSettings}
-                  className="inline-flex h-9 items-center gap-1 rounded-[6px] bg-[#0E0F10] px-3 text-[12px] font-bold text-white hover:bg-[#E8451E]"
-                >
-                  <Settings className="h-3.5 w-3.5" />
-                  프로필 · 정산 설정
-                </button>
-              </div>
-            </div>
-          )}
-
-          {hostSettingsOpen && myHostProfile && (
-            <form
-              onSubmit={handleSaveHostSettings}
-              className="space-y-4 rounded-[6px] border border-[#0E0F10] bg-white p-5"
-            >
-              <div className="flex items-center justify-between border-b border-[#E6E5E0] pb-3">
-                <h3 className="font-display text-[15.5px] font-extrabold text-[#0E0F10]">
-                  호스트 설정
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setHostSettingsOpen(false)}
-                  className="text-[12px] font-semibold text-[#5A5D62]"
-                >
-                  닫기
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <input
-                  aria-label="호스트명"
-                  type="text"
-                  required
-                  value={hostName}
-                  onChange={(e) => setHostName(e.target.value)}
-                  placeholder="호스트명"
-                  className="h-10 w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 text-[13px]"
-                />
-                <input
-                  aria-label="핸들"
-                  type="text"
-                  required
-                  value={hostHandle}
-                  onChange={(e) => setHostHandle(e.target.value)}
-                  placeholder="handle"
-                  className="h-10 w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 font-mono text-[13px]"
-                />
-                <input
-                  aria-label="한 줄 소개"
-                  type="text"
-                  value={hostTagline}
-                  onChange={(e) => setHostTagline(e.target.value)}
-                  placeholder="한 줄 소개"
-                  className="h-10 w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 text-[13px]"
-                />
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    aria-label="활동 지역"
-                    type="text"
-                    value={hostRegion}
-                    onChange={(e) => setHostRegion(e.target.value)}
-                    placeholder="지역"
-                    className="h-10 w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 text-[13px]"
-                  />
-                  <input
-                    aria-label="인스타그램"
-                    type="text"
-                    value={hostInsta}
-                    onChange={(e) => setHostInsta(e.target.value)}
-                    placeholder="@instagram"
-                    className="h-10 w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 text-[13px]"
-                  />
+                      <ArrowRight className="h-4 w-4 shrink-0 text-[#7C8C83] transition-transform group-hover:translate-x-0.5 group-hover:text-[#1B4332]" />
+                    </Link>
+                  ))}
                 </div>
-                <input
-                  aria-label="기본 계좌번호"
-                  type="text"
-                  value={hostBank}
-                  onChange={(e) => setHostBank(e.target.value)}
-                  placeholder="기본 계좌번호"
-                  className="h-10 w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 text-[13px]"
-                />
-                <input
-                  aria-label="기본 송금 링크"
-                  type="url"
-                  value={hostPayLink}
-                  onChange={(e) => setHostPayLink(e.target.value)}
-                  placeholder="기본 송금 링크 (https://...)"
-                  className="h-10 w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3 text-[13px]"
-                />
-              </div>
+              )}
+            </section>
 
-              <div className="flex justify-end">
-                <button
-                  type="submit"
-                  disabled={savingHost}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-[6px] bg-[#0E0F10] px-5 text-[13px] font-bold text-white hover:bg-[#E8451E] disabled:opacity-50"
+            {!hasHostAccess && (
+              <div className="rounded-[18px] border border-[#1B4332]/15 bg-[#EEF4F0]/55 px-5 py-4">
+                <Link
+                  href="/new"
+                  className="inline-flex items-center gap-1.5 text-[13.5px] font-bold text-[#1B4332] transition-opacity hover:opacity-80"
                 >
-                  <Check className="h-4 w-4" />
-                  {savingHost ? "저장 중" : "저장"}
-                </button>
+                  호스트로 첫 세션 열기 →
+                </Link>
               </div>
-            </form>
-          )}
+            )}
+          </div>
+        )}
 
-          {/* Hosted Sessions List */}
-          <section className="space-y-3">
-            <h2 className="font-display text-[17px] font-extrabold text-[#0E0F10]">
-              내 세션 ({myOwnedSessions.length + coHostedSessions.length})
-            </h2>
-
-            <div className="divide-y divide-[#141618]/[0.06] overflow-hidden rounded-[16px] border border-[#141618]/[0.07] bg-white shadow-[0_10px_28px_-14px_rgba(20,22,24,0.06)]">
-              {[...myOwnedSessions, ...coHostedSessions].map((sess) => {
-                const counts = getSessionCounts(sess.id);
-                const isMine = myHostProfile && sess.hostId === myHostProfile.id;
-                const confirmingDel = confirmDeleteSessionId === sess.id;
-
-                return (
-                  <div
-                    key={sess.id}
-                    className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums text-[#5A5D62]">
-                        <span>{formatSessionDate(getEffectiveSessionStart(sess))}</span>
-                        <span>·</span>
-                        <span>
-                          확정 {counts.confirmed}/{sess.capacity}
+        {/* ============================================================
+            TAB 2: 호스트 관리 (HOST COMMAND CENTER)
+        ============================================================ */}
+        {activeTab === "host" && hasHostAccess && (
+          <div data-testid="my-host-panel" className="mt-6 space-y-8">
+            {/* 1. HOST PROFILE BANNER (NO BANK / PAYMENT LINK TEXT) */}
+            {myHostProfile && (
+              <div className="space-y-3">
+                <div
+                  data-testid="host-profile-banner"
+                  className="flex flex-col justify-between gap-4 rounded-[20px] border border-[#1B4332]/15 bg-white p-4 shadow-[0_12px_32px_-22px_rgba(18,31,24,0.16)] sm:flex-row sm:items-center sm:p-5"
+                >
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    <div className="shrink-0">
+                      <RawPebbleCharacter variant="default" size={44} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="truncate font-display text-[16px] font-extrabold text-[#121F18]">
+                          {myHostProfile.name}
+                        </p>
+                        <span className="rounded-full bg-[#EEF4F0] px-2.5 py-0.5 font-grotesk text-[11.5px] font-semibold text-[#1B4332]">
+                          /@{myHostProfile.handle}
                         </span>
-                        {counts.pending > 0 && (
-                          <span className="font-bold text-[#E8451E]">
-                            대기 {counts.pending}
-                          </span>
-                        )}
-                        {!isMine && (
-                          <span className="rounded-[4px] bg-[#F5F4F0] px-1.5 py-0.5 text-[#0E0F10]">
-                            공동 호스트
-                          </span>
-                        )}
                       </div>
-                      <Link
-                        href={`/manage/${sess.id}`}
-                        className="block truncate font-display text-[15.5px] font-extrabold text-[#0E0F10] hover:text-[#E8451E]"
-                      >
-                        {sess.title}
-                      </Link>
-                      <p className="truncate text-[12px] text-[#5A5D62]">
-                        {sess.locationName} ·{" "}
-                        {formatPriceLabel(sess.pricingType, sess.priceKrw)}
+                      <p className="mt-1 truncate text-[12.5px] text-[#53635A]">
+                        {myHostProfile.homeRegion || "전국"} ·{" "}
+                        {myHostProfile.tagline ||
+                          "나만의 웰니스 커뮤니티를 운영해 보세요"}
                       </p>
                     </div>
+                  </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                      {confirmingDel ? (
-                        <div className="flex items-center gap-1.5 rounded-[6px] border border-[#0E0F10] bg-[#F5F4F0] px-2.5 py-1 text-[12px]">
-                          <span className="font-bold text-[#0E0F10]">삭제할까요?</span>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteSessionId(null)}
-                            className="rounded-[4px] border border-[#DCDAD3] bg-white px-2 py-1 font-semibold text-[#5A5D62]"
-                          >
-                            취소
-                          </button>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await deleteSession(sess.id);
-                              setConfirmDeleteSessionId(null);
-                            }}
-                            className="rounded-[4px] bg-[#E8451E] px-2 py-1 font-bold text-white"
-                          >
-                            삭제
-                          </button>
-                        </div>
-                      ) : (
-                        <>
+                  <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+                    <Link
+                      href={`/@${myHostProfile.handle}`}
+                      className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-full border border-[#121F18]/[0.12] bg-white px-4 text-[12.5px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332]/40 hover:text-[#1B4332] sm:flex-none"
+                    >
+                      내 캘린더 홈
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </Link>
+                    <button
+                      type="button"
+                      data-testid="open-host-settings-btn"
+                      onClick={openHostSettings}
+                      className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#1B4332] px-4 text-[12.5px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] sm:flex-none"
+                    >
+                      <Settings className="h-3.5 w-3.5" />
+                      호스트 프로필 설정
+                    </button>
+                  </div>
+                </div>
+
+                {/* INLINE HOST PROFILE SETTINGS (5 PROFILE FIELDS ONLY) */}
+                {hostSettingsOpen && (
+                  <form
+                    onSubmit={handleSaveHostSettings}
+                    data-testid="host-settings-form"
+                    className="space-y-4 rounded-[20px] border border-[#1B4332]/20 bg-white p-5 shadow-[0_14px_34px_-22px_rgba(18,31,24,0.18)]"
+                  >
+                    <div className="flex items-center justify-between border-b border-[#121F18]/[0.07] pb-3">
+                      <h3 className="font-display text-[15px] font-extrabold text-[#121F18]">
+                        호스트 프로필 설정
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setHostSettingsOpen(false)}
+                        className="rounded-full p-1 text-[#53635A] transition-colors hover:bg-[#EEF2EF] hover:text-[#121F18]"
+                        aria-label="설정 닫기"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1 block text-[11.5px] font-bold text-[#53635A]">
+                          호스트명
+                        </label>
+                        <input
+                          aria-label="호스트명"
+                          data-testid="host-setting-name"
+                          type="text"
+                          required
+                          value={hostName}
+                          onChange={(e) => setHostName(e.target.value)}
+                          placeholder="호스트명"
+                          className={inputCls}
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[11.5px] font-bold text-[#53635A]">
+                          핸들
+                        </label>
+                        <input
+                          aria-label="핸들"
+                          data-testid="host-setting-handle"
+                          type="text"
+                          required
+                          value={hostHandle}
+                          onChange={(e) => setHostHandle(e.target.value)}
+                          placeholder="handle"
+                          className={`${inputCls} font-grotesk`}
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="mb-1 block text-[11.5px] font-bold text-[#53635A]">
+                          한 줄 소개
+                        </label>
+                        <input
+                          aria-label="한 줄 소개"
+                          data-testid="host-setting-tagline"
+                          type="text"
+                          value={hostTagline}
+                          onChange={(e) => setHostTagline(e.target.value)}
+                          placeholder="한 줄 소개"
+                          className={inputCls}
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[11.5px] font-bold text-[#53635A]">
+                          활동 지역
+                        </label>
+                        <input
+                          aria-label="활동 지역"
+                          data-testid="host-setting-region"
+                          type="text"
+                          value={hostRegion}
+                          onChange={(e) => setHostRegion(e.target.value)}
+                          placeholder="활동 지역 (예: 서울 서초)"
+                          className={inputCls}
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[11.5px] font-bold text-[#53635A]">
+                          인스타그램
+                        </label>
+                        <input
+                          aria-label="인스타그램"
+                          data-testid="host-setting-insta"
+                          type="text"
+                          value={hostInsta}
+                          onChange={(e) => setHostInsta(e.target.value)}
+                          placeholder="@instagram"
+                          className={inputCls}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setHostSettingsOpen(false)}
+                        className="inline-flex h-10 items-center justify-center rounded-full border border-[#121F18]/[0.12] bg-white px-4 text-[13px] font-semibold text-[#53635A] transition-colors hover:border-[#121F18]/30 hover:text-[#121F18]"
+                      >
+                        취소
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={savingHost}
+                        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-[#1B4332] px-5 text-[13px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:opacity-50"
+                      >
+                        {savingHost ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Check className="h-3.5 w-3.5" />
+                        )}
+                        {savingHost ? "저장 중" : "저장"}
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            )}
+
+            {/* 2. 내가 여는 세션 (예정 / 지난 / 전체 필터 + 4:3 포스터 썸네일) */}
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2">
+                  <h2 className="font-display text-[16px] font-extrabold tracking-[-0.02em] text-[#121F18]">
+                    내가 여는 세션
+                  </h2>
+                  <span className="inline-flex h-5 min-w-[22px] items-center justify-center rounded-full bg-[#EEF2EF] px-2 font-grotesk text-[11px] font-bold tabular-nums text-[#53635A]">
+                    {allHostedSessions.length}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  {(
+                    [
+                      {
+                        id: "upcoming",
+                        label: `다가오는 ${upcomingHosted.length}`,
+                      },
+                      { id: "past", label: `지난 ${pastHosted.length}` },
+                      { id: "all", label: "전체" },
+                    ] as Array<{ id: HostSessionFilter; label: string }>
+                  ).map((f) => {
+                    const active = activeHostFilter === f.id;
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        data-testid={`host-filter-${f.id}`}
+                        onClick={() => setHostSessionFilterOverride(f.id)}
+                        className={`h-8 rounded-full px-3 text-[11.5px] tabular-nums transition-colors ${
+                          active
+                            ? "bg-[#1B4332] font-bold text-[#FAFBF9]"
+                            : "border border-[#121F18]/[0.09] bg-white font-semibold text-[#53635A] hover:border-[#1B4332]/35 hover:text-[#121F18]"
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {filteredHostedSessions.length === 0 ? (
+                <div className="rounded-[18px] border border-[#121F18]/[0.08] bg-white px-6 py-9 text-center">
+                  <p className="text-[13.5px] font-semibold text-[#53635A]">
+                    {activeHostFilter === "upcoming"
+                      ? "예정된 세션이 아직 없어요."
+                      : activeHostFilter === "past"
+                        ? "지난 세션 기록이 없어요."
+                        : "아직 만든 세션이 없어요."}
+                  </p>
+                  <Link
+                    href="/new"
+                    className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1B4332] px-4 text-[12.5px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    새 세션 만들기
+                  </Link>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {filteredHostedSessions.map((sess) => {
+                    const counts = getSessionCounts(sess.id);
+                    const isMine = Boolean(
+                      myHostProfile && sess.hostId === myHostProfile.id
+                    );
+                    const confirmingDel = confirmDeleteSessionId === sess.id;
+                    const startIso = getEffectiveSessionStart(sess, nowMs);
+
+                    return (
+                      <div
+                        key={sess.id}
+                        data-testid="my-hosted-session-card"
+                        className="flex flex-col justify-between gap-3.5 rounded-[18px] border border-[#121F18]/[0.08] bg-white p-3.5 shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)] sm:flex-row sm:items-center sm:p-4"
+                      >
+                        <div className="flex min-w-0 items-center gap-3.5">
                           <Link
                             href={`/manage/${sess.id}`}
-                            className="inline-flex h-9 items-center rounded-[6px] bg-[#0E0F10] px-3.5 text-[12px] font-bold text-white hover:bg-[#E8451E]"
+                            className="h-[54px] w-[72px] shrink-0 overflow-hidden rounded-[12px] border border-[#121F18]/[0.07] bg-[#EEF2EF] sm:h-[63px] sm:w-[84px]"
                           >
-                            운영 룸
+                            <img
+                              src={sess.posterUrl || "/posters/print-move-01.jpg"}
+                              alt={sess.title}
+                              className="h-full w-full object-cover"
+                            />
                           </Link>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const url = `${window.location.origin}/s/${encodeURIComponent(
-                                sess.slug
-                              )}?ref=host`;
-                              navigator.clipboard?.writeText(url);
-                              showToast("초대 링크 복사 완료", "volt");
-                            }}
-                            className="inline-flex h-9 items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 text-[12px] font-semibold text-[#0E0F10] hover:border-[#0E0F10]"
-                          >
-                            <Copy className="h-3.5 w-3.5" />
-                            공유
-                          </button>
-                          {isMine && (
-                            <>
+
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="rounded-full bg-[#EEF4F0] px-2.5 py-0.5 font-grotesk text-[10.5px] font-bold tabular-nums text-[#1B4332]">
+                                확정 {counts.confirmed}/{sess.capacity}명
+                              </span>
+                              {counts.pending > 0 && (
+                                <span className="rounded-full bg-[#FDF2EF] px-2.5 py-0.5 text-[10.5px] font-bold tabular-nums text-[#B84A32]">
+                                  승인 대기 {counts.pending}
+                                </span>
+                              )}
+                              {sess.visibility === "members_only" ? (
+                                <span className="rounded-full bg-[#1B4332] px-2.5 py-0.5 text-[10.5px] font-bold text-[#FAFBF9]">
+                                  정회원 전용
+                                </span>
+                              ) : (
+                                <span className="rounded-full bg-[#EEF2EF] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#53635A]">
+                                  {sess.isPublicExplore === false
+                                    ? "링크 전용"
+                                    : "공개 캘린더"}
+                                </span>
+                              )}
+                              {!isMine && (
+                                <span className="rounded-full border border-[#121F18]/[0.10] bg-[#FAFBF9] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#53635A]">
+                                  공동 호스트
+                                </span>
+                              )}
+                            </div>
+
+                            <Link
+                              href={`/manage/${sess.id}`}
+                              className="mt-1 block truncate font-display text-[15px] font-extrabold tracking-[-0.02em] text-[#121F18] transition-colors hover:text-[#1B4332]"
+                            >
+                              {sess.title}
+                            </Link>
+
+                            <p className="mt-0.5 truncate text-[12px] tabular-nums text-[#53635A]">
+                              {formatSessionDate(startIso)} · {sess.locationName} ·{" "}
+                              {formatPriceLabel(sess.pricingType, sess.priceKrw)}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
+                          {confirmingDel ? (
+                            <div className="flex items-center gap-1.5 rounded-full border border-[#B84A32]/30 bg-[#FDF2EF] px-3 py-1.5 text-[12px]">
+                              <span className="font-bold text-[#B84A32]">
+                                삭제할까요?
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteSessionId(null)}
+                                className="rounded-full border border-[#121F18]/[0.12] bg-white px-2.5 py-0.5 font-semibold text-[#53635A] hover:text-[#121F18]"
+                              >
+                                취소
+                              </button>
                               <button
                                 type="button"
                                 onClick={async () => {
-                                  const cloned = await cloneSession(sess.id);
-                                  if (cloned) router.push(`/manage/${cloned.id}?created=1`);
+                                  await deleteSession(sess.id);
+                                  setConfirmDeleteSessionId(null);
                                 }}
-                                className="inline-flex h-9 items-center rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 text-[12px] font-semibold text-[#0E0F10] hover:border-[#0E0F10]"
+                                className="rounded-full bg-[#B84A32] px-2.5 py-0.5 font-bold text-white hover:opacity-90"
                               >
-                                복제
+                                삭제
                               </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteSessionId(sess.id)}
-                                aria-label="세션 삭제"
-                                className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-[#E6E5E0] text-[#8E9298] hover:border-[#E8451E] hover:text-[#E8451E]"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* P0: 정회원 신청 대기 & 승인 정회원 관리 (Closed Loop) */}
-          {(hostCrewMembers.length > 0 || hasMembersOnlySessions) && (
-            <section
-              data-testid="host-crew-members-section"
-              className="space-y-3 border-t border-[#E6E5E0] pt-8"
-            >
-              <h2 className="inline-flex items-center gap-1.5 font-display text-[17px] font-extrabold text-[#0E0F10]">
-                <UserCheck className="h-4 w-4 text-[#5A5D62]" />
-                정회원 관리 ({hostCrewMembers.length})
-              </h2>
-
-              {hostCrewMembers.length === 0 ? (
-                <p className="text-[13px] text-[#8E9298]">신청 대기 중인 정회원이 없습니다.</p>
-              ) : (
-                <div className="divide-y divide-[#141618]/[0.06] overflow-hidden rounded-[16px] border border-[#141618]/[0.07] bg-white shadow-[0_10px_28px_-14px_rgba(20,22,24,0.06)]">
-                  {hostCrewMembers.map((m) => {
-                    const isBusy = busyCrewId === m.id;
-                    return (
-                      <div
-                        key={m.id}
-                        className="flex flex-col justify-between gap-2.5 px-4 py-3 text-[13px] sm:flex-row sm:items-center"
-                      >
-                        <div className="min-w-0 space-y-0.5">
-                          <div className="flex items-center gap-2">
-                            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] bg-[#0E0F10] font-grotesk text-[10px] font-bold text-white">
-                              {m.memberInitials}
-                            </span>
-                            <span className="font-bold text-[#0E0F10]">{m.memberName}</span>
-                            <span
-                              className={`rounded-[4px] px-2 py-0.5 text-[11px] font-bold ${
-                                m.status === "pending"
-                                  ? "bg-[#E8451E]/12 text-[#B93212]"
-                                  : "bg-[#F5F4F0] text-[#0E0F10]"
-                              }`}
-                            >
-                              {m.status === "pending" ? "승인 대기" : "정회원"}
-                            </span>
-                          </div>
-                          {m.joinAnswer && (
-                            <p className="text-[12px] text-[#5A5D62] break-keep">
-                              {m.joinAnswer}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          {m.status === "pending" ? (
-                            <>
-                              <button
-                                type="button"
-                                disabled={isBusy}
-                                onClick={() => void handleReviewCrew(m.id, "active")}
-                                className="inline-flex h-8 items-center gap-1 rounded-[6px] bg-[#0E0F10] px-3 text-[12px] font-bold text-white hover:bg-[#E8451E] disabled:opacity-50"
-                              >
-                                {isBusy ? (
-                                  <Loader2 className="h-3 w-3 animate-spin" />
-                                ) : (
-                                  <Check className="h-3 w-3" />
-                                )}
-                                승인
-                              </button>
-                              <button
-                                type="button"
-                                disabled={isBusy}
-                                onClick={() => void handleReviewCrew(m.id, "rejected")}
-                                className="inline-flex h-8 items-center rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 text-[12px] font-semibold text-[#5A5D62] hover:border-[#E8451E] hover:text-[#E8451E]"
-                              >
-                                거절
-                              </button>
-                            </>
+                            </div>
                           ) : (
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => void handleReviewCrew(m.id, "inactive")}
-                              className="inline-flex h-8 items-center rounded-[6px] border border-[#E6E5E0] px-2.5 text-[11.5px] text-[#8E9298] hover:border-[#E8451E] hover:text-[#E8451E]"
-                            >
-                              해제
-                            </button>
+                            <>
+                              <Link
+                                href={`/manage/${sess.id}`}
+                                className="inline-flex h-9 items-center rounded-full bg-[#1B4332] px-4 text-[12px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741]"
+                              >
+                                운영 룸
+                              </Link>
+                              <button
+                                type="button"
+                                onClick={() => void handleCopyHostInviteLink(sess.slug)}
+                                className="inline-flex h-9 items-center gap-1 rounded-full border border-[#121F18]/[0.12] bg-white px-3 text-[12px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332]/40 hover:text-[#1B4332]"
+                              >
+                                <Copy className="h-3.5 w-3.5 text-[#53635A]" />
+                                링크 복사
+                              </button>
+                              {isMine && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      const cloned = await cloneSession(sess.id);
+                                      if (cloned) {
+                                        router.push(`/manage/${cloned.id}?created=1`);
+                                      }
+                                    }}
+                                    className="inline-flex h-9 items-center rounded-full border border-[#121F18]/[0.12] bg-white px-3 text-[12px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332]/40 hover:text-[#1B4332]"
+                                  >
+                                    복제
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteSessionId(sess.id)}
+                                    aria-label="세션 삭제"
+                                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#121F18]/[0.10] bg-white text-[#7C8C83] transition-colors hover:border-[#B84A32]/40 hover:bg-[#FDF2EF] hover:text-[#B84A32]"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </>
+                              )}
+                            </>
                           )}
                         </div>
                       </div>
@@ -859,62 +1216,222 @@ function MySpaceContent() {
                 </div>
               )}
             </section>
-          )}
 
-          {/* Regular Member CRM */}
-          <section className="space-y-3 border-t border-[#E6E5E0] pt-8">
-            <h2 className="inline-flex items-center gap-1.5 font-display text-[17px] font-extrabold text-[#0E0F10]">
-              <Users className="h-4 w-4 text-[#5A5D62]" />
-              단골 멤버 ({regularMembersCrm.length})
-            </h2>
+            {/* 3. 통합 멤버 관리 단일 섹션 (안 A: [참여 기록 | 정회원] 미니 탭) */}
+            <section
+              data-testid="host-members-section"
+              className="space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2">
+                  <h2 className="font-display text-[16px] font-extrabold tracking-[-0.02em] text-[#121F18]">
+                    멤버 관리
+                  </h2>
+                  <span className="inline-flex h-5 min-w-[22px] items-center justify-center rounded-full bg-[#EEF2EF] px-2 font-grotesk text-[11px] font-bold tabular-nums text-[#53635A]">
+                    {uniqueMemberCount}
+                  </span>
+                </div>
 
-            {regularMembersCrm.length === 0 ? (
-              <p className="text-[13px] text-[#8E9298]">아직 참여 기록이 없습니다.</p>
-            ) : (
-              <div className="divide-y divide-[#141618]/[0.06] overflow-hidden rounded-[16px] border border-[#141618]/[0.07] bg-white shadow-[0_10px_28px_-14px_rgba(20,22,24,0.06)]">
-                {regularMembersCrm.slice(0, 30).map((m) => {
-                  const rate =
-                    m.attended + m.noshow === 0
-                      ? 100
-                      : Math.round((m.attended / (m.attended + m.noshow)) * 100);
-                  return (
-                    <div
-                      key={m.userId}
-                      className="flex items-center justify-between gap-3 px-4 py-3 text-[13px]"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] bg-[#0E0F10] font-grotesk text-[10px] font-bold text-white">
-                          {m.initials}
-                        </span>
-                        <span className="truncate font-bold text-[#0E0F10]">{m.name}</span>
-                        {m.total >= 2 && (
-                          <span className="rounded-[4px] bg-[#F5F4F0] px-1.5 py-0.5 font-mono text-[10.5px] font-bold text-[#E8451E]">
-                            단골
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-4 shrink-0 font-mono text-[12px] tabular-nums text-[#5A5D62]">
-                        <span>{m.total}회</span>
-                        <span>출석 {m.attended}</span>
-                        <span className="font-bold text-[#0E0F10]">{rate}%</span>
-                      </div>
-                    </div>
-                  );
-                })}
+                {/* 2-Tab Mini Switcher */}
+                <div
+                  role="tablist"
+                  aria-label="멤버 관리 하위 탭"
+                  className="inline-flex items-center rounded-full border border-[#121F18]/[0.06] bg-[#EEF2EF] p-0.5"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeMemberSubTab === "crm"}
+                    data-testid="host-members-tab-crm"
+                    onClick={() => setMemberSubTabOverride("crm")}
+                    className={`inline-flex h-[30px] items-center gap-1 rounded-full px-3 text-[12px] transition-all ${
+                      activeMemberSubTab === "crm"
+                        ? "bg-white font-bold text-[#121F18] shadow-xs"
+                        : "font-semibold text-[#53635A] hover:text-[#121F18]"
+                    }`}
+                  >
+                    <span>참여 기록 ({regularMembersCrm.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeMemberSubTab === "crew"}
+                    data-testid="host-members-tab-crew"
+                    onClick={() => setMemberSubTabOverride("crew")}
+                    className={`inline-flex h-[30px] items-center gap-1.5 rounded-full px-3 text-[12px] transition-all ${
+                      activeMemberSubTab === "crew"
+                        ? "bg-white font-bold text-[#121F18] shadow-xs"
+                        : "font-semibold text-[#53635A] hover:text-[#121F18]"
+                    }`}
+                  >
+                    <span>정회원 ({hostCrewMembers.length})</span>
+                    {pendingCrewCount > 0 && (
+                      <span
+                        aria-label="정회원 승인 대기"
+                        className="h-1.5 w-1.5 rounded-full bg-[#B84A32]"
+                      />
+                    )}
+                  </button>
+                </div>
               </div>
-            )}
-          </section>
-        </div>
-      )}
 
-      {passTarget && (
-        <CheckinPassModal
-          session={passTarget.session}
-          host={getHostById(passTarget.session.hostId)}
-          registration={passTarget.registration}
-          onClose={() => setPassTarget(null)}
-        />
-      )}
+              {/* SUB-TAB 1: 참여 기록 (CRM) */}
+              {activeMemberSubTab === "crm" && (
+                <div
+                  data-testid="host-crm-members-panel"
+                  className="overflow-hidden rounded-[18px] border border-[#121F18]/[0.08] bg-white shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)]"
+                >
+                  {regularMembersCrm.length === 0 ? (
+                    <p className="px-5 py-8 text-center text-[13px] text-[#7C8C83]">
+                      아직 세션 참여 기록이 없어요.
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-[#121F18]/[0.06]">
+                      {regularMembersCrm.slice(0, 30).map((m) => {
+                        const rate =
+                          m.attended + m.noshow === 0
+                            ? 100
+                            : Math.round(
+                                (m.attended / (m.attended + m.noshow)) * 100
+                              );
+                        return (
+                          <div
+                            key={m.userId}
+                            className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-3 text-[13px]"
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1B4332] font-grotesk text-[11px] font-bold text-[#FAFBF9]">
+                                {m.initials}
+                              </span>
+                              <span className="truncate font-bold text-[#121F18]">
+                                {m.name}
+                              </span>
+                              {m.total >= 2 && (
+                                <span className="rounded-full bg-[#EEF4F0] px-2 py-0.5 text-[10.5px] font-bold text-[#1B4332]">
+                                  단골
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-3 font-grotesk text-[12px] tabular-nums text-[#53635A]">
+                              <span>{m.total}회 참여</span>
+                              <span>출석 {m.attended}</span>
+                              <span className="font-bold text-[#1B4332]">{rate}%</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* SUB-TAB 2: 정회원 (CREW MEMBERS) */}
+              {activeMemberSubTab === "crew" && (
+                <div
+                  data-testid="host-crew-members-section"
+                  className="overflow-hidden rounded-[18px] border border-[#121F18]/[0.08] bg-white shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)]"
+                >
+                  {hostCrewMembers.length === 0 ? (
+                    <p className="px-5 py-8 text-center text-[13px] text-[#7C8C83]">
+                      신청 대기 중이거나 등록된 정회원이 없어요.
+                    </p>
+                  ) : (
+                    <div className="divide-y divide-[#121F18]/[0.06]">
+                      {hostCrewMembers.map((m) => {
+                        const isBusy = busyCrewId === m.id;
+                        return (
+                          <div
+                            key={m.id}
+                            className="flex flex-col justify-between gap-3 px-4 py-3.5 text-[13px] sm:flex-row sm:items-center"
+                          >
+                            <div className="flex min-w-0 items-start gap-3">
+                              <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1B4332] font-grotesk text-[11px] font-bold text-[#FAFBF9]">
+                                {m.memberInitials}
+                              </span>
+                              <div className="min-w-0 space-y-0.5">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-bold text-[#121F18]">
+                                    {m.memberName}
+                                  </span>
+                                  <span
+                                    className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
+                                      m.status === "pending"
+                                        ? "bg-[#FDF2EF] text-[#B84A32]"
+                                        : "bg-[#EEF4F0] text-[#1B4332]"
+                                    }`}
+                                  >
+                                    {m.status === "pending" ? "승인 대기" : "정회원"}
+                                  </span>
+                                </div>
+                                {m.joinAnswer && (
+                                  <p className="text-[12px] leading-relaxed text-[#53635A] break-keep">
+                                    {m.joinAnswer}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              {m.status === "pending" ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() => void handleReviewCrew(m.id, "active")}
+                                    className="inline-flex h-8 items-center gap-1 rounded-full bg-[#1B4332] px-3.5 text-[12px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:opacity-50"
+                                  >
+                                    {isBusy ? (
+                                      <Loader2 className="h-3 w-3 animate-spin" />
+                                    ) : (
+                                      <Check className="h-3 w-3" />
+                                    )}
+                                    승인
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() =>
+                                      void handleReviewCrew(m.id, "rejected")
+                                    }
+                                    className="inline-flex h-8 items-center rounded-full border border-[#121F18]/[0.12] bg-white px-3 text-[12px] font-semibold text-[#53635A] transition-colors hover:border-[#B84A32]/40 hover:text-[#B84A32] disabled:opacity-50"
+                                  >
+                                    거절
+                                  </button>
+                                </>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() =>
+                                    void handleReviewCrew(m.id, "inactive")
+                                  }
+                                  className="inline-flex h-8 items-center rounded-full border border-[#121F18]/[0.10] bg-[#FAFBF9] px-3 text-[11.5px] font-semibold text-[#7C8C83] transition-colors hover:border-[#B84A32]/40 hover:text-[#B84A32] disabled:opacity-50"
+                                >
+                                  해제
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+
+        {passTarget && (
+          <CheckinPassModal
+            session={passTarget.session}
+            host={getHostById(passTarget.session.hostId)}
+            registration={passTarget.registration}
+            onClose={() => setPassTarget(null)}
+          />
+        )}
+      </div>
     </div>
   );
 }
@@ -923,7 +1440,7 @@ export default function MySpacePage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-[1040px] px-4 py-20 text-center text-sm text-[#8E9298]">
+        <div className="flex min-h-[72vh] items-center justify-center bg-[#FAFBF9] px-4 py-20 text-center text-sm text-[#53635A]">
           불러오는 중...
         </div>
       }
