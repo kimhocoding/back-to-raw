@@ -1,30 +1,33 @@
 "use client";
 
-import React, { Suspense, useMemo, useState } from "react";
+import React, { Suspense, useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
-  Camera,
   Check,
   Copy,
   Download,
   ExternalLink,
   Image as ImageIcon,
   Loader2,
-  MessageSquare,
+  Megaphone,
+  MessageSquareText,
   MoreHorizontal,
   Pencil,
-  QrCode,
+  ScanBarcode,
   Search,
-  Share2,
   Trash2,
   UserPlus,
-  Users,
   X,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
-import { CohostRole, RegistrationStatus } from "@/lib/types";
+import {
+  CohostRole,
+  getPillarConfig,
+  getPillarForCategory,
+  RegistrationStatus,
+} from "@/lib/types";
 import {
   buildKakaoGroupShareText,
   formatPriceLabel,
@@ -35,6 +38,15 @@ import {
 import { AlimtalkCenterPanel } from "@/components/AlimtalkComposerModal";
 import { StoryPosterModal } from "@/components/StoryPosterModal";
 import { SessionPhotoAlbum } from "@/components/SessionPhotoAlbum";
+import {
+  BarcodeScannerModal,
+  BarcodeScanResult,
+} from "@/components/BarcodeScannerModal";
+import { PillarIcon } from "@/components/PineIcons";
+import {
+  RawPebbleCharacter,
+  RawPebbleLogoMark,
+} from "@/components/RawPebbleCharacter";
 
 type ManageTab = "attendees" | "alimtalk" | "photos" | "cohosts";
 type StatusFilter =
@@ -42,8 +54,38 @@ type StatusFilter =
   | "pending_payment"
   | "confirmed"
   | "waitlisted"
-  | "attended"
-  | "noshow";
+  | "attended";
+
+const inputCls =
+  "h-10 w-full min-w-0 rounded-[11px] border border-[#121F18]/[0.10] bg-[#F7F9F7] px-3.5 text-[13px] font-medium text-[#121F18] placeholder:text-[#7C8C83] transition-colors focus:border-[#1B4332] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20";
+
+async function copyTextSafely(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // fallback
+  }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-9999px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}
 
 function ManageRoomContent() {
   const params = useParams<{ id: string }>();
@@ -86,28 +128,41 @@ function ManageRoomContent() {
   const [checkinInput, setCheckinInput] = useState("");
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [posterModalOpen, setPosterModalOpen] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
   const [busyRegId, setBusyRegId] = useState<string | null>(null);
 
-  // Notice draft derived from existing session.hostAnnouncement (never overwrites with empty!)
+  // Notice draft derived from existing session.hostAnnouncement
   const [noticeDraft, setNoticeDraft] = useState<string | null>(null);
   const [savingNotice, setSavingNotice] = useState(false);
 
-  // 2-step editorial confirmation states (Zero window.confirm!)
+  // 2-step confirmation states (Zero window.confirm)
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deletingSession, setDeletingSession] = useState(false);
-  const [confirmCancelRegId, setConfirmCancelRegId] = useState<string | null>(null);
+  const [confirmCancelRegId, setConfirmCancelRegId] = useState<string | null>(
+    null
+  );
 
   // Co-host invite state
   const [cohostLabel, setCohostLabel] = useState("");
   const [cohostRole, setCohostRole] = useState<CohostRole>("staff");
   const [creatingCohost, setCreatingCohost] = useState(false);
-  const [latestInviteToken, setLatestInviteToken] = useState<string | null>(null);
+  const [latestInviteToken, setLatestInviteToken] = useState<string | null>(
+    null
+  );
 
   const sessionRegs = useMemo(
     () =>
       registrations
         .filter((r) => r.sessionId === sessionId && r.status !== "cancelled")
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+        .sort((a, b) => {
+          if (a.status === "pending_payment" && b.status !== "pending_payment") {
+            return -1;
+          }
+          if (a.status !== "pending_payment" && b.status === "pending_payment") {
+            return 1;
+          }
+          return b.createdAt.localeCompare(a.createdAt);
+        }),
     [registrations, sessionId]
   );
 
@@ -135,63 +190,154 @@ function ManageRoomContent() {
     });
   }, [sessionRegs, statusFilter, searchQuery]);
 
+  const handleStatusChange = useCallback(
+    async (regId: string, next: RegistrationStatus) => {
+      setBusyRegId(regId);
+      try {
+        await updateRegistrationStatus(regId, next);
+        setConfirmCancelRegId((prev) => (prev === regId ? null : prev));
+      } finally {
+        setBusyRegId(null);
+      }
+    },
+    [updateRegistrationStatus]
+  );
+
+  const handleDetectBarcodeCode = useCallback(
+    async (rawCode: string): Promise<BarcodeScanResult> => {
+      const cleaned = rawCode.trim().toUpperCase();
+      if (!cleaned) {
+        return { ok: false, message: "체크인 코드를 입력해 주세요." };
+      }
+
+      const matched = sessionRegs.find(
+        (r) =>
+          r.checkinCode.toUpperCase() === cleaned ||
+          r.checkinCode.toUpperCase().endsWith(cleaned)
+      );
+
+      if (!matched) {
+        showToast(`일치하는 체크인 코드가 없습니다: ${cleaned}`, "error");
+        return {
+          ok: false,
+          message: `일치하는 체크인 코드가 없습니다: ${cleaned}`,
+        };
+      }
+
+      if (matched.status === "attended") {
+        return {
+          ok: true,
+          attendeeName: matched.applicantName,
+          statusLabel: "이미 출석 완료",
+          message: `${matched.applicantName} 님은 이미 출석 완료 상태입니다 (${matched.checkinCode})`,
+        };
+      }
+
+      await handleStatusChange(matched.id, "attended");
+      return {
+        ok: true,
+        attendeeName: matched.applicantName,
+        statusLabel: "출석 완료",
+        message: `${matched.applicantName} 님 출석 완료 (${matched.checkinCode})`,
+      };
+    },
+    [sessionRegs, handleStatusChange, showToast]
+  );
+
+  // LOADING STATE
   if (!hydrated || (loadingLive && !session)) {
     return (
-      <div className="mx-auto max-w-[1120px] px-4 py-20 text-center text-sm text-[#8E9298]">
+      <div className="flex min-h-[72vh] items-center justify-center bg-[#FAFBF9] px-4 py-20 text-center text-sm text-[#53635A]">
         불러오는 중...
       </div>
     );
   }
 
+  // NOT FOUND STATE
   if (!session) {
     return (
-      <div className="mx-auto max-w-md px-4 py-20 text-center">
-        <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-8">
-          <h1 className="font-display text-[19px] font-extrabold text-[#0E0F10]">
-            세션을 찾을 수 없습니다
+      <div className="flex min-h-[72vh] items-center justify-center bg-[#FAFBF9] px-4 py-16">
+        <div
+          data-testid="manage-not-found"
+          className="w-full max-w-md rounded-[24px] border border-[#121F18]/[0.08] bg-white p-8 text-center shadow-[0_18px_42px_-26px_rgba(18,31,24,0.18)]"
+        >
+          <div className="mx-auto flex justify-center">
+            <RawPebbleCharacter variant="default" size={64} />
+          </div>
+          <h1 className="mt-4 font-display text-[20px] font-extrabold text-[#121F18]">
+            세션을 찾을 수 없어요
           </h1>
+          <p className="mt-1.5 text-[13px] text-[#53635A]">
+            삭제되었거나 주소가 잘못된 세션입니다.
+          </p>
           <Link
             href="/my?tab=host"
-            className="mt-5 inline-flex h-10 items-center rounded-[6px] bg-[#0E0F10] px-4 text-[13px] font-bold text-white"
+            className="mt-5 inline-flex h-10 items-center rounded-full bg-[#1B4332] px-5 text-[13px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741]"
           >
-            호스트 관리
+            호스트 관리로 이동
           </Link>
         </div>
       </div>
     );
   }
 
+  // UNAUTHENTICATED GATE
   if (!isAuthenticated) {
     return (
-      <div className="mx-auto max-w-md px-4 py-20 text-center">
-        <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-8 space-y-4">
-          <h1 className="font-display text-[19px] font-extrabold text-[#0E0F10]">
-            호스트 로그인이 필요합니다
+      <div className="flex min-h-[72vh] items-center justify-center bg-[#FAFBF9] px-4 py-16">
+        <div
+          data-testid="manage-unauth-gate"
+          className="w-full max-w-md rounded-[24px] border border-[#121F18]/[0.08] bg-white p-8 text-center shadow-[0_18px_42px_-26px_rgba(18,31,24,0.18)]"
+        >
+          <div className="mx-auto flex justify-center">
+            <RawPebbleCharacter variant="default" size={64} interactive />
+          </div>
+          <h1 className="mt-4 font-display text-[20px] font-extrabold text-[#121F18]">
+            호스트 로그인이 필요해요
           </h1>
+          <p className="mt-1.5 text-[13px] text-[#53635A]">
+            카카오 1초 로그인 후 운영 룸을 열어보세요.
+          </p>
           <button
             type="button"
             onClick={() => openAuthModal("로그인 후 운영 룸을 열어보세요.")}
-            className="inline-flex h-11 items-center justify-center rounded-[6px] bg-[#FEE500] px-5 text-[13.5px] font-bold text-[#191919]"
+            className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#FEE500] text-[14px] font-bold text-[#191919] transition-colors hover:bg-[#F5DC00]"
           >
-            카카오 1초 로그인
+            <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#191919"
+                d="M12 3C6.477 3 2 6.463 2 10.735c0 2.748 1.825 5.16 4.572 6.535-.199.742-.723 2.69-.828 3.106-.13.516.189.509.398.37.164-.109 2.607-1.771 3.662-2.487.705.1 1.437.152 2.196.152 5.523 0 10-3.463 10-7.676C22 6.463 17.523 3 12 3z"
+              />
+            </svg>
+            카카오로 1초 로그인
           </button>
         </div>
       </div>
     );
   }
 
+  // FORBIDDEN (NON-STAFF) GATE
   if (!isStaff) {
     return (
-      <div className="mx-auto max-w-md px-4 py-20 text-center">
-        <div className="rounded-[8px] border border-[#E6E5E0] bg-white p-8 space-y-3">
-          <h1 className="font-display text-[19px] font-extrabold text-[#0E0F10]">
-            운영진 전용 화면입니다
+      <div className="flex min-h-[72vh] items-center justify-center bg-[#FAFBF9] px-4 py-16">
+        <div
+          data-testid="manage-forbidden-gate"
+          className="w-full max-w-md rounded-[24px] border border-[#121F18]/[0.08] bg-white p-8 text-center shadow-[0_18px_42px_-26px_rgba(18,31,24,0.18)]"
+        >
+          <div className="mx-auto flex justify-center">
+            <RawPebbleCharacter variant="default" size={64} />
+          </div>
+          <h1 className="mt-4 font-display text-[20px] font-extrabold text-[#121F18]">
+            운영진 전용 공간이에요
           </h1>
+          <p className="mt-1.5 text-[13px] text-[#53635A]">
+            호스트 또는 초대받은 운영진만 접근할 수 있습니다.
+          </p>
           <Link
             href={`/s/${encodeURIComponent(session.slug)}`}
-            className="inline-flex h-10 items-center rounded-[6px] bg-[#0E0F10] px-4 text-[13px] font-bold text-white"
+            className="mt-5 inline-flex h-10 items-center rounded-full bg-[#1B4332] px-5 text-[13px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741]"
           >
-            초대장 보기
+            초대장 보러 가기
           </Link>
         </div>
       </div>
@@ -202,69 +348,51 @@ function ManageRoomContent() {
   const counts = getSessionCounts(session.id);
   const photos = getPhotosBySessionId(session.id);
   const cohosts = getCohostsBySessionId(session.id);
+  const pillarId = getPillarForCategory(session.sportCategory);
+  const pillarCfg = getPillarConfig(pillarId);
   const inviteUrl =
     typeof window !== "undefined"
       ? `${window.location.origin}/s/${encodeURIComponent(session.slug)}?ref=host`
       : `https://backtoraw.kr/s/${encodeURIComponent(session.slug)}?ref=host`;
 
-  const handleCopyInviteLink = () => {
-    navigator.clipboard?.writeText(inviteUrl);
-    showToast("초대 링크 복사 완료", "volt");
+  const handleCopyInviteLink = async () => {
+    const ok = await copyTextSafely(inviteUrl);
+    showToast(
+      ok ? "초대 링크 복사 완료" : "복사에 실패했습니다.",
+      ok ? "volt" : "error"
+    );
   };
 
-  const handleShareKakao = async () => {
-    const shareText = buildKakaoGroupShareText(session, host, inviteUrl);
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: session.title,
-          text: shareText,
-          url: inviteUrl,
-        });
-        return;
-      } catch {
-        // fallback
-      }
-    }
-    navigator.clipboard?.writeText(inviteUrl);
-    showToast("초대 링크 복사 완료", "dark");
-  };
-
-  const handleCopyGroupText = () => {
+  const handleCopyGroupText = async () => {
+    setMoreMenuOpen(false);
     const summary = buildKakaoGroupShareText(session, host, inviteUrl);
-    navigator.clipboard?.writeText(summary);
-    showToast("단톡 요약 복사 완료", "volt");
-  };
-
-  const handleStatusChange = async (regId: string, next: RegistrationStatus) => {
-    setBusyRegId(regId);
-    try {
-      await updateRegistrationStatus(regId, next);
-      if (confirmCancelRegId === regId) setConfirmCancelRegId(null);
-    } finally {
-      setBusyRegId(null);
-    }
+    const ok = await copyTextSafely(summary);
+    showToast(
+      ok ? "초대 문구 복사 완료" : "복사에 실패했습니다.",
+      ok ? "volt" : "error"
+    );
   };
 
   const handleQuickCodeCheckin = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = checkinInput.trim().toUpperCase();
     if (!cleaned) return;
-    const matched = sessionRegs.find(
-      (r) =>
-        r.checkinCode.toUpperCase() === cleaned ||
-        r.checkinCode.toUpperCase().endsWith(cleaned)
-    );
-    if (!matched) {
-      showToast(`일치하는 코드가 없습니다: ${cleaned}`, "error");
-      return;
+    const res = await handleDetectBarcodeCode(cleaned);
+    if (res.ok) {
+      setCheckinInput("");
     }
-    setCheckinInput("");
-    await handleStatusChange(matched.id, "attended");
   };
 
   const handleDownloadCsv = () => {
-    const header = ["이름", "상태", "입금자명", "연락처", "코드", "답변", "신청일시"];
+    const header = [
+      "이름",
+      "상태",
+      "입금자명",
+      "연락처",
+      "코드",
+      "답변",
+      "신청일시",
+    ];
     const rows = sessionRegs.map((r) => [
       r.applicantName,
       getStatusLabel(r.status, session).label,
@@ -277,7 +405,9 @@ function ManageRoomContent() {
     const csv =
       "\uFEFF" +
       [header, ...rows]
-        .map((cols) => cols.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
+        .map((cols) =>
+          cols.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")
+        )
         .join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -309,7 +439,11 @@ function ManageRoomContent() {
     if (!cohostLabel.trim()) return;
     setCreatingCohost(true);
     try {
-      const res = await createCohostInvite(session.id, cohostRole, cohostLabel.trim());
+      const res = await createCohostInvite(
+        session.id,
+        cohostRole,
+        cohostLabel.trim()
+      );
       if (res.ok && res.inviteToken) {
         setLatestInviteToken(res.inviteToken);
         setCohostLabel("");
@@ -330,675 +464,848 @@ function ManageRoomContent() {
   };
 
   return (
-    <div className="bg-[#FCFCFB] pb-20">
-      {/* DAWN MIST HEADER & FLOATING SHARE KIT */}
-      <section
-        data-testid="dawn-manage-header"
-        className="dawn-mist-bg border-b border-[#141618]/[0.07]"
-      >
-        <div className="mx-auto max-w-[1120px] px-4 py-6 sm:px-6 sm:py-9">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="min-w-0">
-              <Link
-                href="/my?tab=host"
-                className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#5E646B] transition-colors hover:text-[#141618]"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                호스트 관리
-              </Link>
-              <h1 className="mt-1.5 font-display text-[22px] font-bold leading-snug tracking-[-0.03em] text-[#141618] break-keep sm:text-[28px]">
-                {session.title}
-              </h1>
-              <p className="mt-1 font-mono text-[12px] tabular-nums text-[#5E646B]">
-                {formatSessionDate(getEffectiveSessionStart(session))} · {session.locationName}
-                {session.region ? ` (${session.region})` : ""} ·{" "}
-                {formatPriceLabel(session.pricingType, session.priceKrw)}
-              </p>
-            </div>
+    <div className="min-h-screen bg-[#FAFBF9]">
+      <div className="mx-auto max-w-[1040px] px-4 py-5 pb-24 sm:px-7 sm:py-7 lg:pb-16">
+        {/* TOP UTILITY BAR */}
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <Link
+            href="/my?tab=host"
+            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#53635A] transition-colors hover:text-[#1B4332]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>호스트 관리</span>
+          </Link>
 
-            <div className="relative flex items-center gap-2 shrink-0">
-              <Link
-                href={`/s/${encodeURIComponent(session.slug)}`}
-                target="_blank"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#141618]/[0.12] bg-white/85 px-3.5 text-[12.5px] font-semibold text-[#141618] backdrop-blur-md transition-colors hover:border-[#141618] hover:bg-white"
-              >
-                초대장
-                <ExternalLink className="h-3.5 w-3.5" />
-              </Link>
+          <div className="relative flex shrink-0 items-center gap-2">
+            <Link
+              href={`/s/${encodeURIComponent(session.slug)}`}
+              target="_blank"
+              className="inline-flex h-9 items-center gap-1 rounded-full border border-[#121F18]/[0.11] bg-white px-3.5 text-[12.5px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332]/40 hover:text-[#1B4332]"
+            >
+              초대장 보기
+              <ExternalLink className="h-3.5 w-3.5" />
+            </Link>
 
-              {isManager && (
-                <Link
-                  href={`/new?edit=${encodeURIComponent(session.id)}`}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#141618]/[0.12] bg-white/85 px-3.5 text-[12.5px] font-semibold text-[#141618] backdrop-blur-md transition-colors hover:border-[#141618] hover:bg-white"
+            {isManager && (
+              <Link
+                href={`/new?edit=${encodeURIComponent(session.id)}`}
+                className="inline-flex h-9 items-center gap-1 rounded-full border border-[#121F18]/[0.11] bg-white px-3.5 text-[12.5px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332]/40 hover:text-[#1B4332]"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                수정
+              </Link>
+            )}
+
+            <button
+              type="button"
+              data-testid="manage-more-menu-btn"
+              aria-label="더보기"
+              aria-expanded={moreMenuOpen}
+              onClick={() => setMoreMenuOpen((v) => !v)}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#121F18]/[0.11] bg-white text-[#121F18] transition-colors hover:border-[#1B4332]/40 hover:text-[#1B4332]"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </button>
+
+            {/* MORE DROPDOWN MENU (초대 문구 복사 · 운영진 초대 · 세션 삭제) */}
+            {moreMenuOpen && (
+              <div
+                data-testid="manage-more-menu"
+                className="absolute right-0 top-11 z-30 w-44 overflow-hidden rounded-[16px] border border-[#121F18]/[0.10] bg-white py-1.5 text-[12.5px] text-[#121F18] shadow-xl"
+              >
+                <button
+                  type="button"
+                  data-testid="share-kit-group-text"
+                  onClick={() => void handleCopyGroupText()}
+                  className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left font-semibold text-[#121F18] transition-colors hover:bg-[#FAFBF9] hover:text-[#1B4332]"
                 >
-                  <Pencil className="h-3.5 w-3.5" />
-                  수정
-                </Link>
-              )}
-
-              <button
-                type="button"
-                aria-label="더보기"
-                onClick={() => setMoreMenuOpen((v) => !v)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#141618]/[0.12] bg-white/85 text-[#141618] backdrop-blur-md transition-colors hover:border-[#141618] hover:bg-white"
-              >
-                <MoreHorizontal className="h-4 w-4" />
-              </button>
-
-              {moreMenuOpen && (
-                <div className="absolute right-0 top-11 z-30 w-40 overflow-hidden rounded-[12px] border border-[#141618]/[0.12] bg-white py-1 text-[12.5px] text-[#141618] shadow-lg">
+                  <MessageSquareText className="h-3.5 w-3.5 text-[#1B4332]" />
+                  초대 문구 복사
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreMenuOpen(false);
+                    setActiveTab("cohosts");
+                  }}
+                  className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left font-semibold text-[#121F18] transition-colors hover:bg-[#FAFBF9] hover:text-[#1B4332]"
+                >
+                  <UserPlus className="h-3.5 w-3.5 text-[#53635A]" />
+                  운영진 초대
+                </button>
+                {isOwner && (
                   <button
                     type="button"
                     onClick={() => {
                       setMoreMenuOpen(false);
-                      setActiveTab("cohosts");
+                      setConfirmDeleteOpen(true);
                     }}
-                    className="flex w-full items-center gap-2 px-3.5 py-2 text-left font-semibold text-[#141618] hover:bg-[#FCFCFB]"
+                    className="flex w-full items-center gap-2 border-t border-[#121F18]/[0.06] px-3.5 py-2.5 text-left font-semibold text-[#B84A32] transition-colors hover:bg-[#FDF2EF]"
                   >
-                    <UserPlus className="h-3.5 w-3.5" />
-                    운영진 초대
+                    <Trash2 className="h-3.5 w-3.5" />
+                    세션 삭제
                   </button>
-                  {isOwner && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMoreMenuOpen(false);
-                        setConfirmDeleteOpen(true);
-                      }}
-                      className="flex w-full items-center gap-2 border-t border-[#141618]/[0.06] px-3.5 py-2 text-left font-semibold text-[#D94F2B] hover:bg-[#FCFCFB]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      세션 삭제
-                    </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* UNIFIED SESSION HERO CARD (THUMBNAIL + INFO + 4 KPI + OPTION A 2-BUTTON SHARE BAR) */}
+        <section
+          data-testid="manage-hero-card"
+          className="overflow-hidden rounded-[22px] border border-[#121F18]/[0.08] bg-white shadow-[0_14px_36px_-24px_rgba(18,31,24,0.18)]"
+        >
+          {justCreated && (
+            <div className="flex items-center gap-2 bg-[#EEF4F0] px-5 py-2.5 text-[12.5px] font-bold text-[#1B4332]">
+              <RawPebbleLogoMark size={18} className="shrink-0" />
+              <span>
+                세션이 발행되었어요! 아래 초대 링크를 공유해 첫 참가자를 모아보세요.
+              </span>
+            </div>
+          )}
+
+          {/* Upper Body: Poster + Session Meta + 4 KPI Box */}
+          <div className="flex flex-col justify-between gap-4 p-4 sm:p-5 lg:flex-row lg:items-center">
+            <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
+              <Link
+                href={`/s/${encodeURIComponent(session.slug)}`}
+                target="_blank"
+                className="h-[54px] w-[72px] shrink-0 overflow-hidden rounded-[12px] border border-[#121F18]/[0.08] bg-[#EEF2EF] sm:h-[81px] sm:w-[108px] sm:rounded-[14px]"
+              >
+                <img
+                  src={session.posterUrl || "/posters/print-move-01.jpg"}
+                  alt={session.title}
+                  className="h-full w-full object-cover"
+                />
+              </Link>
+
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF4F0] px-2.5 py-0.5 font-grotesk text-[11px] font-bold text-[#1B4332]">
+                    <PillarIcon pillar={pillarId} size={12} />
+                    <span>
+                      {pillarCfg.number} {pillarCfg.en}
+                    </span>
+                  </span>
+                  {session.visibility === "members_only" ? (
+                    <span className="rounded-full bg-[#1B4332] px-2.5 py-0.5 text-[10.5px] font-bold text-[#FAFBF9]">
+                      정회원 전용
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-[#EEF2EF] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#53635A]">
+                      {session.isPublicExplore === false ? "링크 전용" : "공개 캘린더"}
+                    </span>
                   )}
                 </div>
-              )}
+
+                <h1 className="mt-1.5 font-display text-[19px] font-extrabold leading-snug tracking-[-0.03em] text-[#121F18] break-keep sm:text-[23px]">
+                  {session.title}
+                </h1>
+                <p className="mt-1 truncate text-[12.5px] tabular-nums text-[#53635A]">
+                  {formatSessionDate(getEffectiveSessionStart(session))} ·{" "}
+                  {session.locationName} ·{" "}
+                  {formatPriceLabel(session.pricingType, session.priceKrw)}
+                </p>
+              </div>
+            </div>
+
+            {/* 4-KPI Summary Box */}
+            <div
+              data-testid="manage-status-strip"
+              className="grid shrink-0 grid-cols-4 divide-x divide-[#121F18]/[0.07] rounded-[16px] border border-[#121F18]/[0.07] bg-[#FAFBF9] py-2.5 text-center"
+            >
+              <div className="px-3 sm:px-4">
+                <p className="font-grotesk text-[16px] font-extrabold tabular-nums text-[#1B4332] sm:text-[18px]">
+                  {counts.confirmed}/{session.capacity}
+                </p>
+                <p className="mt-0.5 text-[11px] font-semibold text-[#7C8C83]">
+                  확정
+                </p>
+              </div>
+              <div className="px-3 sm:px-4">
+                <p
+                  className={`font-grotesk text-[16px] font-extrabold tabular-nums sm:text-[18px] ${
+                    counts.pending > 0 ? "text-[#B84A32]" : "text-[#121F18]"
+                  }`}
+                >
+                  {counts.pending}
+                </p>
+                <p className="mt-0.5 text-[11px] font-semibold text-[#7C8C83]">
+                  승인 대기
+                </p>
+              </div>
+              <div className="px-3 sm:px-4">
+                <p className="font-grotesk text-[16px] font-extrabold tabular-nums text-[#121F18] sm:text-[18px]">
+                  {counts.attended}
+                </p>
+                <p className="mt-0.5 text-[11px] font-semibold text-[#7C8C83]">
+                  출석
+                </p>
+              </div>
+              <div className="px-3 sm:px-4">
+                <p className="font-grotesk text-[16px] font-extrabold tabular-nums text-[#121F18] sm:text-[18px]">
+                  {photos.length}
+                </p>
+                <p className="mt-0.5 text-[11px] font-semibold text-[#7C8C83]">
+                  포토
+                </p>
+              </div>
             </div>
           </div>
 
-          {/* FLOATING WHITE 1-SECOND VIRAL SHARE KIT CARD */}
+          {/* Lower Integrated Share Bar — OPTION A (EXACTLY 2 BUTTONS!) */}
           <div
             data-testid="viral-share-kit-bar"
-            className="soft-card mt-5 rounded-[18px] p-4"
+            className="flex flex-col justify-between gap-2.5 border-t border-[#121F18]/[0.06] bg-[#F6F9F7] px-4 py-3 sm:flex-row sm:items-center sm:px-5"
           >
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="h-[6px] w-[6px] rounded-full bg-[#3B7A5E]" aria-hidden="true" />
-                <p className="text-[13px] font-bold text-[#141618]">
-                  {justCreated ? "발행 완료 · 공유하기" : "공유 키트"}
-                </p>
-              </div>
-              <span className="max-w-[200px] truncate font-mono text-[11px] text-[#8E949B]">
+            <div className="flex min-w-0 items-center gap-2">
+              <span
+                className="h-2 w-2 shrink-0 rounded-full bg-[#1B4332]"
+                aria-hidden="true"
+              />
+              <span className="shrink-0 text-[12.5px] font-bold text-[#121F18]">
+                1초 공유
+              </span>
+              <span className="hidden truncate font-mono text-[11.5px] text-[#7C8C83] sm:inline">
                 /s/{session.slug}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:items-center">
               <button
                 type="button"
                 data-testid="share-kit-link"
-                onClick={handleCopyInviteLink}
-                className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-[#141618] px-3 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#3B7A5E]"
+                onClick={() => void handleCopyInviteLink()}
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#1B4332] px-4 text-[12.5px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741]"
               >
                 <Copy className="h-3.5 w-3.5" />
-                링크 복사
-              </button>
-
-              <button
-                type="button"
-                data-testid="share-kit-kakao"
-                onClick={() => void handleShareKakao()}
-                className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-[#FEE500] px-3 text-[12.5px] font-bold text-[#191919] transition-colors hover:bg-[#F5DC00]"
-              >
-                <Share2 className="h-3.5 w-3.5" />
-                카카오톡
+                초대 링크 복사
               </button>
 
               <button
                 type="button"
                 data-testid="share-kit-poster"
                 onClick={() => setPosterModalOpen(true)}
-                className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-[#141618]/[0.14] bg-white px-3 text-[12.5px] font-semibold text-[#141618] transition-colors hover:border-[#141618]"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-[#121F18]/[0.11] bg-white px-4 text-[12.5px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332] hover:text-[#1B4332]"
               >
-                <ImageIcon className="h-3.5 w-3.5 text-[#3B7A5E]" />
+                <ImageIcon className="h-3.5 w-3.5 text-[#1B4332]" />
                 9:16 포스터
-              </button>
-
-              <button
-                type="button"
-                data-testid="share-kit-group-text"
-                onClick={handleCopyGroupText}
-                className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-[#141618]/[0.1] bg-[#FCFCFB] px-3 text-[12.5px] font-semibold text-[#5E646B] transition-colors hover:border-[#141618]/30 hover:text-[#141618]"
-              >
-                <MessageSquare className="h-3.5 w-3.5" />
-                단톡 복사
               </button>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* PORCELAIN OPS BODY */}
-      <div className="mx-auto max-w-[1120px] px-4 pt-5 sm:px-6 sm:pt-6">
-      {/* SLIM 1-LINE STATUS STRIP */}
-      <div
-        data-testid="manage-status-strip"
-        className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-[14px] border border-[#141618]/[0.07] bg-white px-4 py-3 font-grotesk text-[13px] tabular-nums"
-      >
-        <span>
-          확정{" "}
-          <strong className="font-bold text-[#0E0F10]">
-            {counts.confirmed}/{session.capacity}
-          </strong>
-        </span>
-        <span>
-          대기{" "}
-          <strong
-            className={`font-bold ${
-              counts.pending > 0 ? "text-[#E8451E]" : "text-[#0E0F10]"
-            }`}
-          >
-            {counts.pending}
-          </strong>
-        </span>
-        <span>
-          대기열 <strong className="font-bold text-[#0E0F10]">{counts.waitlisted}</strong>
-        </span>
-        <span>
-          출석 <strong className="font-bold text-[#0E0F10]">{counts.attended}</strong>
-        </span>
-        <span>
-          포토 <strong className="font-bold text-[#0E0F10]">{photos.length}</strong>
-        </span>
-      </div>
-
-      {/* COMPRESSED TABS */}
-      <div className="mt-4 flex items-center gap-1 overflow-x-auto border-b border-[#E6E5E0]">
-        {(
-          [
-            { id: "attendees", label: `참가자 (${sessionRegs.length})`, icon: Users },
-            { id: "alimtalk", label: "알림톡", icon: MessageSquare },
-            { id: "photos", label: `포토 (${photos.length})`, icon: Camera },
-            { id: "cohosts", label: `운영진 (${cohosts.length})`, icon: UserPlus },
-          ] as Array<{
-            id: ManageTab;
-            label: string;
-            icon: React.ComponentType<{ className?: string }>;
-          }>
-        ).map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              data-testid={`manage-tab-${tab.id}`}
-              onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex min-h-[42px] shrink-0 items-center gap-1.5 border-b-2 px-3.5 text-[13px] font-bold transition-colors ${
-                active
-                  ? "border-[#0E0F10] text-[#0E0F10]"
-                  : "border-transparent text-[#5A5D62] hover:text-[#0E0F10]"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* TAB 1: PARTICIPANTS */}
-      {activeTab === "attendees" && (
-        <div className="mt-5 space-y-4">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  { id: "all", label: `전체 (${sessionRegs.length})` },
-                  { id: "pending_payment", label: `대기 (${counts.pending})` },
-                  { id: "confirmed", label: `확정 (${counts.confirmed})` },
-                  { id: "waitlisted", label: `대기열 (${counts.waitlisted})` },
-                  { id: "attended", label: `출석 (${counts.attended})` },
-                ] as Array<{ id: StatusFilter; label: string }>
-              ).map((chip) => (
-                <button
-                  key={chip.id}
-                  type="button"
-                  onClick={() => setStatusFilter(chip.id)}
-                  className={`min-h-[34px] rounded-[6px] border px-3 text-[12px] font-semibold tabular-nums transition-colors ${
-                    statusFilter === chip.id
-                      ? "border-[#0E0F10] bg-[#0E0F10] text-white"
-                      : "border-[#DCDAD3] bg-white text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
-                  }`}
-                >
-                  {chip.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative flex-1 sm:w-44 sm:flex-none">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8E9298]" />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="이름·입금자·코드"
-                  className="h-9 w-full rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] pl-8 pr-3 text-[12.5px] text-[#0E0F10] focus:border-[#0E0F10] focus:bg-white focus:outline-none"
-                />
-              </div>
-
-              <form onSubmit={handleQuickCodeCheckin} className="flex items-center gap-1">
-                <div className="relative w-32">
-                  <QrCode className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8E9298]" />
-                  <input
-                    type="text"
-                    value={checkinInput}
-                    onChange={(e) => setCheckinInput(e.target.value)}
-                    placeholder="RAW-XXXX"
-                    className="h-9 w-full rounded-[6px] border border-[#DCDAD3] bg-white pl-8 pr-2 font-mono text-[12px] uppercase text-[#0E0F10] focus:border-[#0E0F10] focus:outline-none"
+        {/* 4-TAB SEGMENTED PILL NAVIGATION */}
+        <div
+          role="tablist"
+          aria-label="운영 룸 메뉴"
+          className="mt-5 grid grid-cols-4 items-center gap-1 rounded-full border border-[#121F18]/[0.06] bg-[#EEF2EF] p-1 sm:inline-flex"
+        >
+          {(
+            [
+              {
+                id: "attendees",
+                label: "참가자",
+                count: sessionRegs.length,
+                dot: counts.pending > 0,
+              },
+              { id: "alimtalk", label: "알림톡 · 공지" },
+              { id: "photos", label: "포토", count: photos.length },
+              { id: "cohosts", label: "운영진", count: cohosts.length },
+            ] as Array<{
+              id: ManageTab;
+              label: string;
+              count?: number;
+              dot?: boolean;
+            }>
+          ).map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                data-testid={`manage-tab-${tab.id}`}
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex h-[36px] items-center justify-center gap-1 rounded-full px-2.5 text-[12px] transition-all sm:px-4 sm:text-[13px] ${
+                  active
+                    ? "bg-[#1B4332] font-bold text-[#FAFBF9] shadow-[0_8px_18px_-10px_rgba(27,67,50,0.5)]"
+                    : "font-semibold text-[#53635A] hover:text-[#121F18]"
+                }`}
+              >
+                <span className="truncate">{tab.label}</span>
+                {typeof tab.count === "number" && (
+                  <span className="font-grotesk text-[11px] tabular-nums opacity-85">
+                    {tab.count}
+                  </span>
+                )}
+                {tab.dot && (
+                  <span
+                    aria-label="승인 대기 있음"
+                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#B84A32]"
                   />
-                </div>
-                <button
-                  type="submit"
-                  className="h-9 rounded-[6px] bg-[#0E0F10] px-3 text-[12px] font-bold text-white hover:bg-[#E8451E]"
-                >
-                  출석
-                </button>
-              </form>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* ============================================================
+            TAB 1: 참가자 (2-ROW TOOLBAR + BARCODE SCAN + ROSTER)
+        ============================================================ */}
+        {activeTab === "attendees" && (
+          <div className="mt-5 space-y-4">
+            {/* ROW 1: STATUS FILTER PILLS + CSV */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { id: "all", label: `전체 ${sessionRegs.length}` },
+                    {
+                      id: "pending_payment",
+                      label: `승인 대기 ${counts.pending}`,
+                      urgent: counts.pending > 0,
+                    },
+                    { id: "confirmed", label: `확정 ${counts.confirmed}` },
+                    { id: "waitlisted", label: `대기열 ${counts.waitlisted}` },
+                    { id: "attended", label: `출석 ${counts.attended}` },
+                  ] as Array<{
+                    id: StatusFilter;
+                    label: string;
+                    urgent?: boolean;
+                  }>
+                ).map((chip) => {
+                  const active = statusFilter === chip.id;
+                  return (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => setStatusFilter(chip.id)}
+                      className={`h-8 rounded-full border px-3 text-[12px] font-semibold tabular-nums transition-colors ${
+                        active
+                          ? "border-[#1B4332] bg-[#1B4332] font-bold text-[#FAFBF9]"
+                          : chip.urgent
+                            ? "border-[#B84A32]/25 bg-[#FDF2EF] font-bold text-[#B84A32] hover:border-[#B84A32]/50"
+                            : "border-[#121F18]/[0.09] bg-white text-[#53635A] hover:border-[#1B4332]/35 hover:text-[#121F18]"
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
+                  );
+                })}
+              </div>
 
               <button
                 type="button"
                 onClick={handleDownloadCsv}
-                className="inline-flex h-9 items-center gap-1 rounded-[6px] border border-[#DCDAD3] bg-white px-3 text-[12px] font-semibold text-[#0E0F10] hover:border-[#0E0F10]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#121F18]/[0.11] bg-white px-3.5 text-[12px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332]/40 hover:text-[#1B4332]"
               >
-                <Download className="h-3.5 w-3.5" />
-                CSV
+                <Download className="h-3.5 w-3.5 text-[#53635A]" />
+                CSV 저장
               </button>
             </div>
-          </div>
 
-          {filteredRegs.length === 0 ? (
-            <div className="rounded-[16px] border border-dashed border-[#141618]/[0.12] bg-white py-10 text-center text-[13px] text-[#8E949B]">
-              아직 참가자가 없습니다.
+            {/* ROW 2: SEARCH BAR (6) + DEEP PINE QUICK CHECK-IN & BARCODE SCAN BAR (6) */}
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+              <div className="relative sm:col-span-6">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7C8C83]" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="이름 · 입금자명 · 연락처 · 체크인 코드 검색"
+                  className="h-[44px] w-full rounded-[14px] border border-[#121F18]/[0.09] bg-white pl-10 pr-3.5 text-[13px] text-[#121F18] placeholder:text-[#7C8C83] transition-colors focus:border-[#1B4332] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20"
+                />
+              </div>
+
+              <form
+                onSubmit={handleQuickCodeCheckin}
+                className="flex h-[44px] items-center gap-1.5 rounded-[14px] border border-[#1B4332]/16 bg-[#F3F7F4] p-1.5 pl-2 sm:col-span-6"
+              >
+                <button
+                  type="button"
+                  data-testid="open-barcode-scanner-btn"
+                  onClick={() => setScannerOpen(true)}
+                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[#1B4332]/20 bg-white px-3 text-[12px] font-bold text-[#1B4332] transition-colors hover:bg-[#EEF4F0]"
+                >
+                  <ScanBarcode className="h-3.5 w-3.5" />
+                  바코드 스캔
+                </button>
+
+                <input
+                  type="text"
+                  aria-label="체크인 코드 입력"
+                  value={checkinInput}
+                  onChange={(e) => setCheckinInput(e.target.value)}
+                  placeholder="RAW-XXXX"
+                  className="min-w-0 flex-1 bg-transparent px-1.5 font-mono text-[12.5px] font-semibold uppercase text-[#121F18] placeholder:text-[#7C8C83] focus:outline-none"
+                />
+
+                <button
+                  type="submit"
+                  className="h-8 shrink-0 rounded-full bg-[#1B4332] px-3.5 text-[12px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741]"
+                >
+                  출석 처리
+                </button>
+              </form>
             </div>
-          ) : (
-            <div className="divide-y divide-[#141618]/[0.06] overflow-hidden rounded-[16px] border border-[#141618]/[0.07] bg-white">
-              {filteredRegs.map((reg) => {
-                const st = getStatusLabel(reg.status, session);
-                const visits = regularCountMap.get(reg.userId) ?? 1;
-                const isBusy = busyRegId === reg.id;
-                const isPaidSession =
-                  (session.pricingType === "paid" || session.pricingType === "deposit") &&
-                  session.priceKrw > 0;
-                const isConfirmingCancel = confirmCancelRegId === reg.id;
 
-                return (
-                  <div
-                    key={reg.id}
-                    className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#0E0F10] font-grotesk text-[10px] font-bold text-white">
+            {/* ATTENDEE ROSTER LIST */}
+            {filteredRegs.length === 0 ? (
+              <div className="rounded-[20px] border border-[#121F18]/[0.08] bg-white px-6 py-12 text-center shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)]">
+                <div className="mx-auto flex justify-center">
+                  <RawPebbleCharacter variant={pillarId} size={56} />
+                </div>
+                <p className="mt-3 text-[14px] font-bold text-[#121F18]">
+                  {sessionRegs.length === 0
+                    ? "아직 신청한 참가자가 없어요."
+                    : "조건에 맞는 참가자가 없어요."}
+                </p>
+                {sessionRegs.length === 0 && (
+                  <p className="mt-1 text-[12.5px] text-[#7C8C83]">
+                    초대 링크를 공유해 첫 멤버를 맞아보세요.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="divide-y divide-[#121F18]/[0.06] overflow-hidden rounded-[20px] border border-[#121F18]/[0.08] bg-white shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)]">
+                {filteredRegs.map((reg) => {
+                  const st = getStatusLabel(reg.status, session);
+                  const visits = regularCountMap.get(reg.userId) ?? 1;
+                  const isBusy = busyRegId === reg.id;
+                  const isPending = reg.status === "pending_payment";
+                  const isPaidSession =
+                    (session.pricingType === "paid" ||
+                      session.pricingType === "deposit") &&
+                    session.priceKrw > 0;
+                  const isConfirmingCancel = confirmCancelRegId === reg.id;
+
+                  return (
+                    <div
+                      key={reg.id}
+                      className={`flex flex-col justify-between gap-3.5 p-4 sm:flex-row sm:items-center ${
+                        isPending
+                          ? "bg-gradient-to-r from-[#FDF2EF]/60 via-white to-white"
+                          : "bg-white"
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-start gap-3">
+                        <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1B4332] font-grotesk text-[12px] font-bold text-[#FAFBF9]">
                           {reg.applicantInitials}
                         </span>
-                        <span className="text-[14px] font-bold text-[#0E0F10]">
-                          {reg.applicantName}
-                        </span>
-                        <span
-                          className={`rounded-[4px] px-2 py-0.5 text-[11px] font-bold ${
-                            reg.status === "pending_payment"
-                              ? "bg-[#E8451E]/12 text-[#B93212]"
-                              : reg.status === "attended"
-                                ? "bg-[#0E0F10] text-white"
-                                : "bg-[#F5F4F0] text-[#0E0F10]"
-                          }`}
-                        >
-                          {st.label}
-                        </span>
-                        {visits >= 2 && (
-                          <span className="rounded-[4px] border border-[#DCDAD3] px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#5A5D62]">
-                            단골 {visits}회
-                          </span>
-                        )}
-                      </div>
 
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-[#5A5D62] tabular-nums">
-                        {reg.depositorName && (
-                          <span className="font-bold text-[#0E0F10]">
-                            입금자: {reg.depositorName}
-                          </span>
-                        )}
-                        <span>{reg.emergencyContact || "연락처 미입력"}</span>
-                        <span className="font-mono text-[11px] text-[#8E9298]">
-                          {reg.checkinCode}
-                        </span>
-                      </div>
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[14.5px] font-extrabold text-[#121F18]">
+                              {reg.applicantName}
+                            </span>
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
+                                isPending
+                                  ? "bg-[#FDF2EF] text-[#B84A32]"
+                                  : reg.status === "attended"
+                                    ? "bg-[#1B4332] text-[#FAFBF9]"
+                                    : "bg-[#EEF4F0] text-[#1B4332]"
+                              }`}
+                            >
+                              {st.label}
+                            </span>
+                            {visits >= 2 && (
+                              <span className="rounded-full bg-[#EEF2EF] px-2 py-0.5 font-grotesk text-[10.5px] font-semibold text-[#53635A]">
+                                단골 {visits}회
+                              </span>
+                            )}
+                          </div>
 
-                      {reg.customAnswer && (
-                        <p className="text-[12px] text-[#5A5D62] break-keep">
-                          {reg.customAnswer}
-                        </p>
-                      )}
-                    </div>
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] tabular-nums text-[#53635A]">
+                            {reg.depositorName && (
+                              <span className="font-bold text-[#121F18]">
+                                입금자: {reg.depositorName}
+                              </span>
+                            )}
+                            <span>{reg.emergencyContact || "연락처 미입력"}</span>
+                            <span className="font-mono text-[11.5px] text-[#7C8C83]">
+                              {reg.checkinCode}
+                            </span>
+                          </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                      {isConfirmingCancel ? (
-                        <div className="flex items-center gap-1.5 rounded-[6px] border border-[#0E0F10] bg-[#F5F4F0] px-2.5 py-1 text-[11.5px]">
-                          <span className="font-bold text-[#0E0F10]">취소할까요?</span>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmCancelRegId(null)}
-                            className="rounded-[4px] border border-[#DCDAD3] bg-white px-2 py-1 font-semibold text-[#5A5D62]"
-                          >
-                            닫기
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => void handleStatusChange(reg.id, "cancelled")}
-                            className="rounded-[4px] bg-[#E8451E] px-2 py-1 font-bold text-white disabled:opacity-50"
-                          >
-                            취소 확정
-                          </button>
+                          {reg.customAnswer && (
+                            <p className="mt-1 inline-block rounded-[9px] bg-[#F7F9F7] px-2.5 py-1 text-[12px] text-[#24332B] break-keep">
+                              {reg.customAnswer}
+                            </p>
+                          )}
                         </div>
-                      ) : (
-                        <>
-                          {reg.status === "pending_payment" && isManager && (
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
+                        {isConfirmingCancel ? (
+                          <div className="flex items-center gap-1.5 rounded-full border border-[#B84A32]/30 bg-[#FDF2EF] px-3 py-1 text-[12px]">
+                            <span className="font-bold text-[#B84A32]">
+                              취소할까요?
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmCancelRegId(null)}
+                              className="rounded-full border border-[#121F18]/[0.12] bg-white px-2.5 py-0.5 font-semibold text-[#53635A] hover:text-[#121F18]"
+                            >
+                              닫기
+                            </button>
                             <button
                               type="button"
                               disabled={isBusy}
-                              onClick={() => void handleStatusChange(reg.id, "confirmed")}
-                              className="inline-flex h-9 items-center gap-1 rounded-[6px] bg-[#0E0F10] px-3.5 text-[12px] font-bold text-white transition-colors hover:bg-[#E8451E] disabled:opacity-50"
+                              onClick={() =>
+                                void handleStatusChange(reg.id, "cancelled")
+                              }
+                              className="rounded-full bg-[#B84A32] px-2.5 py-0.5 font-bold text-white disabled:opacity-50"
                             >
-                              {isBusy ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              ) : (
-                                <Check className="h-3.5 w-3.5" />
-                              )}
-                              {isPaidSession ? "입금 확정" : "승인"}
+                              취소 확정
                             </button>
-                          )}
-
-                          {reg.status === "waitlisted" && isManager && (
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => void handleStatusChange(reg.id, "confirmed")}
-                              className="inline-flex h-9 items-center rounded-[6px] bg-[#0E0F10] px-3 text-[12px] font-bold text-white hover:bg-[#E8451E] disabled:opacity-50"
-                            >
-                              확정 승격
-                            </button>
-                          )}
-
-                          {reg.status === "confirmed" && (
-                            <>
+                          </div>
+                        ) : (
+                          <>
+                            {reg.status === "pending_payment" && isManager && (
                               <button
                                 type="button"
                                 disabled={isBusy}
-                                onClick={() => void handleStatusChange(reg.id, "attended")}
-                                className="inline-flex h-9 items-center gap-1 rounded-[6px] bg-[#0E0F10] px-3 text-[12px] font-bold text-white hover:bg-[#E8451E] disabled:opacity-50"
+                                onClick={() =>
+                                  void handleStatusChange(reg.id, "confirmed")
+                                }
+                                className="inline-flex h-9 items-center gap-1 rounded-full bg-[#1B4332] px-4 text-[12px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:opacity-50"
                               >
-                                <Check className="h-3.5 w-3.5" />
-                                출석
-                              </button>
-                              <button
-                                type="button"
-                                disabled={isBusy}
-                                onClick={() => void handleStatusChange(reg.id, "noshow")}
-                                className="inline-flex h-9 items-center rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 text-[12px] font-semibold text-[#5A5D62] hover:border-[#E8451E] hover:text-[#E8451E]"
-                              >
-                                노쇼
-                              </button>
-                            </>
-                          )}
-
-                          {(reg.status === "attended" || reg.status === "noshow") &&
-                            isManager && (
-                              <button
-                                type="button"
-                                disabled={isBusy}
-                                onClick={() => void handleStatusChange(reg.id, "confirmed")}
-                                className="inline-flex h-9 items-center rounded-[6px] border border-[#DCDAD3] bg-white px-2.5 text-[12px] font-semibold text-[#5A5D62] hover:border-[#0E0F10] hover:text-[#0E0F10]"
-                              >
-                                복구
+                                {isBusy ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <Check className="h-3.5 w-3.5" />
+                                )}
+                                {isPaidSession ? "입금 확정" : "승인"}
                               </button>
                             )}
 
-                          {isManager && reg.status !== "attended" && (
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => setConfirmCancelRegId(reg.id)}
-                              className="inline-flex h-9 items-center rounded-[6px] border border-[#E6E5E0] px-2.5 text-[12px] text-[#8E9298] hover:border-[#E8451E] hover:text-[#E8451E]"
-                            >
-                              취소
-                            </button>
-                          )}
-                        </>
+                            {reg.status === "waitlisted" && isManager && (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  void handleStatusChange(reg.id, "confirmed")
+                                }
+                                className="inline-flex h-9 items-center rounded-full bg-[#1B4332] px-3.5 text-[12px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:opacity-50"
+                              >
+                                확정 승격
+                              </button>
+                            )}
+
+                            {reg.status === "confirmed" && (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() =>
+                                    void handleStatusChange(reg.id, "attended")
+                                  }
+                                  className="inline-flex h-9 items-center gap-1 rounded-full bg-[#1B4332] px-3.5 text-[12px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:opacity-50"
+                                >
+                                  <Check className="h-3.5 w-3.5" />
+                                  출석
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() =>
+                                    void handleStatusChange(reg.id, "noshow")
+                                  }
+                                  className="inline-flex h-9 items-center rounded-full border border-[#121F18]/[0.11] bg-white px-3 text-[12px] font-semibold text-[#53635A] transition-colors hover:border-[#B84A32]/40 hover:text-[#B84A32]"
+                                >
+                                  노쇼
+                                </button>
+                              </>
+                            )}
+
+                            {(reg.status === "attended" ||
+                              reg.status === "noshow") &&
+                              isManager && (
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() =>
+                                    void handleStatusChange(reg.id, "confirmed")
+                                  }
+                                  className="inline-flex h-9 items-center rounded-full border border-[#121F18]/[0.11] bg-white px-3.5 text-[12px] font-semibold text-[#53635A] transition-colors hover:border-[#1B4332]/40 hover:text-[#121F18]"
+                                >
+                                  복구
+                                </button>
+                              )}
+
+                            {isManager && reg.status !== "attended" && (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => setConfirmCancelRegId(reg.id)}
+                                className="inline-flex h-9 items-center rounded-full border border-[#121F18]/[0.10] bg-white px-3 text-[12px] font-semibold text-[#7C8C83] transition-colors hover:border-[#B84A32]/40 hover:text-[#B84A32]"
+                              >
+                                취소
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ============================================================
+            TAB 2: 알림톡 · 공지
+        ============================================================ */}
+        {activeTab === "alimtalk" && (
+          <div className="mt-5 space-y-6">
+            {isManager && (
+              <form
+                onSubmit={handleSaveAnnouncement}
+                data-testid="pinned-announcement-card"
+                className="space-y-3 rounded-[20px] border border-[#1B4332]/15 bg-white p-5 shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)]"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-[#EEF4F0] text-[#1B4332]">
+                    <Megaphone className="h-3.5 w-3.5" />
+                  </span>
+                  <div>
+                    <label
+                      htmlFor="pinned-announcement"
+                      className="block font-display text-[14.5px] font-extrabold text-[#121F18]"
+                    >
+                      초대장 상단 고정 공지
+                    </label>
+                    <p className="text-[11.5px] text-[#7C8C83]">
+                      게스트 초대장(`/s/{session.slug}`) 소개 탭 맨 위에 고정 노출됩니다.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <input
+                    id="pinned-announcement"
+                    type="text"
+                    value={noticeText}
+                    onChange={(e) => setNoticeDraft(e.target.value)}
+                    placeholder="우천 안내, 준비물, 집결 변경 등 상단에 고정할 공지를 입력하세요"
+                    className={`${inputCls} flex-1`}
+                  />
+                  <button
+                    type="submit"
+                    disabled={savingNotice}
+                    className="h-10 shrink-0 rounded-full bg-[#1B4332] px-5 text-[13px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:opacity-50"
+                  >
+                    {savingNotice ? "저장 중" : "공지 저장"}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            <AlimtalkCenterPanel session={session} registrations={sessionRegs} />
+          </div>
+        )}
+
+        {/* ============================================================
+            TAB 3: 포토
+        ============================================================ */}
+        {activeTab === "photos" && (
+          <div className="mt-5 rounded-[20px] border border-[#121F18]/[0.08] bg-white p-5 shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)]">
+            <SessionPhotoAlbum
+              sessionId={session.id}
+              sessionTitle={session.title}
+              canUpload={true}
+              canManageAll={isManager}
+              pillarId={pillarId}
+              compactHeader
+            />
+          </div>
+        )}
+
+        {/* ============================================================
+            TAB 4: 운영진
+        ============================================================ */}
+        {activeTab === "cohosts" && (
+          <div className="mt-5 space-y-5">
+            {isManager && (
+              <form
+                onSubmit={handleCreateCohost}
+                className="space-y-3 rounded-[20px] border border-[#121F18]/[0.08] bg-white p-5 shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)]"
+              >
+                <p className="font-display text-[15px] font-extrabold text-[#121F18]">
+                  운영진 초대 링크 만들기
+                </p>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4">
+                  <input
+                    type="text"
+                    required
+                    value={cohostLabel}
+                    onChange={(e) => setCohostLabel(e.target.value)}
+                    placeholder="역할 (예: 페이서, 보조 강사)"
+                    className={`${inputCls} sm:col-span-2`}
+                  />
+                  <select
+                    value={cohostRole}
+                    onChange={(e) => setCohostRole(e.target.value as CohostRole)}
+                    className={inputCls}
+                  >
+                    <option value="staff">스태프 · 출석</option>
+                    <option value="manager">매니저 · 전체</option>
+                  </select>
+                  <button
+                    type="submit"
+                    disabled={creatingCohost}
+                    className="h-10 rounded-full bg-[#1B4332] px-4 text-[13px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:opacity-50"
+                  >
+                    {creatingCohost ? "생성 중" : "링크 생성"}
+                  </button>
+                </div>
+
+                {latestInviteToken && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[#1B4332]/25 bg-[#F3F7F4] px-3.5 py-2.5 text-[12px]">
+                    <code className="truncate font-mono text-[#121F18]">
+                      {typeof window !== "undefined"
+                        ? window.location.origin
+                        : "https://backtoraw.kr"}
+                      /invite/{latestInviteToken}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const link = `${window.location.origin}/invite/${latestInviteToken}`;
+                        const ok = await copyTextSafely(link);
+                        showToast(
+                          ok ? "초대 링크 복사 완료" : "복사에 실패했습니다.",
+                          ok ? "volt" : "error"
+                        );
+                      }}
+                      className="inline-flex h-8 items-center gap-1 rounded-full bg-[#1B4332] px-3 text-[11.5px] font-bold text-[#FAFBF9] hover:bg-[#245741]"
+                    >
+                      <Copy className="h-3 w-3" />
+                      복사
+                    </button>
+                  </div>
+                )}
+              </form>
+            )}
+
+            <div className="divide-y divide-[#121F18]/[0.06] overflow-hidden rounded-[20px] border border-[#121F18]/[0.08] bg-white shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)]">
+              {cohosts.length === 0 ? (
+                <p className="py-10 text-center text-[13px] text-[#7C8C83]">
+                  등록된 운영진이 아직 없어요.
+                </p>
+              ) : (
+                cohosts.map((c) => (
+                  <div
+                    key={c.id}
+                    className="flex items-center justify-between gap-3 px-4 py-3.5 text-[13px]"
+                  >
+                    <div>
+                      <p className="font-bold text-[#121F18]">
+                        {c.displayName || c.invitedLabel || "초대 대기"}
+                      </p>
+                      <p className="text-[11.5px] text-[#53635A]">
+                        {c.role === "manager" ? "매니저" : "스태프"} ·{" "}
+                        {c.status === "accepted" ? "수락" : "대기"}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {c.status === "pending" && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const link = `${window.location.origin}/invite/${c.inviteToken}`;
+                            const ok = await copyTextSafely(link);
+                            showToast(
+                              ok ? "복사 완료" : "복사에 실패했습니다.",
+                              ok ? "dark" : "error"
+                            );
+                          }}
+                          className="h-8 rounded-full border border-[#121F18]/[0.12] bg-white px-3 text-[11.5px] font-semibold text-[#121F18] hover:border-[#1B4332]/40 hover:text-[#1B4332]"
+                        >
+                          복사
+                        </button>
+                      )}
+                      {isManager && (
+                        <button
+                          type="button"
+                          onClick={() => void revokeCohost(c.id)}
+                          aria-label="권한 해제"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#121F18]/[0.10] bg-[#FAFBF9] text-[#7C8C83] transition-colors hover:border-[#B84A32]/40 hover:bg-[#FDF2EF] hover:text-[#B84A32]"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
                       )}
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* TAB 2: ALIMTALK BLAST */}
-      {activeTab === "alimtalk" && (
-        <div className="mt-6 space-y-8">
-          <AlimtalkCenterPanel session={session} registrations={sessionRegs} />
-
-          {isManager && (
-            <form
-              onSubmit={handleSaveAnnouncement}
-              className="space-y-2.5 border-t border-[#E6E5E0] pt-6"
-            >
-              <label
-                htmlFor="pinned-announcement"
-                className="block font-display text-[15px] font-extrabold text-[#0E0F10]"
-              >
-                초대장 고정 공지
-              </label>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <input
-                  id="pinned-announcement"
-                  type="text"
-                  value={noticeText}
-                  onChange={(e) => setNoticeDraft(e.target.value)}
-                  placeholder="초대장 상단에 고정할 공지 입력"
-                  className="h-10 flex-1 rounded-[6px] border border-[#DCDAD3] bg-[#F5F4F0] px-3.5 text-[13px] text-[#0E0F10] focus:border-[#0E0F10] focus:bg-white focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={savingNotice}
-                  className="h-10 shrink-0 rounded-[6px] bg-[#0E0F10] px-4 text-[12.5px] font-bold text-white hover:bg-[#E8451E] disabled:opacity-50"
-                >
-                  {savingNotice ? "저장 중" : "저장"}
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
-      )}
-
-      {/* TAB 3: PHOTOS */}
-      {activeTab === "photos" && (
-        <div className="mt-6">
-          <SessionPhotoAlbum
-            sessionId={session.id}
-            sessionTitle={session.title}
-            canUpload={true}
-            canManageAll={isManager}
-            compactHeader
-          />
-        </div>
-      )}
-
-      {/* TAB 4: CO-HOSTS */}
-      {activeTab === "cohosts" && (
-        <div className="mt-6 space-y-5">
-          {isManager && (
-            <form
-              onSubmit={handleCreateCohost}
-              className="rounded-[6px] border border-[#E6E5E0] bg-[#F5F4F0] p-4 space-y-3"
-            >
-              <p className="font-display text-[14.5px] font-extrabold text-[#0E0F10]">
-                운영진 초대 링크
-              </p>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4">
-                <input
-                  type="text"
-                  required
-                  value={cohostLabel}
-                  onChange={(e) => setCohostLabel(e.target.value)}
-                  placeholder="역할 (예: 페이서, 보조 강사)"
-                  className="h-10 sm:col-span-2 rounded-[6px] border border-[#DCDAD3] bg-white px-3 text-[13px] text-[#0E0F10]"
-                />
-                <select
-                  value={cohostRole}
-                  onChange={(e) => setCohostRole(e.target.value as CohostRole)}
-                  className="h-10 rounded-[6px] border border-[#DCDAD3] bg-white px-3 text-[13px] font-semibold text-[#0E0F10]"
-                >
-                  <option value="staff">스태프 · 출석</option>
-                  <option value="manager">매니저 · 전체</option>
-                </select>
-                <button
-                  type="submit"
-                  disabled={creatingCohost}
-                  className="h-10 rounded-[6px] bg-[#0E0F10] text-[13px] font-bold text-white hover:bg-[#E8451E] disabled:opacity-50"
-                >
-                  {creatingCohost ? "생성 중" : "링크 생성"}
-                </button>
-              </div>
-
-              {latestInviteToken && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[#0E0F10] bg-white px-3.5 py-2.5 text-[12px]">
-                  <code className="truncate font-mono text-[#0E0F10]">
-                    {typeof window !== "undefined" ? window.location.origin : "https://backtoraw.kr"}
-                    /invite/{latestInviteToken}
-                  </code>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const link = `${window.location.origin}/invite/${latestInviteToken}`;
-                      navigator.clipboard?.writeText(link);
-                      showToast("초대 링크 복사 완료", "volt");
-                    }}
-                    className="inline-flex items-center gap-1 rounded-[4px] bg-[#0E0F10] px-2.5 py-1 text-[11.5px] font-bold text-white"
-                  >
-                    <Copy className="h-3 w-3" />
-                    복사
-                  </button>
-                </div>
+                ))
               )}
-            </form>
-          )}
-
-          <div className="divide-y divide-[#E6E5E0] rounded-[6px] border border-[#E6E5E0] bg-white">
-            {cohosts.length === 0 ? (
-              <p className="py-10 text-center text-[13px] text-[#8E9298]">
-                등록된 운영진이 없습니다.
-              </p>
-            ) : (
-              cohosts.map((c) => (
-                <div
-                  key={c.id}
-                  className="flex items-center justify-between gap-3 px-4 py-3 text-[13px]"
-                >
-                  <div>
-                    <p className="font-bold text-[#0E0F10]">
-                      {c.displayName || c.invitedLabel || "초대 대기"}
-                    </p>
-                    <p className="text-[11.5px] text-[#5A5D62]">
-                      {c.role === "manager" ? "매니저" : "스태프"} ·{" "}
-                      {c.status === "accepted" ? "수락" : "대기"}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {c.status === "pending" && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const link = `${window.location.origin}/invite/${c.inviteToken}`;
-                          navigator.clipboard?.writeText(link);
-                          showToast("복사 완료", "dark");
-                        }}
-                        className="rounded-[6px] border border-[#DCDAD3] px-2.5 py-1 text-[11.5px] font-semibold text-[#0E0F10]"
-                      >
-                        복사
-                      </button>
-                    )}
-                    {isManager && (
-                      <button
-                        type="button"
-                        onClick={() => void revokeCohost(c.id)}
-                        aria-label="권한 해제"
-                        className="rounded-[6px] border border-[#E6E5E0] px-2.5 py-1 text-[11.5px] text-[#8E9298] hover:border-[#E8451E] hover:text-[#E8451E]"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* 2-STEP EDITORIAL DELETE SESSION MODAL (Zero window.confirm) */}
-      {confirmDeleteOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="세션 삭제 확인"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0E0F10]/60 p-4 backdrop-blur-xs"
-          onClick={() => !deletingSession && setConfirmDeleteOpen(false)}
-        >
-          <div
-            className="w-full max-w-sm rounded-[20px] border border-[#141618]/[0.1] bg-white p-6 space-y-4 shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="font-display text-[17px] font-bold text-[#141618]">
-              세션을 삭제할까요?
-            </h2>
-            <p className="text-[13px] text-[#5E646B] break-keep">
-              삭제된 세션은 복구할 수 없습니다.
-            </p>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                disabled={deletingSession}
-                onClick={() => setConfirmDeleteOpen(false)}
-                className="h-9 rounded-full border border-[#141618]/[0.12] bg-white px-4 text-[12.5px] font-semibold text-[#141618]"
-              >
-                취소
-              </button>
-              <button
-                type="button"
-                disabled={deletingSession}
-                onClick={() => void handleConfirmDeleteSession()}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#D94F2B] px-4 text-[12.5px] font-bold text-white hover:bg-[#141618] disabled:opacity-50"
-              >
-                {deletingSession && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                삭제 확정
-              </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {posterModalOpen && (
-        <StoryPosterModal
-          session={session}
-          host={host}
-          onClose={() => setPosterModalOpen(false)}
-        />
-      )}
+        {/* 2-STEP DELETE SESSION MODAL */}
+        {confirmDeleteOpen && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="세션 삭제 확인"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#121F18]/55 p-4 backdrop-blur-xs"
+            onClick={() => !deletingSession && setConfirmDeleteOpen(false)}
+          >
+            <div
+              className="w-full max-w-sm space-y-4 rounded-[24px] border border-[#121F18]/[0.10] bg-white p-6 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h2 className="font-display text-[17px] font-extrabold text-[#121F18]">
+                세션을 삭제할까요?
+              </h2>
+              <p className="text-[13px] text-[#53635A] break-keep">
+                삭제된 세션은 복구할 수 없습니다.
+              </p>
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={deletingSession}
+                  onClick={() => setConfirmDeleteOpen(false)}
+                  className="h-9 rounded-full border border-[#121F18]/[0.12] bg-white px-4 text-[12.5px] font-semibold text-[#53635A] hover:text-[#121F18]"
+                >
+                  취소
+                </button>
+                <button
+                  type="button"
+                  disabled={deletingSession}
+                  onClick={() => void handleConfirmDeleteSession()}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#B84A32] px-4 text-[12.5px] font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                >
+                  {deletingSession && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  )}
+                  삭제 확정
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {posterModalOpen && (
+          <StoryPosterModal
+            session={session}
+            host={host}
+            onClose={() => setPosterModalOpen(false)}
+          />
+        )}
+
+        {scannerOpen && (
+          <BarcodeScannerModal
+            sessionTitle={session.title}
+            onDetectCode={handleDetectBarcodeCode}
+            onClose={() => setScannerOpen(false)}
+          />
+        )}
       </div>
     </div>
   );
@@ -1008,7 +1315,7 @@ export default function ManageSessionPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-[1120px] px-4 py-20 text-center text-sm text-[#8E9298]">
+        <div className="flex min-h-[72vh] items-center justify-center bg-[#FAFBF9] px-4 py-20 text-center text-sm text-[#53635A]">
           불러오는 중...
         </div>
       }

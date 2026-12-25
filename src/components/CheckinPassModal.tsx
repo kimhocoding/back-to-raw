@@ -13,6 +13,7 @@ import { HostProfile, RegistrationItem, SessionItem } from "@/lib/types";
 import { formatSessionDate, getStatusLabel } from "@/lib/format";
 import { useApp } from "@/lib/store";
 import { RawPebbleLogoMark } from "@/components/RawPebbleCharacter";
+import { Code128Barcode } from "@/components/Code128Barcode";
 
 interface CheckinPassModalProps {
   session: SessionItem;
@@ -31,18 +32,6 @@ export function CheckinPassModal({
   const statusInfo = getStatusLabel(registration.status);
   const isConfirmed =
     registration.status === "confirmed" || registration.status === "attended";
-
-  const seed = registration.checkinCode
-    .split("")
-    .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-  const cells = Array.from({ length: 49 }, (_, i) => {
-    const row = Math.floor(i / 7);
-    const col = i % 7;
-    const isCorner =
-      (row < 2 && col < 2) || (row < 2 && col > 4) || (row > 4 && col < 2);
-    if (isCorner) return true;
-    return (seed * (i + 3) + row * 17 + col * 31) % 5 < 2;
-  });
 
   const copyCode = () => {
     navigator.clipboard?.writeText(registration.checkinCode);
@@ -122,19 +111,10 @@ export function CheckinPassModal({
         {/* Clean Dashed Tear Line */}
         <div className="border-t border-dashed border-[#121F18]/[0.12]" />
 
-        {/* QR & Oversized Check-in Code */}
+        {/* Real Scannable ISO CODE128 Barcode & Check-in Code */}
         <div className="flex flex-col items-center px-5 py-5">
-          <div className="rounded-[16px] border border-[#121F18]/[0.08] bg-[#FAFBF9] p-3">
-            <div className="grid grid-cols-7 gap-1 rounded-[10px] border border-[#121F18]/[0.06] bg-white p-2.5">
-              {cells.map((on, idx) => (
-                <div
-                  key={idx}
-                  className={`h-3.5 w-3.5 rounded-[3px] ${
-                    on ? "bg-[#1B4332]" : "bg-transparent"
-                  }`}
-                />
-              ))}
-            </div>
+          <div className="flex w-full flex-col items-center rounded-[16px] border border-[#121F18]/[0.08] bg-white px-4 py-3.5 shadow-[0_6px_16px_-12px_rgba(18,31,24,0.12)]">
+            <Code128Barcode value={registration.checkinCode} />
           </div>
 
           <button
