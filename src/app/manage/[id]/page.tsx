@@ -10,6 +10,7 @@ import {
   Download,
   ExternalLink,
   Image as ImageIcon,
+  Link2,
   Loader2,
   Megaphone,
   MessageSquareText,
@@ -42,13 +43,14 @@ import {
   BarcodeScannerModal,
   BarcodeScanResult,
 } from "@/components/BarcodeScannerModal";
+import { ManageReportPanel } from "@/components/ManageReportPanel";
 import { PillarIcon } from "@/components/PineIcons";
 import {
   RawPebbleCharacter,
   RawPebbleLogoMark,
 } from "@/components/RawPebbleCharacter";
 
-type ManageTab = "attendees" | "alimtalk" | "photos" | "cohosts";
+type ManageTab = "attendees" | "alimtalk" | "photos" | "cohosts" | "report";
 type StatusFilter =
   | "all"
   | "pending_payment"
@@ -138,6 +140,7 @@ function ManageRoomContent() {
   // 2-step confirmation states (Zero window.confirm)
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deletingSession, setDeletingSession] = useState(false);
+  const [issuingStaffLink, setIssuingStaffLink] = useState(false);
   const [confirmCancelRegId, setConfirmCancelRegId] = useState<string | null>(
     null
   );
@@ -373,6 +376,43 @@ function ManageRoomContent() {
     );
   };
 
+  const handleCopyStaffCheckinLink = async () => {
+    if (issuingStaffLink) return;
+    setIssuingStaffLink(true);
+    try {
+      const res = await fetch("/api/checkin/tokens", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId: session.id }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        url?: string;
+        message?: string;
+      };
+      if (!res.ok || !json.ok || !json.url) {
+        showToast(
+          json.message || "스태프 체크인 링크 생성에 실패했습니다.",
+          "error"
+        );
+        return;
+      }
+      const fullUrl = `${window.location.origin}${json.url}`;
+      const copied = await copyTextSafely(fullUrl);
+      setMoreMenuOpen(false);
+      showToast(
+        copied
+          ? "체크인 전용 스태프 링크가 복사되었습니다. (출석 체크만 허용)"
+          : `스태프 링크: ${fullUrl}`,
+        copied ? "volt" : "dark"
+      );
+    } catch {
+      showToast("스태프 링크 생성 중 오류가 발생했습니다.", "error");
+    } finally {
+      setIssuingStaffLink(false);
+    }
+  };
+
   const handleQuickCodeCheckin = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = checkinInput.trim().toUpperCase();
@@ -507,11 +547,11 @@ function ManageRoomContent() {
               <MoreHorizontal className="h-4 w-4" />
             </button>
 
-            {/* MORE DROPDOWN MENU (초대 문구 복사 · 운영진 초대 · 세션 삭제) */}
+            {/* MORE DROPDOWN MENU (초대 문구 복사 · 스태프 체크인 링크 · 운영진 초대 · 세션 삭제) */}
             {moreMenuOpen && (
               <div
                 data-testid="manage-more-menu"
-                className="absolute right-0 top-11 z-30 w-44 overflow-hidden rounded-[16px] border border-[#121F18]/[0.10] bg-white py-1.5 text-[12.5px] text-[#121F18] shadow-xl"
+                className="absolute right-0 top-11 z-30 w-52 overflow-hidden rounded-[16px] border border-[#121F18]/[0.10] bg-white py-1.5 text-[12.5px] text-[#121F18] shadow-xl"
               >
                 <button
                   type="button"
@@ -521,6 +561,16 @@ function ManageRoomContent() {
                 >
                   <MessageSquareText className="h-3.5 w-3.5 text-[#1B4332]" />
                   초대 문구 복사
+                </button>
+                <button
+                  type="button"
+                  data-testid="more-menu-staff-checkin-btn"
+                  disabled={issuingStaffLink}
+                  onClick={() => void handleCopyStaffCheckinLink()}
+                  className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left font-semibold text-[#121F18] transition-colors hover:bg-[#FAFBF9] hover:text-[#1B4332] disabled:opacity-50"
+                >
+                  <Link2 className="h-3.5 w-3.5 text-[#1B4332]" />
+                  스태프 체크인 링크 복사
                 </button>
                 <button
                   type="button"
@@ -696,11 +746,11 @@ function ManageRoomContent() {
           </div>
         </section>
 
-        {/* 4-TAB SEGMENTED PILL NAVIGATION */}
+        {/* 5-TAB SEGMENTED PILL NAVIGATION */}
         <div
           role="tablist"
           aria-label="운영 룸 메뉴"
-          className="mt-5 grid grid-cols-4 items-center gap-1 rounded-full border border-[#121F18]/[0.06] bg-[#EEF2EF] p-1 sm:inline-flex"
+          className="no-scrollbar mt-5 flex w-full items-center gap-1 overflow-x-auto rounded-full border border-[#121F18]/[0.06] bg-[#EEF2EF] p-1 sm:inline-flex sm:w-auto print:hidden"
         >
           {(
             [
@@ -713,6 +763,7 @@ function ManageRoomContent() {
               { id: "alimtalk", label: "알림톡 · 공지" },
               { id: "photos", label: "포토", count: photos.length },
               { id: "cohosts", label: "운영진", count: cohosts.length },
+              { id: "report", label: "결과 리포트" },
             ] as Array<{
               id: ManageTab;
               label: string;
@@ -729,13 +780,13 @@ function ManageRoomContent() {
                 aria-selected={active}
                 data-testid={`manage-tab-${tab.id}`}
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex h-[36px] items-center justify-center gap-1 rounded-full px-2.5 text-[12px] transition-all sm:px-4 sm:text-[13px] ${
+                className={`inline-flex h-[36px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-3 text-[12px] transition-all sm:px-4 sm:text-[13px] ${
                   active
                     ? "bg-[#1B4332] font-bold text-[#FAFBF9] shadow-[0_8px_18px_-10px_rgba(27,67,50,0.5)]"
                     : "font-semibold text-[#53635A] hover:text-[#121F18]"
                 }`}
               >
-                <span className="truncate">{tab.label}</span>
+                <span>{tab.label}</span>
                 {typeof tab.count === "number" && (
                   <span className="font-grotesk text-[11px] tabular-nums opacity-85">
                     {tab.count}
@@ -797,14 +848,31 @@ function ManageRoomContent() {
                 })}
               </div>
 
-              <button
-                type="button"
-                onClick={handleDownloadCsv}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#121F18]/[0.11] bg-white px-3.5 text-[12px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332]/40 hover:text-[#1B4332]"
-              >
-                <Download className="h-3.5 w-3.5 text-[#53635A]" />
-                CSV 저장
-              </button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid="staff-checkin-link-btn"
+                  disabled={issuingStaffLink}
+                  onClick={() => void handleCopyStaffCheckinLink()}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#1B4332]/20 bg-[#EEF4F0] px-3.5 text-[12px] font-bold text-[#1B4332] transition-colors hover:bg-[#1B4332] hover:text-[#FAFBF9] disabled:opacity-50"
+                >
+                  {issuingStaffLink ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Link2 className="h-3.5 w-3.5" />
+                  )}
+                  스태프 체크인 링크 복사
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleDownloadCsv}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#121F18]/[0.11] bg-white px-3.5 text-[12px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332]/40 hover:text-[#1B4332]"
+                >
+                  <Download className="h-3.5 w-3.5 text-[#53635A]" />
+                  CSV 저장
+                </button>
+              </div>
             </div>
 
             {/* ROW 2: SEARCH BAR (6) + DEEP PINE QUICK CHECK-IN & BARCODE SCAN BAR (6) */}
@@ -1251,6 +1319,18 @@ function ManageRoomContent() {
                 ))
               )}
             </div>
+          </div>
+        )}
+
+        {/* ============================================================
+            TAB 5: 결과 리포트
+        ============================================================ */}
+        {activeTab === "report" && (
+          <div className="mt-5">
+            <ManageReportPanel
+              sessionId={session.id}
+              sessionTitle={session.title}
+            />
           </div>
         )}
 

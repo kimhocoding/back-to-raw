@@ -29,7 +29,25 @@ import {
 } from "@/lib/format";
 import { RegistrationItem, SessionItem } from "@/lib/types";
 import { CheckinPassModal } from "@/components/CheckinPassModal";
-import { RawPebbleCharacter } from "@/components/RawPebbleCharacter";
+import {
+  RawPebbleCharacter,
+  RawPebbleLogoMark,
+} from "@/components/RawPebbleCharacter";
+
+const ATTENDANCE_MILESTONES = [
+  { threshold: 1, label: "첫 걸음" },
+  { threshold: 3, label: "단골 시작" },
+  { threshold: 5, label: "로우 클럽" },
+  { threshold: 10, label: "시그니처" },
+] as const;
+
+function getAttendanceMilestoneLabel(attendedCount: number): string | null {
+  if (attendedCount >= 10) return "시그니처";
+  if (attendedCount >= 5) return "로우 클럽";
+  if (attendedCount >= 3) return "단골 시작";
+  if (attendedCount >= 1) return "첫 걸음";
+  return null;
+}
 
 type HostSessionFilter = "upcoming" | "past" | "all";
 type MemberSubTab = "crm" | "crew";
@@ -584,8 +602,71 @@ function MySpaceContent() {
         {/* ============================================================
             TAB 1: 내 일정 (GUEST JOURNEY)
         ============================================================ */}
-        {activeTab === "schedule" && (
+        {activeTab === "schedule" && (() => {
+          const myAttendedCount = registrations.filter(
+            (r) => r.userId === currentUser.id && r.status === "attended"
+          ).length;
+
+          return (
           <div data-testid="my-schedule-panel" className="mt-6 space-y-8">
+            {/* 0. 나의 누적 출석 마일스톤 */}
+            <section
+              data-testid="my-attendance-milestones"
+              className="rounded-[22px] border border-[#121F18]/[0.08] bg-white p-5 shadow-[0_12px_30px_-22px_rgba(18,31,24,0.16)]"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-[16px] font-extrabold tracking-[-0.02em] text-[#121F18]">
+                    나의 누적 출석 마일스톤
+                  </h2>
+                  <p className="mt-0.5 text-[12px] text-[#7C8C83]">
+                    바코드 체크인으로 출석할 때마다 로우 스톤 기록이 자동으로 쌓입니다.
+                  </p>
+                </div>
+                <span className="inline-flex items-center rounded-full bg-[#EEF4F0] px-3 py-1 font-grotesk text-[11.5px] font-bold tabular-nums text-[#1B4332]">
+                  현재 {myAttendedCount}회 출석 완료
+                </span>
+              </div>
+
+              <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {ATTENDANCE_MILESTONES.map((step) => {
+                  const achieved = myAttendedCount >= step.threshold;
+                  const remaining = Math.max(0, step.threshold - myAttendedCount);
+                  return (
+                    <div
+                      key={step.threshold}
+                      className={`flex flex-col items-center rounded-[16px] border px-3 py-4 text-center transition-colors ${
+                        achieved
+                          ? "border-[#1B4332]/25 bg-[#EEF4F0]"
+                          : "border-[#121F18]/[0.08] bg-[#FAFBF9] opacity-55"
+                      }`}
+                    >
+                      <div
+                        className={`flex h-9 w-9 items-center justify-center rounded-full ${
+                          achieved ? "bg-white shadow-xs" : "bg-white/70 grayscale"
+                        }`}
+                      >
+                        <RawPebbleLogoMark size={24} />
+                      </div>
+                      <p className="mt-2 font-grotesk text-[11px] font-semibold tabular-nums text-[#53635A]">
+                        {step.threshold}회 출석
+                      </p>
+                      <p className="mt-0.5 text-[13.5px] font-extrabold text-[#121F18]">
+                        {step.label}
+                      </p>
+                      <p
+                        className={`mt-1 text-[11px] font-bold tabular-nums ${
+                          achieved ? "text-[#1B4332]" : "text-[#7C8C83]"
+                        }`}
+                      >
+                        {achieved ? "달성 완료" : `${remaining}회 남음`}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
             {/* 1. 다가오는 세션 */}
             <section className="space-y-3">
               <div className="flex items-center gap-2">
@@ -834,7 +915,8 @@ function MySpaceContent() {
               </div>
             )}
           </div>
-        )}
+          );
+        })()}
 
         {/* ============================================================
             TAB 2: 호스트 관리 (HOST COMMAND CENTER)
@@ -1278,6 +1360,7 @@ function MySpaceContent() {
                             : Math.round(
                                 (m.attended / (m.attended + m.noshow)) * 100
                               );
+                        const milestone = getAttendanceMilestoneLabel(m.attended);
                         return (
                           <div
                             key={m.userId}
@@ -1290,9 +1373,9 @@ function MySpaceContent() {
                               <span className="truncate font-bold text-[#121F18]">
                                 {m.name}
                               </span>
-                              {m.total >= 2 && (
-                                <span className="rounded-full bg-[#EEF4F0] px-2 py-0.5 text-[10.5px] font-bold text-[#1B4332]">
-                                  단골
+                              {milestone && (
+                                <span className="rounded-full bg-[#EEF4F0] px-2.5 py-0.5 text-[10.5px] font-bold text-[#1B4332]">
+                                  {milestone}
                                 </span>
                               )}
                             </div>
@@ -1324,6 +1407,12 @@ function MySpaceContent() {
                     <div className="divide-y divide-[#121F18]/[0.06]">
                       {hostCrewMembers.map((m) => {
                         const isBusy = busyCrewId === m.id;
+                        const crmRow = regularMembersCrm.find(
+                          (c) => c.userId === m.userId
+                        );
+                        const milestone = crmRow
+                          ? getAttendanceMilestoneLabel(crmRow.attended)
+                          : null;
                         return (
                           <div
                             key={m.id}
@@ -1347,6 +1436,11 @@ function MySpaceContent() {
                                   >
                                     {m.status === "pending" ? "승인 대기" : "정회원"}
                                   </span>
+                                  {milestone && (
+                                    <span className="rounded-full bg-[#EEF4F0] px-2.5 py-0.5 text-[10.5px] font-bold text-[#1B4332]">
+                                      {milestone}
+                                    </span>
+                                  )}
                                 </div>
                                 {m.joinAnswer && (
                                   <p className="text-[12px] leading-relaxed text-[#53635A] break-keep">

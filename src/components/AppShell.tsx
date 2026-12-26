@@ -28,6 +28,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isHome = pathname === "/";
   const isExplore = pathname === "/explore";
+  const isPricing = pathname === "/pricing";
+  const isPartner = pathname === "/partner";
   const isNew = pathname === "/new";
   const isMy = pathname === "/my" || pathname.startsWith("/manage");
 
@@ -68,6 +70,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 }`}
               >
                 캘린더
+              </Link>
+
+              <Link
+                href="/pricing"
+                className={`rounded-md text-[13.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] ${
+                  isPricing
+                    ? "text-[#1B4332]"
+                    : "text-[#53635A] hover:text-[#1B4332]"
+                }`}
+              >
+                요금제
+              </Link>
+
+              <Link
+                href="/partner"
+                className={`rounded-md text-[13.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] ${
+                  isPartner
+                    ? "text-[#1B4332]"
+                    : "text-[#53635A] hover:text-[#1B4332]"
+                }`}
+              >
+                브랜드 협업
               </Link>
 
               <Link
@@ -170,6 +194,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </Link>
                 <Link href="/explore" className="transition-colors hover:text-[#121F18]">
                   캘린더
+                </Link>
+                <Link href="/pricing" className="transition-colors hover:text-[#121F18]">
+                  요금제
+                </Link>
+                <Link href="/partner" className="transition-colors hover:text-[#121F18]">
+                  브랜드 협업
                 </Link>
                 <Link href="/terms" className="transition-colors hover:text-[#121F18]">
                   이용약관

@@ -558,3 +558,17 @@ select {
     animation: none !important;
   }
 }
+
+@media print {
+  header,
+  footer,
+  nav[data-testid="mobile-bottom-nav"] {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+  .manage-report-printable {
+    box-shadow: none !important;
+  }
+}

@@ -17,6 +17,7 @@ import {
   MessageSquareText,
   Navigation,
   Share2,
+  Star,
   Ticket,
   Users,
   X,
@@ -78,7 +79,9 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
     loadingLive,
     isAuthenticated,
     currentUser,
+    sessions,
     registrations,
+    reviews,
     followedHostIds,
     getSessionBySlug,
     getHostById,
@@ -91,6 +94,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
     cancelMyRegistration,
     toggleFollowHost,
     fetchSessionAttendees,
+    addReview,
     signInWithOAuth,
     openAuthModal,
     showToast,
@@ -120,6 +124,10 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
   const [copiedNotice, setCopiedNotice] = useState(false);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewContent, setReviewContent] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [nowMs] = useState<number>(() => Date.now());
 
   // Sync URL hash (#photos / #location) on mount & hashchange
   useEffect(() => {
@@ -1063,40 +1071,113 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
               </div>
             </div>
 
-            {/* 4. Compact Host Trust Bar */}
-            {host && (
-              <div className="mt-3 flex items-center justify-between gap-3 rounded-[16px] border border-[#121F18]/[0.08] bg-white px-4 py-3">
-                <Link
-                  href={`/@${host.handle}`}
-                  className="group flex min-w-0 items-center gap-3"
-                >
-                  <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-[#1B4332] font-grotesk text-[12.5px] font-bold text-[#FAFBF9]">
-                    {host.avatarInitials}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-[14px] font-bold text-[#121F18] transition-colors group-hover:text-[#1B4332]">
-                      {host.name}
-                    </p>
-                    <p className="truncate font-grotesk text-[12px] text-[#7C8C83]">
-                      /@{host.handle} · 구독 {host.followerCount}
-                    </p>
-                  </div>
-                </Link>
+            {/* 4. Compact Host Trust Bar + 1-Line Fact Signal */}
+            {host && (() => {
+              const hostSessions = sessions.filter((s) => s.hostId === host.id);
+              const hostSessionIds = new Set(hostSessions.map((s) => s.id));
+              const hostSessionCount = Math.max(
+                hostSessions.length,
+                host.totalSessionsHosted || 0
+              );
+              const hostRegs = registrations.filter((r) =>
+                hostSessionIds.has(r.sessionId)
+              );
+              const hostAttended = hostRegs.filter(
+                (r) => r.status === "attended"
+              ).length;
+              const hostNoshow = hostRegs.filter(
+                (r) => r.status === "noshow"
+              ).length;
+              const avgAttendanceRate =
+                hostAttended + hostNoshow > 0
+                  ? Math.round((hostAttended / (hostAttended + hostNoshow)) * 100)
+                  : host.avgAttendanceRate > 0 && hostSessionCount > 0
+                    ? Math.round(host.avgAttendanceRate)
+                    : null;
+              const hostReviews = reviews.filter((r) => r.hostId === host.id);
+              const hostAvgRating =
+                hostReviews.length > 0
+                  ? (
+                      hostReviews.reduce((acc, r) => acc + r.rating, 0) /
+                      hostReviews.length
+                    ).toFixed(1)
+                  : null;
 
-                <button
-                  type="button"
-                  data-testid="host-subscribe-btn"
-                  onClick={() => void toggleFollowHost(host.id)}
-                  className={`inline-flex h-8 shrink-0 items-center justify-center rounded-full px-3.5 text-[12px] font-bold transition-colors ${
-                    isFollowingHost
-                      ? "bg-[#1B4332] text-[#FAFBF9]"
-                      : "bg-[#EEF4F0] text-[#1B4332] hover:bg-[#DFECE4]"
-                  }`}
+              return (
+                <div
+                  data-testid="host-trust-card"
+                  className="mt-3 rounded-[16px] border border-[#121F18]/[0.08] bg-white px-4 py-3"
                 >
-                  {isFollowingHost ? "구독 중" : "구독하기"}
-                </button>
-              </div>
-            )}
+                  <div className="flex items-center justify-between gap-3">
+                    <Link
+                      href={`/@${host.handle}`}
+                      className="group flex min-w-0 items-center gap-3"
+                    >
+                      <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-[#1B4332] font-grotesk text-[12.5px] font-bold text-[#FAFBF9]">
+                        {host.avatarInitials}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-[14px] font-bold text-[#121F18] transition-colors group-hover:text-[#1B4332]">
+                          {host.name}
+                        </p>
+                        <p className="truncate font-grotesk text-[12px] text-[#7C8C83]">
+                          /@{host.handle} · 구독 {host.followerCount}
+                        </p>
+                      </div>
+                    </Link>
+
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {session.visibility !== "members_only" && (
+                        <span className="hidden rounded-full bg-[#EEF4F0] px-2.5 py-1 text-[11px] font-bold text-[#1B4332] sm:inline-flex">
+                          첫 참여 환영
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        data-testid="host-subscribe-btn"
+                        onClick={() => void toggleFollowHost(host.id)}
+                        className={`inline-flex h-8 shrink-0 items-center justify-center rounded-full px-3.5 text-[12px] font-bold transition-colors ${
+                          isFollowingHost
+                            ? "bg-[#1B4332] text-[#FAFBF9]"
+                            : "bg-[#EEF4F0] text-[#1B4332] hover:bg-[#DFECE4]"
+                        }`}
+                      >
+                        {isFollowingHost ? "구독 중" : "구독하기"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* 1-Line Host Trust Signal */}
+                  <div
+                    data-testid="host-trust-signal"
+                    className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#121F18]/[0.06] pt-2.5 text-[12px] text-[#53635A]"
+                  >
+                    <p className="inline-flex items-center gap-1.5 font-medium tabular-nums">
+                      <span
+                        className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#1B4332]"
+                        aria-hidden="true"
+                      />
+                      {hostSessionCount > 0 ? (
+                        <>
+                          <span>누적 세션 {hostSessionCount}회</span>
+                          {avgAttendanceRate !== null && (
+                            <span>· 평균 출석 {avgAttendanceRate}%</span>
+                          )}
+                          {hostAvgRating && <span>· 만족도 {hostAvgRating}</span>}
+                        </>
+                      ) : (
+                        <span>신규 웰니스 호스트 · 첫 세션을 열어가는 중</span>
+                      )}
+                    </p>
+                    {session.visibility !== "members_only" && (
+                      <span className="inline-flex rounded-full bg-[#EEF4F0] px-2.5 py-0.5 text-[10.5px] font-bold text-[#1B4332] sm:hidden">
+                        첫 참여 환영
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* 5. Intuitive 3-Tab Navigation Bar */}
             <div ref={tabsRef} className="mt-5 scroll-mt-20 sm:mt-6">
@@ -1344,22 +1425,182 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                 </div>
               )}
 
-              {/* TAB 3: PHOTO ALBUM */}
-              {activeTab === "photos" && (
-                <div
-                  role="tabpanel"
-                  data-testid="session-panel-photos"
-                  className="rounded-[18px] border border-[#121F18]/[0.08] bg-white p-5"
-                >
-                  <SessionPhotoAlbum
-                    sessionId={session.id}
-                    sessionTitle={session.title}
-                    canUpload={canUploadPhoto}
-                    canManageAll={isManager}
-                    pillarId={pillarId}
-                  />
-                </div>
-              )}
+              {/* TAB 3: PHOTO ALBUM (+ POST-SESSION 10-SEC REVIEW) */}
+              {activeTab === "photos" && (() => {
+                const isPastSession =
+                  session.status === "completed" ||
+                  new Date(effectiveStart).getTime() < nowMs;
+                const sessionReviews = reviews.filter(
+                  (r) => r.sessionId === session.id
+                );
+                const myReview = isAuthenticated
+                  ? sessionReviews.find((r) => r.userId === currentUser.id)
+                  : undefined;
+                const canReview =
+                  isPastSession &&
+                  isAuthenticated &&
+                  Boolean(
+                    myRegistration &&
+                      (myRegistration.status === "confirmed" ||
+                        myRegistration.status === "attended")
+                  );
+
+                const handleReviewSubmit = async (e: React.FormEvent) => {
+                  e.preventDefault();
+                  if (submittingReview) return;
+                  setSubmittingReview(true);
+                  try {
+                    await addReview(
+                      session.id,
+                      session.hostId,
+                      reviewRating,
+                      reviewContent.trim() ||
+                        `만족도 ${reviewRating}점으로 참여했어요.`
+                    );
+                    setReviewContent("");
+                  } finally {
+                    setSubmittingReview(false);
+                  }
+                };
+
+                return (
+                  <div
+                    role="tabpanel"
+                    data-testid="session-panel-photos"
+                    className="space-y-4"
+                  >
+                    {myReview ? (
+                      <div
+                        data-testid="session-review-completed"
+                        className="flex items-center justify-between gap-2 rounded-[16px] border border-[#1B4332]/20 bg-[#EEF4F0] px-4 py-3 text-[13px] font-bold text-[#1B4332]"
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <CheckCircle2 className="h-4 w-4 shrink-0" />
+                          소중한 후기를 남겨주셨어요
+                        </span>
+                        <span className="inline-flex items-center gap-1 font-grotesk tabular-nums">
+                          <Star className="h-3.5 w-3.5 fill-[#1B4332] text-[#1B4332]" />
+                          {myReview.rating}.0
+                        </span>
+                      </div>
+                    ) : canReview ? (
+                      <form
+                        onSubmit={handleReviewSubmit}
+                        data-testid="session-10sec-review-card"
+                        className="rounded-[20px] border border-[#1B4332]/20 bg-white p-5 shadow-[0_12px_28px_-22px_rgba(18,31,24,0.16)]"
+                      >
+                        <p className="text-[11px] font-bold text-[#1B4332]">
+                          세션 종료 · 10초 후기
+                        </p>
+                        <h3 className="mt-1 font-display text-[17px] font-extrabold text-[#121F18]">
+                          오늘 세션은 어떠셨나요?
+                        </h3>
+                        <p className="mt-0.5 text-[12px] text-[#7C8C83]">
+                          남겨주신 후기는 호스트 신뢰 지표에 바로 반영됩니다.
+                        </p>
+
+                        <div
+                          role="radiogroup"
+                          aria-label="별점 선택"
+                          className="mt-3.5 grid grid-cols-5 gap-2"
+                        >
+                          {[1, 2, 3, 4, 5].map((star) => {
+                            const active = star <= reviewRating;
+                            return (
+                              <button
+                                key={star}
+                                type="button"
+                                role="radio"
+                                aria-checked={reviewRating === star}
+                                aria-label={`${star}점`}
+                                data-testid={`review-star-${star}`}
+                                onClick={() => setReviewRating(star)}
+                                className={`flex h-11 items-center justify-center rounded-[12px] border transition-colors ${
+                                  active
+                                    ? "border-[#1B4332]/30 bg-[#EEF4F0] text-[#1B4332]"
+                                    : "border-[#121F18]/[0.08] bg-[#FAFBF9] text-[#B3BFB8] hover:border-[#1B4332]/25"
+                                }`}
+                              >
+                                <Star
+                                  className={`h-5 w-5 ${
+                                    active ? "fill-[#1B4332] text-[#1B4332]" : ""
+                                  }`}
+                                />
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <input
+                          type="text"
+                          maxLength={200}
+                          value={reviewContent}
+                          onChange={(e) => setReviewContent(e.target.value)}
+                          placeholder="함께했던 에너지나 좋았던 점을 한 줄로 남겨주세요 (선택)"
+                          className="mt-3 h-11 w-full rounded-[12px] border border-[#121F18]/[0.10] bg-[#FAFBF9] px-3.5 text-[13px] text-[#121F18] placeholder:text-[#7C8C83] focus:border-[#1B4332] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20"
+                        />
+
+                        <button
+                          type="submit"
+                          data-testid="review-submit-btn"
+                          disabled={submittingReview}
+                          className="mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-[#1B4332] text-[13.5px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:opacity-60"
+                        >
+                          {submittingReview && (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          )}
+                          후기 남기기
+                        </button>
+                      </form>
+                    ) : null}
+
+                    <div className="rounded-[18px] border border-[#121F18]/[0.08] bg-white p-5">
+                      <SessionPhotoAlbum
+                        sessionId={session.id}
+                        sessionTitle={session.title}
+                        canUpload={canUploadPhoto}
+                        canManageAll={isManager}
+                        pillarId={pillarId}
+                      />
+                    </div>
+
+                    {sessionReviews.length > 0 && (
+                      <div className="rounded-[18px] border border-[#121F18]/[0.08] bg-white p-5">
+                        <h3 className="font-display text-[14.5px] font-extrabold text-[#121F18]">
+                          참가자 후기 ({sessionReviews.length})
+                        </h3>
+                        <div className="mt-3 space-y-2.5">
+                          {sessionReviews.slice(0, 3).map((rev) => {
+                            const masked =
+                              rev.authorName.length <= 1
+                                ? `${rev.authorName}*`
+                                : `${rev.authorName.slice(0, Math.min(2, rev.authorName.length - 1))}*`;
+                            return (
+                              <div
+                                key={rev.id}
+                                className="rounded-[14px] border border-[#121F18]/[0.06] bg-[#FAFBF9] px-4 py-3"
+                              >
+                                <div className="flex items-center justify-between text-[12px]">
+                                  <span className="font-bold text-[#121F18]">
+                                    {masked}
+                                  </span>
+                                  <span className="inline-flex items-center gap-1 font-grotesk font-bold tabular-nums text-[#1B4332]">
+                                    <Star className="h-3 w-3 fill-[#1B4332] text-[#1B4332]" />
+                                    {rev.rating}.0
+                                  </span>
+                                </div>
+                                <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#53635A] break-keep">
+                                  {rev.content}
+                                </p>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Single 1-Line Restrained Viral Hook */}
