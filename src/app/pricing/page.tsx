@@ -7,6 +7,7 @@ import {
   Check,
   CheckCircle2,
   Loader2,
+  Lock,
   Sparkles,
   X,
 } from "lucide-react";
@@ -28,6 +29,7 @@ interface PlanCardConfig {
   features: string[];
   highlighted?: boolean;
   dark?: boolean;
+  comingSoon?: boolean;
 }
 
 const PLAN_CARDS: PlanCardConfig[] = [
@@ -42,7 +44,7 @@ const PLAN_CARDS: PlanCardConfig[] = [
     priceNote: "결제 수수료 0% (계좌이체 직접 정산)",
     features: [
       "세션 개설 · 초대장 · 9:16 포스터 무제한",
-      "정원 20명 이하 세션 운영 (베타 기간 무제한 개방)",
+      "정원 20명 이하 세션 운영 (베타 기간 Plus 무료 개방)",
       "카카오 알림톡 월 50건 무료",
       "바코드 체크인 패스 & 공유 포토 앨범",
       "/@handle 공식 캘린더 홈 제공",
@@ -57,6 +59,8 @@ const PLAN_CARDS: PlanCardConfig[] = [
     price: "9,900원",
     unit: "/ 1세션",
     priceNote: "구독 부담 없이 필요할 때만 1회 결제",
+    badge: "베타 무료 개방",
+    highlighted: true,
     features: [
       "해당 세션 정원 무제한 해제",
       "알림톡 · 예약 현장 공지 300건 포함",
@@ -74,8 +78,8 @@ const PLAN_CARDS: PlanCardConfig[] = [
     price: "29,000원",
     unit: "/ 월",
     priceNote: "월 3회만 열어도 Plus 대비 무조건 이득",
-    badge: "가장 인기",
-    highlighted: true,
+    badge: "오픈 예정",
+    comingSoon: true,
     features: [
       "Plus 단일 세션 혜택 매월 무제한",
       "카카오 알림톡 · 공지 월 500건 포함",
@@ -93,8 +97,9 @@ const PLAN_CARDS: PlanCardConfig[] = [
     price: "22,000원",
     unit: "/ 월",
     priceNote: "연 264,000원 일시 결제 (월 7,000원 절약)",
-    badge: "연간 24% 절약",
+    badge: "오픈 예정 · 24% 절약",
     dark: true,
+    comingSoon: true,
     features: [
       "Pro 월간 패스 전체 혜택 12개월",
       "카카오 알림톡 · 공지 월 1,000건 포함",
@@ -200,7 +205,7 @@ export default function PricingPage() {
             className="inline-flex items-center gap-1.5 rounded-full border border-[#1B4332]/15 bg-[#EEF4F0] px-4 py-1.5 text-[12px] font-bold text-[#1B4332] break-keep"
           >
             <Sparkles className="h-3.5 w-3.5 shrink-0" />
-            BETA OPEN · PG 정식 오픈 전까지 모든 호스트가 전체 기능을 무료로 이용할 수 있습니다
+            BETA OPEN · PG 정식 오픈 전까지 Plus(단일 세션 패스) 혜택을 무료로 이용할 수 있습니다
           </span>
 
           <h1 className="mt-5 font-display text-[30px] font-extrabold leading-[1.2] tracking-[-0.04em] text-[#121F18] break-keep sm:text-[40px]">
@@ -208,7 +213,7 @@ export default function PricingPage() {
           </h1>
 
           <p className="mt-3 text-[14.5px] leading-[1.65] text-[#53635A] break-keep sm:text-[15.5px]">
-            유료 참가비는 호스트 계좌로 100% 직접 정산됩니다(결제 수수료 0%). 베타 기간에는 모든 유료 기능을 무료로 체험해 보세요.
+            유료 참가비는 호스트 계좌로 100% 직접 정산됩니다(결제 수수료 0%). 베타 기간에는 Plus 단일 세션 패스 혜택을 무료로 체험해 보세요.
           </p>
         </header>
 
@@ -220,6 +225,7 @@ export default function PricingPage() {
           {PLAN_CARDS.map((plan) => {
             const isDark = Boolean(plan.dark);
             const isHighlighted = Boolean(plan.highlighted);
+            const isComingSoon = Boolean(plan.comingSoon);
 
             return (
               <div
@@ -231,14 +237,16 @@ export default function PricingPage() {
                     : isHighlighted
                       ? "border-2 border-[#1B4332] bg-white text-[#121F18] shadow-[0_22px_50px_-26px_rgba(27,67,50,0.28)]"
                       : "border border-[#121F18]/[0.09] bg-white text-[#121F18] shadow-[0_14px_34px_-24px_rgba(18,31,24,0.16)]"
-                }`}
+                } ${isComingSoon ? "opacity-85" : ""}`}
               >
                 {plan.badge && (
                   <span
                     className={`absolute -top-3 left-6 inline-flex items-center rounded-full px-3 py-1 text-[11px] font-extrabold ${
                       isDark
-                        ? "bg-[#DCECE2] text-[#122D21]"
-                        : "bg-[#1B4332] text-[#FAFBF9]"
+                        ? "bg-white/18 text-[#E5F0E9]"
+                        : isComingSoon
+                          ? "border border-[#121F18]/[0.10] bg-[#EEF2EF] text-[#53635A]"
+                          : "bg-[#1B4332] text-[#FAFBF9]"
                     }`}
                   >
                     {plan.badge}
@@ -329,18 +337,27 @@ export default function PricingPage() {
                     >
                       무료로 시작하기
                     </Link>
+                  ) : isComingSoon ? (
+                    <button
+                      type="button"
+                      disabled
+                      data-testid={`pricing-cta-${plan.id}`}
+                      aria-disabled="true"
+                      className={`flex h-11 w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-full text-[13px] font-bold ${
+                        isDark
+                          ? "border border-white/15 bg-white/10 text-[#A7C5B4]"
+                          : "border border-[#121F18]/[0.09] bg-[#F3F5F2] text-[#7C8C83]"
+                      }`}
+                    >
+                      <Lock className="h-3.5 w-3.5" />
+                      <span>정식 오픈 예정</span>
+                    </button>
                   ) : (
                     <button
                       type="button"
                       data-testid={`pricing-cta-${plan.id}`}
                       onClick={() => openModalForTier(plan.id as PlanTier)}
-                      className={`flex h-11 w-full items-center justify-center rounded-full text-[13.5px] font-bold transition-colors ${
-                        isDark
-                          ? "bg-[#FAFBF9] text-[#122D21] hover:bg-[#E7F1EB]"
-                          : isHighlighted
-                            ? "bg-[#1B4332] text-[#FAFBF9] hover:bg-[#245741]"
-                            : "bg-[#EEF4F0] text-[#1B4332] hover:bg-[#1B4332] hover:text-[#FAFBF9]"
-                      }`}
+                      className="flex h-11 w-full items-center justify-center rounded-full bg-[#1B4332] text-[13.5px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741]"
                     >
                       베타 무료 체험 · 사전 신청
                     </button>
@@ -446,7 +463,7 @@ export default function PricingPage() {
                 </h3>
 
                 <p className="mt-2 rounded-[14px] border border-[#1B4332]/12 bg-[#F5F9F6] px-3.5 py-2.5 text-[12px] leading-[1.6] text-[#53635A] break-keep">
-                  현재 PG 정식 결제 심사 중으로, 베타 기간 동안 모든 유료 기능을 무료로 바로 이용하실 수 있습니다. 사전 신청을 남겨주시면 정식 오픈 시 얼리버드 혜택과 함께 안내드립니다.
+                  현재 PG 정식 결제 심사 중으로, 베타 기간 동안 Plus(단일 세션 패스) 혜택을 무료로 바로 이용하실 수 있습니다. 사전 신청을 남겨주시면 정식 오픈 시 얼리버드 혜택과 함께 안내드립니다.
                 </p>
 
                 <form onSubmit={handleSubmitInquiry} className="mt-4 space-y-3.5">

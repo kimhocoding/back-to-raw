@@ -25,6 +25,16 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+    if (rawTier !== "plus") {
+      return NextResponse.json(
+        {
+          ok: false,
+          message:
+            "Pro · Premium 패스는 정식 오픈 예정입니다. 현재 베타 기간에는 Plus 패스만 무료 체험 · 사전 신청이 가능합니다.",
+        },
+        { status: 400 }
+      );
+    }
     const planTier = rawTier as PlanTier;
     const hostName = (body?.hostName ?? "").trim();
     const contactInfo = (body?.contactInfo ?? "").trim();
