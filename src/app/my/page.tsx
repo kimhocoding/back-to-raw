@@ -1124,27 +1124,6 @@ function MySpaceContent() {
               </div>
             )}
 
-            {/* SLIM HOST GUIDE LINKS */}
-            <div
-              data-testid="host-guide-links"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[#121F18]/[0.07] bg-white/85 px-4 py-2.5 text-[12.5px]"
-            >
-              <Link
-                href="/pricing"
-                className="inline-flex items-center gap-1 font-semibold text-[#1B4332] transition-opacity hover:opacity-75"
-              >
-                <span>요금제 · Plus 베타 안내</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-              <Link
-                href="/partner"
-                className="inline-flex items-center gap-1 font-semibold text-[#53635A] transition-colors hover:text-[#1B4332]"
-              >
-                <span>브랜드 협업 문의</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-
             {/* 2. 내가 여는 세션 (예정 / 지난 / 전체 필터 + 4:3 포스터 썸네일) */}
             <section className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2.5">
