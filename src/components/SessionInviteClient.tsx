@@ -1127,11 +1127,6 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                     </Link>
 
                     <div className="flex shrink-0 items-center gap-1.5">
-                      {session.visibility !== "members_only" && (
-                        <span className="hidden rounded-full bg-[#EEF4F0] px-2.5 py-1 text-[11px] font-bold text-[#1B4332] sm:inline-flex">
-                          첫 참여 환영
-                        </span>
-                      )}
                       <button
                         type="button"
                         data-testid="host-subscribe-btn"
@@ -1170,7 +1165,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                       )}
                     </p>
                     {session.visibility !== "members_only" && (
-                      <span className="inline-flex rounded-full bg-[#EEF4F0] px-2.5 py-0.5 text-[10.5px] font-bold text-[#1B4332] sm:hidden">
+                      <span className="inline-flex shrink-0 items-center rounded-full bg-[#EEF4F0] px-2.5 py-0.5 text-[11px] font-bold text-[#1B4332]">
                         첫 참여 환영
                       </span>
                     )}

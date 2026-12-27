@@ -97,7 +97,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       message:
-        "사전 신청이 접수되었습니다. 베타 기간 동안 모든 기능을 무료로 바로 이용하실 수 있습니다.",
+        "사전 신청이 접수되었습니다. 베타 기간 동안 Plus(단일 세션 패스) 혜택을 무료로 바로 이용하실 수 있습니다.",
     });
   } catch (err) {
     console.error("[api/plan-inquiries] unexpected error:", err);

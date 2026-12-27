@@ -32,6 +32,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isPartner = pathname === "/partner";
   const isNew = pathname === "/new";
   const isMy = pathname === "/my" || pathname.startsWith("/manage");
+  const isStaffCheckin = pathname.startsWith("/checkin/");
 
   useEffect(() => {
     if (!authModalOpen) return;
@@ -43,6 +44,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [authModalOpen, closeAuthModal]);
+
+  if (isStaffCheckin) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <div className="flex min-h-screen flex-col bg-[#FAFBF9] text-[#121F18]">
+          <main className="flex-1">{children}</main>
+
+          {toast && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="fixed bottom-6 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2"
+            >
+              <div
+                className={`flex items-center gap-2.5 rounded-full border bg-[#121F18] px-5 py-3 text-[13px] font-semibold text-[#FAFBF9] shadow-[0_14px_34px_-12px_rgba(18,31,24,0.3)] ${
+                  toast.tone === "error"
+                    ? "border-[#B84A32]/50"
+                    : "border-[#2D6A4F]/40"
+                }`}
+              >
+                <span
+                  className={`h-2 w-2 shrink-0 rounded-full ${
+                    toast.tone === "error" ? "bg-[#B84A32]" : "bg-[#2D6A4F]"
+                  }`}
+                  aria-hidden="true"
+                />
+                <span className="leading-snug break-keep">{toast.text}</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </MotionConfig>
+    );
+  }
 
   return (
     <MotionConfig reducedMotion="user">
@@ -146,7 +181,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </nav>
 
             {/* Mobile Top Controls */}
-            <div className="flex items-center sm:hidden">
+            <div className="flex items-center gap-2.5 sm:hidden">
+              <Link
+                href="/pricing"
+                data-testid="mobile-header-pricing-link"
+                className={`rounded-full px-2.5 py-1.5 text-[13px] font-semibold transition-colors ${
+                  isPricing
+                    ? "bg-[#EEF4F0] text-[#1B4332]"
+                    : "text-[#53635A] hover:text-[#1B4332]"
+                }`}
+              >
+                요금제
+              </Link>
               {isAuthenticated ? (
                 <Link
                   href="/my"

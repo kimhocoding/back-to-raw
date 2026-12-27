@@ -85,7 +85,7 @@ const PLAN_CARDS: PlanCardConfig[] = [
       "카카오 알림톡 · 공지 월 500건 포함",
       "정회원 관리 & 단골 CRM",
       "/explore 상시 우선 추천 노출",
-      "누적 출석 마일스톤 · CSV 데이터 내보내기",
+      "정기 세션 출석 집계 · CSV 데이터 내보내기",
     ],
   },
   {
@@ -184,7 +184,7 @@ export default function PricingPage() {
       }
       const okMsg =
         json.message ||
-        "사전 신청이 접수되었습니다. 베타 기간 동안 모든 기능을 무료로 바로 이용하실 수 있습니다.";
+        "사전 신청이 접수되었습니다. 베타 기간 동안 Plus(단일 세션 패스) 혜택을 무료로 바로 이용하실 수 있습니다.";
       setSubmittedMessage(okMsg);
       setMemo("");
       showToast("사전 신청이 접수되었습니다.", "volt");

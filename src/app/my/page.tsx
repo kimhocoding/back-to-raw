@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useMemo, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -12,6 +12,7 @@ import {
   Loader2,
   LogOut,
   Plus,
+  RefreshCw,
   Settings,
   Ticket,
   Trash2,
@@ -29,28 +30,48 @@ import {
 } from "@/lib/format";
 import { RegistrationItem, SessionItem } from "@/lib/types";
 import { CheckinPassModal } from "@/components/CheckinPassModal";
-import {
-  RawPebbleCharacter,
-  RawPebbleLogoMark,
-} from "@/components/RawPebbleCharacter";
+import { RawPebbleCharacter } from "@/components/RawPebbleCharacter";
 
-const ATTENDANCE_MILESTONES = [
-  { threshold: 1, label: "첫 걸음" },
-  { threshold: 3, label: "단골 시작" },
-  { threshold: 5, label: "로우 클럽" },
-  { threshold: 10, label: "시그니처" },
-] as const;
+interface AdminPartnerInquiry {
+  id: string;
+  brand_name: string;
+  contact_info: string;
+  collab_types: string[] | null;
+  details: string | null;
+  created_at: string;
+}
 
-function getAttendanceMilestoneLabel(attendedCount: number): string | null {
-  if (attendedCount >= 10) return "시그니처";
-  if (attendedCount >= 5) return "로우 클럽";
-  if (attendedCount >= 3) return "단골 시작";
-  if (attendedCount >= 1) return "첫 걸음";
-  return null;
+interface AdminPlanInquiry {
+  id: string;
+  user_id: string | null;
+  plan_tier: "plus" | "pro" | "premium" | string;
+  host_name: string;
+  contact_info: string;
+  memo: string | null;
+  created_at: string;
+}
+
+function formatInquiryTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  const hh = String(d.getHours()).padStart(2, "0");
+  const min = String(d.getMinutes()).padStart(2, "0");
+  return `${mm}.${dd} ${hh}:${min}`;
+}
+
+function formatPlanTierLabel(tier: string): string {
+  const t = tier.toLowerCase();
+  if (t === "plus") return "Plus 패스";
+  if (t === "pro") return "Pro 패스";
+  if (t === "premium") return "Premium 패스";
+  return tier;
 }
 
 type HostSessionFilter = "upcoming" | "past" | "all";
 type MemberSubTab = "crm" | "crew";
+type AdminInquiryTab = "partner" | "plan";
 
 const inputCls =
   "h-10 w-full min-w-0 rounded-[11px] border border-[#121F18]/[0.10] bg-[#F7F9F7] px-3 text-[13px] font-medium text-[#121F18] placeholder:text-[#7C8C83] transition-colors focus:border-[#1B4332] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20";
@@ -109,6 +130,7 @@ function MySpaceContent() {
 
   const {
     hydrated,
+    isLiveMode,
     isAuthenticated,
     currentUser,
     myHostProfile,
@@ -175,6 +197,79 @@ function MySpaceContent() {
     null
   );
   const [busyCrewId, setBusyCrewId] = useState<string | null>(null);
+
+  const [isAdminUser, setIsAdminUser] = useState(false);
+  const [adminPartnerInquiries, setAdminPartnerInquiries] = useState<
+    AdminPartnerInquiry[]
+  >([]);
+  const [adminPlanInquiries, setAdminPlanInquiries] = useState<AdminPlanInquiry[]>(
+    []
+  );
+  const [adminTab, setAdminTab] = useState<AdminInquiryTab>("partner");
+  const [adminLoading, setAdminLoading] = useState(false);
+
+  const fetchAdminInquiries = useCallback(async () => {
+    setAdminLoading(true);
+    try {
+      const res = await fetch("/api/admin/inquiries", { cache: "no-store" });
+      if (!res.ok) return;
+      const json = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        isAdmin?: boolean;
+        partnerInquiries?: AdminPartnerInquiry[];
+        planInquiries?: AdminPlanInquiry[];
+      } | null;
+      if (json?.isAdmin) {
+        setIsAdminUser(true);
+        setAdminPartnerInquiries(
+          Array.isArray(json.partnerInquiries) ? json.partnerInquiries : []
+        );
+        setAdminPlanInquiries(
+          Array.isArray(json.planInquiries) ? json.planInquiries : []
+        );
+      } else {
+        setIsAdminUser(false);
+      }
+    } catch {
+      // silent fail for non-admin or offline
+    } finally {
+      setAdminLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated || !isLiveMode) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/admin/inquiries", { cache: "no-store" });
+        if (!res.ok || cancelled) return;
+        const json = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          isAdmin?: boolean;
+          partnerInquiries?: AdminPartnerInquiry[];
+          planInquiries?: AdminPlanInquiry[];
+        } | null;
+        if (cancelled) return;
+        if (json?.isAdmin) {
+          setIsAdminUser(true);
+          setAdminPartnerInquiries(
+            Array.isArray(json.partnerInquiries) ? json.partnerInquiries : []
+          );
+          setAdminPlanInquiries(
+            Array.isArray(json.planInquiries) ? json.planInquiries : []
+          );
+        } else {
+          setIsAdminUser(false);
+        }
+      } catch {
+        // silent fail
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, isLiveMode]);
 
   // Guest Registrations split into Upcoming (asc) & Past (desc)
   const myRegistrations = useMemo(() => {
@@ -602,71 +697,8 @@ function MySpaceContent() {
         {/* ============================================================
             TAB 1: 내 일정 (GUEST JOURNEY)
         ============================================================ */}
-        {activeTab === "schedule" && (() => {
-          const myAttendedCount = registrations.filter(
-            (r) => r.userId === currentUser.id && r.status === "attended"
-          ).length;
-
-          return (
+        {activeTab === "schedule" && (
           <div data-testid="my-schedule-panel" className="mt-6 space-y-8">
-            {/* 0. 나의 누적 출석 마일스톤 */}
-            <section
-              data-testid="my-attendance-milestones"
-              className="rounded-[22px] border border-[#121F18]/[0.08] bg-white p-5 shadow-[0_12px_30px_-22px_rgba(18,31,24,0.16)]"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <h2 className="font-display text-[16px] font-extrabold tracking-[-0.02em] text-[#121F18]">
-                    나의 누적 출석 마일스톤
-                  </h2>
-                  <p className="mt-0.5 text-[12px] text-[#7C8C83]">
-                    바코드 체크인으로 출석할 때마다 로우 스톤 기록이 자동으로 쌓입니다.
-                  </p>
-                </div>
-                <span className="inline-flex items-center rounded-full bg-[#EEF4F0] px-3 py-1 font-grotesk text-[11.5px] font-bold tabular-nums text-[#1B4332]">
-                  현재 {myAttendedCount}회 출석 완료
-                </span>
-              </div>
-
-              <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                {ATTENDANCE_MILESTONES.map((step) => {
-                  const achieved = myAttendedCount >= step.threshold;
-                  const remaining = Math.max(0, step.threshold - myAttendedCount);
-                  return (
-                    <div
-                      key={step.threshold}
-                      className={`flex flex-col items-center rounded-[16px] border px-3 py-4 text-center transition-colors ${
-                        achieved
-                          ? "border-[#1B4332]/25 bg-[#EEF4F0]"
-                          : "border-[#121F18]/[0.08] bg-[#FAFBF9] opacity-55"
-                      }`}
-                    >
-                      <div
-                        className={`flex h-9 w-9 items-center justify-center rounded-full ${
-                          achieved ? "bg-white shadow-xs" : "bg-white/70 grayscale"
-                        }`}
-                      >
-                        <RawPebbleLogoMark size={24} />
-                      </div>
-                      <p className="mt-2 font-grotesk text-[11px] font-semibold tabular-nums text-[#53635A]">
-                        {step.threshold}회 출석
-                      </p>
-                      <p className="mt-0.5 text-[13.5px] font-extrabold text-[#121F18]">
-                        {step.label}
-                      </p>
-                      <p
-                        className={`mt-1 text-[11px] font-bold tabular-nums ${
-                          achieved ? "text-[#1B4332]" : "text-[#7C8C83]"
-                        }`}
-                      >
-                        {achieved ? "달성 완료" : `${remaining}회 남음`}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
             {/* 1. 다가오는 세션 */}
             <section className="space-y-3">
               <div className="flex items-center gap-2">
@@ -915,8 +947,7 @@ function MySpaceContent() {
               </div>
             )}
           </div>
-          );
-        })()}
+        )}
 
         {/* ============================================================
             TAB 2: 호스트 관리 (HOST COMMAND CENTER)
@@ -1092,6 +1123,27 @@ function MySpaceContent() {
                 )}
               </div>
             )}
+
+            {/* SLIM HOST GUIDE LINKS */}
+            <div
+              data-testid="host-guide-links"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[#121F18]/[0.07] bg-white/85 px-4 py-2.5 text-[12.5px]"
+            >
+              <Link
+                href="/pricing"
+                className="inline-flex items-center gap-1 font-semibold text-[#1B4332] transition-opacity hover:opacity-75"
+              >
+                <span>요금제 · Plus 베타 안내</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link
+                href="/partner"
+                className="inline-flex items-center gap-1 font-semibold text-[#53635A] transition-colors hover:text-[#1B4332]"
+              >
+                <span>브랜드 협업 문의</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
 
             {/* 2. 내가 여는 세션 (예정 / 지난 / 전체 필터 + 4:3 포스터 썸네일) */}
             <section className="space-y-3">
@@ -1360,7 +1412,6 @@ function MySpaceContent() {
                             : Math.round(
                                 (m.attended / (m.attended + m.noshow)) * 100
                               );
-                        const milestone = getAttendanceMilestoneLabel(m.attended);
                         return (
                           <div
                             key={m.userId}
@@ -1373,9 +1424,9 @@ function MySpaceContent() {
                               <span className="truncate font-bold text-[#121F18]">
                                 {m.name}
                               </span>
-                              {milestone && (
+                              {m.total >= 2 && (
                                 <span className="rounded-full bg-[#EEF4F0] px-2.5 py-0.5 text-[10.5px] font-bold text-[#1B4332]">
-                                  {milestone}
+                                  단골
                                 </span>
                               )}
                             </div>
@@ -1407,12 +1458,6 @@ function MySpaceContent() {
                     <div className="divide-y divide-[#121F18]/[0.06]">
                       {hostCrewMembers.map((m) => {
                         const isBusy = busyCrewId === m.id;
-                        const crmRow = regularMembersCrm.find(
-                          (c) => c.userId === m.userId
-                        );
-                        const milestone = crmRow
-                          ? getAttendanceMilestoneLabel(crmRow.attended)
-                          : null;
                         return (
                           <div
                             key={m.id}
@@ -1436,11 +1481,6 @@ function MySpaceContent() {
                                   >
                                     {m.status === "pending" ? "승인 대기" : "정회원"}
                                   </span>
-                                  {milestone && (
-                                    <span className="rounded-full bg-[#EEF4F0] px-2.5 py-0.5 text-[10.5px] font-bold text-[#1B4332]">
-                                      {milestone}
-                                    </span>
-                                  )}
                                 </div>
                                 {m.joinAnswer && (
                                   <p className="text-[12px] leading-relaxed text-[#53635A] break-keep">
@@ -1499,6 +1539,152 @@ function MySpaceContent() {
               )}
             </section>
           </div>
+        )}
+
+        {/* ============================================================
+            ADMIN ONLY: 운영자 문의함 (브랜드 협업 · 패스 사전 신청)
+        ============================================================ */}
+        {isAdminUser && (
+          <section
+            data-testid="admin-inquiries-section"
+            className="mt-8 rounded-[22px] border border-[#1B4332]/20 bg-white p-5 shadow-[0_14px_34px_-22px_rgba(18,31,24,0.18)]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex rounded-full bg-[#1B4332] px-2.5 py-0.5 font-jakarta text-[10px] font-extrabold uppercase tracking-[0.06em] text-[#FAFBF9]">
+                  ADMIN
+                </span>
+                <h2 className="font-display text-[16px] font-extrabold tracking-[-0.02em] text-[#121F18]">
+                  운영자 문의함
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void fetchAdminInquiries()}
+                disabled={adminLoading}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#121F18]/[0.11] bg-[#FAFBF9] px-3 text-[12px] font-semibold text-[#53635A] transition-colors hover:border-[#1B4332]/35 hover:text-[#1B4332] disabled:opacity-50"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${adminLoading ? "animate-spin" : ""}`}
+                />
+                <span>새로고침</span>
+              </button>
+            </div>
+
+            <div
+              role="tablist"
+              aria-label="운영자 문의함 탭"
+              className="mt-4 inline-flex items-center rounded-full border border-[#121F18]/[0.06] bg-[#EEF2EF] p-0.5"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={adminTab === "partner"}
+                onClick={() => setAdminTab("partner")}
+                className={`inline-flex h-[32px] items-center gap-1 rounded-full px-3.5 text-[12px] transition-all ${
+                  adminTab === "partner"
+                    ? "bg-white font-bold text-[#121F18] shadow-xs"
+                    : "font-semibold text-[#53635A] hover:text-[#121F18]"
+                }`}
+              >
+                <span>브랜드 협업 ({adminPartnerInquiries.length})</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={adminTab === "plan"}
+                onClick={() => setAdminTab("plan")}
+                className={`inline-flex h-[32px] items-center gap-1 rounded-full px-3.5 text-[12px] transition-all ${
+                  adminTab === "plan"
+                    ? "bg-white font-bold text-[#121F18] shadow-xs"
+                    : "font-semibold text-[#53635A] hover:text-[#121F18]"
+                }`}
+              >
+                <span>패스 사전 신청 ({adminPlanInquiries.length})</span>
+              </button>
+            </div>
+
+            <div className="mt-4 overflow-hidden rounded-[16px] border border-[#121F18]/[0.08] bg-[#FAFBF9]">
+              {adminTab === "partner" ? (
+                adminPartnerInquiries.length === 0 ? (
+                  <p className="px-4 py-8 text-center text-[13px] text-[#7C8C83]">
+                    아직 접수된 문의가 없습니다.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-[#121F18]/[0.06]">
+                    {adminPartnerInquiries.map((item) => (
+                      <div key={item.id} className="space-y-2 bg-white px-4 py-3.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[13.5px] font-bold text-[#121F18]">
+                              {item.brand_name}
+                            </span>
+                            <span className="font-grotesk text-[12px] font-medium text-[#53635A]">
+                              {item.contact_info}
+                            </span>
+                          </div>
+                          <span className="font-grotesk text-[11px] tabular-nums text-[#7C8C83]">
+                            {formatInquiryTime(item.created_at)}
+                          </span>
+                        </div>
+                        {Array.isArray(item.collab_types) &&
+                          item.collab_types.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5">
+                              {item.collab_types.map((chip) => (
+                                <span
+                                  key={chip}
+                                  className="rounded-full bg-[#EEF4F0] px-2.5 py-0.5 text-[11px] font-bold text-[#1B4332]"
+                                >
+                                  {chip}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        {item.details && (
+                          <p className="whitespace-pre-wrap text-[12.5px] leading-relaxed text-[#53635A] break-keep">
+                            {item.details}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )
+              ) : adminPlanInquiries.length === 0 ? (
+                <p className="px-4 py-8 text-center text-[13px] text-[#7C8C83]">
+                  아직 접수된 문의가 없습니다.
+                </p>
+              ) : (
+                <div className="divide-y divide-[#121F18]/[0.06]">
+                  {adminPlanInquiries.map((item) => (
+                    <div key={item.id} className="space-y-1.5 bg-white px-4 py-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-full bg-[#EEF4F0] px-2.5 py-0.5 text-[11px] font-bold text-[#1B4332]">
+                            {formatPlanTierLabel(item.plan_tier)}
+                          </span>
+                          <span className="text-[13.5px] font-bold text-[#121F18]">
+                            {item.host_name}
+                          </span>
+                          <span className="font-grotesk text-[12px] font-medium text-[#53635A]">
+                            {item.contact_info}
+                          </span>
+                        </div>
+                        <span className="font-grotesk text-[11px] tabular-nums text-[#7C8C83]">
+                          {formatInquiryTime(item.created_at)}
+                        </span>
+                      </div>
+                      {item.memo && (
+                        <p className="whitespace-pre-wrap text-[12.5px] leading-relaxed text-[#53635A] break-keep">
+                          {item.memo}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
         )}
 
         {passTarget && (

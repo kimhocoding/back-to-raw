@@ -15,7 +15,14 @@ function maskName(raw?: string | null): string {
 }
 
 function normalizeGender(meta: Record<string, unknown>): "여성" | "남성" | "미응답" {
-  const raw = String(meta.gender ?? "").trim().toLowerCase();
+  const kakaoAcc = (
+    meta.kakao_account && typeof meta.kakao_account === "object"
+      ? meta.kakao_account
+      : {}
+  ) as Record<string, unknown>;
+  const raw = String(meta.gender ?? kakaoAcc.gender ?? "")
+    .trim()
+    .toLowerCase();
   if (raw === "female" || raw === "f" || raw === "여성" || raw === "여자") {
     return "여성";
   }
@@ -28,7 +35,12 @@ function normalizeGender(meta: Record<string, unknown>): "여성" | "남성" | "
 function normalizeAgeRange(
   meta: Record<string, unknown>
 ): "10대" | "20대" | "30대" | "40대" | "50대+" | "미응답" {
-  const rawRange = String(meta.age_range ?? "").trim();
+  const kakaoAcc = (
+    meta.kakao_account && typeof meta.kakao_account === "object"
+      ? meta.kakao_account
+      : {}
+  ) as Record<string, unknown>;
+  const rawRange = String(meta.age_range ?? kakaoAcc.age_range ?? "").trim();
   if (rawRange) {
     if (rawRange.startsWith("10")) return "10대";
     if (rawRange.startsWith("20")) return "20대";
@@ -44,7 +56,13 @@ function normalizeAgeRange(
       return "50대+";
     }
   }
-  const birthYear = Number(meta.birth_year ?? meta.birthyear ?? "");
+  const birthYear = Number(
+    meta.birth_year ??
+      meta.birthyear ??
+      kakaoAcc.birthyear ??
+      kakaoAcc.birth_year ??
+      ""
+  );
   if (Number.isFinite(birthYear) && birthYear >= 1920 && birthYear <= 2020) {
     const age = new Date().getFullYear() - birthYear;
     if (age < 20) return "10대";

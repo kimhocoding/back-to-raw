@@ -51,7 +51,7 @@ const ALL_IN_ONE_STEPS: readonly AllInOneStep[] = [
     number: "03",
     label: "참가자 관리",
     shortSub: "0% 송금·자동 대기승격",
-    detail: "수수료 0% 계좌·송금 링크 확인과 대기자 자동 승격",
+    detail: "수수료 0% 계좌 입금 확인과 대기자 자동 승격",
   },
   {
     id: "alimtalk",

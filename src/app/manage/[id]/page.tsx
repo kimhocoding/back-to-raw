@@ -750,7 +750,7 @@ function ManageRoomContent() {
         <div
           role="tablist"
           aria-label="운영 룸 메뉴"
-          className="no-scrollbar mt-5 flex w-full items-center gap-1 overflow-x-auto rounded-full border border-[#121F18]/[0.06] bg-[#EEF2EF] p-1 sm:inline-flex sm:w-auto print:hidden"
+          className="mt-5 flex w-full items-center justify-between gap-0.5 rounded-full border border-[#121F18]/[0.06] bg-[#EEF2EF] p-1 sm:inline-flex sm:w-auto sm:gap-1 print:hidden"
         >
           {(
             [
@@ -760,13 +760,14 @@ function ManageRoomContent() {
                 count: sessionRegs.length,
                 dot: counts.pending > 0,
               },
-              { id: "alimtalk", label: "알림톡 · 공지" },
+              { id: "alimtalk", label: "알림톡 · 공지", mobileLabel: "알림톡" },
               { id: "photos", label: "포토", count: photos.length },
               { id: "cohosts", label: "운영진", count: cohosts.length },
-              { id: "report", label: "결과 리포트" },
+              { id: "report", label: "결과 리포트", mobileLabel: "리포트" },
             ] as Array<{
               id: ManageTab;
               label: string;
+              mobileLabel?: string;
               count?: number;
               dot?: boolean;
             }>
@@ -780,15 +781,22 @@ function ManageRoomContent() {
                 aria-selected={active}
                 data-testid={`manage-tab-${tab.id}`}
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex h-[36px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-3 text-[12px] transition-all sm:px-4 sm:text-[13px] ${
+                className={`inline-flex h-[36px] flex-auto items-center justify-center gap-0.5 whitespace-nowrap rounded-full px-2 text-[11.5px] transition-all sm:flex-none sm:gap-1 sm:px-4 sm:text-[13px] ${
                   active
                     ? "bg-[#1B4332] font-bold text-[#FAFBF9] shadow-[0_8px_18px_-10px_rgba(27,67,50,0.5)]"
                     : "font-semibold text-[#53635A] hover:text-[#121F18]"
                 }`}
               >
-                <span>{tab.label}</span>
+                {tab.mobileLabel ? (
+                  <>
+                    <span className="sm:hidden">{tab.mobileLabel}</span>
+                    <span className="hidden sm:inline">{tab.label}</span>
+                  </>
+                ) : (
+                  <span>{tab.label}</span>
+                )}
                 {typeof tab.count === "number" && (
-                  <span className="font-grotesk text-[11px] tabular-nums opacity-85">
+                  <span className="font-grotesk text-[10.5px] tabular-nums opacity-85 sm:text-[11px]">
                     {tab.count}
                   </span>
                 )}
