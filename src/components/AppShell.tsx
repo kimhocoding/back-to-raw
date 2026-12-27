@@ -262,13 +262,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             </div>
 
-            <div className="mt-6 space-y-0.5 border-t border-[#121F18]/[0.06] pt-4 text-[11px] leading-relaxed text-[#8B9B92]">
+            <div className="mt-6 space-y-1 border-t border-[#121F18]/[0.06] pt-4 text-[11px] leading-relaxed text-[#8B9B92]">
               <p>
-                상호명: {BUSINESS_INFO.name} | 대표자: {BUSINESS_INFO.owner} |
-                사업자등록번호: {BUSINESS_INFO.regNo}
+                상호명: {BUSINESS_INFO.name} | 대표자: {BUSINESS_INFO.owner} | 사업자등록번호: {BUSINESS_INFO.regNo} | 통신판매업신고번호: {BUSINESS_INFO.ecommerceNo}
               </p>
               <p>
-                주소: {BUSINESS_INFO.address} | 문의: {BUSINESS_INFO.supportEmail}
+                사업장 주소: {BUSINESS_INFO.address} | 이메일: {BUSINESS_INFO.supportEmail}
+                {BUSINESS_INFO.supportPhone ? ` | 고객센터: ${BUSINESS_INFO.supportPhone}` : ""}
+                {" | "}호스팅 서비스 제공자: Vercel Inc.
               </p>
               <p className="pt-1 font-mono text-[10.5px]">
                 © {new Date().getFullYear()} BACK TO RAW. ALL RIGHTS RESERVED.

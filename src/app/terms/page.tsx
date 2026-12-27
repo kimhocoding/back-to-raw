@@ -76,14 +76,28 @@ export default function TermsPage() {
               으로 이루어집니다.
             </p>
             <p className="text-[#53635A]">
-              3. 대규모 세션 운영, 대량 알림톡, 결과 리포트, 우선 노출 등을 위한 선택형 유료 패스(
+              3. 선택형 유료 패스(
               <Link
                 href="/pricing"
                 className="font-bold text-[#1B4332] underline underline-offset-2 hover:text-[#121F18]"
               >
                 Plus · Pro · Premium
               </Link>
-              )는 호스트가 자발적으로 선택한 경우에만 적용되며, 베타 기간 동안은 Plus(단일 세션 패스) 혜택을 무료로 이용할 수 있습니다.
+              )는 회사가 호스트에게 직접 판매하는 커뮤니티 운영 소프트웨어 이용권이며, 각 상품의 가격, 서비스 제공 기간, 청약철회 및 환불 기준은{" "}
+              <Link
+                href="/pricing"
+                className="font-bold text-[#1B4332] underline underline-offset-2 hover:text-[#121F18]"
+              >
+                요금제 안내(/pricing)
+              </Link>{" "}
+              및{" "}
+              <Link
+                href="/refund-policy"
+                className="font-bold text-[#1B4332] underline underline-offset-2 hover:text-[#121F18]"
+              >
+                취소·환불 안내(/refund-policy)
+              </Link>
+              에 따릅니다. 호스트가 자발적으로 선택한 경우에만 적용되며, 베타 기간 동안은 Plus(단일 세션 패스) 혜택을 무료로 이용할 수 있습니다.
             </p>
           </section>
 

@@ -6,7 +6,7 @@ import { BUSINESS_INFO } from "@/lib/business";
 export const metadata: Metadata = {
   title: "취소 및 환불 안내 — Back to Raw",
   description:
-    "Back to Raw 호스트가 안내한 계좌이체 직접 정산(결제 수수료 0%) 세션의 취소·환불 및 보증금 환급 기준입니다.",
+    "Back to Raw 유료 패스(소프트웨어 이용권)의 서비스 제공 기간·환불 기준 및 호스트 직접 정산 세션 취소 안내입니다.",
 };
 
 export default function RefundPolicyPage() {
@@ -31,18 +31,121 @@ export default function RefundPolicyPage() {
             취소 및 환불 안내
           </h1>
           <p className="mt-2 font-grotesk text-[12.5px] tabular-nums text-[#7C8C83]">
-            시행일: 2026년 12월 26일 · 운영사: {BUSINESS_INFO.name} (
+            시행일: 2026년 12월 27일 · 운영사: {BUSINESS_INFO.name} (
             {BUSINESS_INFO.serviceName})
           </p>
         </header>
 
         <article className="space-y-7 text-[14px] leading-[1.8] text-[#121F18] break-keep">
-          <section className="space-y-3">
+          {/* SECTION 1: SaaS 유료 패스 결제 및 환불 규정 */}
+          <section
+            data-testid="refund-saas-pass-section"
+            className="space-y-3.5"
+          >
             <h2 className="font-display text-[17px] font-extrabold text-[#121F18]">
-              1. 호스트 직접 정산 세션 취소 및 환불 기준
+              1. Back to Raw 유료 패스(소프트웨어 이용권) 결제 및 환불 규정
             </h2>
             <p className="text-[#53635A]">
-              Back to Raw의 유료 참가비 및 보증금은{" "}
+              회사가 직접 판매하는 커뮤니티 운영 소프트웨어 유료 패스(Plus · Pro · Premium)의 서비스 제공 기간 및 청약철회·환불 기준은 전자상거래 등에서의 소비자보호에 관한 법률을 따릅니다.
+            </p>
+
+            <div className="overflow-x-auto rounded-[18px] border border-[#121F18]/[0.08] bg-white shadow-[0_10px_28px_-22px_rgba(18,31,24,0.14)]">
+              <table className="w-full min-w-[600px] border-collapse text-left text-[13px]">
+                <thead>
+                  <tr className="border-b border-[#121F18]/[0.08] bg-[#EEF4F0]/70">
+                    <th className="w-[26%] px-4 py-3 font-bold text-[#121F18]">
+                      상품명 · 가격
+                    </th>
+                    <th className="w-[26%] px-4 py-3 font-bold text-[#121F18]">
+                      서비스 제공 기간
+                    </th>
+                    <th className="w-[48%] px-4 py-3 font-bold text-[#121F18]">
+                      취소 및 환불 기준
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#121F18]/[0.07] text-[#53635A]">
+                  <tr>
+                    <td className="px-4 py-3.5 align-top font-bold text-[#121F18]">
+                      Plus
+                      <span className="mt-0.5 block text-[12px] font-semibold text-[#1B4332]">
+                        단일 세션 패스 · 9,900원 (VAT 포함)
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 align-top font-medium text-[#121F18]">
+                      선택 세션 1회 운영 완료 시까지 (미사용 시 결제일로부터 1년)
+                    </td>
+                    <td className="px-4 py-3.5 align-top">
+                      결제일로부터 7일 이내 미사용(세션 적용·알림톡 발송 전) 시{" "}
+                      <strong className="font-bold text-[#1B4332]">
+                        100% 전액 환불
+                      </strong>
+                      . 세션 적용 등 디지털 서비스 개시 이후에는 전자상거래법 제17조 제2항에 따라 환불 제한(단, 회사 귀책·시스템 장애 시 전액 환불)
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3.5 align-top font-bold text-[#121F18]">
+                      Pro
+                      <span className="mt-0.5 block text-[12px] font-semibold text-[#53635A]">
+                        월간 세션 패스 · 월 29,000원 (VAT 포함)
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 align-top font-medium text-[#121F18]">
+                      결제일로부터 30일
+                    </td>
+                    <td className="px-4 py-3.5 align-top">
+                      결제일로부터 7일 이내 미사용 시{" "}
+                      <strong className="font-bold text-[#1B4332]">
+                        100% 전액 환불
+                      </strong>
+                      . 이용 개시 후 중도 해지 시 실제 이용 일수를 일할 계산하여 공제한 잔액 환불
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-4 py-3.5 align-top font-bold text-[#121F18]">
+                      Premium
+                      <span className="mt-0.5 block text-[12px] font-semibold text-[#53635A]">
+                        연간 세션 패스 · 연 264,000원 (VAT 포함)
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 align-top font-medium text-[#121F18]">
+                      결제일로부터 365일
+                    </td>
+                    <td className="px-4 py-3.5 align-top">
+                      결제일로부터 7일 이내 미사용 시{" "}
+                      <strong className="font-bold text-[#1B4332]">
+                        100% 전액 환불
+                      </strong>
+                      . 이용 개시 후 중도 해지 시 이용 월수(월 정상가 29,000원 기준)를 공제한 잔액 환불
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div className="rounded-[16px] border border-[#1B4332]/15 bg-[#F5F9F6] px-4 py-3.5 text-[13px] leading-[1.7] text-[#53635A]">
+              <strong className="font-bold text-[#121F18]">
+                환불 절차 및 소요 기간:{" "}
+              </strong>
+              환불 요청은 고객센터 이메일({BUSINESS_INFO.supportEmail}
+              {BUSINESS_INFO.supportPhone
+                ? ` 또는 ${BUSINESS_INFO.supportPhone}`
+                : ""}
+              )로 주문번호와 함께 접수해 주시면, 확인 후{" "}
+              <strong className="font-bold tabular-nums text-[#121F18]">
+                영업일 기준 3~5일 이내
+              </strong>{" "}
+              원결제수단(신용·체크카드 등) 승인 취소로 처리됩니다.
+            </div>
+          </section>
+
+          {/* SECTION 2: 호스트 직접 정산 세션 안내 */}
+          <section className="space-y-3 border-t border-[#121F18]/[0.08] pt-6">
+            <h2 className="font-display text-[17px] font-extrabold text-[#121F18]">
+              2. 호스트 직접 정산 세션 취소 및 환불 기준 (참고)
+            </h2>
+            <p className="text-[#53635A]">
+              개별 웰니스 세션의 유료 참가비 및 보증금은 회사가 PG로 중개 결제하지 않으며,{" "}
               <strong className="font-bold text-[#121F18]">
                 호스트가 안내한 계좌이체를 통한 직접 정산(결제 수수료 0%)
               </strong>
@@ -93,9 +196,10 @@ export default function RefundPolicyPage() {
             </p>
           </section>
 
+          {/* SECTION 3 */}
           <section className="space-y-2.5 border-t border-[#121F18]/[0.08] pt-6">
             <h2 className="font-display text-[17px] font-extrabold text-[#121F18]">
-              2. 노쇼 방지 보증금 환급
+              3. 노쇼 방지 보증금 환급
             </h2>
             <ul className="list-disc space-y-1.5 pl-5 text-[#53635A]">
               <li>
@@ -119,27 +223,19 @@ export default function RefundPolicyPage() {
             </ul>
           </section>
 
+          {/* SECTION 4 */}
           <section className="space-y-2.5 border-t border-[#121F18]/[0.08] pt-6">
             <h2 className="font-display text-[17px] font-extrabold text-[#121F18]">
-              3. 호스트 사유 · 악천후로 인한 취소
+              4. 호스트 사유 · 악천후 취소 및 문의
             </h2>
             <p className="text-[#53635A]">
               호스트의 사정, 최소 인원 미달, 호우·폭설·기상 특보 등 불가피한 악천후로 세션이 취소되면 시점과 무관하게 참가비 및 보증금{" "}
               <strong className="font-bold text-[#121F18]">100% 전액 환불</strong>
-              됩니다.
-            </p>
-          </section>
-
-          <section className="space-y-2.5 border-t border-[#121F18]/[0.08] pt-6">
-            <h2 className="font-display text-[17px] font-extrabold text-[#121F18]">
-              4. 환불 절차 및 문의
-            </h2>
-            <p className="text-[#53635A]">
-              환불 요청은 해당 세션 호스트에게 직접 연락하여 환불받을 계좌를 전달해 주시면 호스트 확인 후 영업일 기준{" "}
+              됩니다. 호스트 직접 정산 세션의 환불 요청은 해당 세션 호스트에게 직접 연락하여 환불받을 계좌를 전달해 주시면 확인 후 영업일 기준{" "}
               <strong className="font-bold tabular-nums text-[#121F18]">
                 1~3일
               </strong>{" "}
-              이내 처리됩니다. 호스트 연락이 닿지 않거나 플랫폼 지원이 필요한 경우{" "}
+              이내 처리됩니다. 호스트 연락이 닿지 않거나 유료 패스·플랫폼 지원이 필요한 경우{" "}
               {BUSINESS_INFO.supportEmail}
               {BUSINESS_INFO.supportPhone ? ` (${BUSINESS_INFO.supportPhone})` : ""}
               로 문의해 주세요.
@@ -148,6 +244,12 @@ export default function RefundPolicyPage() {
         </article>
 
         <div className="flex flex-wrap gap-3 border-t border-[#121F18]/[0.08] pt-6 text-[12.5px] font-semibold">
+          <Link
+            href="/pricing"
+            className="rounded-full border border-[#121F18]/[0.09] bg-white px-4 py-2 text-[#121F18] transition-colors hover:border-[#1B4332]/35 hover:text-[#1B4332]"
+          >
+            요금제 안내
+          </Link>
           <Link
             href="/terms"
             className="rounded-full border border-[#121F18]/[0.09] bg-white px-4 py-2 text-[#121F18] transition-colors hover:border-[#1B4332]/35 hover:text-[#1B4332]"
