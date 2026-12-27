@@ -317,7 +317,7 @@ export default function PricingPage() {
                   <span
                     className={`absolute -top-3 left-6 inline-flex items-center rounded-full px-3 py-1 text-[11px] font-extrabold ${
                       isDark
-                        ? "bg-white/18 text-[#E5F0E9]"
+                        ? "border border-[#1B4332]/20 bg-[#EEF4F0] text-[#1B4332] shadow-[0_4px_12px_-4px_rgba(18,31,24,0.24)]"
                         : isComingSoon
                           ? "border border-[#121F18]/[0.10] bg-[#EEF2EF] text-[#53635A]"
                           : "bg-[#1B4332] text-[#FAFBF9]"
