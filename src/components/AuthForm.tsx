@@ -7,6 +7,7 @@ import {
   Bell,
   Check,
   Loader2,
+  Lock,
   Mail,
   Phone,
   PlusCircle,
@@ -23,6 +24,7 @@ interface AuthFormProps {
   reason?: string;
   initialError?: string;
   nextPath?: string;
+  showReviewerLogin?: boolean;
   onSuccess?: () => void;
 }
 
@@ -31,11 +33,16 @@ export function AuthForm({
   reason,
   initialError,
   nextPath = "/",
+  showReviewerLogin = false,
   onSuccess,
 }: AuthFormProps) {
-  const { isLiveMode, quickSignIn, signInWithOAuth } = useApp();
+  const { isLiveMode, quickSignIn, signInWithOAuth, signInWithPassword } =
+    useApp();
 
   const [kakaoLoading, setKakaoLoading] = useState(false);
+  const [reviewEmail, setReviewEmail] = useState("");
+  const [reviewPassword, setReviewPassword] = useState("");
+  const [reviewLoading, setReviewLoading] = useState(false);
   const [notice, setNotice] = useState<{ type: "error"; text: string } | null>(
     initialError ? { type: "error", text: initialError } : null
   );
@@ -55,6 +62,23 @@ export function AuthForm({
       }
     } finally {
       setKakaoLoading(false);
+    }
+  };
+
+  const handleReviewerLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reviewEmail.trim() || !reviewPassword) return;
+    setNotice(null);
+    setReviewLoading(true);
+    try {
+      const res = await signInWithPassword(reviewEmail.trim(), reviewPassword);
+      if (!res.ok) {
+        setNotice({ type: "error", text: res.message });
+        return;
+      }
+      onSuccess?.();
+    } finally {
+      setReviewLoading(false);
     }
   };
 
@@ -193,6 +217,63 @@ export function AuthForm({
           {variant === "modal" ? "카카오로 계속하기" : "카카오로 1초 시작하기"}
         </span>
       </button>
+
+      {/* PG Reviewer Hidden Email/Password Form (/login?review=1 only) */}
+      {showReviewerLogin && (
+        <form
+          onSubmit={handleReviewerLogin}
+          data-testid="reviewer-login-form"
+          className="mt-5 space-y-3 rounded-[18px] border border-[#1B4332]/15 bg-[#F5F9F6] p-4 text-left"
+        >
+          <div>
+            <span className="inline-flex items-center rounded-full bg-[#EEF4F0] px-2.5 py-0.5 text-[11px] font-bold text-[#1B4332]">
+              PG 심사 전용 테스트 로그인
+            </span>
+          </div>
+
+          <div className="space-y-2.5">
+            <div className="relative">
+              <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7C8C83]" />
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                aria-label="심사관 테스트 이메일"
+                data-testid="reviewer-email-input"
+                value={reviewEmail}
+                onChange={(e) => setReviewEmail(e.target.value)}
+                placeholder="reviewer@backtoraw.kr"
+                className="h-10 w-full rounded-[12px] border border-[#121F18]/[0.10] bg-white pl-10 pr-3.5 text-[13.5px] text-[#121F18] placeholder:text-[#7C8C83] transition-colors focus:border-[#1B4332] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20"
+              />
+            </div>
+
+            <div className="relative">
+              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7C8C83]" />
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                aria-label="심사관 테스트 비밀번호"
+                data-testid="reviewer-password-input"
+                value={reviewPassword}
+                onChange={(e) => setReviewPassword(e.target.value)}
+                placeholder="비밀번호 입력"
+                className="h-10 w-full rounded-[12px] border border-[#121F18]/[0.10] bg-white pl-10 pr-3.5 text-[13.5px] text-[#121F18] placeholder:text-[#7C8C83] transition-colors focus:border-[#1B4332] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            data-testid="reviewer-login-submit"
+            disabled={reviewLoading}
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#1B4332] text-[13.5px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] active:scale-[0.99] disabled:opacity-60"
+          >
+            {reviewLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+            <span>{reviewLoading ? "로그인 중..." : "테스트 계정으로 로그인"}</span>
+          </button>
+        </form>
+      )}
 
       {/* Trust Guide Block */}
       {variant === "page" ? (

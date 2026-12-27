@@ -15,6 +15,7 @@ function LoginContent() {
   const nextPath =
     rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/";
   const authError = searchParams.get("auth_error") || undefined;
+  const showReviewerLogin = searchParams.get("review") === "1";
 
   const { isLiveMode, isAuthenticated, hydrated } = useApp();
 
@@ -89,6 +90,7 @@ function LoginContent() {
               variant="page"
               initialError={authError}
               nextPath={nextPath}
+              showReviewerLogin={showReviewerLogin}
               onSuccess={() => router.push(nextPath)}
             />
           </div>
