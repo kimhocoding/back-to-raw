@@ -16,7 +16,7 @@ import { useApp } from "@/lib/store";
 import { getTossClientKey, isTossTestMode } from "@/lib/payments";
 import { RawPebbleCharacter } from "@/components/RawPebbleCharacter";
 
-type PlanTier = "plus" | "pro" | "premium";
+type PlanTier = "plus" | "pro";
 type PlusModalTab = "card" | "beta";
 
 interface PlanCardConfig {
@@ -68,7 +68,7 @@ const PLAN_CARDS: PlanCardConfig[] = [
     highlighted: true,
     features: [
       "해당 세션 정원 무제한 해제",
-      "알림톡 · 예약 현장 공지 300건 포함",
+      "카카오 알림톡 · 예약 현장 공지 300건 포함",
       "/explore 추천 노출 부스트 (7일)",
       "체크인 전용 스태프 링크 발급",
       "세션 결과 리포트 (출석·성별·연령·후기)",
@@ -79,40 +79,20 @@ const PLAN_CARDS: PlanCardConfig[] = [
     kicker: "MONTHLY PASS",
     name: "Pro",
     subtitle: "월간 세션 패스",
-    desc: "매주 정기 세션 여는 러닝 크루 · 요가/필라테스 강사",
+    desc: "매주 정기 세션 여는 러닝 크루 · 웰니스 강사·스튜디오",
     price: "29,000원",
     unit: "/ 월",
     priceNote: "월 3회만 열어도 Plus 대비 무조건 이득 (VAT 포함)",
     servicePeriod: "제공 기간: 결제일로부터 30일",
     badge: "오픈 예정",
-    comingSoon: true,
-    features: [
-      "Plus 단일 세션 혜택 매월 무제한",
-      "카카오 알림톡 · 공지 월 500건 포함",
-      "정회원 관리 & 단골 CRM",
-      "/explore 상시 우선 추천 노출",
-      "정기 세션 출석 집계 · CSV 데이터 내보내기",
-    ],
-  },
-  {
-    id: "premium",
-    kicker: "ANNUAL PASS",
-    name: "Premium",
-    subtitle: "연간 세션 패스",
-    desc: "1년 내내 운영하는 대형 크루 · 웰니스 스튜디오·공간",
-    price: "22,000원",
-    unit: "/ 월",
-    priceNote: "연 264,000원 일시 결제 (월 7,000원 절약 · VAT 포함)",
-    servicePeriod: "제공 기간: 결제일로부터 365일",
-    badge: "오픈 예정 · 24% 절약",
     dark: true,
     comingSoon: true,
     features: [
-      "Pro 월간 패스 전체 혜택 12개월",
-      "카카오 알림톡 · 공지 월 1,000건 포함",
-      "초대장 · 9:16 포스터 워터마크 제거",
+      "Plus 단일 세션 혜택 매월 무제한",
+      "카카오 알림톡 · 공지 월 800건 포함",
+      "정회원 관리 · 단골 CRM · CSV 내보내기",
+      "/explore 상시 우선 노출 · 워터마크 제거",
       "브랜드 협업 · 스폰서십 크루 우선 매칭",
-      "전담 운영 지원 & 신규 기능 우선 적용",
     ],
   },
 ];
@@ -120,7 +100,6 @@ const PLAN_CARDS: PlanCardConfig[] = [
 const PLAN_LABELS: Record<PlanTier, string> = {
   plus: "Plus (단일 세션 패스 · 9,900원)",
   pro: "Pro (월간 세션 패스 · 월 29,000원)",
-  premium: "Premium (연간 세션 패스 · 연 264,000원)",
 };
 
 export default function PricingPage() {
@@ -292,7 +271,7 @@ export default function PricingPage() {
 
   return (
     <div className="pine-mist-backdrop min-h-screen bg-[#FAFBF9]">
-      <div className="mx-auto max-w-[1160px] px-4 pb-24 pt-10 sm:px-7 sm:pt-14">
+      <div className="mx-auto max-w-[1060px] px-4 pb-24 pt-10 sm:px-7 sm:pt-14">
         {/* Beta Open Banner + Hero Copy */}
         <header className="mx-auto max-w-[740px] text-center">
           <span
@@ -312,10 +291,10 @@ export default function PricingPage() {
           </p>
         </header>
 
-        {/* 4-Plan Grid: Mobile 1col / Tablet 2col / Desktop 4col */}
+        {/* 3-Plan Grid: Mobile 1col / Desktop 3col */}
         <section
           aria-label="요금제 목록"
-          className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4"
+          className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3"
         >
           {PLAN_CARDS.map((plan) => {
             const isDark = Boolean(plan.dark);
@@ -332,7 +311,7 @@ export default function PricingPage() {
                     : isHighlighted
                       ? "border-2 border-[#1B4332] bg-white text-[#121F18] shadow-[0_22px_50px_-26px_rgba(27,67,50,0.28)]"
                       : "border border-[#121F18]/[0.09] bg-white text-[#121F18] shadow-[0_14px_34px_-24px_rgba(18,31,24,0.16)]"
-                } ${isComingSoon ? "opacity-85" : ""}`}
+                }`}
               >
                 {plan.badge && (
                   <span

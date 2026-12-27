@@ -11,29 +11,26 @@ import {
 
 export const dynamic = "force-dynamic";
 
-type PlanTier = "plus" | "pro" | "premium";
+type PlanTier = "plus" | "pro";
 
 const ALLOWED_PLAN_AMOUNTS: Record<PlanTier, number> = {
   plus: 9900,
   pro: 29000,
-  premium: 264000,
 };
 
 const PLAN_ORDER_NAMES: Record<PlanTier, string> = {
   plus: "Back to Raw Plus 단일 세션 패스",
   pro: "Back to Raw Pro 월간 세션 패스",
-  premium: "Back to Raw Premium 연간 세션 패스",
 };
 
 function resolvePlanTier(rawPlan: string | undefined, orderId: string): PlanTier | null {
   const normalized = (rawPlan ?? "").trim().toLowerCase();
-  if (normalized === "plus" || normalized === "pro" || normalized === "premium") {
+  if (normalized === "plus" || normalized === "pro") {
     return normalized;
   }
   const upperOrder = orderId.toUpperCase();
   if (upperOrder.startsWith("BTR-PLAN-PLUS-")) return "plus";
   if (upperOrder.startsWith("BTR-PLAN-PRO-")) return "pro";
-  if (upperOrder.startsWith("BTR-PLAN-PREMIUM-")) return "premium";
   return null;
 }
 

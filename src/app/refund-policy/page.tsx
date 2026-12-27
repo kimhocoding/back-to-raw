@@ -46,7 +46,7 @@ export default function RefundPolicyPage() {
               1. Back to Raw 유료 패스(소프트웨어 이용권) 결제 및 환불 규정
             </h2>
             <p className="text-[#53635A]">
-              회사가 직접 판매하는 커뮤니티 운영 소프트웨어 유료 패스(Plus · Pro · Premium)의 서비스 제공 기간 및 청약철회·환불 기준은 전자상거래 등에서의 소비자보호에 관한 법률을 따릅니다.
+              회사가 직접 판매하는 커뮤니티 운영 소프트웨어 유료 패스(Plus · Pro)의 서비스 제공 기간 및 청약철회·환불 기준은 전자상거래 등에서의 소비자보호에 관한 법률을 따릅니다.
             </p>
 
             <div className="overflow-x-auto rounded-[18px] border border-[#121F18]/[0.08] bg-white shadow-[0_10px_28px_-22px_rgba(18,31,24,0.14)]">
@@ -99,24 +99,6 @@ export default function RefundPolicyPage() {
                         100% 전액 환불
                       </strong>
                       . 이용 개시 후 중도 해지 시 실제 이용 일수를 일할 계산하여 공제한 잔액 환불
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="px-4 py-3.5 align-top font-bold text-[#121F18]">
-                      Premium
-                      <span className="mt-0.5 block text-[12px] font-semibold text-[#53635A]">
-                        연간 세션 패스 · 연 264,000원 (VAT 포함)
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5 align-top font-medium text-[#121F18]">
-                      결제일로부터 365일
-                    </td>
-                    <td className="px-4 py-3.5 align-top">
-                      결제일로부터 7일 이내 미사용 시{" "}
-                      <strong className="font-bold text-[#1B4332]">
-                        100% 전액 환불
-                      </strong>
-                      . 이용 개시 후 중도 해지 시 이용 월수(월 정상가 29,000원 기준)를 공제한 잔액 환불
                     </td>
                   </tr>
                 </tbody>

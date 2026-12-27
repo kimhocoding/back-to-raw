@@ -6,8 +6,8 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const VALID_TIERS = new Set(["plus", "pro", "premium"] as const);
-type PlanTier = "plus" | "pro" | "premium";
+const VALID_TIERS = new Set(["plus", "pro"] as const);
+type PlanTier = "plus" | "pro";
 
 export async function POST(request: Request) {
   try {
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
         {
           ok: false,
           message:
-            "Pro · Premium 패스는 정식 오픈 예정입니다. 현재 베타 기간에는 Plus 패스만 무료 체험 · 사전 신청이 가능합니다.",
+            "Pro 패스는 정식 오픈 예정입니다. 현재 베타 기간에는 Plus 패스만 무료 체험 · 사전 신청이 가능합니다.",
         },
         { status: 400 }
       );

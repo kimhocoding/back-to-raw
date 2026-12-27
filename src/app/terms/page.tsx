@@ -81,7 +81,7 @@ export default function TermsPage() {
                 href="/pricing"
                 className="font-bold text-[#1B4332] underline underline-offset-2 hover:text-[#121F18]"
               >
-                Plus · Pro · Premium
+                Plus · Pro
               </Link>
               )는 회사가 호스트에게 직접 판매하는 커뮤니티 운영 소프트웨어 이용권이며, 각 상품의 가격, 서비스 제공 기간, 청약철회 및 환불 기준은{" "}
               <Link
