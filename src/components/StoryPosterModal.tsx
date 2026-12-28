@@ -2,19 +2,8 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Download, Loader2, X } from "lucide-react";
-import {
-  getPillarConfig,
-  getPillarForCategory,
-  HostProfile,
-  SessionItem,
-  SPORT_META_CONFIG,
-} from "@/lib/types";
-import {
-  formatDurationKo,
-  formatPriceLabel,
-  formatSessionDateLong,
-  getEffectiveSessionStart,
-} from "@/lib/format";
+import { HostProfile, SessionItem } from "@/lib/types";
+import { formatPriceLabel, getEffectiveSessionStart } from "@/lib/format";
 import { useApp } from "@/lib/store";
 
 interface StoryPosterModalProps {
@@ -23,58 +12,163 @@ interface StoryPosterModalProps {
   onClose: () => void;
 }
 
-function drawRoundedRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number
-) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
+function formatPosterDateStampKst(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Seoul",
+      month: "short",
+      day: "2-digit",
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).formatToParts(date);
+
+    const get = (type: Intl.DateTimeFormatPartTypes) =>
+      parts.find((p) => p.type === type)?.value ?? "";
+    const month = get("month").toUpperCase();
+    const day = get("day").padStart(2, "0");
+    const weekday = get("weekday").toUpperCase();
+    const rawHour = get("hour");
+    const hour = rawHour === "24" ? "00" : rawHour.padStart(2, "0");
+    const minute = get("minute").padStart(2, "0");
+    return `${month} ${day} · ${weekday} · ${hour}:${minute}`;
+  } catch {
+    return "";
+  }
 }
 
-function drawWrappedText(
+function drawSpacedCenteredText(
   ctx: CanvasRenderingContext2D,
   text: string,
-  x: number,
+  centerX: number,
   y: number,
+  letterSpacing: number
+) {
+  const chars = Array.from(text);
+  if (chars.length === 0) return;
+
+  const widths = chars.map((ch) => ctx.measureText(ch).width);
+  const totalWidth =
+    widths.reduce((sum, w) => sum + w, 0) +
+    letterSpacing * Math.max(0, chars.length - 1);
+
+  const prevAlign = ctx.textAlign;
+  ctx.textAlign = "left";
+  let cursorX = centerX - totalWidth / 2;
+  for (let i = 0; i < chars.length; i++) {
+    ctx.fillText(chars[i], cursorX, y);
+    cursorX += widths[i] + letterSpacing;
+  }
+  ctx.textAlign = prevAlign;
+}
+
+function drawCenteredWrappedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  centerX: number,
+  startY: number,
   maxWidth: number,
   lineHeight: number,
   maxLines: number
 ): number {
-  const chars = Array.from(text);
-  let line = "";
-  let lineCount = 0;
-  let cursorY = y;
+  const cleaned = text.replace(/\s+/g, " ").trim();
+  if (!cleaned) return startY;
 
-  for (let i = 0; i < chars.length; i++) {
-    const ch = chars[i];
-    const testLine = line + ch;
-    if (ctx.measureText(testLine).width > maxWidth && line.length > 0) {
-      lineCount += 1;
-      if (lineCount >= maxLines) {
-        ctx.fillText(`${line.slice(0, -1)}…`, x, cursorY);
-        return cursorY + lineHeight;
+  const words = cleaned.split(" ");
+  const lines: string[] = [];
+  let current = "";
+
+  const pushTruncatedLast = (base: string) => {
+    let trimmed = base.trim();
+    while (trimmed.length > 1 && ctx.measureText(`${trimmed}…`).width > maxWidth) {
+      trimmed = trimmed.slice(0, -1);
+    }
+    lines.push(`${trimmed}…`);
+  };
+
+  for (let wIdx = 0; wIdx < words.length; wIdx++) {
+    const word = words[wIdx];
+    const candidate = current ? `${current} ${word}` : word;
+
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      current = candidate;
+      continue;
+    }
+
+    if (current) {
+      if (lines.length + 1 >= maxLines) {
+        pushTruncatedLast(`${current} ${word}`);
+        current = "";
+        break;
       }
-      ctx.fillText(line, x, cursorY);
-      line = ch === " " ? "" : ch;
-      cursorY += lineHeight;
+      lines.push(current);
+      current = "";
+    }
+
+    // Word itself exceeds maxWidth — break by character
+    if (ctx.measureText(word).width > maxWidth) {
+      const chars = Array.from(word);
+      let chunk = "";
+      for (let cIdx = 0; cIdx < chars.length; cIdx++) {
+        const test = chunk + chars[cIdx];
+        if (ctx.measureText(test).width > maxWidth && chunk.length > 0) {
+          if (lines.length + 1 >= maxLines) {
+            pushTruncatedLast(chunk);
+            chunk = "";
+            break;
+          }
+          lines.push(chunk);
+          chunk = chars[cIdx];
+        } else {
+          chunk = test;
+        }
+      }
+      if (lines.length >= maxLines) {
+        current = "";
+        break;
+      }
+      current = chunk;
     } else {
-      line = testLine;
+      current = word;
     }
   }
-  if (line) {
-    ctx.fillText(line, x, cursorY);
+
+  if (current && lines.length < maxLines) {
+    lines.push(current);
+  }
+
+  const prevAlign = ctx.textAlign;
+  ctx.textAlign = "center";
+  let cursorY = startY;
+  for (const line of lines) {
+    ctx.fillText(line, centerX, cursorY);
     cursorY += lineHeight;
   }
+  ctx.textAlign = prevAlign;
   return cursorY;
+}
+
+function drawCenteredSingleLine(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  centerX: number,
+  y: number,
+  maxWidth: number
+) {
+  let out = text.trim();
+  if (ctx.measureText(out).width > maxWidth) {
+    while (out.length > 1 && ctx.measureText(`${out}…`).width > maxWidth) {
+      out = out.slice(0, -1);
+    }
+    out = `${out}…`;
+  }
+  const prevAlign = ctx.textAlign;
+  ctx.textAlign = "center";
+  ctx.fillText(out, centerX, y);
+  ctx.textAlign = prevAlign;
 }
 
 export function StoryPosterModal({
@@ -84,9 +178,19 @@ export function StoryPosterModal({
 }: StoryPosterModalProps) {
   const { showToast } = useApp();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [theme, setTheme] = useState<"light" | "dark">(() =>
+    session.posterUrl?.includes("-02.jpg") ? "dark" : "light"
+  );
   const [rendering, setRendering] = useState(true);
   const [dataUrl, setDataUrl] = useState<string>("");
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
 
   useEffect(() => {
     let cancelled = false;
@@ -99,85 +203,26 @@ export function StoryPosterModal({
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      const isDark = theme === "dark";
-      const bg = isDark ? "#12241B" : "#FAFBF9";
-      const surface = isDark ? "#1B3528" : "#FFFFFF";
-      const ink = isDark ? "#FAFBF9" : "#121F18";
-      const sub = isDark ? "#B6C7BD" : "#53635A";
-      const hairline = isDark
-        ? "rgba(250, 251, 249, 0.14)"
-        : "rgba(18, 31, 24, 0.09)";
-      const accent = isDark ? "#9FD3B8" : "#1B4332";
+      if (typeof document !== "undefined" && document.fonts?.ready) {
+        try {
+          await document.fonts.ready;
+        } catch {
+          // ignore font readiness failures
+        }
+      }
+      if (cancelled) return;
 
-      // Porcelain Pine or Deep Pine Night Background
-      ctx.fillStyle = bg;
+      const isDark = theme === "dark";
+      const bgHex = isDark ? "#152F23" : "#F5F2EA";
+      const bgRgb = isDark ? "21, 47, 35" : "245, 242, 234";
+
+      // 1. Base cotton paper background
+      ctx.fillStyle = bgHex;
       ctx.fillRect(0, 0, 1080, 1920);
 
-      // Subtle Deep Pine Mist radial glow
-      if (!isDark) {
-        const g1 = ctx.createRadialGradient(220, 220, 20, 220, 220, 580);
-        g1.addColorStop(0, "rgba(27, 67, 50, 0.10)");
-        g1.addColorStop(1, "rgba(250, 251, 249, 0)");
-        ctx.fillStyle = g1;
-        ctx.fillRect(0, 0, 1080, 1000);
-
-        const g2 = ctx.createRadialGradient(880, 320, 20, 880, 320, 540);
-        g2.addColorStop(0, "rgba(159, 211, 184, 0.18)");
-        g2.addColorStop(1, "rgba(250, 251, 249, 0)");
-        ctx.fillStyle = g2;
-        ctx.fillRect(0, 0, 1080, 1000);
-      } else {
-        const gDark = ctx.createRadialGradient(860, 260, 20, 860, 260, 620);
-        gDark.addColorStop(0, "rgba(159, 211, 184, 0.14)");
-        gDark.addColorStop(1, "rgba(18, 36, 27, 0)");
-        ctx.fillStyle = gDark;
-        ctx.fillRect(0, 0, 1080, 1100);
-      }
-
-      const pad = 80;
-
-      // Top Masthead (BACK TO RAW + Deep Pine dot)
-      ctx.fillStyle = ink;
-      ctx.font =
-        "800 32px 'Plus Jakarta Sans', 'Pretendard Variable', sans-serif";
-      ctx.fillText("BACK TO RAW", pad, 122);
-
-      const brandW = ctx.measureText("BACK TO RAW").width;
-      ctx.fillStyle = accent;
-      ctx.beginPath();
-      ctx.arc(pad + brandW + 20, 111, 7, 0, Math.PI * 2);
-      ctx.fill();
-
-      const pillar = getPillarConfig(getPillarForCategory(session.sportCategory));
-      const sport = SPORT_META_CONFIG[session.sportCategory] ?? {
-        tag: "WELLNESS",
-        shortLabel: "웰니스",
-      };
-      const tagText = `${pillar.number} ${pillar.en} · ${sport.shortLabel}`;
-      ctx.font =
-        "700 22px 'Plus Jakarta Sans', 'Pretendard Variable', sans-serif";
-      const tagW = ctx.measureText(tagText).width;
-      drawRoundedRect(ctx, 1080 - pad - tagW - 44, 86, tagW + 44, 48, 24);
-      ctx.fillStyle = surface;
-      ctx.fill();
-      ctx.strokeStyle = hairline;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = accent;
-      ctx.fillText(tagText, 1080 - pad - tagW - 22, 118);
-
-      // 4:3 Rounded Cover Photography Block (920 x 690)
-      const imgX = pad;
-      const imgY = 184;
-      const imgW = 920;
-      const imgH = 690;
-
-      ctx.save();
-      drawRoundedRect(ctx, imgX, imgY, imgW, imgH, 28);
-      ctx.clip();
-      ctx.fillStyle = surface;
-      ctx.fillRect(imgX, imgY, imgW, imgH);
-
+      // 2. Top full-bleed cover artwork (x=0, y=0, w=1080, h=1190, object-cover center crop)
+      const imgW = 1080;
+      const imgH = 1190;
       try {
         const img = new Image();
         img.crossOrigin = "anonymous";
@@ -187,6 +232,8 @@ export function StoryPosterModal({
           img.onerror = () => reject(new Error("img load failed"));
           img.src = src;
         });
+
+        if (cancelled) return;
 
         const targetRatio = imgW / imgH;
         const srcRatio = img.width / img.height;
@@ -201,106 +248,92 @@ export function StoryPosterModal({
           sh = img.width / targetRatio;
           sy = (img.height - sh) / 2;
         }
-        ctx.drawImage(img, sx, sy, sw, sh, imgX, imgY, imgW, imgH);
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, imgW, imgH);
       } catch {
-        ctx.fillStyle = sub;
-        ctx.font = "700 28px sans-serif";
-        ctx.fillText("WELLNESS SESSION", imgX + 40, imgY + imgH / 2);
+        // Keep solid cotton background when image fails to load
       }
-      ctx.restore();
 
-      drawRoundedRect(ctx, imgX, imgY, imgW, imgH, 28);
-      ctx.strokeStyle = hairline;
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      if (cancelled) return;
 
-      // Title
-      ctx.fillStyle = ink;
+      // 3. Seamless vertical fade gradient (y = 740 -> y = 1230)
+      const fadeGrad = ctx.createLinearGradient(0, 740, 0, 1230);
+      fadeGrad.addColorStop(0.0, `rgba(${bgRgb}, 0)`);
+      fadeGrad.addColorStop(0.45, `rgba(${bgRgb}, 0.55)`);
+      fadeGrad.addColorStop(0.8, `rgba(${bgRgb}, 0.94)`);
+      fadeGrad.addColorStop(1.0, `rgba(${bgRgb}, 1)`);
+      ctx.fillStyle = fadeGrad;
+      ctx.fillRect(0, 740, 1080, 1230 - 740);
+
+      // Solid cotton bottom fill (y = 1228 -> 1920) to eliminate any seam
+      ctx.fillStyle = bgHex;
+      ctx.fillRect(0, 1228, 1080, 1920 - 1228);
+
+      // 4. Top centered brand wordmark (y = 88)
+      ctx.font =
+        "800 24px 'Plus Jakarta Sans', 'Pretendard Variable', sans-serif";
+      ctx.fillStyle = isDark
+        ? "rgba(239, 233, 219, 0.72)"
+        : "rgba(27, 67, 50, 0.72)";
+      drawSpacedCenteredText(ctx, "BACK TO RAW", 540, 88, 7);
+
+      // 5. Bottom centered editorial typography block
+      // 5-1. Serif English date & time stamp (y = 1260)
+      const dateStamp = formatPosterDateStampKst(
+        getEffectiveSessionStart(session)
+      );
+      if (dateStamp) {
+        ctx.font = "600 42px Georgia, 'Times New Roman', serif";
+        ctx.fillStyle = isDark ? "#EFE9DB" : "#1B4332";
+        ctx.textAlign = "center";
+        ctx.fillText(dateStamp, 540, 1260);
+      }
+
+      // 5-2. Session title (y = 1352, maxWidth 860, lineHeight 82, max 2 lines)
       ctx.font =
         "800 62px 'Pretendard Variable', 'SUIT Variable', -apple-system, sans-serif";
-      const afterTitleY = drawWrappedText(
+      ctx.fillStyle = isDark ? "#FAFBF9" : "#121F18";
+      const afterTitleY = drawCenteredWrappedText(
         ctx,
         session.title,
-        pad,
-        966,
-        920,
+        540,
+        1352,
+        860,
         82,
-        3
+        2
       );
 
-      // Optional Subtitle
-      let cursorY = afterTitleY + 12;
-      if (session.subtitle) {
-        ctx.fillStyle = sub;
-        ctx.font =
-          "500 30px 'Pretendard Variable', 'SUIT Variable', -apple-system, sans-serif";
-        cursorY = drawWrappedText(ctx, session.subtitle, pad, cursorY, 920, 46, 2);
-      }
+      // 5-3. Thin centered hairline divider (96px x 2px)
+      const hairlineY = afterTitleY + 24;
+      ctx.fillStyle = isDark
+        ? "rgba(239, 233, 219, 0.34)"
+        : "rgba(27, 67, 50, 0.30)";
+      ctx.fillRect(492, hairlineY, 96, 2);
 
-      // Soft Info Card Container
-      const cardY = Math.max(cursorY + 34, 1245);
-      const cardH = 385;
-      drawRoundedRect(ctx, pad, cardY, 920, cardH, 28);
-      ctx.fillStyle = surface;
-      ctx.fill();
-      ctx.strokeStyle = hairline;
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      // 5-4. Location (+ price if paid/deposit) & Host (2 lines)
+      const showPrice =
+        session.pricingType === "paid" || session.pricingType === "deposit";
+      const placeLine = showPrice
+        ? `${session.locationName} · ${formatPriceLabel(
+            session.pricingType,
+            session.priceKrw
+          )}`
+        : session.locationName;
 
-      // Metadata Table (Date / Place / Host / Price)
-      const rows: Array<[string, string]> = [
-        [
-          "DATE",
-          `${formatSessionDateLong(getEffectiveSessionStart(session))} (${formatDurationKo(
-            session.durationMin
-          )})`,
-        ],
-        [
-          "PLACE",
-          `${session.locationName}${session.region ? ` · ${session.region}` : ""}`,
-        ],
-        [
-          "HOST",
-          host ? `${host.name} (/@${host.handle})` : "Back to Raw 호스트",
-        ],
-        [
-          "ENTRY",
-          `${formatPriceLabel(session.pricingType, session.priceKrw)} · 정원 ${
-            session.capacity
-          }명`,
-        ],
-      ];
+      ctx.font =
+        "600 32px 'Pretendard Variable', 'SUIT Variable', -apple-system, sans-serif";
+      ctx.fillStyle = isDark ? "#C4D6CC" : "#53635A";
+      drawCenteredSingleLine(ctx, placeLine, 540, hairlineY + 64, 900);
 
-      let rowY = cardY + 76;
-      for (const [label, val] of rows) {
-        ctx.fillStyle = accent;
-        ctx.font = "700 20px 'Plus Jakarta Sans', monospace";
-        ctx.fillText(label, pad + 40, rowY);
+      const hostLine = `Hosted by ${host?.name || "Back to Raw"}`;
+      ctx.font =
+        "500 30px 'Pretendard Variable', 'SUIT Variable', -apple-system, sans-serif";
+      ctx.fillStyle = isDark ? "#A7BEB1" : "#6E7E75";
+      drawCenteredSingleLine(ctx, hostLine, 540, hairlineY + 64 + 52, 900);
 
-        ctx.fillStyle = ink;
-        ctx.font = "600 30px 'Pretendard Variable', 'SUIT Variable', sans-serif";
-        drawWrappedText(ctx, val, pad + 185, rowY, 695, 42, 1);
-        rowY += 80;
-      }
-
-      // Bottom Footer Strip
-      const footerY = 1785;
-      ctx.strokeStyle = hairline;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(pad, footerY - 48);
-      ctx.lineTo(1080 - pad, footerY - 48);
-      ctx.stroke();
-
-      ctx.fillStyle = sub;
-      ctx.font = "500 25px 'Pretendard Variable', sans-serif";
-      ctx.fillText("초대 링크에서 카카오 1초 참여", pad, footerY + 12);
-
-      ctx.fillStyle = ink;
-      ctx.font = "700 28px 'Plus Jakarta Sans', monospace";
-      const domainStr = "backtoraw.kr";
-      const domW = ctx.measureText(domainStr).width;
-      ctx.fillText(domainStr, 1080 - pad - domW, footerY + 12);
+      // 5-5. Bottom domain signature (y = 1838)
+      ctx.font = "700 22px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillStyle = isDark ? "rgba(239, 233, 219, 0.52)" : "#7C8C83";
+      drawSpacedCenteredText(ctx, "BACKTORAW.KR", 540, 1838, 6);
 
       if (!cancelled) {
         try {
@@ -329,14 +362,14 @@ export function StoryPosterModal({
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    showToast("9:16 인스타 스토리 포스터 PNG를 저장했습니다!", "volt");
+    showToast("9:16 초대장 포스터 PNG를 저장했습니다!", "volt");
   };
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="인스타 스토리 9:16 포스터 생성기"
+      aria-label="9:16 초대장 포스터 생성기"
       data-testid="story-poster-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#121F18]/55 p-4 backdrop-blur-xs"
       onClick={onClose}
@@ -352,7 +385,7 @@ export function StoryPosterModal({
               INSTAGRAM STORY · 1080×1920
             </p>
             <h2 className="mt-0.5 font-display text-[16px] font-extrabold text-[#121F18]">
-              9:16 에디토리얼 포스터
+              9:16 초대장 포스터
             </h2>
           </div>
           <button
@@ -379,7 +412,7 @@ export function StoryPosterModal({
                   : "text-[#53635A] hover:text-[#121F18]"
               }`}
             >
-              Porcelain Pine
+              아이보리 코튼
             </button>
             <button
               type="button"
@@ -391,7 +424,7 @@ export function StoryPosterModal({
                   : "text-[#53635A] hover:text-[#121F18]"
               }`}
             >
-              Deep Pine Night
+              딥파인 나이트
             </button>
           </div>
         </div>
@@ -407,7 +440,7 @@ export function StoryPosterModal({
           ) : (
             <img
               src={dataUrl}
-              alt="9:16 인스타 스토리 포스터 미리보기"
+              alt="9:16 초대장 포스터 미리보기"
               className="h-[420px] w-auto rounded-[14px] border border-[#121F18]/[0.10] object-contain shadow-sm"
             />
           )}

@@ -719,16 +719,16 @@ export const COVER_GALLERY_PRESETS: Array<{
   label: string;
   pillar: WellnessPillarId;
 }> = [
-  { url: "/posters/print-move-01.jpg", label: "MOVE · 파인 리듬", pillar: "move" },
-  { url: "/posters/print-move-02.jpg", label: "MOVE · 모닝 트랙", pillar: "move" },
-  { url: "/posters/print-recover-01.jpg", label: "RECOVER · 스틸 워터", pillar: "recover" },
-  { url: "/posters/print-recover-02.jpg", label: "RECOVER · 써멀 스팀", pillar: "recover" },
-  { url: "/posters/print-mind-01.jpg", label: "MIND · 콰이어트 호라이즌", pillar: "mind" },
-  { url: "/posters/print-mind-02.jpg", label: "MIND · 사운드 웨이브", pillar: "mind" },
-  { url: "/posters/print-grow-01.jpg", label: "GROW · 보태니컬 스프라우트", pillar: "grow" },
-  { url: "/posters/print-grow-02.jpg", label: "GROW · 살롱 폼즈", pillar: "grow" },
-  { url: "/posters/print-explore-01.jpg", label: "EXPLORE · 파인 릿지", pillar: "explore" },
-  { url: "/posters/print-explore-02.jpg", label: "EXPLORE · 트레일 컨투어", pillar: "explore" },
+  { url: "/posters/print-move-01.jpg", label: "MOVE · 아이보리 코튼", pillar: "move" },
+  { url: "/posters/print-move-02.jpg", label: "MOVE · 딥파인 나이트", pillar: "move" },
+  { url: "/posters/print-recover-01.jpg", label: "RECOVER · 아이보리 코튼", pillar: "recover" },
+  { url: "/posters/print-recover-02.jpg", label: "RECOVER · 딥파인 나이트", pillar: "recover" },
+  { url: "/posters/print-mind-01.jpg", label: "MIND · 아이보리 코튼", pillar: "mind" },
+  { url: "/posters/print-mind-02.jpg", label: "MIND · 딥파인 나이트", pillar: "mind" },
+  { url: "/posters/print-grow-01.jpg", label: "GROW · 아이보리 코튼", pillar: "grow" },
+  { url: "/posters/print-grow-02.jpg", label: "GROW · 딥파인 나이트", pillar: "grow" },
+  { url: "/posters/print-explore-01.jpg", label: "EXPLORE · 아이보리 코튼", pillar: "explore" },
+  { url: "/posters/print-explore-02.jpg", label: "EXPLORE · 딥파인 나이트", pillar: "explore" },
 ];
 
 export const PILLAR_CONFIG: Record<
