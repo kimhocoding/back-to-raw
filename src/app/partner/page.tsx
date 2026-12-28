@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle2, Loader2 } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
 import { RawPebbleCharacter } from "@/components/RawPebbleCharacter";
 import { useApp } from "@/lib/store";
 
@@ -99,6 +100,16 @@ export default function PartnerPage() {
   return (
     <div className="pine-mist-backdrop min-h-screen bg-[#FAFBF9]">
       <div className="mx-auto max-w-[1140px] px-4 pb-24 pt-10 sm:px-7 sm:pt-14">
+        <div className="mb-6">
+          <Link
+            href="/pricing"
+            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#53635A] transition-colors hover:text-[#121F18]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            요금제로 돌아가기
+          </Link>
+        </div>
+
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
           {/* LEFT: VALUE PROPOSITION (7 cols) */}
           <div className="space-y-7 lg:col-span-7">
