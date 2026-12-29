@@ -8,6 +8,7 @@ import {
   dispatchSmartNotification,
   isBrandMessageEvent,
   isKstNightRestricted,
+  normalizeKoreanPhone,
 } from "@/lib/alimtalk";
 import { getSessionAlimtalkQuota } from "@/lib/plans";
 import { ScheduleType } from "@/lib/types";
@@ -61,6 +62,7 @@ const VALID_EVENTS = new Set<NotificationEventType>([
   "status_cancelled",
   "dday_reminder",
   "host_notice",
+  "session_reinvite",
 ]);
 
 const BULK_ALLOWED_EVENTS = new Set<NotificationEventType>([
@@ -68,6 +70,7 @@ const BULK_ALLOWED_EVENTS = new Set<NotificationEventType>([
   "dday_reminder",
   "registration_confirmed",
   "registration_pending",
+  "session_reinvite",
 ]);
 
 const MIN_SCHEDULE_LEAD_MS = 60 * 1000;
@@ -160,7 +163,7 @@ export async function GET(req: NextRequest) {
       supabase
         .from("notification_logs")
         .select(
-          "id, session_id, registration_id, recipient_email, channel, event_type, status, subject, error_message, batch_id, created_at"
+          "id, session_id, registration_id, recipient_user_id, recipient_email, channel, event_type, status, subject, error_message, batch_id, created_at"
         )
         .eq("session_id", sessionId)
         .order("created_at", { ascending: false })
@@ -184,21 +187,54 @@ export async function GET(req: NextRequest) {
       nameByRegId.set(r.id, r.applicant_name || "참가자");
     }
 
-    const logs = (logsRes.data ?? []).map((row) => ({
-      id: row.id,
-      registrationId: row.registration_id,
-      recipientName: row.registration_id
-        ? nameByRegId.get(row.registration_id) || "참가자"
-        : "호스트",
-      recipientContact: maskRecipientContact(row.recipient_email || ""),
-      channel: row.channel as "alimtalk" | "email",
-      eventType: row.event_type as NotificationEventType,
-      status: row.status as "sent" | "skipped_no_key" | "failed",
-      subject: row.subject || "",
-      errorMessage: row.error_message || "",
-      batchId: row.batch_id || "",
-      createdAt: row.created_at,
-    }));
+    const reinviteUserIds = Array.from(
+      new Set(
+        (logsRes.data ?? [])
+          .filter(
+            (row) =>
+              !row.registration_id &&
+              row.event_type === "session_reinvite" &&
+              row.recipient_user_id
+          )
+          .map((row) => row.recipient_user_id as string)
+      )
+    );
+    const nameByUserId = new Map<string, string>();
+    if (reinviteUserIds.length > 0) {
+      const db = adminClient ?? supabase;
+      const { data: profs } = await db
+        .from("profiles")
+        .select("id, display_name")
+        .in("id", reinviteUserIds);
+      for (const p of profs ?? []) {
+        if (p.display_name) {
+          nameByUserId.set(p.id as string, (p.display_name as string).trim());
+        }
+      }
+    }
+
+    const logs = (logsRes.data ?? []).map((row) => {
+      let recipientName = "호스트";
+      if (row.registration_id) {
+        recipientName = nameByRegId.get(row.registration_id) || "참가자";
+      } else if (row.event_type === "session_reinvite") {
+        const uid = row.recipient_user_id as string | null;
+        recipientName = (uid && nameByUserId.get(uid)) || "과거 참여자";
+      }
+      return {
+        id: row.id,
+        registrationId: row.registration_id,
+        recipientName,
+        recipientContact: maskRecipientContact(row.recipient_email || ""),
+        channel: row.channel as "alimtalk" | "email",
+        eventType: row.event_type as NotificationEventType,
+        status: row.status as "sent" | "skipped_no_key" | "failed",
+        subject: row.subject || "",
+        errorMessage: row.error_message || "",
+        batchId: row.batch_id || "",
+        createdAt: row.created_at,
+      };
+    });
 
     return NextResponse.json({
       ok: true,
@@ -242,6 +278,7 @@ export async function POST(request: Request) {
       sessionId?: string;
       audience?: BulkAudience;
       registrationIds?: string[];
+      targetUserIds?: string[];
       customMessage?: string;
       scheduledAt?: string;
     } | null;
@@ -257,6 +294,7 @@ export async function POST(request: Request) {
     const isBulkManualDispatch =
       eventType === "host_notice" ||
       eventType === "dday_reminder" ||
+      eventType === "session_reinvite" ||
       (Boolean(body?.audience) &&
         !body?.registrationId &&
         BULK_ALLOWED_EVENTS.has(eventType));
@@ -284,6 +322,20 @@ export async function POST(request: Request) {
         if (customMessage.length > 300) {
           return NextResponse.json(
             { ok: false, message: "공지 내용은 최대 300자까지 입력할 수 있습니다." },
+            { status: 400 }
+          );
+        }
+      }
+      if (eventType === "session_reinvite") {
+        if (!customMessage) {
+          return NextResponse.json(
+            { ok: false, message: "호스트 초대 한마디를 입력해 주세요." },
+            { status: 400 }
+          );
+        }
+        if (customMessage.length > 200) {
+          return NextResponse.json(
+            { ok: false, message: "초대 한마디는 최대 200자까지 입력할 수 있습니다." },
             { status: 400 }
           );
         }
@@ -351,10 +403,321 @@ export async function POST(request: Request) {
           {
             ok: false,
             message:
-              "현장 공지(브랜드 메시지)는 20:50 ~ 다음 날 08:00 야간 발송이 제한됩니다. '예약 발송'에서 원하시는 시간으로 예약해 주세요.",
+              eventType === "session_reinvite"
+                ? "새 세션 초대(브랜드 메시지)는 20:50 ~ 다음 날 08:00 야간 발송이 제한됩니다. '예약 발송'에서 원하시는 시간으로 예약해 주세요."
+                : "현장 공지(브랜드 메시지)는 20:50 ~ 다음 날 08:00 야간 발송이 제한됩니다. '예약 발송'에서 원하시는 시간으로 예약해 주세요.",
           },
           { status: 400 }
         );
+      }
+
+      // ============================================================
+      // 1-A. PAST ATTENDEES REINVITE DISPATCH (eventType === "session_reinvite")
+      // ============================================================
+      if (eventType === "session_reinvite") {
+        const db = createAdminSupabaseClient() ?? supabase;
+
+        const [sessionRes, currentRegsRes, quota] = await Promise.all([
+          db
+            .from("sessions")
+            .select(
+              "id, host_id, slug, title, starts_at, schedule_type, next_occurrence_at, location_name, region"
+            )
+            .eq("id", sessionId)
+            .maybeSingle(),
+          db
+            .from("registrations")
+            .select("user_id, emergency_contact, status")
+            .eq("session_id", sessionId)
+            .neq("status", "cancelled"),
+          getSessionAlimtalkQuota(db, sessionId),
+        ]);
+
+        if (sessionRes.error || !sessionRes.data) {
+          return NextResponse.json(
+            { ok: false, message: "세션 정보를 찾을 수 없습니다." },
+            { status: 404 }
+          );
+        }
+
+        const sessRow = sessionRes.data;
+        const { data: hostRow } = await db
+          .from("hosts")
+          .select("name")
+          .eq("id", sessRow.host_id)
+          .maybeSingle();
+
+        const currentUserIds = new Set<string>();
+        const currentPhones = new Set<string>();
+        for (const r of currentRegsRes.data ?? []) {
+          if (r.user_id) currentUserIds.add(r.user_id as string);
+          const norm = normalizeKoreanPhone(
+            r.emergency_contact as string | null | undefined
+          );
+          if (norm) currentPhones.add(norm);
+        }
+
+        const { data: otherSessions } = await db
+          .from("sessions")
+          .select("id")
+          .eq("host_id", sessRow.host_id)
+          .neq("id", sessionId);
+
+        const pastSessionIds = (otherSessions ?? []).map((s) => s.id as string);
+        if (pastSessionIds.length === 0) {
+          return NextResponse.json({
+            ok: true,
+            sentCount: 0,
+            alimtalkCount: 0,
+            emailCount: 0,
+            skippedNoKey: 0,
+            failedCount: 0,
+            totalTargets: 0,
+            quota,
+            message: "초대할 과거 세션 참여자가 없습니다.",
+          });
+        }
+
+        const { data: pastRegs } = await db
+          .from("registrations")
+          .select("session_id, user_id, applicant_name, emergency_contact, created_at")
+          .in("session_id", pastSessionIds)
+          .in("status", ["confirmed", "attended"])
+          .order("created_at", { ascending: false });
+
+        const candidateIds = Array.from(
+          new Set(
+            (pastRegs ?? [])
+              .map((r) => r.user_id as string | null)
+              .filter((id): id is string => Boolean(id))
+          )
+        );
+
+        const profileMap = new Map<
+          string,
+          { displayName: string; email: string; phone: string | null }
+        >();
+        if (candidateIds.length > 0) {
+          const { data: profs } = await db
+            .from("profiles")
+            .select("id, display_name, email, emergency_contact")
+            .in("id", candidateIds);
+          for (const p of profs ?? []) {
+            profileMap.set(p.id as string, {
+              displayName: (p.display_name as string | null)?.trim() || "",
+              email: (p.email as string | null)?.trim() || "",
+              phone: normalizeKoreanPhone(
+                p.emergency_contact as string | null | undefined
+              ),
+            });
+          }
+        }
+
+        if (currentUserIds.size > 0) {
+          const { data: curProfs } = await db
+            .from("profiles")
+            .select("emergency_contact")
+            .in("id", Array.from(currentUserIds));
+          for (const p of curProfs ?? []) {
+            const norm = normalizeKoreanPhone(
+              p.emergency_contact as string | null | undefined
+            );
+            if (norm) currentPhones.add(norm);
+          }
+        }
+
+        const targetMap = new Map<
+          string,
+          { userId: string; name: string; phone: string | null; email: string }
+        >();
+
+        for (const r of pastRegs ?? []) {
+          const uid = r.user_id as string | null;
+          if (!uid) continue;
+          const prof = profileMap.get(uid);
+          const regPhone = normalizeKoreanPhone(
+            r.emergency_contact as string | null | undefined
+          );
+          const bestPhone = regPhone || prof?.phone || null;
+          const bestEmail = prof?.email || "";
+          const bestName =
+            (r.applicant_name as string | null)?.trim() ||
+            prof?.displayName ||
+            "러너";
+
+          const existing = targetMap.get(uid);
+          if (!existing) {
+            targetMap.set(uid, {
+              userId: uid,
+              name: bestName,
+              phone: bestPhone,
+              email: bestEmail,
+            });
+          } else {
+            if (!existing.phone && bestPhone) existing.phone = bestPhone;
+            if (!existing.email && bestEmail) existing.email = bestEmail;
+          }
+        }
+
+        const requestedIds = Array.isArray(body?.targetUserIds)
+          ? body!.targetUserIds.filter(
+              (id): id is string => typeof id === "string" && id.trim().length > 0
+            )
+          : null;
+
+        if (requestedIds && requestedIds.length === 0) {
+          return NextResponse.json(
+            { ok: false, message: "초대할 과거 참여자를 1명 이상 선택해 주세요." },
+            { status: 400 }
+          );
+        }
+
+        const requestedSet = requestedIds ? new Set(requestedIds) : null;
+        const reinviteTargets = Array.from(targetMap.values()).filter((t) => {
+          if (currentUserIds.has(t.userId)) return false;
+          if (t.phone && currentPhones.has(t.phone)) return false;
+          if (!t.phone && !t.email) return false;
+          if (requestedSet && !requestedSet.has(t.userId)) return false;
+          return true;
+        });
+
+        if (reinviteTargets.length === 0) {
+          return NextResponse.json({
+            ok: true,
+            sentCount: 0,
+            alimtalkCount: 0,
+            emailCount: 0,
+            skippedNoKey: 0,
+            failedCount: 0,
+            totalTargets: 0,
+            quota,
+            message: "초대 가능한 과거 참여자가 없습니다.",
+          });
+        }
+
+        const alimtalkTargetCount = reinviteTargets.filter((t) =>
+          Boolean(t.phone)
+        ).length;
+        if (alimtalkTargetCount > 0 && alimtalkTargetCount > quota.remaining) {
+          return NextResponse.json(
+            {
+              ok: false,
+              code: "QUOTA_EXCEEDED",
+              quota,
+              requiredCount: alimtalkTargetCount,
+              message: `남은 카카오 알림톡 건수(${quota.remaining}건)가 발송 대상(${alimtalkTargetCount}명)보다 부족합니다. Plus(300건) 또는 Pro(월 800건) 요금제로 업그레이드해 주세요.`,
+            },
+            { status: 402 }
+          );
+        }
+
+        const batchId = `reinvite-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        let sentCount = 0;
+        let alimtalkCount = 0;
+        let emailCount = 0;
+        let skippedNoKey = 0;
+        let failedCount = 0;
+        const scheduledLabel = scheduledDateObj
+          ? formatKstShortDateTime(scheduledDateObj)
+          : "";
+        const hostName = (hostRow?.name as string | null)?.trim() || "호스트";
+
+        for (const target of reinviteTargets) {
+          const result = await dispatchSmartNotification({
+            payload: {
+              eventType: "session_reinvite",
+              recipientName: target.name,
+              sessionTitle: sessRow.title as string,
+              sessionSlug: sessRow.slug as string,
+              sessionId: sessRow.id as string,
+              startsAt: sessRow.starts_at as string,
+              scheduleType: (sessRow.schedule_type as ScheduleType | undefined) ?? "short",
+              nextOccurrenceAt: (sessRow.next_occurrence_at as string | null) ?? null,
+              locationName: sessRow.location_name as string,
+              region: (sessRow.region as string | undefined) ?? undefined,
+              hostName,
+              customMessage,
+            },
+            email: target.email,
+            phone: target.phone,
+            scheduledAt: rawScheduledAt || undefined,
+          });
+
+          if (result.status === "sent") {
+            sentCount += 1;
+            if (result.channel === "alimtalk") alimtalkCount += 1;
+            else emailCount += 1;
+          } else if (result.status === "skipped_no_key") {
+            skippedNoKey += 1;
+          } else {
+            failedCount += 1;
+          }
+
+          const loggedSubject =
+            scheduledLabel && result.status === "sent"
+              ? `[예약 ${scheduledLabel}] ${result.subject}`
+              : result.subject;
+
+          const { error: logErr } = await db.from("notification_logs").insert({
+            session_id: sessRow.id,
+            registration_id: null,
+            recipient_user_id: target.userId,
+            recipient_email: result.recipientContact,
+            channel: result.channel,
+            event_type: "session_reinvite",
+            status: result.status,
+            subject: loggedSubject,
+            error_message: result.errorMessage,
+            batch_id: batchId,
+          });
+          if (logErr) {
+            console.error(
+              "[notifications/send reinvite] log insert error:",
+              logErr.message
+            );
+          }
+        }
+
+        const channelParts: string[] = [];
+        if (alimtalkCount > 0) channelParts.push(`카카오 초대 ${alimtalkCount}건`);
+        if (emailCount > 0) channelParts.push(`이메일 폴백 ${emailCount}건`);
+        const channelSummary = channelParts.join(" · ");
+
+        const message = scheduledLabel
+          ? alimtalkCount > 0
+            ? `새 세션 초대 예약 발송 ${alimtalkCount}건 접수 완료 (${scheduledLabel})${
+                skippedNoKey > 0 ? ` · 제외 ${skippedNoKey}건` : ""
+              }${failedCount > 0 ? ` · 실패 ${failedCount}건` : ""}`
+            : failedCount > 0
+              ? `새 세션 초대 예약 발송 실패 ${failedCount}건${
+                  skippedNoKey > 0 ? ` · 제외 ${skippedNoKey}건` : ""
+                }`
+              : `예약 발송 대상이 접수되지 않았습니다. (${skippedNoKey}건 제외)`
+          : skippedNoKey > 0 && sentCount === 0
+            ? `과거 참여자 ${skippedNoKey}건이 기록되었습니다. (솔라피 템플릿 설정 시 즉시 실제 발송됩니다)`
+            : `${channelSummary || `${sentCount}건`} 발송 완료${
+                skippedNoKey > 0 ? ` · 미설정 대기 ${skippedNoKey}건` : ""
+              }${failedCount > 0 ? ` · 실패 ${failedCount}건` : ""}`;
+
+        const nextUsed = quota.used + alimtalkCount;
+        const updatedQuota = {
+          ...quota,
+          used: nextUsed,
+          remaining: Math.max(0, quota.limit - nextUsed),
+        };
+
+        return NextResponse.json({
+          ok: true,
+          sentCount,
+          alimtalkCount,
+          emailCount,
+          skippedNoKey,
+          failedCount,
+          totalTargets: reinviteTargets.length,
+          batchId,
+          quota: updatedQuota,
+          message,
+        });
       }
 
       const audience: BulkAudience = body?.audience ?? "confirmed";

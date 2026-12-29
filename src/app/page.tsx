@@ -37,7 +37,7 @@ const ALL_IN_ONE_STEPS: readonly AllInOneStep[] = [
     id: "create",
     number: "01",
     nodeLabel: "01 생성",
-    mobileLabel: "01 생성",
+    mobileLabel: "생성",
     title: "30초 생성",
     pitch: "제목·일정·장소만 입력하면 30초 만에 완성, 가장 쉽고 빠른 세션 생성",
   },
@@ -45,7 +45,7 @@ const ALL_IN_ONE_STEPS: readonly AllInOneStep[] = [
     id: "share",
     number: "02",
     nodeLabel: "02 공유",
-    mobileLabel: "02 공유",
+    mobileLabel: "공유",
     title: "1초 공유",
     pitch: "초대 링크부터 인스타 9:16 스토리 포스터·초대 문구까지 한 번에 자동 제작",
   },
@@ -53,7 +53,7 @@ const ALL_IN_ONE_STEPS: readonly AllInOneStep[] = [
     id: "manage",
     number: "03",
     nodeLabel: "03 관리",
-    mobileLabel: "03 관리",
+    mobileLabel: "관리",
     title: "참가자 · 운영진",
     pitch: "참가비 수수료 0% 직접 정산 · 대기자 자동 승격 · 스태프 초대까지 한 화면에서",
   },
@@ -61,7 +61,7 @@ const ALL_IN_ONE_STEPS: readonly AllInOneStep[] = [
     id: "alimtalk",
     number: "04",
     nodeLabel: "04 알림톡",
-    mobileLabel: "04 알림톡",
+    mobileLabel: "알림",
     title: "카카오 알림톡",
     pitch: "단톡방 도배 없이 확정·리마인더 자동 발송, 현장 공지도 원하는 시간에 예약",
   },
@@ -69,7 +69,7 @@ const ALL_IN_ONE_STEPS: readonly AllInOneStep[] = [
     id: "checkin",
     number: "05",
     nodeLabel: "05 바코드 출석",
-    mobileLabel: "05 출석",
+    mobileLabel: "출석",
     title: "바코드 출석",
     pitch: "엑셀 명단 대조 없이 참가자 바코드 스캔 한 번으로 1초 만에 현장 출석 처리",
   },
@@ -77,17 +77,27 @@ const ALL_IN_ONE_STEPS: readonly AllInOneStep[] = [
     id: "photos",
     number: "06",
     nodeLabel: "06 리포트",
-    mobileLabel: "06 리포트",
+    mobileLabel: "리포트",
     title: "애프터 · 리포트",
     pitch: "종료 후 공유 포토 앨범 · 10초 후기 · 출석/성별/연령 결과 리포트(CSV) 자동 정리",
   },
 ] as const;
 
-function StepMicroPreview({ stepId }: { stepId: FlowStepIconId }) {
+function StepMicroPreview({
+  stepId,
+  compact = false,
+}: {
+  stepId: FlowStepIconId;
+  compact?: boolean;
+}) {
   return (
     <span
       data-testid={`step-micro-preview-${stepId}`}
-      className="inline-flex shrink-0 items-center gap-2 rounded-[12px] border border-[#1B4332]/14 bg-white/80 px-3 py-1.5"
+      className={`inline-flex shrink-0 items-center rounded-[12px] border border-[#1B4332]/14 ${
+        compact
+          ? "gap-1.5 bg-[#FAFBF9] px-2.5 py-1 text-[10.5px]"
+          : "gap-2 bg-white/80 px-3 py-1.5 text-[11.5px]"
+      }`}
     >
       {stepId === "create" && (
         <>
@@ -456,34 +466,86 @@ export default function ProductHomePage() {
             </div>
           </div>
 
-          {/* Row 2B: Mobile Horizontal 1-Row Pill Strip */}
-          <div className="no-scrollbar mt-3.5 flex items-center gap-1.5 overflow-x-auto pb-1 sm:hidden">
-            {ALL_IN_ONE_STEPS.map((step, idx) => {
-              const isActive = idx === activeFlowIdx;
-              return (
-                <button
-                  key={step.id}
-                  type="button"
-                  data-testid={`flow-step-mobile-${step.id}`}
-                  aria-pressed={isActive}
-                  onClick={() => {
-                    setActiveFlowIdx(idx);
-                    setFlowLocked(true);
+          {/* Row 2B: Mobile 6-Node Connected Timeline Rail (Zero Horizontal Scroll) */}
+          <div className="mt-4 sm:hidden">
+            <div className="relative grid grid-cols-6">
+              {/* Background Track Line */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-[15px] left-[calc(100%/12)] right-[calc(100%/12)] h-[2px] rounded-full bg-[#DCE6E0]"
+              />
+              {/* Active Deep Pine Progress Line */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-[15px] left-[calc(100%/12)] right-[calc(100%/12)] h-[2px]"
+              >
+                <motion.div
+                  data-testid="flow-rail-progress-mobile"
+                  className="h-full rounded-full bg-[#1B4332]"
+                  initial={false}
+                  animate={{
+                    width: `${(activeFlowIdx / (ALL_IN_ONE_STEPS.length - 1)) * 100}%`,
                   }}
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] ${
-                    isActive
-                      ? "bg-[#1B4332] text-[#FAFBF9]"
-                      : "border border-[#121F18]/[0.09] bg-white/80 text-[#53635A]"
-                  }`}
-                >
-                  {step.mobileLabel}
-                </button>
-              );
-            })}
+                  transition={
+                    shouldReduceMotion
+                      ? { duration: 0 }
+                      : { type: "spring", stiffness: 320, damping: 32 }
+                  }
+                />
+              </div>
+
+              {ALL_IN_ONE_STEPS.map((step, idx) => {
+                const isActive = idx === activeFlowIdx;
+                const isDone = idx < activeFlowIdx;
+                return (
+                  <button
+                    key={step.id}
+                    type="button"
+                    data-testid={`flow-step-mobile-${step.id}`}
+                    aria-pressed={isActive}
+                    onClick={() => {
+                      setActiveFlowIdx(idx);
+                      setFlowLocked(true);
+                    }}
+                    className="group relative z-10 flex flex-col items-center focus-visible:outline-none"
+                  >
+                    <span
+                      className={`flex h-[30px] w-[30px] items-center justify-center rounded-full transition-all group-focus-visible:ring-2 group-focus-visible:ring-[#1B4332] group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-[#FAFBF9] ${
+                        isActive
+                          ? "border-[1.5px] border-[#1B4332] bg-[#1B4332] text-[#FAFBF9] ring-[4px] ring-[#1B4332]/14"
+                          : isDone
+                            ? "border-[1.5px] border-[#1B4332] bg-[#EEF4F0] text-[#1B4332]"
+                            : "border-[1.5px] border-[#CFDCD4] bg-white text-[#7C8C83]"
+                      }`}
+                    >
+                      <FlowStepIcon
+                        step={step.id}
+                        active={isActive}
+                        size={14}
+                        className={
+                          !isActive && !isDone ? "opacity-65" : undefined
+                        }
+                      />
+                    </span>
+                    <span
+                      className={`mt-1.5 text-[10.5px] tracking-[-0.02em] transition-colors ${
+                        isActive
+                          ? "font-extrabold text-[#1B4332]"
+                          : isDone
+                            ? "font-bold text-[#24332B]"
+                            : "font-semibold text-[#6F7F76]"
+                      }`}
+                    >
+                      {step.mobileLabel}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Subtle Divider */}
-          <div className="my-3.5 border-t border-[#121F18]/[0.05] sm:my-4" />
+          {/* Subtle Divider (Desktop Only) */}
+          <div className="my-4 hidden border-t border-[#121F18]/[0.05] sm:block" />
 
           {/* Row 3: 1-Line Spotlight Pitch + Real-Object Micro Preview Chip */}
           <div data-testid="flow-dock-caption">
@@ -509,15 +571,15 @@ export default function ProductHomePage() {
                   <StepMicroPreview stepId={activeFlowStep.id} />
                 </div>
 
-                {/* Mobile Spotlight Layout */}
-                <div className="sm:hidden">
+                {/* Mobile Single Spotlight Card */}
+                <div className="mt-3.5 rounded-[18px] border border-[#121F18]/[0.08] bg-white px-4 py-3.5 shadow-[0_12px_28px_-22px_rgba(18,31,24,0.18)] sm:hidden">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13.5px] font-extrabold tracking-[-0.02em] text-[#1B4332]">
+                    <span className="text-[13.5px] font-extrabold tracking-[-0.02em] text-[#121F18]">
                       {activeFlowStep.title}
                     </span>
-                    <StepMicroPreview stepId={activeFlowStep.id} />
+                    <StepMicroPreview stepId={activeFlowStep.id} compact />
                   </div>
-                  <p className="mt-2 text-[12.5px] font-medium leading-relaxed text-[#53635A] break-keep">
+                  <p className="mt-1.5 text-[12.5px] font-medium leading-relaxed text-[#53635A] break-keep">
                     {activeFlowStep.pitch}
                   </p>
                 </div>

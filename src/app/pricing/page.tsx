@@ -41,17 +41,17 @@ const PLAN_CARDS: PlanCardConfig[] = [
     id: "free",
     kicker: "STARTER",
     name: "Free",
-    subtitle: "기본 무료",
-    desc: "소규모 러닝·웰니스 모임을 부담 없이 시작하는 호스트",
+    subtitle: "소규모 모임 시작",
+    desc: "부담 없이 시작하는 소규모 러닝·웰니스 호스트",
     price: "0원",
     unit: "/ 기본",
-    priceNote: "결제 수수료 0% (계좌이체 직접 정산)",
+    priceNote: "결제 수수료 0% · 평생 무료",
+    badge: "기본 무료",
     features: [
-      "세션 개설 · 초대장 · 9:16 포스터 무제한",
-      "정원 20명 이하 세션 운영 (베타 기간 Plus 무료 개방)",
+      "세션 개설 · 양각 커버 · 9:16 포스터 무제한",
+      "정원 20명 이하 세션 운영 (베타 기간 Plus 개방)",
       "카카오 알림톡 월 50건 무료",
-      "바코드 체크인 패스 & 공유 포토 앨범",
-      "/@handle 공식 캘린더 홈 제공",
+      "바코드 체크인 · 공유 포토 앨범 · /@handle",
     ],
   },
   {
@@ -59,19 +59,18 @@ const PLAN_CARDS: PlanCardConfig[] = [
     kicker: "SINGLE SESSION",
     name: "Plus",
     subtitle: "단일 세션 패스",
-    desc: "가끔 여는 대형 세션 · 유료 원데이 클래스에 딱 1회 적용",
+    desc: "대형 세션 · 유료 원데이 클래스에 필요할 때 1회 적용",
     price: "9,900원",
     unit: "/ 1세션",
-    priceNote: "구독 부담 없이 필요할 때만 1회 결제 (VAT 포함)",
+    priceNote: "구독 없이 1회 결제 (VAT 포함)",
     servicePeriod: "제공 기간: 선택 세션 1회 완료 시까지 (최대 1년)",
     badge: "베타 무료 개방",
     highlighted: true,
     features: [
       "해당 세션 정원 무제한 해제",
-      "카카오 알림톡 · 예약 현장 공지 300건 포함",
+      "카카오 알림톡 · 재방문 초대 300건 포함",
       "/explore 추천 노출 부스트 (7일)",
-      "체크인 전용 스태프 링크 발급",
-      "세션 결과 리포트 (출석·성별·연령·후기)",
+      "체크인 스태프 링크 · 결과 리포트 (CSV/PDF)",
     ],
   },
   {
@@ -79,19 +78,18 @@ const PLAN_CARDS: PlanCardConfig[] = [
     kicker: "MONTHLY PASS",
     name: "Pro",
     subtitle: "월간 세션 패스",
-    desc: "매주 정기 세션 여는 러닝 크루 · 웰니스 강사·스튜디오",
+    desc: "매주 정기 세션 여는 러닝 크루 · 웰니스 스튜디오",
     price: "29,000원",
     unit: "/ 월",
-    priceNote: "월 3회만 열어도 Plus 대비 무조건 이득 (VAT 포함)",
+    priceNote: "월 3회면 Plus 대비 무조건 이득 (VAT 포함)",
     servicePeriod: "제공 기간: 결제일로부터 30일",
     badge: "오픈 예정",
     dark: true,
     comingSoon: true,
     features: [
       "Plus 단일 세션 혜택 매월 무제한",
-      "카카오 알림톡 · 공지 월 800건 포함",
-      "정회원 관리 · 단골 CRM · CSV 내보내기",
-      "/explore 상시 우선 노출 · 워터마크 제거",
+      "카카오 알림톡 · 재방문 초대 월 800건 포함",
+      "단골 CRM · 상시 우선 노출 · 워터마크 제거",
       "브랜드 협업 · 스폰서십 크루 우선 매칭",
     ],
   },
@@ -272,29 +270,50 @@ export default function PricingPage() {
   return (
     <div className="pine-mist-backdrop min-h-screen bg-[#FAFBF9]">
       <div className="mx-auto max-w-[1060px] px-4 pb-24 pt-10 sm:px-7 sm:pt-14">
-        {/* Beta Open Banner + Hero Copy */}
+        {/* Top Unified Segment Switcher + Editorial Hero */}
         <header className="mx-auto max-w-[740px] text-center">
-          <span
-            data-testid="pricing-beta-banner"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#1B4332]/15 bg-[#EEF4F0] px-4 py-1.5 text-[12px] font-bold text-[#1B4332] break-keep"
+          <nav
+            aria-label="요금제 및 브랜드 협업 전환"
+            data-testid="pricing-partner-switcher"
+            className="inline-grid grid-cols-2 gap-1 rounded-full bg-[#EAEFEA] p-1"
           >
-            <Sparkles className="h-3.5 w-3.5 shrink-0" />
-            BETA OPEN · PG 정식 오픈 전까지 Plus(단일 세션 패스) 혜택을 무료로 이용할 수 있습니다
-          </span>
+            <Link
+              href="/pricing"
+              aria-current="page"
+              className="rounded-full bg-[#1B4332] px-5 py-2 text-[13px] font-bold text-[#FAFBF9] shadow-[0_8px_18px_-10px_rgba(27,67,50,0.5)] transition-colors"
+            >
+              호스트 요금제
+            </Link>
+            <Link
+              href="/partner"
+              data-testid="switcher-to-partner"
+              className="rounded-full px-5 py-2 text-[13px] font-bold text-[#53635A] transition-colors hover:text-[#121F18]"
+            >
+              브랜드 협업 문의
+            </Link>
+          </nav>
 
-          <h1 className="mt-5 font-display text-[30px] font-extrabold leading-[1.2] tracking-[-0.04em] text-[#121F18] break-keep sm:text-[40px]">
-            우리 크루와 세션 규모에 맞게 선택하세요
+          <h1 className="mt-6 font-display text-[28px] font-extrabold leading-[1.2] tracking-[-0.04em] text-[#121F18] break-keep sm:text-[38px]">
+            수수료 0%, 우리 크루 규모에 맞게 선택하세요
           </h1>
 
-          <p className="mt-3 text-[14.5px] leading-[1.65] text-[#53635A] break-keep sm:text-[15.5px]">
-            유료 참가비는 호스트 계좌로 100% 직접 정산됩니다(결제 수수료 0%). 대규모 세션과 결과 리포트가 필요할 때 Back to Raw 유료 패스를 선택해 보세요.
+          <p className="mt-2.5 text-[14px] leading-[1.6] text-[#53635A] break-keep sm:text-[15px]">
+            유료 참가비는 호스트 계좌로 100% 직접 정산됩니다. 필요할 때만 Plus·Pro로 확장하세요.
           </p>
+
+          <span
+            data-testid="pricing-beta-banner"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#1B4332]/12 bg-[#EEF4F0] px-3.5 py-1 text-[11.5px] font-bold text-[#1B4332] break-keep"
+          >
+            <Sparkles className="h-3 w-3 shrink-0" />
+            BETA OPEN · PG 정식 오픈 전까지 Plus(단일 세션 패스) 혜택 무료 체험 가능
+          </span>
         </header>
 
-        {/* 3-Plan Grid: Mobile 1col / Desktop 3col */}
+        {/* 3-Plan Editorial Grid: Mobile 1col / Desktop 3col */}
         <section
           aria-label="요금제 목록"
-          className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3"
+          className="mt-9 grid grid-cols-1 gap-5 md:grid-cols-3"
         >
           {PLAN_CARDS.map((plan) => {
             const isDark = Boolean(plan.dark);
@@ -305,38 +324,40 @@ export default function PricingPage() {
               <div
                 key={plan.id}
                 data-testid={`pricing-card-${plan.id}`}
-                className={`relative flex flex-col justify-between rounded-[24px] p-6 transition-all ${
+                className={`flex flex-col justify-between rounded-[24px] p-6 transition-all ${
                   isDark
                     ? "border border-[#1B4332] bg-[#122D21] text-[#FAFBF9] shadow-[0_24px_56px_-26px_rgba(18,31,24,0.45)]"
                     : isHighlighted
-                      ? "border-2 border-[#1B4332] bg-white text-[#121F18] shadow-[0_22px_50px_-26px_rgba(27,67,50,0.28)]"
-                      : "border border-[#121F18]/[0.09] bg-white text-[#121F18] shadow-[0_14px_34px_-24px_rgba(18,31,24,0.16)]"
+                      ? "border-[1.8px] border-[#1B4332] bg-white text-[#121F18] shadow-[0_22px_50px_-28px_rgba(27,67,50,0.26)]"
+                      : "border border-[#121F18]/[0.09] bg-white text-[#121F18] shadow-[0_14px_34px_-24px_rgba(18,31,24,0.14)]"
                 }`}
               >
-                {plan.badge && (
-                  <span
-                    className={`absolute -top-3 left-6 inline-flex items-center rounded-full px-3 py-1 text-[11px] font-extrabold ${
-                      isDark
-                        ? "border border-[#1B4332]/20 bg-[#EEF4F0] text-[#1B4332] shadow-[0_4px_12px_-4px_rgba(18,31,24,0.24)]"
-                        : isComingSoon
-                          ? "border border-[#121F18]/[0.10] bg-[#EEF2EF] text-[#53635A]"
-                          : "bg-[#1B4332] text-[#FAFBF9]"
-                    }`}
-                  >
-                    {plan.badge}
-                  </span>
-                )}
-
                 <div>
-                  <p
-                    className={`font-jakarta text-[10.5px] font-extrabold uppercase tracking-[0.09em] ${
-                      isDark ? "text-[#9FD3B8]" : "text-[#7C8C83]"
-                    }`}
-                  >
-                    {plan.kicker}
-                  </p>
+                  {/* Internal Top Row: Kicker + Clean Aligned Badge (No Floating -top-3) */}
+                  <div className="flex items-center justify-between gap-2">
+                    <p
+                      className={`font-jakarta text-[10.5px] font-extrabold uppercase tracking-[0.09em] ${
+                        isDark ? "text-[#9FD3B8]" : "text-[#7C8C83]"
+                      }`}
+                    >
+                      {plan.kicker}
+                    </p>
+                    {plan.badge && (
+                      <span
+                        className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
+                          isDark
+                            ? "bg-white/14 text-[#D9EDE1]"
+                            : isHighlighted
+                              ? "bg-[#1B4332] text-[#FAFBF9]"
+                              : "bg-[#F1F4F1] text-[#53635A]"
+                        }`}
+                      >
+                        {plan.badge}
+                      </span>
+                    )}
+                  </div>
 
-                  <div className="mt-1.5 flex items-baseline gap-2">
+                  <div className="mt-2.5 flex items-baseline gap-2">
                     <h2 className="font-display text-[22px] font-extrabold tracking-[-0.03em]">
                       {plan.name}
                     </h2>
@@ -349,15 +370,7 @@ export default function PricingPage() {
                     </span>
                   </div>
 
-                  <p
-                    className={`mt-2 min-h-[38px] text-[12.5px] leading-[1.55] break-keep ${
-                      isDark ? "text-[#B5CFC0]" : "text-[#53635A]"
-                    }`}
-                  >
-                    {plan.desc}
-                  </p>
-
-                  <div className="mt-5 flex items-baseline gap-1">
+                  <div className="mt-4 flex items-baseline gap-1">
                     <span className="font-display text-[32px] font-extrabold tracking-[-0.04em] tabular-nums">
                       {plan.price}
                     </span>
@@ -370,7 +383,7 @@ export default function PricingPage() {
                     </span>
                   </div>
 
-                  <div className="mt-1.5 space-y-1">
+                  <div className="mt-1.5 space-y-0.5">
                     <p
                       className={`text-[11.5px] font-medium ${
                         isDark ? "text-[#9FD3B8]" : "text-[#7C8C83]"
@@ -390,7 +403,7 @@ export default function PricingPage() {
                   </div>
 
                   <ul
-                    className={`mt-6 space-y-2.5 border-t pt-5 text-[13px] leading-[1.5] ${
+                    className={`mt-5 space-y-2.5 border-t pt-5 text-[13px] leading-[1.5] ${
                       isDark
                         ? "border-white/12 text-[#E5F0E9]"
                         : "border-[#121F18]/[0.07] text-[#121F18]"
@@ -454,26 +467,21 @@ export default function PricingPage() {
           })}
         </section>
 
-        {/* Bottom B2B Partner Banner */}
-        <section className="mt-8 flex flex-col items-start justify-between gap-4 rounded-[22px] border border-[#121F18]/[0.08] bg-white px-6 py-5 shadow-[0_14px_34px_-24px_rgba(18,31,24,0.14)] sm:flex-row sm:items-center sm:px-7">
-          <div className="flex items-start gap-3.5 sm:items-center">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#EEF4F0] font-jakarta text-[12px] font-extrabold text-[#1B4332]">
-              B2B
+        {/* Slim Bottom B2B Partner Strip */}
+        <section className="mt-7 flex flex-col items-start justify-between gap-3 rounded-[18px] border border-[#121F18]/[0.07] bg-white/80 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center rounded-full bg-[#EEF4F0] px-2.5 py-0.5 font-jakarta text-[10.5px] font-extrabold tracking-[0.06em] text-[#1B4332]">
+              BRAND PARTNER
             </span>
-            <div>
-              <h2 className="font-display text-[16px] font-extrabold text-[#121F18] break-keep">
-                웰니스 · 러닝 브랜드 팝업·시착회를 준비 중이신가요?
-              </h2>
-              <p className="mt-0.5 text-[13px] text-[#53635A] break-keep">
-                전용 초대장 · 카카오 1초 접수 · 바코드 체크인 · 결과 리포트 + 전국 크루 매칭까지 턴키로 운영해 드립니다.
-              </p>
-            </div>
+            <p className="text-[13.5px] font-semibold text-[#121F18] break-keep">
+              브랜드 팝업 · 시착회 · 전국 크루 매칭이 필요하신가요?
+            </p>
           </div>
 
           <Link
             href="/partner"
             data-testid="pricing-partner-cta"
-            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#121F18] px-5 text-[13px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#1B4332]"
+            className="inline-flex shrink-0 items-center gap-1 text-[13px] font-bold text-[#1B4332] transition-opacity hover:opacity-75"
           >
             <span>브랜드 협업 문의</span>
             <ArrowRight className="h-3.5 w-3.5" />

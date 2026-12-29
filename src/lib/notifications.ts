@@ -8,7 +8,8 @@ export type NotificationEventType =
   | "status_approved"
   | "status_cancelled"
   | "dday_reminder"
-  | "host_notice";
+  | "host_notice"
+  | "session_reinvite";
 
 export type NotificationSendStatus = "sent" | "skipped_no_key" | "failed";
 
@@ -119,6 +120,16 @@ export function buildNotificationEmail(payload: EmailTemplatePayload): {
       lead =
         payload.customMessage?.trim() ||
         "세션 진행 관련 새로운 공지가 등록되었습니다. 아래 일정 및 집결지를 확인해 주세요.";
+      break;
+    case "session_reinvite":
+      kicker = "NEW SESSION · 새 세션 초대";
+      subject = `[Back to Raw] ${payload.hostName || "호스트"}의 새 세션 초대 · ${payload.sessionTitle}`;
+      headline = `${payload.hostName || "호스트"} 호스트의 새 세션이 열렸어요!`;
+      lead =
+        payload.customMessage?.trim() ||
+        `${payload.recipientName}님, 함께했던 호스트의 새로운 세션에 초대합니다.`;
+      ctaLabel = "새 세션 초대장 보기";
+      ctaHref = sessionUrl;
       break;
   }
 

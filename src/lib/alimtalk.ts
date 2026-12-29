@@ -15,6 +15,7 @@ const TEMPLATE_ENV_MAP: Partial<Record<NotificationEventType, string>> = {
   status_cancelled: "SOLAPI_TPL_CANCELLED",
   dday_reminder: "SOLAPI_TPL_REMINDER",
   host_notice: "SOLAPI_TPL_NOTICE",
+  session_reinvite: "SOLAPI_TPL_REINVITE",
 };
 
 export interface NotificationIntegrationStatus {
@@ -27,12 +28,14 @@ export interface NotificationIntegrationStatus {
     registration_pending: boolean;
     status_approved: boolean;
     status_cancelled: boolean;
+    session_reinvite: boolean;
   };
   brandTemplates: {
     host_notice: boolean;
     dday_reminder: boolean;
     registration_confirmed: boolean;
     registration_pending: boolean;
+    session_reinvite: boolean;
   };
 }
 
@@ -41,7 +44,10 @@ function isBrandMessageTemplateId(templateId?: string | null): boolean {
 }
 
 export function isBrandMessageEvent(eventType: NotificationEventType): boolean {
-  return isBrandMessageTemplateId(getTemplateIdForEvent(eventType));
+  return (
+    eventType === "session_reinvite" ||
+    isBrandMessageTemplateId(getTemplateIdForEvent(eventType))
+  );
 }
 
 export function isKstNightRestricted(date: Date): boolean {
@@ -63,6 +69,7 @@ export function getNotificationIntegrationStatus(): NotificationIntegrationStatu
   const reminderTpl = process.env.SOLAPI_TPL_REMINDER?.trim();
   const confirmedTpl = process.env.SOLAPI_TPL_CONFIRMED?.trim();
   const pendingTpl = process.env.SOLAPI_TPL_PENDING?.trim();
+  const reinviteTpl = process.env.SOLAPI_TPL_REINVITE?.trim();
 
   return {
     solapiReady,
@@ -74,12 +81,14 @@ export function getNotificationIntegrationStatus(): NotificationIntegrationStatu
       registration_pending: Boolean(pendingTpl),
       status_approved: Boolean(process.env.SOLAPI_TPL_APPROVED?.trim()),
       status_cancelled: Boolean(process.env.SOLAPI_TPL_CANCELLED?.trim()),
+      session_reinvite: Boolean(reinviteTpl),
     },
     brandTemplates: {
       host_notice: isBrandMessageTemplateId(noticeTpl),
       dday_reminder: isBrandMessageTemplateId(reminderTpl),
       registration_confirmed: isBrandMessageTemplateId(confirmedTpl),
       registration_pending: isBrandMessageTemplateId(pendingTpl),
+      session_reinvite: true,
     },
   };
 }
@@ -160,12 +169,14 @@ export async function sendSolapiAlimtalk(params: {
     ? `${params.payload.locationName} (${params.payload.region})`
     : params.payload.locationName;
   const linkUrl =
-    params.payload.eventType === "status_cancelled"
+    params.payload.eventType === "status_cancelled" ||
+    params.payload.eventType === "session_reinvite"
       ? `${origin}/s/${encodeURIComponent(params.payload.sessionSlug)}`
       : `${origin}/my`;
 
   const variables: Record<string, string> = {
     "#{이름}": params.payload.recipientName || "러너",
+    "#{호스트명}": params.payload.hostName?.trim() || "Back to Raw",
     "#{세션명}": params.payload.sessionTitle,
     "#{일시}": dateLabel,
     "#{장소}": venueText,
@@ -183,6 +194,7 @@ export async function sendSolapiAlimtalk(params: {
     pfId,
     templateId,
     variables,
+    disableSms: true,
     ...(isBrandMessageTemplate ? { bms: { targeting: bmsTargeting } } : {}),
   };
 
