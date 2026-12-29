@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   Bell,
   Check,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { formatSessionDate, getEffectiveSessionStart } from "@/lib/format";
+import { AlimtalkQuotaSnapshot } from "@/lib/plans";
 import { RegistrationItem, SessionItem } from "@/lib/types";
 
 type ComposerEventType =
@@ -247,8 +249,19 @@ export function AlimtalkCenterPanel({
   );
   const [logs, setLogs] = useState<NotificationLogRow[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(isLiveMode);
-  const [batchesLast24h, setBatchesLast24h] = useState(0);
-  const [maxBatchesPer24h, setMaxBatchesPer24h] = useState(5);
+  const [quota, setQuota] = useState<AlimtalkQuotaSnapshot | null>(() =>
+    isLiveMode
+      ? null
+      : {
+          tier: "free",
+          tierLabel: "Free",
+          scope: "monthly",
+          scopeLabel: "이번 달",
+          limit: 50,
+          used: 0,
+          remaining: 50,
+        }
+  );
 
   const loadStatusAndLogs = useCallback(async () => {
     if (!isLiveMode) return;
@@ -276,13 +289,11 @@ export function AlimtalkCenterPanel({
         const lJson = (await logsRes.json()) as {
           ok: boolean;
           logs?: NotificationLogRow[];
-          batchesLast24h?: number;
-          maxBatchesPer24h?: number;
+          quota?: AlimtalkQuotaSnapshot;
         };
         if (lJson.ok) {
           setLogs(lJson.logs ?? []);
-          setBatchesLast24h(lJson.batchesLast24h ?? 0);
-          setMaxBatchesPer24h(lJson.maxBatchesPer24h ?? 5);
+          if (lJson.quota) setQuota(lJson.quota);
         }
       }
     } catch {
@@ -320,13 +331,11 @@ export function AlimtalkCenterPanel({
           const lJson = (await logsRes.json()) as {
             ok: boolean;
             logs?: NotificationLogRow[];
-            batchesLast24h?: number;
-            maxBatchesPer24h?: number;
+            quota?: AlimtalkQuotaSnapshot;
           };
           if (!cancelled && lJson.ok) {
             setLogs(lJson.logs ?? []);
-            setBatchesLast24h(lJson.batchesLast24h ?? 0);
-            setMaxBatchesPer24h(lJson.maxBatchesPer24h ?? 5);
+            if (lJson.quota) setQuota(lJson.quota);
           }
         }
       } catch {
@@ -489,6 +498,24 @@ export function AlimtalkCenterPanel({
     setSendMode(mode);
   };
 
+  const requiredAlimtalk = alimtalkEligibleCount;
+  const quotaShortage =
+    isLiveMode &&
+    quota !== null &&
+    requiredAlimtalk > 0 &&
+    requiredAlimtalk > quota.remaining;
+  const afterRemaining = quota
+    ? Math.max(0, quota.remaining - requiredAlimtalk)
+    : null;
+  const isLowQuota =
+    quota !== null &&
+    (quotaShortage ||
+      (quota.limit > 0 && quota.remaining / quota.limit <= 0.2));
+  const usedRatioPct =
+    quota && quota.limit > 0
+      ? Math.min(100, Math.round((quota.used / quota.limit) * 100))
+      : 0;
+
   const canSend =
     (sendMode === "schedule"
       ? alimtalkEligibleCount > 0 &&
@@ -496,6 +523,7 @@ export function AlimtalkCenterPanel({
         !scheduleValidationError
       : targetRegs.length > 0 && !nightImmediateBlocked) &&
     (eventType !== "host_notice" || customMessage.trim().length > 0) &&
+    !quotaShortage &&
     !sending;
 
   const handleDispatch = async () => {
@@ -537,7 +565,11 @@ export function AlimtalkCenterPanel({
         ok?: boolean;
         message?: string;
         sentCount?: number;
+        quota?: AlimtalkQuotaSnapshot;
       };
+      if (json.quota) {
+        setQuota(json.quota);
+      }
       if (!res.ok || !json.ok) {
         showToast(json.message || "알림 발송에 실패했습니다.", "error");
         return;
@@ -571,45 +603,92 @@ export function AlimtalkCenterPanel({
 
   return (
     <div data-testid="alimtalk-center-panel" className="space-y-5">
-      {/* 1-Line Host-Friendly Integration Status & Daily Quota Strip */}
+      {/* Plan-Based Alimtalk Quota & Integration Status Strip */}
       <div
         data-testid="alimtalk-status-strip"
-        className="flex flex-wrap items-center justify-between gap-2 rounded-full border border-[#121F18]/[0.08] bg-white px-4 py-2.5 text-[12px] shadow-[0_8px_22px_-18px_rgba(18,31,24,0.14)]"
+        className="flex flex-col justify-between gap-3.5 rounded-[20px] border border-[#121F18]/[0.08] bg-white px-4 py-3.5 text-[12px] shadow-[0_8px_22px_-18px_rgba(18,31,24,0.14)] sm:flex-row sm:items-center sm:px-5"
       >
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 items-start gap-2.5 sm:items-center">
           <span
-            className={`h-2 w-2 shrink-0 rounded-full ${
-              selectedTemplateReady ? "bg-[#1B4332]" : "bg-[#B84A32]"
-            }`}
-            aria-hidden="true"
-          />
-          {selectedTemplateReady ? (
-            <span className="font-bold text-[#121F18]">
-              카카오 알림톡 발송 가능
-            </span>
-          ) : status?.solapiReady ? (
-            <span className="font-semibold text-[#121F18]">
-              알림톡 점검 중 · 이메일 자동 발송
-            </span>
-          ) : (
-            <span className="font-semibold text-[#53635A]">
-              이메일 자동 발송 모드
-            </span>
-          )}
+            data-testid="alimtalk-plan-badge"
+            className="inline-flex shrink-0 items-center rounded-full bg-[#EEF4F0] px-2.5 py-1 font-jakarta text-[11px] font-extrabold text-[#1B4332]"
+          >
+            {quota ? `${quota.tierLabel} 플랜` : "Free 플랜"}
+          </span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span
+                className={`h-2 w-2 shrink-0 rounded-full ${
+                  selectedTemplateReady ? "bg-[#1B4332]" : "bg-[#B84A32]"
+                }`}
+                aria-hidden="true"
+              />
+              {selectedTemplateReady ? (
+                <span className="font-bold text-[#121F18]">
+                  카카오 알림톡 발송 가능
+                </span>
+              ) : status?.solapiReady ? (
+                <span className="font-semibold text-[#121F18]">
+                  알림톡 점검 중 · 이메일 자동 발송
+                </span>
+              ) : (
+                <span className="font-semibold text-[#53635A]">
+                  이메일 자동 발송 모드
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 text-[11px] text-[#7C8C83] break-keep">
+              하루 횟수 제한 없음 · 발송 성공 건만 차감
+            </p>
+          </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2.5 font-grotesk text-[11.5px] tabular-nums text-[#53635A]">
-          <span>
-            오늘 {batchesLast24h}/{maxBatchesPer24h}회
-          </span>
-          <button
-            type="button"
-            onClick={() => void loadStatusAndLogs()}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#121F18]/[0.08] bg-[#FAFBF9] text-[#53635A] transition-colors hover:border-[#1B4332]/35 hover:text-[#1B4332]"
-            aria-label="상태 새로고침"
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+          <div
+            data-testid="alimtalk-quota-gauge"
+            className="min-w-[168px] flex-1 sm:w-[200px] sm:flex-none"
           >
-            <RefreshCw className={`h-3 w-3 ${loadingLogs ? "animate-spin" : ""}`} />
-          </button>
+            <div className="flex items-baseline justify-between gap-2 tabular-nums">
+              <span
+                className={`text-[12.5px] font-extrabold ${
+                  isLowQuota ? "text-[#B84A32]" : "text-[#1B4332]"
+                }`}
+              >
+                잔여 {quota ? quota.remaining : "-"}건
+              </span>
+              <span className="font-grotesk text-[11px] font-medium text-[#7C8C83]">
+                {quota
+                  ? `${quota.used} / ${quota.limit}건 사용 (${quota.scopeLabel})`
+                  : "불러오는 중..."}
+              </span>
+            </div>
+            <div className="mt-1.5 h-[6px] w-full overflow-hidden rounded-full bg-[#E9F1EC]">
+              <div
+                className={`h-full rounded-full transition-all ${
+                  isLowQuota ? "bg-[#B84A32]" : "bg-[#1B4332]"
+                }`}
+                style={{ width: `${usedRatioPct}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Link
+              href="/pricing"
+              data-testid="alimtalk-upgrade-link"
+              className="inline-flex h-8 items-center rounded-full border border-[#1B4332]/20 bg-[#F4F8F5] px-3 text-[11.5px] font-bold text-[#1B4332] transition-colors hover:bg-[#1B4332] hover:text-[#FAFBF9]"
+            >
+              건수 늘리기 →
+            </Link>
+            <button
+              type="button"
+              onClick={() => void loadStatusAndLogs()}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#121F18]/[0.08] bg-[#FAFBF9] text-[#53635A] transition-colors hover:border-[#1B4332]/35 hover:text-[#1B4332]"
+              aria-label="상태 새로고침"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loadingLogs ? "animate-spin" : ""}`} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -970,8 +1049,25 @@ export function AlimtalkCenterPanel({
               ))}
           </div>
 
-          {/* Primary Send Action + 1-Second Confirmation Bar */}
+          {/* Primary Send Action + Quota Shortage Banner + Confirmation Bar */}
           <div className="space-y-2.5 pt-1">
+            {quotaShortage && quota && (
+              <div
+                data-testid="alimtalk-quota-shortage-banner"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[#B84A32]/25 bg-[#FDF2EF] px-3.5 py-2.5 text-[12px]"
+              >
+                <p className="font-semibold text-[#8C3522] break-keep">
+                  남은 알림톡({quota.remaining}건)이 발송 대상({requiredAlimtalk}명)보다 부족해요
+                </p>
+                <Link
+                  href="/pricing"
+                  className="shrink-0 rounded-full bg-[#B84A32] px-3 py-1 text-[11.5px] font-bold text-white transition-opacity hover:opacity-90"
+                >
+                  요금제 보기 →
+                </Link>
+              </div>
+            )}
+
             {!confirmOpen ? (
               <button
                 type="button"
@@ -997,23 +1093,37 @@ export function AlimtalkCenterPanel({
             ) : (
               <div className="space-y-3 rounded-[16px] border border-[#1B4332]/25 bg-[#F3F7F4] p-4">
                 <div className="flex items-start gap-2 text-[12.5px] text-[#121F18]">
-                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#B84A32]" />
-                  {sendMode === "schedule" ? (
-                    <p className="leading-relaxed break-keep">
-                      <strong className="font-bold">
-                        {scheduleShortLabel}에 {alimtalkEligibleCount}명에게 &ldquo;
-                        {activeEventCard.label}&rdquo;
-                      </strong>
-                      을(를) 예약할까요? 지정된 시각에 카카오톡으로 자동 발송됩니다.
-                    </p>
-                  ) : (
-                    <p className="leading-relaxed break-keep">
-                      <strong className="font-bold">
-                        {targetRegs.length}명에게 &ldquo;{activeEventCard.label}&rdquo;
-                      </strong>
-                      을(를) 즉시 발송할까요? 발송 후에는 취소할 수 없으며, 60초 재발송 쿨다운과 24시간 최대 {maxBatchesPer24h}회 제한이 적용됩니다.
-                    </p>
-                  )}
+                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#1B4332]" />
+                  <div className="space-y-1 leading-relaxed break-keep">
+                    {sendMode === "schedule" ? (
+                      <p>
+                        <strong className="font-bold">
+                          {scheduleShortLabel}에 {alimtalkEligibleCount}명에게 &ldquo;
+                          {activeEventCard.label}&rdquo;
+                        </strong>
+                        을(를) 예약할까요? 지정된 시각에 카카오톡으로 자동 발송됩니다.
+                      </p>
+                    ) : (
+                      <p>
+                        <strong className="font-bold">
+                          {targetRegs.length}명에게 &ldquo;{activeEventCard.label}&rdquo;
+                        </strong>
+                        을(를) 즉시 발송할까요? 발송 후에는 취소할 수 없습니다.
+                      </p>
+                    )}
+                    {quota && (
+                      <p
+                        data-testid="alimtalk-deduction-preview"
+                        className="text-[11.5px] font-medium tabular-nums text-[#53635A]"
+                      >
+                        발송 성공 시 알림톡{" "}
+                        <strong className="font-bold text-[#1B4332]">
+                          {requiredAlimtalk}건
+                        </strong>
+                        이 차감됩니다 (발송 후 잔여 {afterRemaining}건 · 실패 및 번호 미등록 건은 차감되지 않음)
+                      </p>
+                    )}
+                  </div>
                 </div>
                 <div className="flex items-center justify-end gap-2">
                   <button

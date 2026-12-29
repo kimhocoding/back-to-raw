@@ -145,21 +145,25 @@ export function FlowStepIcon({
           className={className}
         >
           <rect
-            x="4"
-            y="4"
-            width="16"
-            height="16"
-            rx="5"
+            x="5.5"
+            y="6"
+            width="13"
+            height="12"
+            rx="2.5"
             fill={duotoneFill}
-            stroke={stroke}
-            strokeWidth="1.8"
           />
           <path
-            d="M8.5 12.3L10.9 14.7L15.8 9.5"
+            d="M4 8V6.2C4 5 5 4 6.2 4H8M16 4H17.8C19 4 20 5 20 6.2V8M20 16V17.8C20 19 19 20 17.8 20H16M8 20H6.2C5 20 4 19 4 17.8V16"
             stroke={stroke}
             strokeWidth="1.8"
             strokeLinecap="round"
             strokeLinejoin="round"
+          />
+          <path
+            d="M8.2 8.8V15.2M11 8.8V15.2M13.6 8.8V15.2M16 8.8V15.2"
+            stroke={stroke}
+            strokeWidth="1.7"
+            strokeLinecap="round"
           />
         </svg>
       );
@@ -174,21 +178,21 @@ export function FlowStepIcon({
           aria-hidden="true"
           className={className}
         >
-          <path
-            d="M4.5 9C4.5 7.9 5.4 7 6.5 7H8.4L9.7 5.3C10.1 4.8 10.7 4.5 11.3 4.5H12.7C13.3 4.5 13.9 4.8 14.3 5.3L15.6 7H17.5C18.6 7 19.5 7.9 19.5 9V17C19.5 18.1 18.6 19 17.5 19H6.5C5.4 19 4.5 18.1 4.5 17V9Z"
+          <rect
+            x="4"
+            y="4.5"
+            width="16"
+            height="15"
+            rx="4"
             fill={duotoneFill}
             stroke={stroke}
             strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
           />
-          <circle
-            cx="12"
-            cy="13"
-            r="3"
-            fill={active ? "rgba(250, 251, 249, 0.14)" : "#FFFFFF"}
+          <path
+            d="M8.5 15.5V12.2M12 15.5V8.8M15.5 15.5V10.8"
             stroke={stroke}
-            strokeWidth="1.8"
+            strokeWidth="1.9"
+            strokeLinecap="round"
           />
         </svg>
       );

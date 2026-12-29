@@ -159,6 +159,22 @@ export async function POST(request: Request) {
           contact_info: contactInfo.slice(0, 180),
           memo: `[결제승인 ${testMode ? "TEST" : "LIVE"}] orderId=${resolvedOrderId} · ${resolvedAmount.toLocaleString("ko-KR")}원 (${resolvedMethod})`,
         });
+
+        // Best-effort host plan_tier upgrade for logged-in host
+        if (userId) {
+          if (planTier === "pro") {
+            await admin
+              .from("hosts")
+              .update({ plan_tier: "pro" })
+              .eq("owner_id", userId);
+          } else if (planTier === "plus") {
+            await admin
+              .from("hosts")
+              .update({ plan_tier: "plus" })
+              .eq("owner_id", userId)
+              .eq("plan_tier", "free");
+          }
+        }
       }
     } catch (logErr) {
       console.error("[api/payments/plan-confirm] audit log skipped:", logErr);

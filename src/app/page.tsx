@@ -27,52 +27,66 @@ interface AllInOneStep {
   id: FlowStepIconId;
   number: string;
   label: string;
+  mobileLabel: string;
   shortSub: string;
   detail: string;
+  tags: readonly string[];
 }
 
 const ALL_IN_ONE_STEPS: readonly AllInOneStep[] = [
   {
     id: "create",
     number: "01",
-    label: "생성",
-    shortSub: "필수 5항목 30초 완성",
-    detail: "필수 5항목으로 30초 만에 초대장 완성",
+    label: "30초 생성",
+    mobileLabel: "30초 생성",
+    shortSub: "5대 축 · 양각 커버 10종",
+    detail: "5대 웰니스 축과 양각 코튼 커버 10종으로 30초 만에 초대장을 완성해요",
+    tags: ["5대 웰니스 축", "양각 코튼 커버 10종", "실시간 미리보기"],
   },
   {
     id: "share",
     number: "02",
-    label: "공유",
-    shortSub: "링크·9:16 스토리 포스터",
-    detail: "초대 링크 · 9:16 인스타 포스터 · 단톡 공지 1초 복사",
+    label: "1초 공유",
+    mobileLabel: "1초 공유",
+    shortSub: "9:16 코튼 스토리 포스터",
+    detail: "초대 링크, 인스타 9:16 코튼 포스터, 초대 문구를 1초 만에 복사·저장해요",
+    tags: ["초대 링크 복사", "9:16 코튼 포스터", "초대 문구 복사"],
   },
   {
     id: "manage",
     number: "03",
-    label: "참가자 관리",
-    shortSub: "0% 송금·자동 대기승격",
-    detail: "수수료 0% 계좌 입금 확인과 대기자 자동 승격",
+    label: "참가자 · 운영진",
+    mobileLabel: "참가자·운영",
+    shortSub: "수수료 0% · 역할 분리",
+    detail: "수수료 0% 계좌 입금 확인, 대기자 자동 승격, 매니저·스태프 공동 운영까지 지원해요",
+    tags: ["결제 수수료 0%", "대기자 자동 승격", "공동 운영진 초대"],
   },
   {
     id: "alimtalk",
     number: "04",
-    label: "알림톡",
-    shortSub: "확정·리마인더 3초 발송",
-    detail: "확정 · 리마인더 · 현장 공지 카카오 알림톡 발송",
+    label: "카카오 알림톡",
+    mobileLabel: "알림톡",
+    shortSub: "자동 확정 · 예약 공지",
+    detail: "예약 확정·승인 자동 알림과 원하는 시간대 현장 공지 예약 발송을 지원해요",
+    tags: ["자동 확정 알림", "시작 전 리마인더", "현장 공지 예약 발송"],
   },
   {
     id: "checkin",
     number: "05",
-    label: "현장 출석",
-    shortSub: "한 손 원터치·QR 체크인",
-    detail: "스마트폰 한 손 원터치 출석과 QR 체크인",
+    label: "바코드 출석",
+    mobileLabel: "바코드 출석",
+    shortSub: "카메라 스캔 · 원터치",
+    detail: "참가자 바코드 패스를 스마트폰 카메라로 스캔해 1초 만에 현장 출석 처리해요",
+    tags: ["바코드 패스 자동 발급", "카메라 스캔 체크인", "원터치 노쇼 관리"],
   },
   {
     id: "photos",
     number: "06",
-    label: "사진 공유",
-    shortSub: "종료 후 공유 포토 앨범",
-    detail: "세션 종료 후 단체사진 공유 포토 앨범",
+    label: "애프터 · 리포트",
+    mobileLabel: "리포트·포토",
+    shortSub: "포토 · 후기 · 결과 CSV",
+    detail: "세션 종료 후 공유 포토 앨범, 10초 후기, 출석·성별·연령 결과 리포트까지 정리해요",
+    tags: ["공유 포토 앨범", "10초 한줄 후기", "결과 리포트 CSV/PDF"],
   },
 ] as const;
 
@@ -123,10 +137,7 @@ export default function ProductHomePage() {
           getEffectiveSessionStart(b, nowMs)
         )
       );
-    const recentPast = filtered
-      .filter((s) => isPastSingleSession(s, nowMs))
-      .sort((a, b) => b.startsAt.localeCompare(a.startsAt));
-    return [...upcoming, ...recentPast];
+    return upcoming;
   }, [sessions, selectedPillar, nowMs]);
 
   const showFeedSkeleton = !hydrated || (loadingLive && sessions.length === 0);
@@ -243,28 +254,13 @@ export default function ProductHomePage() {
               ALL-IN-ONE
             </span>
             <h2 className="text-[13.5px] font-bold tracking-[-0.02em] text-[#121F18] sm:text-[14px]">
-              단 한 번의 생성으로 운영·관리·애프터까지 한 번에
+              단 한 번의 생성으로 모집·알림·출석·리포트까지 한 번에
             </h2>
           </div>
 
-          <div className="hidden min-h-[20px] items-center sm:flex">
-            <AnimatePresence mode="wait">
-              <motion.p
-                key={activeFlowStep.id}
-                data-testid="flow-dock-caption"
-                initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
-                transition={{ duration: 0.18 }}
-                className="text-[12.5px] font-semibold text-[#2D6A4F]"
-              >
-                <span className="font-grotesk font-bold tabular-nums">
-                  {activeFlowStep.number}
-                </span>{" "}
-                {activeFlowStep.label} · {activeFlowStep.detail}
-              </motion.p>
-            </AnimatePresence>
-          </div>
+          <span className="hidden text-[12px] font-medium text-[#7C8C83] sm:inline">
+            각 단계를 눌러 기능을 확인해 보세요
+          </span>
         </div>
 
         <div
@@ -315,7 +311,10 @@ export default function ProductHomePage() {
                 </div>
 
                 <div className="mt-3">
-                  <span className="block text-[13.5px] font-bold tracking-[-0.02em] text-[#121F18] sm:text-[14px]">
+                  <span className="block text-[13px] font-bold tracking-[-0.02em] text-[#121F18] sm:hidden">
+                    {step.mobileLabel}
+                  </span>
+                  <span className="hidden text-[14px] font-bold tracking-[-0.02em] text-[#121F18] sm:block">
                     {step.label}
                   </span>
                   <span className="mt-0.5 hidden text-[11.5px] leading-snug text-[#53635A] break-keep sm:block">
@@ -325,6 +324,50 @@ export default function ProductHomePage() {
               </motion.button>
             );
           })}
+        </div>
+
+        {/* Bottom Interactive Live Summary Strip (Always visible on Desktop & Mobile) */}
+        <div
+          data-testid="flow-dock-caption"
+          className="mt-3 rounded-[16px] border border-[#1B4332]/15 bg-white px-4 py-3 shadow-[0_10px_24px_-18px_rgba(27,67,50,0.22)]"
+        >
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeFlowStep.id}
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
+              transition={{ duration: 0.18 }}
+              className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+            >
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#1B4332] px-2.5 py-0.5 font-grotesk text-[11px] font-bold tabular-nums text-[#FAFBF9]">
+                  <span>{activeFlowStep.number}</span>
+                  <span>{activeFlowStep.label}</span>
+                </span>
+                <p className="text-[12.5px] font-semibold leading-snug text-[#121F18] break-keep sm:text-[13px]">
+                  {activeFlowStep.detail}
+                </p>
+                <div className="hidden items-center gap-1.5 xl:flex">
+                  {activeFlowStep.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="inline-flex shrink-0 items-center rounded-full bg-[#EEF4F0] px-2.5 py-0.5 text-[11px] font-bold text-[#1B4332]"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <Link
+                href="/new"
+                className="hidden shrink-0 items-center gap-1 text-[12.5px] font-bold text-[#1B4332] transition-opacity hover:opacity-75 sm:inline-flex"
+              >
+                <span>세션 만들어보기 →</span>
+              </Link>
+            </motion.div>
+          </AnimatePresence>
         </div>
       </section>
 

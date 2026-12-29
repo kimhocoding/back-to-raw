@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  createAdminSupabaseClient,
+  createServerSupabaseClient,
+} from "@/lib/supabase/server";
 import { NotificationEventType } from "@/lib/notifications";
 import {
   dispatchSmartNotification,
   isBrandMessageEvent,
   isKstNightRestricted,
 } from "@/lib/alimtalk";
+import { getSessionAlimtalkQuota } from "@/lib/plans";
 import { ScheduleType } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -66,10 +70,16 @@ const BULK_ALLOWED_EVENTS = new Set<NotificationEventType>([
   "registration_pending",
 ]);
 
-const MAX_MANUAL_BATCHES_PER_24H = 5;
-const MIN_BATCH_COOLDOWN_MS = 60 * 1000;
 const MIN_SCHEDULE_LEAD_MS = 60 * 1000;
 const MAX_SCHEDULE_WINDOW_MS = 180 * 24 * 60 * 60 * 1000;
+
+function isValidKrMobilePhone(raw?: string | null): boolean {
+  if (!raw) return false;
+  let digits = raw.replace(/[^\d]/g, "");
+  if (digits.startsWith("8210")) digits = `0${digits.slice(2)}`;
+  else if (digits.startsWith("8201")) digits = digits.slice(2);
+  return /^01[016789]\d{7,8}$/.test(digits);
+}
 
 function formatKstShortDateTime(date: Date): string {
   const kst = new Date(date.getTime() + 9 * 60 * 60 * 1000);
@@ -93,35 +103,9 @@ function maskRecipientContact(raw: string): string {
   return cleaned;
 }
 
-function countDistinctManualBatches(
-  rows: Array<{ batch_id?: string | null; created_at: string }>
-): { batchCount: number; latestCreatedMs: number | null } {
-  const seenBatchIds = new Set<string>();
-  const legacyBuckets = new Set<number>();
-  let latestCreatedMs: number | null = null;
-
-  for (const row of rows) {
-    const ms = new Date(row.created_at).getTime();
-    if (!Number.isNaN(ms) && (latestCreatedMs === null || ms > latestCreatedMs)) {
-      latestCreatedMs = ms;
-    }
-    const bid = (row.batch_id || "").trim();
-    if (bid) {
-      seenBatchIds.add(bid);
-    } else if (!Number.isNaN(ms)) {
-      legacyBuckets.add(Math.floor(ms / 15000));
-    }
-  }
-
-  return {
-    batchCount: seenBatchIds.size + legacyBuckets.size,
-    latestCreatedMs,
-  };
-}
-
 /**
  * GET /api/notifications/send?sessionId=<uuid>
- * Returns recent 20 notification_logs for host/staff + 24h manual batch quota usage.
+ * Returns recent 20 notification_logs for host/staff + plan-based Alimtalk quota snapshot.
  */
 export async function GET(req: NextRequest) {
   try {
@@ -170,9 +154,9 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const adminClient = createAdminSupabaseClient();
 
-    const [logsRes, recentManualRes, regsRes] = await Promise.all([
+    const [logsRes, regsRes, quota] = await Promise.all([
       supabase
         .from("notification_logs")
         .select(
@@ -182,17 +166,10 @@ export async function GET(req: NextRequest) {
         .order("created_at", { ascending: false })
         .limit(20),
       supabase
-        .from("notification_logs")
-        .select("batch_id, event_type, created_at")
-        .eq("session_id", sessionId)
-        .gte("created_at", since24h)
-        .or("batch_id.neq.,event_type.eq.host_notice,event_type.eq.dday_reminder")
-        .order("created_at", { ascending: false })
-        .limit(200),
-      supabase
         .from("registrations")
         .select("id, applicant_name")
         .eq("session_id", sessionId),
+      getSessionAlimtalkQuota(adminClient ?? supabase, sessionId),
     ]);
 
     if (logsRes.error) {
@@ -206,8 +183,6 @@ export async function GET(req: NextRequest) {
     for (const r of regsRes.data ?? []) {
       nameByRegId.set(r.id, r.applicant_name || "참가자");
     }
-
-    const { batchCount } = countDistinctManualBatches(recentManualRes.data ?? []);
 
     const logs = (logsRes.data ?? []).map((row) => ({
       id: row.id,
@@ -228,8 +203,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       logs,
-      batchesLast24h: batchCount,
-      maxBatchesPer24h: MAX_MANUAL_BATCHES_PER_24H,
+      quota,
     });
   } catch (err) {
     console.error("[notifications/send GET] unexpected error:", err);
@@ -383,50 +357,6 @@ export async function POST(request: Request) {
         );
       }
 
-      // Spam & Cost Bomb Defense Guard:
-      // 1) Block duplicate manual batch within 60 seconds
-      // 2) Cap manual batches per session to 5 within rolling 24 hours
-      const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-      const { data: recentManualRows, error: guardErr } = await supabase
-        .from("notification_logs")
-        .select("batch_id, event_type, created_at")
-        .eq("session_id", sessionId)
-        .gte("created_at", since24h)
-        .or("batch_id.neq.,event_type.eq.host_notice,event_type.eq.dday_reminder")
-        .order("created_at", { ascending: false })
-        .limit(200);
-
-      if (guardErr) {
-        console.error("[notifications/send] rate-limit query error:", guardErr.message);
-      } else if (recentManualRows && recentManualRows.length > 0) {
-        const { batchCount, latestCreatedMs } = countDistinctManualBatches(recentManualRows);
-        if (
-          latestCreatedMs !== null &&
-          Date.now() - latestCreatedMs < MIN_BATCH_COOLDOWN_MS
-        ) {
-          const waitSec = Math.max(
-            1,
-            Math.ceil((MIN_BATCH_COOLDOWN_MS - (Date.now() - latestCreatedMs)) / 1000)
-          );
-          return NextResponse.json(
-            {
-              ok: false,
-              message: `중복 발송 방지를 위해 ${waitSec}초 뒤에 다시 발송할 수 있습니다.`,
-            },
-            { status: 429 }
-          );
-        }
-        if (batchCount >= MAX_MANUAL_BATCHES_PER_24H) {
-          return NextResponse.json(
-            {
-              ok: false,
-              message: `스팸 및 과금 방지를 위해 세션당 24시간 내 일괄 발송은 최대 ${MAX_MANUAL_BATCHES_PER_24H}회까지 가능합니다.`,
-            },
-            { status: 429 }
-          );
-        }
-      }
-
       const audience: BulkAudience = body?.audience ?? "confirmed";
       const selectedIds = Array.isArray(body?.registrationIds)
         ? body!.registrationIds.filter((id): id is string => typeof id === "string" && id.trim().length > 0)
@@ -483,6 +413,12 @@ export async function POST(request: Request) {
             return true;
           });
 
+      const adminClient = createAdminSupabaseClient();
+      const quota = await getSessionAlimtalkQuota(
+        adminClient ?? supabase,
+        sessionId
+      );
+
       if (targets.length === 0) {
         return NextResponse.json({
           ok: true,
@@ -492,10 +428,28 @@ export async function POST(request: Request) {
           skippedNoKey: 0,
           failedCount: 0,
           totalTargets: 0,
+          quota,
           message: isLegacyDdayQuickCall
             ? "발송할 확정 참가자가 없거나 이미 모두 리마인더를 받았습니다."
             : "선택한 조건에 해당하는 수신 대상자가 없습니다.",
         });
+      }
+
+      // Plan-based Alimtalk quota pre-check (block before dispatch when insufficient)
+      const alimtalkTargetCount = targets.filter((t) =>
+        isValidKrMobilePhone(t.emergency_contact)
+      ).length;
+      if (alimtalkTargetCount > 0 && alimtalkTargetCount > quota.remaining) {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: "QUOTA_EXCEEDED",
+            quota,
+            requiredCount: alimtalkTargetCount,
+            message: `남은 카카오 알림톡 건수(${quota.remaining}건)가 발송 대상(${alimtalkTargetCount}명)보다 부족합니다. Plus(300건) 또는 Pro(월 800건) 요금제로 업그레이드해 주세요.`,
+          },
+          { status: 402 }
+        );
       }
 
       const batchId = `batch-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -586,6 +540,13 @@ export async function POST(request: Request) {
               skippedNoKey > 0 ? ` · 미설정 대기 ${skippedNoKey}건` : ""
             }${failedCount > 0 ? ` · 실패 ${failedCount}건` : ""}`;
 
+      const nextUsed = quota.used + alimtalkCount;
+      const updatedQuota = {
+        ...quota,
+        used: nextUsed,
+        remaining: Math.max(0, quota.limit - nextUsed),
+      };
+
       return NextResponse.json({
         ok: true,
         sentCount,
@@ -595,6 +556,7 @@ export async function POST(request: Request) {
         failedCount,
         totalTargets: targets.length,
         batchId,
+        quota: updatedQuota,
         message,
       });
     }
@@ -690,7 +652,14 @@ export async function POST(request: Request) {
       }
     }
 
-    // 1) Guest notification (Alimtalk first → Email automatic fallback)
+    const adminClient = createAdminSupabaseClient();
+    const autoQuota = await getSessionAlimtalkQuota(
+      adminClient ?? supabase,
+      sess.id
+    );
+    let remainingAutoAlimtalk = autoQuota.remaining;
+
+    // 1) Guest notification (Alimtalk first when quota allows → Email automatic fallback)
     const guestResult = await dispatchSmartNotification({
       payload: {
         eventType,
@@ -708,8 +677,12 @@ export async function POST(request: Request) {
         selectedOption: reg.selected_option,
       },
       email: reg.email,
-      phone: reg.emergency_contact,
+      phone: remainingAutoAlimtalk > 0 ? reg.emergency_contact : undefined,
     });
+
+    if (guestResult.status === "sent" && guestResult.channel === "alimtalk") {
+      remainingAutoAlimtalk = Math.max(0, remainingAutoAlimtalk - 1);
+    }
 
     const { error: guestLogErr } = await supabase.from("notification_logs").insert({
       session_id: sess.id,
@@ -752,7 +725,7 @@ export async function POST(request: Request) {
           selectedOption: reg.selected_option,
         },
         email: sess.host_email,
-        phone: sess.host_phone,
+        phone: remainingAutoAlimtalk > 0 ? sess.host_phone : undefined,
       });
       hostStatus = hostResult.status;
 

@@ -15,7 +15,6 @@ import {
 import { useApp } from "@/lib/store";
 import { EditorialSessionCard } from "@/components/EditorialSessionCard";
 import {
-  formatSessionDate,
   getEffectiveSessionStart,
   isPastSingleSession,
   safeDecodeSlug,
@@ -51,12 +50,12 @@ export function HostCalendarHubClient({ handle }: HostCalendarHubClientProps) {
   const [joinAnswer, setJoinAnswer] = useState("");
   const [joiningCrew, setJoiningCrew] = useState(false);
 
-  const { upcomingSessions, pastSessions, hostPhotos, hasMembersOnlySession } =
+  const { upcomingSessions, totalSessionCount, hostPhotos, hasMembersOnlySession } =
     useMemo(() => {
       if (!host) {
         return {
           upcomingSessions: [],
-          pastSessions: [],
+          totalSessionCount: 0,
           hostPhotos: [],
           hasMembersOnlySession: false,
         };
@@ -69,9 +68,6 @@ export function HostCalendarHubClient({ handle }: HostCalendarHubClientProps) {
             getEffectiveSessionStart(b, nowMs)
           )
         );
-      const past = mySessions
-        .filter((s) => s.status !== "open" || isPastSingleSession(s, nowMs))
-        .sort((a, b) => b.startsAt.localeCompare(a.startsAt));
 
       const mySessionIds = new Set(mySessions.map((s) => s.id));
       const photos = sessionPhotos
@@ -83,7 +79,7 @@ export function HostCalendarHubClient({ handle }: HostCalendarHubClientProps) {
 
       return {
         upcomingSessions: upcoming,
-        pastSessions: past,
+        totalSessionCount: mySessions.length,
         hostPhotos: photos,
         hasMembersOnlySession: hasMembersOnly,
       };
@@ -199,7 +195,7 @@ export function HostCalendarHubClient({ handle }: HostCalendarHubClientProps) {
                   <span className="tabular-nums">
                     세션{" "}
                     <strong className="font-bold text-[#141618]">
-                      {upcomingSessions.length + pastSessions.length}
+                      {totalSessionCount}
                     </strong>
                   </span>
                   {instaClean && (
@@ -398,41 +394,6 @@ export function HostCalendarHubClient({ handle }: HostCalendarHubClientProps) {
             </div>
           )}
         </section>
-
-        {/* PAST SESSIONS */}
-        {pastSessions.length > 0 && (
-          <section className="mt-12 space-y-4 border-t border-[#141618]/[0.07] pt-9">
-            <h2 className="font-display text-[18px] font-bold tracking-[-0.025em] text-[#141618]">
-              지난 세션{" "}
-              <span className="font-grotesk text-[14.5px] font-semibold tabular-nums text-[#8E949B]">
-                {pastSessions.length}
-              </span>
-            </h2>
-
-            <div className="divide-y divide-[#141618]/[0.06] overflow-hidden rounded-[16px] border border-[#141618]/[0.07] bg-white">
-              {pastSessions.slice(0, 10).map((s) => (
-                <Link
-                  key={s.id}
-                  href={`/s/${encodeURIComponent(s.slug)}`}
-                  className="flex flex-col justify-between gap-1 px-4 py-3.5 transition-colors hover:bg-[#FCFCFB] sm:flex-row sm:items-center"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-display text-[15px] font-bold text-[#141618]">
-                      {s.title}
-                    </p>
-                    <p className="text-[12px] text-[#5E646B]">
-                      {s.locationName}
-                      {s.region ? ` (${s.region})` : ""}
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-mono text-[12px] tabular-nums text-[#8E949B]">
-                    {formatSessionDate(s.startsAt)}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
 
         {/* 1-LINE VIRAL HOOK */}
         <div className="mt-12 border-t border-[#141618]/[0.07] pt-5">
