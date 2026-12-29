@@ -29,6 +29,7 @@ export interface EmailTemplatePayload {
   selectedOption?: string;
   applicantName?: string;
   customMessage?: string;
+  inviteCode?: string;
 }
 
 function escapeHtml(raw: string): string {
@@ -56,7 +57,10 @@ export function buildNotificationEmail(payload: EmailTemplatePayload): {
   });
   const dateLabel = formatSessionDate(effectiveStart);
   const myUrl = `${origin}/my`;
-  const sessionUrl = `${origin}/s/${encodeURIComponent(payload.sessionSlug)}`;
+  const sessionUrl =
+    payload.eventType === "session_reinvite" && payload.inviteCode?.trim()
+      ? `${origin}/s/${encodeURIComponent(payload.sessionSlug)}?ref=host&invite=${encodeURIComponent(payload.inviteCode.trim())}`
+      : `${origin}/s/${encodeURIComponent(payload.sessionSlug)}`;
   const studioUrl = `${origin}/manage/${payload.sessionId}`;
 
   let kicker = "BACK TO RAW · NOTIFICATION";

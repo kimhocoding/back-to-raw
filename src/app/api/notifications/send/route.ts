@@ -421,7 +421,7 @@ export async function POST(request: Request) {
           db
             .from("sessions")
             .select(
-              "id, host_id, slug, title, starts_at, schedule_type, next_occurrence_at, location_name, region"
+              "id, host_id, slug, title, visibility, starts_at, schedule_type, next_occurrence_at, location_name, region"
             )
             .eq("id", sessionId)
             .maybeSingle(),
@@ -446,6 +446,16 @@ export async function POST(request: Request) {
           .select("name")
           .eq("id", sessRow.host_id)
           .maybeSingle();
+
+        let memberInviteCode = "";
+        if (sessRow.visibility === "members_only") {
+          const { data: privRow } = await db
+            .from("session_private_info")
+            .select("invite_code")
+            .eq("session_id", sessRow.id)
+            .maybeSingle();
+          memberInviteCode = (privRow?.invite_code as string | null)?.trim() || "";
+        }
 
         const currentUserIds = new Set<string>();
         const currentPhones = new Set<string>();
@@ -637,6 +647,7 @@ export async function POST(request: Request) {
               region: (sessRow.region as string | undefined) ?? undefined,
               hostName,
               customMessage,
+              inviteCode: memberInviteCode || undefined,
             },
             email: target.email,
             phone: target.phone,

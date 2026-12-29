@@ -521,7 +521,10 @@ function getKstYearMonth(iso: string): string {
 function mapSessionRow(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   row: any,
-  privateMap: Map<string, { openchat_url: string; exact_meeting_note: string }>
+  privateMap: Map<
+    string,
+    { openchat_url: string; exact_meeting_note: string; invite_code?: string }
+  >
 ): SessionItem {
   const priv = privateMap.get(row.id);
   return {
@@ -547,6 +550,7 @@ function mapSessionRow(
     recurrenceLabel: row.recurrence_label ?? "",
     nextOccurrenceAt: row.next_occurrence_at ?? row.starts_at,
     hasInviteCode: Boolean(row.has_invite_code),
+    memberInviteCode: priv?.invite_code ?? "",
     cancelDeadlineHours: Number(row.cancel_deadline_hours ?? 24),
     pricingType: row.pricing_type,
     feePayer: "guest" as FeePayer,
@@ -841,7 +845,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           supabase.from("follows").select("host_id").eq("user_id", uid),
           supabase
             .from("session_private_info")
-            .select("session_id, openchat_url, exact_meeting_note"),
+            .select("session_id, openchat_url, exact_meeting_note, invite_code"),
           supabase.from("occurrence_checkins").select("*"),
           supabase
             .from("session_cohosts")
@@ -885,6 +889,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               {
                 openchat_url: p.openchat_url ?? "",
                 exact_meeting_note: p.exact_meeting_note ?? "",
+                invite_code: p.invite_code ?? "",
               },
             ])
           );
@@ -2278,12 +2283,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
         const partialWarnings: string[] = [];
 
-        const { error: privErr } = await supabase.from("session_private_info").upsert({
-          session_id: sessRow.id,
-          openchat_url: input.openchatUrl,
-          exact_meeting_note: input.exactMeetingNote,
-          invite_code: "",
-        });
+        const privUpsertPayload: {
+          session_id: string;
+          openchat_url: string;
+          exact_meeting_note: string;
+          invite_code?: string;
+        } =
+          (input.visibility ?? "public") === "members_only"
+            ? {
+                session_id: sessRow.id,
+                openchat_url: input.openchatUrl,
+                exact_meeting_note: input.exactMeetingNote,
+              }
+            : {
+                session_id: sessRow.id,
+                openchat_url: input.openchatUrl,
+                exact_meeting_note: input.exactMeetingNote,
+                invite_code: "",
+              };
+
+        const { error: privErr } = await supabase
+          .from("session_private_info")
+          .upsert(privUpsertPayload);
         if (privErr) {
           console.error(
             "[Back to Raw] session_private_info upsert error:",
@@ -2457,6 +2478,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 exact_meeting_note: ownerOfSession
                   ? input.exactMeetingNote
                   : existing?.exactMeetingNote ?? "",
+                invite_code: existing?.memberInviteCode ?? "",
               },
             ],
           ])

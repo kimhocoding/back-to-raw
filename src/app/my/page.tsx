@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import {
+  buildHostSessionInviteUrl,
   formatPriceLabel,
   formatSessionDate,
   formatSessionDateLong,
@@ -517,8 +518,8 @@ function MySpaceContent() {
     }
   };
 
-  const handleCopyHostInviteLink = async (slug: string) => {
-    const url = `${window.location.origin}/s/${encodeURIComponent(slug)}?ref=host`;
+  const handleCopyHostInviteLink = async (sess: SessionItem) => {
+    const url = buildHostSessionInviteUrl(sess, window.location.origin);
     const ok = await copyTextSafely(url);
     showToast(
       ok ? "초대 링크 복사 완료" : "복사에 실패했습니다.",
@@ -1288,7 +1289,7 @@ function MySpaceContent() {
                               </Link>
                               <button
                                 type="button"
-                                onClick={() => void handleCopyHostInviteLink(sess.slug)}
+                                onClick={() => void handleCopyHostInviteLink(sess)}
                                 className="inline-flex h-9 items-center gap-1 rounded-full border border-[#121F18]/[0.12] bg-white px-3 text-[12px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332]/40 hover:text-[#1B4332]"
                               >
                                 <Copy className="h-3.5 w-3.5 text-[#53635A]" />

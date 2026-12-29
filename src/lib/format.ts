@@ -308,14 +308,24 @@ export function downloadSessionIcs(session: SessionItem): void {
   URL.revokeObjectURL(url);
 }
 
+export function buildHostSessionInviteUrl(
+  session: Pick<SessionItem, "slug" | "visibility" | "memberInviteCode">,
+  origin = "https://backtoraw.kr"
+): string {
+  const baseOrigin = origin.replace(/\/+$/, "");
+  const params = new URLSearchParams({ ref: "host" });
+  if (session.visibility === "members_only" && session.memberInviteCode?.trim()) {
+    params.set("invite", session.memberInviteCode.trim());
+  }
+  return `${baseOrigin}/s/${encodeURIComponent(session.slug)}?${params.toString()}`;
+}
+
 export function buildKakaoGroupShareText(
   session: SessionItem,
   host?: HostProfile,
   inviteUrl?: string
 ): string {
-  const url =
-    inviteUrl ||
-    `https://backtoraw.kr/s/${encodeURIComponent(session.slug)}?ref=host`;
+  const url = inviteUrl || buildHostSessionInviteUrl(session);
   const sport = SPORT_META_CONFIG[session.sportCategory]?.shortLabel || "웰니스";
   const dateLabel = formatSessionDate(getEffectiveSessionStart(session));
   const priceLabel = formatPriceLabel(session.pricingType, session.priceKrw);

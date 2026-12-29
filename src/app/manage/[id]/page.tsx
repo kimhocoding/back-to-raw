@@ -30,6 +30,7 @@ import {
   RegistrationStatus,
 } from "@/lib/types";
 import {
+  buildHostSessionInviteUrl,
   buildKakaoGroupShareText,
   formatPriceLabel,
   formatSessionDate,
@@ -361,10 +362,10 @@ function ManageRoomContent() {
   const cohosts = getCohostsBySessionId(session.id);
   const pillarId = getPillarForCategory(session.sportCategory);
   const pillarCfg = getPillarConfig(pillarId);
-  const inviteUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/s/${encodeURIComponent(session.slug)}?ref=host`
-      : `https://backtoraw.kr/s/${encodeURIComponent(session.slug)}?ref=host`;
+  const inviteUrl = buildHostSessionInviteUrl(
+    session,
+    typeof window !== "undefined" ? window.location.origin : "https://backtoraw.kr"
+  );
 
   const handleCopyInviteLink = async () => {
     const ok = await copyTextSafely(inviteUrl);
@@ -765,6 +766,14 @@ function ManageRoomContent() {
               </button>
             </div>
           </div>
+          {session.visibility === "members_only" && (
+            <div
+              data-testid="members-only-share-hint"
+              className="border-t border-[#121F18]/[0.05] bg-[#F6F9F7]/70 px-4 py-2 text-[11.5px] text-[#53635A] sm:px-5"
+            >
+              정회원 전용 초대 링크가 포함되어 있어요. 이 링크로 신청한 멤버는 정회원으로 자동 등록됩니다.
+            </div>
+          )}
         </section>
 
         {/* 5-TAB SEGMENTED PILL NAVIGATION */}

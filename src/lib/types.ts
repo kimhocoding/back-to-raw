@@ -230,6 +230,7 @@ export interface SessionItem {
   recurrenceLabel: string;
   nextOccurrenceAt?: string | null;
   hasInviteCode?: boolean;
+  memberInviteCode?: string;
   cancelDeadlineHours?: number;
   pricingType: PricingType;
   feePayer?: FeePayer;

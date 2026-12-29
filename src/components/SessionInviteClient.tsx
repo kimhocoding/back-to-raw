@@ -33,6 +33,7 @@ import {
 } from "@/lib/types";
 import {
   buildGoogleCalendarUrl,
+  buildHostSessionInviteUrl,
   buildKakaoGroupShareText,
   buildKakaoMapUrl,
   buildNaverMapUrl,
@@ -53,6 +54,7 @@ import { CheckinPassModal } from "@/components/CheckinPassModal";
 import { SessionPhotoAlbum } from "@/components/SessionPhotoAlbum";
 import { PillarIcon } from "@/components/PineIcons";
 import { RawPebbleCharacter } from "@/components/RawPebbleCharacter";
+import { createClient } from "@/lib/supabase/client";
 
 interface SessionInviteClientProps {
   slug: string;
@@ -67,6 +69,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
   const decodedSlug = safeDecodeSlug(slug);
   const autoOpenRsvp = searchParams.get("rsvp") === "1";
   const refParam = searchParams.get("ref");
+  const inviteParam = (searchParams.get("invite") ?? "").trim();
   const refType: AttributionRef =
     refParam === "host" || refParam === "host_link"
       ? "host_link"
@@ -81,6 +84,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
     currentUser,
     sessions,
     registrations,
+    crewMembers,
     reviews,
     followedHostIds,
     getSessionBySlug,
@@ -91,6 +95,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
     canStaffSession,
     canManageSession,
     applyToSession,
+    applyToCrew,
     cancelMyRegistration,
     toggleFollowHost,
     fetchSessionAttendees,
@@ -128,6 +133,57 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
   const [reviewContent, setReviewContent] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
   const [nowMs] = useState<number>(() => Date.now());
+  const [verifiedTokenKey, setVerifiedTokenKey] = useState<string | null>(null);
+  const [verifiedTokenResult, setVerifiedTokenResult] = useState(false);
+  const [crewJoinAnswer, setCrewJoinAnswer] = useState("");
+  const [applyingCrew, setApplyingCrew] = useState(false);
+
+  const memberInviteTokenKey =
+    session && session.visibility === "members_only" && inviteParam
+      ? `${session.id}:${inviteParam}`
+      : "";
+  const checkingInviteToken =
+    Boolean(memberInviteTokenKey) && verifiedTokenKey !== memberInviteTokenKey;
+  const validMemberInvite =
+    Boolean(memberInviteTokenKey) &&
+    verifiedTokenKey === memberInviteTokenKey &&
+    verifiedTokenResult;
+
+  useEffect(() => {
+    if (!memberInviteTokenKey || !session?.id || !inviteParam) return;
+    let cancelled = false;
+
+    const run = async () => {
+      const supabase = createClient();
+      if (!supabase) {
+        if (!cancelled) {
+          setVerifiedTokenKey(memberInviteTokenKey);
+          setVerifiedTokenResult(false);
+        }
+        return;
+      }
+      try {
+        const { data, error } = await supabase.rpc("verify_member_invite_token", {
+          p_session_id: session.id,
+          p_invite_code: inviteParam,
+        });
+        if (!cancelled) {
+          setVerifiedTokenKey(memberInviteTokenKey);
+          setVerifiedTokenResult(!error && data === true);
+        }
+      } catch {
+        if (!cancelled) {
+          setVerifiedTokenKey(memberInviteTokenKey);
+          setVerifiedTokenResult(false);
+        }
+      }
+    };
+
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [memberInviteTokenKey, session?.id, inviteParam]);
 
   // Sync URL hash (#photos / #location) on mount & hashchange
   useEffect(() => {
@@ -247,6 +303,28 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
   const requireWaiver = session.requireWaiver !== false;
   const isStaff = canStaffSession(session.id);
   const isManager = canManageSession(session.id);
+  const isMembersOnly = session.visibility === "members_only";
+  const isHostOwner = Boolean(
+    host && isAuthenticated && host.ownerId === currentUser.id
+  );
+  const myCrewMembership =
+    isAuthenticated && host
+      ? crewMembers.find(
+          (m) => m.hostId === host.id && m.userId === currentUser.id
+        )
+      : undefined;
+  const hasMemberAccess =
+    !isMembersOnly ||
+    isStaff ||
+    isHostOwner ||
+    myCrewMembership?.status === "active" ||
+    validMemberInvite;
+  const showValidInviteBadge =
+    isMembersOnly &&
+    validMemberInvite &&
+    !isStaff &&
+    !isHostOwner &&
+    myCrewMembership?.status !== "active";
   const isConfirmed =
     myRegistration?.status === "confirmed" ||
     myRegistration?.status === "attended";
@@ -268,9 +346,10 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
       : 0;
   const priceLabel = formatPriceLabel(session.pricingType, effectivePriceKrw);
 
-  const returnPathWithRsvp = `/s/${encodeURIComponent(session.slug)}?rsvp=1${
-    refParam ? `&ref=${encodeURIComponent(refParam)}` : ""
-  }`;
+  const returnParams = new URLSearchParams({ rsvp: "1" });
+  if (refParam) returnParams.set("ref", refParam);
+  if (inviteParam) returnParams.set("invite", inviteParam);
+  const returnPathWithRsvp = `/s/${encodeURIComponent(session.slug)}?${returnParams.toString()}`;
 
   const handleJumpToLocation = () => {
     setActiveTab("location");
@@ -337,6 +416,14 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
       typeof window !== "undefined" && window.location.origin
         ? window.location.origin
         : "https://backtoraw.kr";
+    if (session.visibility === "members_only") {
+      if (isStaff && session.memberInviteCode?.trim()) {
+        return buildHostSessionInviteUrl(session, origin);
+      }
+      if (validMemberInvite && inviteParam) {
+        return `${origin}/s/${encodeURIComponent(session.slug)}?invite=${encodeURIComponent(inviteParam)}`;
+      }
+    }
     return `${origin}/s/${encodeURIComponent(session.slug)}`;
   };
 
@@ -417,12 +504,27 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
         depositorName: isPaidOrDeposit ? depositorName.trim() : "",
         refType,
         paymentMethod: isPaidOrDeposit ? "bank_transfer" : "none",
+        inviteCode: inviteParam,
       });
       if (res.ok) {
         closeMobileSheet();
       }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleApplyCrewMembership = async () => {
+    if (!host || applyingCrew) return;
+    setApplyingCrew(true);
+    try {
+      await applyToCrew(
+        host.id,
+        crewJoinAnswer.trim(),
+        currentUser.emergencyContact || ""
+      );
+    } finally {
+      setApplyingCrew(false);
     }
   };
 
@@ -745,10 +847,47 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
       );
     }
 
-    // 2. NOT AUTHENTICATED — KAKAO 1-SEC RSVP
+    // 2. VERIFYING MEMBER INVITE TOKEN
+    if (isMembersOnly && inviteParam && checkingInviteToken && !hasMemberAccess) {
+      return (
+        <div
+          data-testid="invite-token-checking"
+          className="flex items-center justify-center gap-2 rounded-[14px] border border-[#121F18]/[0.08] bg-[#FAFBF9] py-6 text-[13px] font-semibold text-[#53635A]"
+        >
+          <Loader2 className="h-4 w-4 animate-spin text-[#1B4332]" />
+          <span>초대 링크 확인 중...</span>
+        </div>
+      );
+    }
+
+    // 3. NOT AUTHENTICATED — KAKAO 1-SEC RSVP (OR MEMBERS-ONLY LOGIN PROMPT)
     if (!isAuthenticated) {
       return (
         <div data-testid="guest-kakao-rsvp-box">
+          {showValidInviteBadge && (
+            <div
+              data-testid="valid-member-invite-badge"
+              className="mb-3 rounded-[12px] border border-[#1B4332]/15 bg-[#EEF4F0] px-3.5 py-2.5 text-[12px] font-semibold text-[#1B4332] break-keep"
+            >
+              초대 링크로 입장했어요 · 참여 신청 시 정회원으로 자동 등록됩니다
+            </div>
+          )}
+
+          {isMembersOnly && !hasMemberAccess && (
+            <div
+              data-testid="members-only-unauth-notice"
+              className="mb-3 rounded-[14px] border border-[#121F18]/[0.08] bg-[#FAFBF9] p-3.5"
+            >
+              <p className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#121F18]">
+                <Lock className="h-3.5 w-3.5 text-[#1B4332]" />
+                정회원 전용 세션입니다
+              </p>
+              <p className="mt-1 text-[12px] leading-relaxed text-[#53635A] break-keep">
+                이미 정회원이거나 정회원 신청을 원하시면 먼저 로그인해 주세요.
+              </p>
+            </div>
+          )}
+
           <div className="space-y-3">
             <button
               type="button"
@@ -767,7 +906,9 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                   />
                 </svg>
               )}
-              카카오로 1초 참여하기
+              {isMembersOnly && !hasMemberAccess
+                ? "카카오로 로그인하고 확인하기"
+                : "카카오로 1초 참여하기"}
             </button>
           </div>
 
@@ -776,9 +917,88 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
       );
     }
 
-    // 3. AUTHENTICATED — 1-TAP RSVP FORM
+    // 4. AUTHENTICATED BUT MEMBERS-ONLY & NO ACCESS YET
+    if (isMembersOnly && !hasMemberAccess) {
+      if (myCrewMembership?.status === "pending") {
+        return (
+          <div
+            data-testid="members-only-pending-card"
+            className="space-y-3 rounded-[16px] border border-[#1B4332]/15 bg-[#F3F7F4] p-4"
+          >
+            <p className="inline-flex items-center gap-1.5 text-[13.5px] font-bold text-[#1B4332]">
+              <Lock className="h-4 w-4 shrink-0" />
+              정회원 승인 대기 중입니다
+            </p>
+            <p className="text-[12.5px] leading-relaxed text-[#53635A] break-keep">
+              {host?.name || "호스트"} 호스트가 정회원 신청을 확인하고 있어요. 승인되면 바로 참여 신청할 수 있습니다.
+            </p>
+            {host && (
+              <Link
+                href={`/@${host.handle}`}
+                className="inline-flex items-center gap-1 text-[12.5px] font-bold text-[#1B4332] underline decoration-[#1B4332]/35 underline-offset-4 hover:opacity-80"
+              >
+                호스트 페이지 보기 →
+              </Link>
+            )}
+          </div>
+        );
+      }
+
+      return (
+        <div
+          data-testid="members-only-gate-card"
+          className="space-y-3 rounded-[16px] border border-[#121F18]/[0.08] bg-[#FAFBF9] p-4"
+        >
+          <p className="inline-flex items-center gap-1.5 text-[13.5px] font-bold text-[#121F18]">
+            <Lock className="h-4 w-4 shrink-0 text-[#1B4332]" />
+            정회원 전용 세션입니다
+          </p>
+          <p className="text-[12.5px] leading-relaxed text-[#53635A] break-keep">
+            {host?.name || "호스트"} 정회원만 신청할 수 있어요. 아래에서 정회원 신청을 보내거나, 호스트에게 받은 전용 초대 링크로 접속해 주세요.
+          </p>
+          {host?.memberJoinQuestion && (
+            <div className="space-y-1">
+              <label
+                htmlFor={`crew-join-answer-${scope}`}
+                className="block text-[11.5px] font-bold text-[#53635A]"
+              >
+                {host.memberJoinQuestion}
+              </label>
+              <input
+                id={`crew-join-answer-${scope}`}
+                type="text"
+                value={crewJoinAnswer}
+                onChange={(e) => setCrewJoinAnswer(e.target.value)}
+                placeholder="간단히 답변을 입력해 주세요"
+                className="h-10 w-full rounded-[12px] border border-[#121F18]/[0.12] bg-white px-3 text-[13px] text-[#121F18] placeholder:text-[#7C8C83] focus:border-[#1B4332] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20"
+              />
+            </div>
+          )}
+          <button
+            type="button"
+            data-testid="members-only-apply-crew-btn"
+            disabled={applyingCrew || !host}
+            onClick={() => void handleApplyCrewMembership()}
+            className="flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-[#1B4332] text-[13.5px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:opacity-60"
+          >
+            {applyingCrew && <Loader2 className="h-4 w-4 animate-spin" />}
+            <span>{applyingCrew ? "신청 중..." : "정회원 신청하기"}</span>
+          </button>
+        </div>
+      );
+    }
+
+    // 5. AUTHENTICATED — 1-TAP RSVP FORM
     return (
       <div>
+        {showValidInviteBadge && (
+          <div
+            data-testid="valid-member-invite-badge"
+            className="mb-3 rounded-[12px] border border-[#1B4332]/15 bg-[#EEF4F0] px-3.5 py-2.5 text-[12px] font-semibold text-[#1B4332] break-keep"
+          >
+            초대 링크로 입장했어요 · 참여 신청 시 정회원으로 자동 등록됩니다
+          </div>
+        )}
         <form
           onSubmit={handleSubmitRsvp}
           data-testid="authenticated-rsvp-form"
@@ -1675,6 +1895,17 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                 />
               </svg>
               카카오 1초 참여
+            </button>
+          ) : isMembersOnly && !hasMemberAccess ? (
+            <button
+              type="button"
+              data-testid="mobile-floating-cta"
+              onClick={openMobileSheet}
+              className="inline-flex h-[42px] shrink-0 items-center gap-1.5 rounded-full bg-[#1B4332] px-[18px] text-[13px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741]"
+            >
+              {myCrewMembership?.status === "pending"
+                ? "정회원 승인 대기"
+                : "정회원 신청하기"}
             </button>
           ) : (
             <button

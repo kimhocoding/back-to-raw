@@ -169,10 +169,13 @@ export async function sendSolapiAlimtalk(params: {
     ? `${params.payload.locationName} (${params.payload.region})`
     : params.payload.locationName;
   const linkUrl =
-    params.payload.eventType === "status_cancelled" ||
     params.payload.eventType === "session_reinvite"
-      ? `${origin}/s/${encodeURIComponent(params.payload.sessionSlug)}`
-      : `${origin}/my`;
+      ? params.payload.inviteCode?.trim()
+        ? `${origin}/s/${encodeURIComponent(params.payload.sessionSlug)}?ref=host&invite=${encodeURIComponent(params.payload.inviteCode.trim())}`
+        : `${origin}/s/${encodeURIComponent(params.payload.sessionSlug)}?ref=host`
+      : params.payload.eventType === "status_cancelled"
+        ? `${origin}/s/${encodeURIComponent(params.payload.sessionSlug)}`
+        : `${origin}/my`;
 
   const variables: Record<string, string> = {
     "#{이름}": params.payload.recipientName || "러너",
