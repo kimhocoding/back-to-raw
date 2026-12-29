@@ -232,6 +232,20 @@ function ManageRoomContent() {
     });
   }, [sessionRegs, statusFilter, searchQuery]);
 
+  const visiblePendingCrew = useMemo(() => {
+    if (statusFilter !== "all" && statusFilter !== "pending_payment") {
+      return [];
+    }
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return pendingCrewMembers;
+    return pendingCrewMembers.filter((m) => {
+      const hay = `${m.memberName} ${m.joinAnswer ?? ""} ${
+        m.emergencyContact ?? ""
+      }`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [pendingCrewMembers, statusFilter, searchQuery]);
+
   const handleStatusChange = useCallback(
     async (regId: string, next: RegistrationStatus) => {
       setBusyRegId(regId);
@@ -388,6 +402,7 @@ function ManageRoomContent() {
 
   const noticeText = noticeDraft ?? session.hostAnnouncement ?? "";
   const counts = getSessionCounts(session.id);
+  const totalPendingCount = counts.pending + pendingCrewMembers.length;
   const photos = getPhotosBySessionId(session.id);
   const cohosts = getCohostsBySessionId(session.id);
   const pillarId = getPillarForCategory(session.sportCategory);
@@ -728,10 +743,10 @@ function ManageRoomContent() {
               <div className="px-3 sm:px-4">
                 <p
                   className={`font-grotesk text-[16px] font-extrabold tabular-nums sm:text-[18px] ${
-                    counts.pending > 0 ? "text-[#B84A32]" : "text-[#121F18]"
+                    totalPendingCount > 0 ? "text-[#B84A32]" : "text-[#121F18]"
                   }`}
                 >
-                  {counts.pending}
+                  {totalPendingCount}
                 </p>
                 <p className="mt-0.5 text-[11px] font-semibold text-[#7C8C83]">
                   승인 대기
@@ -817,8 +832,8 @@ function ManageRoomContent() {
               {
                 id: "attendees",
                 label: "참가자",
-                count: sessionRegs.length,
-                dot: counts.pending > 0 || pendingCrewMembers.length > 0,
+                count: sessionRegs.length + pendingCrewMembers.length,
+                dot: totalPendingCount > 0,
               },
               { id: "alimtalk", label: "알림톡 · 공지", mobileLabel: "알림톡" },
               { id: "photos", label: "포토", count: photos.length },
@@ -876,96 +891,19 @@ function ManageRoomContent() {
         ============================================================ */}
         {activeTab === "attendees" && (
           <div className="mt-5 space-y-4">
-            {/* PENDING CREW MEMBER APPROVAL CARD (members_only & host owner only) */}
-            {pendingCrewMembers.length > 0 && (
-              <div
-                data-testid="manage-pending-crew-card"
-                className="space-y-3 rounded-[18px] border border-[#B84A32]/25 bg-[#FDF2EF]/60 p-4"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="h-2 w-2 shrink-0 rounded-full bg-[#B84A32]"
-                      aria-hidden="true"
-                    />
-                    <p className="font-display text-[13.5px] font-extrabold text-[#121F18]">
-                      정회원 승인 대기{" "}
-                      <span className="font-grotesk tabular-nums text-[#B84A32]">
-                        ({pendingCrewMembers.length})
-                      </span>
-                    </p>
-                  </div>
-                  <p className="text-[11.5px] font-medium text-[#53635A] break-keep">
-                    승인하면 게스트가 이 세션에 바로 참여 신청할 수 있습니다
-                  </p>
-                </div>
-
-                <div className="divide-y divide-[#B84A32]/12 overflow-hidden rounded-[14px] border border-[#121F18]/[0.07] bg-white">
-                  {pendingCrewMembers.map((member) => {
-                    const busy = busyCrewId === member.id;
-                    return (
-                      <div
-                        key={member.id}
-                        data-testid={`pending-crew-row-${member.id}`}
-                        className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5"
-                      >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EEF4F0] font-jakarta text-[11px] font-extrabold text-[#1B4332]">
-                            {member.memberInitials}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="truncate text-[13px] font-bold text-[#121F18]">
-                              {member.memberName}
-                            </p>
-                            {member.joinAnswer?.trim() && (
-                              <p className="truncate text-[11.5px] text-[#53635A]">
-                                {member.joinAnswer.trim()}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={busy}
-                            data-testid={`pending-crew-approve-${member.id}`}
-                            onClick={() =>
-                              void handleReviewPendingCrew(member.id, "active")
-                            }
-                            className="inline-flex h-8 items-center justify-center rounded-full bg-[#1B4332] px-3.5 text-[12px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:opacity-50"
-                          >
-                            {busy ? "처리 중" : "승인"}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            data-testid={`pending-crew-reject-${member.id}`}
-                            onClick={() =>
-                              void handleReviewPendingCrew(member.id, "rejected")
-                            }
-                            className="inline-flex h-8 items-center justify-center rounded-full border border-[#121F18]/[0.12] bg-white px-3 text-[12px] font-semibold text-[#53635A] transition-colors hover:border-[#B84A32]/40 hover:text-[#B84A32] disabled:opacity-50"
-                          >
-                            거절
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
             {/* ROW 1: STATUS FILTER PILLS + CSV */}
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 {(
                   [
-                    { id: "all", label: `전체 ${sessionRegs.length}` },
+                    {
+                      id: "all",
+                      label: `전체 ${sessionRegs.length + pendingCrewMembers.length}`,
+                    },
                     {
                       id: "pending_payment",
-                      label: `승인 대기 ${counts.pending}`,
-                      urgent: counts.pending > 0,
+                      label: `승인 대기 ${totalPendingCount}`,
+                      urgent: totalPendingCount > 0,
                     },
                     { id: "confirmed", label: `확정 ${counts.confirmed}` },
                     { id: "waitlisted", label: `대기열 ${counts.waitlisted}` },
@@ -1054,17 +992,17 @@ function ManageRoomContent() {
             </div>
 
             {/* ATTENDEE ROSTER LIST */}
-            {filteredRegs.length === 0 ? (
+            {filteredRegs.length === 0 && visiblePendingCrew.length === 0 ? (
               <div className="rounded-[20px] border border-[#121F18]/[0.08] bg-white px-6 py-12 text-center shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)]">
                 <div className="mx-auto flex justify-center">
                   <RawPebbleCharacter variant={pillarId} size={56} />
                 </div>
                 <p className="mt-3 text-[14px] font-bold text-[#121F18]">
-                  {sessionRegs.length === 0
+                  {sessionRegs.length === 0 && pendingCrewMembers.length === 0
                     ? "아직 신청한 참가자가 없어요."
                     : "조건에 맞는 참가자가 없어요."}
                 </p>
-                {sessionRegs.length === 0 && (
+                {sessionRegs.length === 0 && pendingCrewMembers.length === 0 && (
                   <p className="mt-1 text-[12.5px] text-[#7C8C83]">
                     초대 링크를 공유해 첫 멤버를 맞아보세요.
                   </p>
@@ -1072,6 +1010,65 @@ function ManageRoomContent() {
               </div>
             ) : (
               <div className="divide-y divide-[#121F18]/[0.06] overflow-hidden rounded-[20px] border border-[#121F18]/[0.08] bg-white shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)]">
+                {visiblePendingCrew.map((member) => {
+                  const busy = busyCrewId === member.id;
+                  return (
+                    <div
+                      key={`pending-crew-${member.id}`}
+                      data-testid={`pending-crew-row-${member.id}`}
+                      className="flex flex-col justify-between gap-3.5 bg-gradient-to-r from-[#FDF2EF]/60 via-white to-white p-4 sm:flex-row sm:items-center"
+                    >
+                      <div className="flex min-w-0 items-start gap-3">
+                        <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1B4332] font-grotesk text-[12px] font-bold text-[#FAFBF9]">
+                          {member.memberInitials}
+                        </span>
+
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[14.5px] font-extrabold text-[#121F18]">
+                              {member.memberName}
+                            </span>
+                            <span className="rounded-full bg-[#FDF2EF] px-2.5 py-0.5 text-[10.5px] font-bold text-[#B84A32]">
+                              정회원 승인 대기
+                            </span>
+                          </div>
+
+                          {member.joinAnswer?.trim() && (
+                            <p className="mt-1 inline-block rounded-[9px] bg-[#F7F9F7] px-2.5 py-1 text-[12px] text-[#24332B] break-keep">
+                              {member.joinAnswer.trim()}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          data-testid={`pending-crew-approve-${member.id}`}
+                          onClick={() =>
+                            void handleReviewPendingCrew(member.id, "active")
+                          }
+                          className="inline-flex h-8 items-center justify-center rounded-full bg-[#1B4332] px-3.5 text-[12px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:opacity-50"
+                        >
+                          {busy ? "처리 중" : "정회원 승인"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          data-testid={`pending-crew-reject-${member.id}`}
+                          onClick={() =>
+                            void handleReviewPendingCrew(member.id, "rejected")
+                          }
+                          className="inline-flex h-8 items-center justify-center rounded-full border border-[#121F18]/[0.12] bg-white px-3 text-[12px] font-semibold text-[#53635A] transition-colors hover:border-[#B84A32]/40 hover:text-[#B84A32] disabled:opacity-50"
+                        >
+                          거절
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+
                 {filteredRegs.map((reg) => {
                   const st = getStatusLabel(reg.status, session);
                   const visits = regularCountMap.get(reg.userId) ?? 1;
