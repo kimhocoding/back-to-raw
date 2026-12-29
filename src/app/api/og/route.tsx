@@ -23,8 +23,8 @@ export async function GET(request: Request) {
           justifyContent: "space-between",
           padding: "64px 72px",
           background:
-            "linear-gradient(135deg, #F3F8F5 0%, #FCFCFB 50%, #FBF5EE 100%)",
-          color: "#141618",
+            "linear-gradient(135deg, #EEF4F0 0%, #FAFBF9 55%, #F2F6F3 100%)",
+          color: "#121F18",
           fontFamily: "sans-serif",
         }}
       >
@@ -35,33 +35,33 @@ export async function GET(request: Request) {
             alignItems: "center",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <div
+              style={{
+                width: "12px",
+                height: "12px",
+                borderRadius: "9999px",
+                backgroundColor: "#1B4332",
+              }}
+            />
             <span
               style={{
                 fontSize: "24px",
                 fontWeight: 800,
                 letterSpacing: "0.08em",
-                color: "#141618",
+                color: "#121F18",
               }}
             >
               BACK TO RAW
             </span>
-            <div
-              style={{
-                width: "10px",
-                height: "10px",
-                borderRadius: "9999px",
-                backgroundColor: "#3B7A5E",
-              }}
-            />
           </div>
 
           <div
             style={{
-              backgroundColor: "rgba(255,255,255,0.85)",
-              border: "1px solid rgba(20,22,24,0.1)",
-              color: "#3B7A5E",
-              padding: "10px 20px",
+              backgroundColor: "#EEF4F0",
+              border: "1px solid rgba(27,67,50,0.16)",
+              color: "#1B4332",
+              padding: "10px 22px",
               borderRadius: "9999px",
               fontSize: "16px",
               fontWeight: 700,
@@ -79,7 +79,7 @@ export async function GET(request: Request) {
               fontWeight: 700,
               lineHeight: 1.15,
               letterSpacing: "-0.035em",
-              color: "#141618",
+              color: "#121F18",
             }}
           >
             {title}
@@ -87,7 +87,7 @@ export async function GET(request: Request) {
           <div
             style={{
               fontSize: "26px",
-              color: "#5E646B",
+              color: "#53635A",
               lineHeight: 1.48,
               fontWeight: 500,
             }}
@@ -101,17 +101,17 @@ export async function GET(request: Request) {
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            borderTop: "1px solid rgba(20,22,24,0.12)",
+            borderTop: "1px solid rgba(18,31,24,0.12)",
             paddingTop: "24px",
             fontSize: "20px",
-            color: "#5E646B",
+            color: "#53635A",
           }}
         >
           <span>{meta}</span>
           <span
             style={{
-              color: "#141618",
-              fontWeight: 700,
+              color: "#1B4332",
+              fontWeight: 800,
               letterSpacing: "-0.01em",
             }}
           >

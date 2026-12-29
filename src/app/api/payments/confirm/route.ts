@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import {
-  buildTossAuthHeader,
-  getTossSecretKey,
-  mapTossMethodToLocal,
-} from "@/lib/payments";
+import { mapTossMethodToLocal } from "@/lib/payments";
+import { buildTossAuthHeader, getTossSecretKey } from "@/lib/payments.server";
 import { dispatchSmartNotification } from "@/lib/alimtalk";
 import { ScheduleType } from "@/lib/types";
 

@@ -57,7 +57,7 @@ export function buildNotificationEmail(payload: EmailTemplatePayload): {
   const dateLabel = formatSessionDate(effectiveStart);
   const myUrl = `${origin}/my`;
   const sessionUrl = `${origin}/s/${encodeURIComponent(payload.sessionSlug)}`;
-  const studioUrl = `${origin}/studio/sessions/${payload.sessionId}`;
+  const studioUrl = `${origin}/manage/${payload.sessionId}`;
 
   let kicker = "BACK TO RAW · NOTIFICATION";
   let headline = "";

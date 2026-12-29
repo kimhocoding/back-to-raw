@@ -9,6 +9,40 @@ export const dynamic = "force-dynamic";
 const VALID_TIERS = new Set(["plus", "pro"] as const);
 type PlanTier = "plus" | "pro";
 
+const IP_WINDOW_MS = 10 * 60 * 1000;
+const IP_MAX_REQUESTS = 5;
+const DUPLICATE_COOLDOWN_MS = 60 * 1000;
+const ipHits = new Map<string, number[]>();
+
+function getClientIp(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const first = forwarded.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  return request.headers.get("x-real-ip")?.trim() || "unknown";
+}
+
+function isIpRateLimited(ip: string): boolean {
+  const now = Date.now();
+  const cutoff = now - IP_WINDOW_MS;
+  const recent = (ipHits.get(ip) ?? []).filter((ts) => ts > cutoff);
+  if (recent.length >= IP_MAX_REQUESTS) {
+    ipHits.set(ip, recent);
+    return true;
+  }
+  recent.push(now);
+  ipHits.set(ip, recent);
+  if (ipHits.size > 500) {
+    for (const [key, timestamps] of ipHits.entries()) {
+      if (timestamps.every((ts) => ts <= cutoff)) {
+        ipHits.delete(key);
+      }
+    }
+  }
+  return false;
+}
+
 export async function POST(request: Request) {
   try {
     const body = (await request.json().catch(() => null)) as {
@@ -16,7 +50,26 @@ export async function POST(request: Request) {
       hostName?: string;
       contactInfo?: string;
       memo?: string;
+      website?: string;
+      hp?: string;
     } | null;
+
+    // 1. Honeypot spam trap: silently succeed without DB write
+    if ((body?.website ?? "").trim() || (body?.hp ?? "").trim()) {
+      return NextResponse.json({
+        ok: true,
+        message: "접수되었습니다.",
+      });
+    }
+
+    // 2. IP sliding-window rate limit (max 5 per 10 minutes)
+    const clientIp = getClientIp(request);
+    if (clientIp !== "unknown" && isIpRateLimited(clientIp)) {
+      return NextResponse.json(
+        { ok: false, message: "잠시 후 다시 시도해 주세요." },
+        { status: 429 }
+      );
+    }
 
     const rawTier = (body?.planTier ?? "").trim().toLowerCase();
     if (!VALID_TIERS.has(rawTier as PlanTier)) {
@@ -78,11 +131,32 @@ export async function POST(request: Request) {
       );
     }
 
+    // 3. DB-backed 60-second duplicate contact cooldown (survives cold starts)
+    const safeContact = contactInfo.slice(0, 180);
+    const cooldownSince = new Date(Date.now() - DUPLICATE_COOLDOWN_MS).toISOString();
+    const { data: recentDup } = await admin
+      .from("plan_inquiries")
+      .select("id")
+      .eq("contact_info", safeContact)
+      .gte("created_at", cooldownSince)
+      .limit(1);
+
+    if (recentDup && recentDup.length > 0) {
+      return NextResponse.json(
+        {
+          ok: false,
+          message:
+            "방금 동일한 연락처로 접수되었습니다. 잠시 후 다시 시도해 주세요.",
+        },
+        { status: 429 }
+      );
+    }
+
     const { error } = await admin.from("plan_inquiries").insert({
       user_id: userId,
       plan_tier: planTier,
       host_name: hostName.slice(0, 120),
-      contact_info: contactInfo.slice(0, 180),
+      contact_info: safeContact,
       memo,
     });
 

@@ -1,9 +1,6 @@
 import { NextResponse } from "next/server";
-import {
-  buildTossAuthHeader,
-  getTossSecretKey,
-  isTossTestMode,
-} from "@/lib/payments";
+import { isTossTestMode } from "@/lib/payments";
+import { buildTossAuthHeader, getTossSecretKey } from "@/lib/payments.server";
 import {
   createAdminSupabaseClient,
   createServerSupabaseClient,
@@ -152,27 +149,38 @@ export async function POST(request: Request) {
           userEmail ||
           "토스 결제 승인 완료";
 
-        await admin.from("plan_inquiries").insert({
-          user_id: userId,
-          plan_tier: planTier,
-          host_name: hostName.slice(0, 120),
-          contact_info: contactInfo.slice(0, 180),
-          memo: `[결제승인 ${testMode ? "TEST" : "LIVE"}] orderId=${resolvedOrderId} · ${resolvedAmount.toLocaleString("ko-KR")}원 (${resolvedMethod})`,
-        });
+        // Idempotency guard: skip duplicate insert & upgrade if orderId is already recorded
+        const { data: existingAudit } = await admin
+          .from("plan_inquiries")
+          .select("id")
+          .ilike("memo", `%orderId=${resolvedOrderId}%`)
+          .limit(1);
 
-        // Best-effort host plan_tier upgrade for logged-in host
-        if (userId) {
-          if (planTier === "pro") {
-            await admin
-              .from("hosts")
-              .update({ plan_tier: "pro" })
-              .eq("owner_id", userId);
-          } else if (planTier === "plus") {
-            await admin
-              .from("hosts")
-              .update({ plan_tier: "plus" })
-              .eq("owner_id", userId)
-              .eq("plan_tier", "free");
+        const alreadyRecorded = Boolean(existingAudit && existingAudit.length > 0);
+
+        if (!alreadyRecorded) {
+          await admin.from("plan_inquiries").insert({
+            user_id: userId,
+            plan_tier: planTier,
+            host_name: hostName.slice(0, 120),
+            contact_info: contactInfo.slice(0, 180),
+            memo: `[결제승인 ${testMode ? "TEST" : "LIVE"}] orderId=${resolvedOrderId} · ${resolvedAmount.toLocaleString("ko-KR")}원 (${resolvedMethod})`,
+          });
+
+          // Best-effort host plan_tier upgrade ONLY for real live payments (block test-mode free upgrade)
+          if (userId && !testMode) {
+            if (planTier === "pro") {
+              await admin
+                .from("hosts")
+                .update({ plan_tier: "pro" })
+                .eq("owner_id", userId);
+            } else if (planTier === "plus") {
+              await admin
+                .from("hosts")
+                .update({ plan_tier: "plus" })
+                .eq("owner_id", userId)
+                .eq("plan_tier", "free");
+            }
           }
         }
       }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { buildTossAuthHeader, getTossSecretKey } from "@/lib/payments";
+import { buildTossAuthHeader, getTossSecretKey } from "@/lib/payments.server";
 import { getEffectiveSessionStart } from "@/lib/format";
 import { ScheduleType } from "@/lib/types";
 

@@ -7,14 +7,18 @@ import { ScheduleType } from "@/lib/types";
 export async function GET(request: Request) {
   try {
     const cronSecret = process.env.CRON_SECRET?.trim();
-    if (cronSecret) {
-      const authHeader = request.headers.get("authorization") || "";
-      if (authHeader !== `Bearer ${cronSecret}`) {
-        return NextResponse.json(
-          { ok: false, message: "Unauthorized cron request" },
-          { status: 401 }
-        );
-      }
+    if (!cronSecret) {
+      return NextResponse.json(
+        { ok: false, message: "CRON_SECRET is not configured" },
+        { status: 503 }
+      );
+    }
+    const authHeader = request.headers.get("authorization") || "";
+    if (authHeader !== `Bearer ${cronSecret}`) {
+      return NextResponse.json(
+        { ok: false, message: "Unauthorized cron request" },
+        { status: 401 }
+      );
     }
 
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();

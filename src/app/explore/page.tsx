@@ -466,6 +466,7 @@ function ExploreContent() {
             />
             <input
               type="search"
+              aria-label="장소 · 종목 · 호스트 검색"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="장소 · 종목 · 호스트 검색"
