@@ -30,7 +30,7 @@ export default function PrivacyPage() {
             개인정보처리방침
           </h1>
           <p className="mt-2 font-grotesk text-[12.5px] tabular-nums text-[#7C8C83]">
-            시행일: 2026년 12월 26일 · 운영사: {BUSINESS_INFO.name} (
+            시행일: 2026년 12월 29일 · 운영사: {BUSINESS_INFO.name} (
             {BUSINESS_INFO.serviceName})
           </p>
         </header>
@@ -136,7 +136,7 @@ export default function PrivacyPage() {
               <strong className="font-bold text-[#121F18]">
                 알림톡 및 안내 메시지 발송 위탁:
               </strong>{" "}
-              세션 예약 확정, 시작 전 리마인더, 현장 긴급 공지 등 카카오 알림톡 및 브랜드 메시지 발송을 위해 (주)솔라피(Solapi) 및 (주)카카오에 수신자 이름과 휴대전화번호 등 발송에 필요한 최소한의 정보가 위탁 처리됩니다.
+              세션 예약 확정, 시작 전 리마인더, 현장 긴급 공지 등 알림톡 및 안내 메시지 발송을 위해 (주)솔라피(Solapi)에 수신자 이름과 휴대전화번호 등 발송에 필요한 최소한의 정보가 위탁 처리됩니다.
             </p>
           </section>
 

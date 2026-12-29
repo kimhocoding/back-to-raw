@@ -719,15 +719,17 @@ export const COVER_GALLERY_PRESETS: Array<{
   label: string;
   pillar: WellnessPillarId;
 }> = [
+  // Row 1: Ivory Cotton (01 MOVE — 05 EXPLORE)
   { url: "/posters/print-move-01.jpg", label: "MOVE · 아이보리 코튼", pillar: "move" },
-  { url: "/posters/print-move-02.jpg", label: "MOVE · 딥파인 나이트", pillar: "move" },
   { url: "/posters/print-recover-01.jpg", label: "RECOVER · 아이보리 코튼", pillar: "recover" },
-  { url: "/posters/print-recover-02.jpg", label: "RECOVER · 딥파인 나이트", pillar: "recover" },
   { url: "/posters/print-mind-01.jpg", label: "MIND · 아이보리 코튼", pillar: "mind" },
-  { url: "/posters/print-mind-02.jpg", label: "MIND · 딥파인 나이트", pillar: "mind" },
   { url: "/posters/print-grow-01.jpg", label: "GROW · 아이보리 코튼", pillar: "grow" },
-  { url: "/posters/print-grow-02.jpg", label: "GROW · 딥파인 나이트", pillar: "grow" },
   { url: "/posters/print-explore-01.jpg", label: "EXPLORE · 아이보리 코튼", pillar: "explore" },
+  // Row 2: Deep Pine Night (01 MOVE — 05 EXPLORE)
+  { url: "/posters/print-move-02.jpg", label: "MOVE · 딥파인 나이트", pillar: "move" },
+  { url: "/posters/print-recover-02.jpg", label: "RECOVER · 딥파인 나이트", pillar: "recover" },
+  { url: "/posters/print-mind-02.jpg", label: "MIND · 딥파인 나이트", pillar: "mind" },
+  { url: "/posters/print-grow-02.jpg", label: "GROW · 딥파인 나이트", pillar: "grow" },
   { url: "/posters/print-explore-02.jpg", label: "EXPLORE · 딥파인 나이트", pillar: "explore" },
 ];
 
