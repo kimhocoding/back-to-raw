@@ -815,7 +815,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       let privateMap = new Map<
         string,
-        { openchat_url: string; exact_meeting_note: string }
+        { openchat_url: string; exact_meeting_note: string; invite_code?: string }
       >();
       let registrations: RegistrationItem[] = [];
       let occurrenceCheckins: OccurrenceCheckinItem[] = [];
@@ -1353,6 +1353,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const origin = window.location.origin;
       const safeNext =
         nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/";
+      try {
+        document.cookie = `btr_auth_next=${encodeURIComponent(safeNext)}; path=/; max-age=600; SameSite=Lax`;
+      } catch {
+        // ignore cookie storage errors
+      }
       // Do NOT hardcode scopes (prevents Kakao KOE205 when account_email is not approved yet)
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
@@ -2342,6 +2347,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           }
         }
 
+        let createdInviteCode = "";
+        if ((input.visibility ?? "public") === "members_only") {
+          const { data: privRow } = await supabase
+            .from("session_private_info")
+            .select("invite_code")
+            .eq("session_id", sessRow.id)
+            .maybeSingle();
+          createdInviteCode = (privRow?.invite_code as string | null)?.trim() ?? "";
+        }
+
         await refreshData();
         if (partialWarnings.length > 0) {
           showToast(
@@ -2359,6 +2374,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               {
                 openchat_url: input.openchatUrl,
                 exact_meeting_note: input.exactMeetingNote,
+                invite_code: createdInviteCode,
               },
             ],
           ])

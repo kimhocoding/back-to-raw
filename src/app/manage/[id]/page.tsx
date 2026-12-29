@@ -588,7 +588,11 @@ function ManageRoomContent() {
 
           <div className="relative flex shrink-0 items-center gap-2">
             <Link
-              href={`/s/${encodeURIComponent(session.slug)}`}
+              href={
+                session.visibility === "members_only" && session.memberInviteCode?.trim()
+                  ? `/s/${encodeURIComponent(session.slug)}?ref=host&invite=${encodeURIComponent(session.memberInviteCode.trim())}`
+                  : `/s/${encodeURIComponent(session.slug)}`
+              }
               target="_blank"
               className="inline-flex h-9 items-center gap-1 rounded-full border border-[#121F18]/[0.11] bg-white px-3.5 text-[12.5px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332]/40 hover:text-[#1B4332]"
             >
@@ -788,7 +792,9 @@ function ManageRoomContent() {
                 1초 공유
               </span>
               <span className="hidden truncate font-mono text-[11.5px] text-[#7C8C83] sm:inline">
-                /s/{session.slug}
+                {session.visibility === "members_only" && session.memberInviteCode?.trim()
+                  ? `/s/${session.slug}?invite=${session.memberInviteCode.trim()}`
+                  : `/s/${session.slug}`}
               </span>
             </div>
 
@@ -819,7 +825,7 @@ function ManageRoomContent() {
               data-testid="members-only-share-hint"
               className="border-t border-[#121F18]/[0.05] bg-[#F6F9F7]/70 px-4 py-2 text-[11.5px] text-[#53635A] sm:px-5"
             >
-              정회원 전용 초대 링크가 포함되어 있어요. 이 링크로 신청한 멤버는 정회원으로 자동 등록됩니다.
+              정회원 전용 초대 링크가 자동 포함돼요. 이 링크로 신청한 멤버는 별도 승인 없이 정회원 자동 등록과 함께 바로 확정됩니다.
             </div>
           )}
         </section>

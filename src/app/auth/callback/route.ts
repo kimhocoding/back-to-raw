@@ -1,7 +1,16 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { normalizeKrPhone } from "@/lib/format";
+
+const AUTH_NEXT_COOKIE = "btr_auth_next";
+
+function buildRedirectWithClearedNextCookie(url: string): NextResponse {
+  const res = NextResponse.redirect(url);
+  res.cookies.set(AUTH_NEXT_COOKIE, "", { path: "/", maxAge: 0, sameSite: "lax" });
+  return res;
+}
 
 function getSafeNext(rawNext: string | null, fallback = "/"): string {
   if (!rawNext) return fallback;
@@ -82,7 +91,17 @@ export async function GET(request: Request) {
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
   const errorDesc = searchParams.get("error_description") || searchParams.get("error");
-  const rawNext = searchParams.get("next");
+  const cookieStore = await cookies();
+  const cookieNextRaw = cookieStore.get(AUTH_NEXT_COOKIE)?.value;
+  let cookieNext: string | null = null;
+  if (cookieNextRaw) {
+    try {
+      cookieNext = decodeURIComponent(cookieNextRaw);
+    } catch {
+      cookieNext = cookieNextRaw;
+    }
+  }
+  const rawNext = searchParams.get("next") || cookieNext;
 
   const redirectBase = getRedirectBase(request, origin);
 
@@ -108,7 +127,7 @@ export async function GET(request: Request) {
         type === "recovery" ? "/auth/reset-password" : "/"
       );
       const destination = await resolvePostAuthRedirect(supabase, next);
-      return NextResponse.redirect(`${redirectBase}${destination}`);
+      return buildRedirectWithClearedNextCookie(`${redirectBase}${destination}`);
     }
     return NextResponse.redirect(
       `${redirectBase}/login?auth_error=${encodeURIComponent(
@@ -126,7 +145,7 @@ export async function GET(request: Request) {
       await syncKakaoPhoneIfPresent(supabase);
       const fallback = type === "recovery" ? "/auth/reset-password" : "/";
       const next = getSafeNext(rawNext, fallback);
-      return NextResponse.redirect(`${redirectBase}${next}`);
+      return buildRedirectWithClearedNextCookie(`${redirectBase}${next}`);
     }
     return NextResponse.redirect(
       `${redirectBase}/login?auth_error=${encodeURIComponent(

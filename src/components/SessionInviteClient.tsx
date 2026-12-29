@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -63,13 +63,71 @@ interface SessionInviteClientProps {
 type DetailTab = "intro" | "location" | "photos";
 
 const AVATAR_TONES = ["bg-[#1B4332]", "bg-[#2D6A4F]", "bg-[#53635A]"] as const;
+const MEMBER_INVITE_TTL_MS = 24 * 60 * 60 * 1000;
+
+function getInviteStorageKey(slug: string): string {
+  return `btr_member_invite:${slug}`;
+}
+
+function readStoredMemberInvite(slug: string): string {
+  if (typeof window === "undefined" || !slug) return "";
+  try {
+    const raw = window.localStorage.getItem(getInviteStorageKey(slug));
+    if (!raw) return "";
+    const parsed = JSON.parse(raw) as { code?: string; savedAt?: number };
+    if (
+      typeof parsed?.code === "string" &&
+      parsed.code.trim() &&
+      typeof parsed?.savedAt === "number" &&
+      Date.now() - parsed.savedAt < MEMBER_INVITE_TTL_MS
+    ) {
+      return parsed.code.trim();
+    }
+    window.localStorage.removeItem(getInviteStorageKey(slug));
+  } catch {
+    // ignore storage errors
+  }
+  return "";
+}
+
+function persistMemberInvite(slug: string, code: string) {
+  if (typeof window === "undefined" || !slug || !code.trim()) return;
+  try {
+    window.localStorage.setItem(
+      getInviteStorageKey(slug),
+      JSON.stringify({ code: code.trim(), savedAt: Date.now() })
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function clearStoredMemberInvite(slug: string) {
+  if (typeof window === "undefined" || !slug) return;
+  try {
+    window.localStorage.removeItem(getInviteStorageKey(slug));
+    window.dispatchEvent(new Event("btr-member-invite-change"));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function subscribeMemberInvite(onStoreChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("btr-member-invite-change", onStoreChange);
+  window.addEventListener("storage", onStoreChange);
+  return () => {
+    window.removeEventListener("btr-member-invite-change", onStoreChange);
+    window.removeEventListener("storage", onStoreChange);
+  };
+}
 
 export function SessionInviteClient({ slug }: SessionInviteClientProps) {
   const searchParams = useSearchParams();
   const decodedSlug = safeDecodeSlug(slug);
   const autoOpenRsvp = searchParams.get("rsvp") === "1";
   const refParam = searchParams.get("ref");
-  const inviteParam = (searchParams.get("invite") ?? "").trim();
+  const urlInviteParam = (searchParams.get("invite") ?? "").trim();
   const refType: AttributionRef =
     refParam === "host" || refParam === "host_link"
       ? "host_link"
@@ -138,6 +196,45 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
   const [crewJoinAnswer, setCrewJoinAnswer] = useState("");
   const [applyingCrew, setApplyingCrew] = useState(false);
 
+  const storedInviteParam = useSyncExternalStore(
+    subscribeMemberInvite,
+    () => readStoredMemberInvite(decodedSlug),
+    () => ""
+  );
+
+  // Persist URL invite token across Kakao OAuth, /onboarding, header login & reloads
+  useEffect(() => {
+    if (!decodedSlug || !urlInviteParam) return;
+    persistMemberInvite(decodedSlug, urlInviteParam);
+    window.dispatchEvent(new Event("btr-member-invite-change"));
+  }, [decodedSlug, urlInviteParam]);
+
+  const inviteParam = urlInviteParam || storedInviteParam;
+
+  // For host/staff viewing a members_only invite page without ?invite= in the URL bar,
+  // auto-attach ?ref=host&invite=<CODE> so copying the browser address bar also works 100%.
+  const hostAutoSyncCode =
+    session &&
+    session.visibility === "members_only" &&
+    canStaffSession(session.id) &&
+    session.memberInviteCode?.trim()
+      ? session.memberInviteCode.trim()
+      : "";
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !hostAutoSyncCode || urlInviteParam) return;
+    try {
+      const nextUrl = new URL(window.location.href);
+      if (!nextUrl.searchParams.get("ref")) {
+        nextUrl.searchParams.set("ref", "host");
+      }
+      nextUrl.searchParams.set("invite", hostAutoSyncCode);
+      window.history.replaceState(window.history.state, "", nextUrl.toString());
+    } catch {
+      // ignore history errors
+    }
+  }, [hostAutoSyncCode, urlInviteParam]);
+
   const memberInviteTokenKey =
     session && session.visibility === "members_only" && inviteParam
       ? `${session.id}:${inviteParam}`
@@ -168,8 +265,12 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
           p_invite_code: inviteParam,
         });
         if (!cancelled) {
+          const isOk = !error && data === true;
           setVerifiedTokenKey(memberInviteTokenKey);
-          setVerifiedTokenResult(!error && data === true);
+          setVerifiedTokenResult(isOk);
+          if (!isOk && !urlInviteParam) {
+            clearStoredMemberInvite(decodedSlug);
+          }
         }
       } catch {
         if (!cancelled) {
@@ -183,7 +284,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
     return () => {
       cancelled = true;
     };
-  }, [memberInviteTokenKey, session?.id, inviteParam]);
+  }, [memberInviteTokenKey, session?.id, inviteParam, urlInviteParam, decodedSlug]);
 
   // Sync URL hash (#photos / #location) on mount & hashchange
   useEffect(() => {
@@ -1154,7 +1255,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
               ? "대기 등록하기"
               : isPaidOrDeposit
                 ? "참여 신청하기"
-                : session.approvalRequired
+                : session.approvalRequired && !(isMembersOnly && validMemberInvite)
                   ? "승인 요청하기"
                   : "참여 확정하기"}
           </button>
@@ -1895,6 +1996,15 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                 />
               </svg>
               카카오 1초 참여
+            </button>
+          ) : isMembersOnly && inviteParam && checkingInviteToken && !hasMemberAccess ? (
+            <button
+              type="button"
+              disabled
+              className="inline-flex h-[42px] shrink-0 items-center gap-1.5 rounded-full bg-[#EEF4F0] px-[18px] text-[13px] font-bold text-[#1B4332] opacity-80"
+            >
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              확인 중...
             </button>
           ) : isMembersOnly && !hasMemberAccess ? (
             <button
