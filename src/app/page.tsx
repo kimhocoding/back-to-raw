@@ -26,69 +26,172 @@ import { getEffectiveSessionStart, isPastSingleSession } from "@/lib/format";
 interface AllInOneStep {
   id: FlowStepIconId;
   number: string;
-  label: string;
+  nodeLabel: string;
   mobileLabel: string;
-  shortSub: string;
-  detail: string;
-  tags: readonly string[];
+  title: string;
+  pitch: string;
 }
 
 const ALL_IN_ONE_STEPS: readonly AllInOneStep[] = [
   {
     id: "create",
     number: "01",
-    label: "30초 생성",
-    mobileLabel: "30초 생성",
-    shortSub: "5대 축 · 양각 커버 10종",
-    detail: "5대 웰니스 축과 양각 코튼 커버 10종으로 30초 만에 초대장을 완성해요",
-    tags: ["5대 웰니스 축", "양각 코튼 커버 10종", "실시간 미리보기"],
+    nodeLabel: "01 생성",
+    mobileLabel: "01 생성",
+    title: "30초 생성",
+    pitch: "5대 축과 양각 코튼 커버 10종으로 디자이너 없이 감도 높은 초대장 완성",
   },
   {
     id: "share",
     number: "02",
-    label: "1초 공유",
-    mobileLabel: "1초 공유",
-    shortSub: "9:16 코튼 스토리 포스터",
-    detail: "초대 링크, 인스타 9:16 코튼 포스터, 초대 문구를 1초 만에 복사·저장해요",
-    tags: ["초대 링크 복사", "9:16 코튼 포스터", "초대 문구 복사"],
+    nodeLabel: "02 공유",
+    mobileLabel: "02 공유",
+    title: "1초 공유",
+    pitch: "초대 링크부터 인스타 9:16 코튼 포스터·초대 문구까지 한 번에 자동 제작",
   },
   {
     id: "manage",
     number: "03",
-    label: "참가자 · 운영진",
-    mobileLabel: "참가자·운영",
-    shortSub: "수수료 0% · 역할 분리",
-    detail: "수수료 0% 계좌 입금 확인, 대기자 자동 승격, 매니저·스태프 공동 운영까지 지원해요",
-    tags: ["결제 수수료 0%", "대기자 자동 승격", "공동 운영진 초대"],
+    nodeLabel: "03 관리",
+    mobileLabel: "03 관리",
+    title: "참가자 · 운영진",
+    pitch: "참가비 수수료 0% 직접 정산 · 대기자 자동 승격 · 스태프 초대까지 한 화면에서",
   },
   {
     id: "alimtalk",
     number: "04",
-    label: "카카오 알림톡",
-    mobileLabel: "알림톡",
-    shortSub: "자동 확정 · 예약 공지",
-    detail: "예약 확정·승인 자동 알림과 원하는 시간대 현장 공지 예약 발송을 지원해요",
-    tags: ["자동 확정 알림", "시작 전 리마인더", "현장 공지 예약 발송"],
+    nodeLabel: "04 알림톡",
+    mobileLabel: "04 알림톡",
+    title: "카카오 알림톡",
+    pitch: "단톡방 도배 없이 확정·리마인더 자동 발송, 현장 공지도 원하는 시간에 예약",
   },
   {
     id: "checkin",
     number: "05",
-    label: "바코드 출석",
-    mobileLabel: "바코드 출석",
-    shortSub: "카메라 스캔 · 원터치",
-    detail: "참가자 바코드 패스를 스마트폰 카메라로 스캔해 1초 만에 현장 출석 처리해요",
-    tags: ["바코드 패스 자동 발급", "카메라 스캔 체크인", "원터치 노쇼 관리"],
+    nodeLabel: "05 바코드 출석",
+    mobileLabel: "05 출석",
+    title: "바코드 출석",
+    pitch: "엑셀 명단 대조 없이 참가자 바코드 스캔 한 번으로 1초 만에 현장 출석 처리",
   },
   {
     id: "photos",
     number: "06",
-    label: "애프터 · 리포트",
-    mobileLabel: "리포트·포토",
-    shortSub: "포토 · 후기 · 결과 CSV",
-    detail: "세션 종료 후 공유 포토 앨범, 10초 후기, 출석·성별·연령 결과 리포트까지 정리해요",
-    tags: ["공유 포토 앨범", "10초 한줄 후기", "결과 리포트 CSV/PDF"],
+    nodeLabel: "06 리포트",
+    mobileLabel: "06 리포트",
+    title: "애프터 · 리포트",
+    pitch: "종료 후 공유 포토 앨범 · 10초 후기 · 출석/성별/연령 결과 리포트(CSV) 자동 정리",
   },
 ] as const;
+
+function StepMicroPreview({ stepId }: { stepId: FlowStepIconId }) {
+  return (
+    <span
+      data-testid={`step-micro-preview-${stepId}`}
+      className="inline-flex shrink-0 items-center gap-2 rounded-[12px] border border-[#1B4332]/14 bg-[#FAFBF9] px-3 py-1.5"
+    >
+      {stepId === "create" && (
+        <>
+          <span
+            aria-hidden="true"
+            className="inline-flex h-5 w-6 items-center justify-center rounded-[4px] border border-[#D4CEC0] bg-[#ECE7DC]"
+          >
+            <svg width="14" height="10" viewBox="0 0 14 10" fill="none">
+              <path
+                d="M2 7.5C4.5 2.5 9.5 2.5 12 7.5"
+                stroke="#1B4332"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+              />
+              <path
+                d="M3.5 8.5H10.5"
+                stroke="#1B4332"
+                strokeOpacity="0.45"
+                strokeWidth="1.1"
+                strokeLinecap="round"
+              />
+            </svg>
+          </span>
+          <span className="text-[11.5px] font-bold text-[#1B4332]">30초 완성</span>
+        </>
+      )}
+
+      {stepId === "share" && (
+        <>
+          <span
+            aria-hidden="true"
+            className="inline-flex h-5 w-3.5 flex-col items-center justify-center gap-[2px] rounded-[3px] border border-[#1B4332]/25 bg-[#ECE7DC] px-[2px]"
+          >
+            <span className="h-[5px] w-full rounded-[1.5px] bg-[#1B4332]/20" />
+            <span className="h-[1.5px] w-2 rounded-full bg-[#1B4332]/55" />
+          </span>
+          <span className="text-[11.5px] font-bold text-[#1B4332]">
+            9:16 자동 제작
+          </span>
+        </>
+      )}
+
+      {stepId === "manage" && (
+        <>
+          <span
+            aria-hidden="true"
+            className="h-2 w-2 rounded-full bg-[#1B4332]"
+          />
+          <span className="text-[11.5px] font-bold text-[#1B4332]">
+            수수료 0% · 자동 승격
+          </span>
+        </>
+      )}
+
+      {stepId === "alimtalk" && (
+        <>
+          <span
+            aria-hidden="true"
+            className="h-2.5 w-2.5 rounded-full bg-[#FEE500] ring-1 ring-[#191919]/15"
+          />
+          <span className="text-[11.5px] font-bold text-[#1B4332]">
+            알림톡 자동 · 예약
+          </span>
+        </>
+      )}
+
+      {stepId === "checkin" && (
+        <>
+          <span
+            aria-hidden="true"
+            className="flex h-[16px] items-center gap-[1.5px]"
+          >
+            <span className="h-full w-[2px] rounded-[0.5px] bg-[#121F18]" />
+            <span className="h-full w-[1px] rounded-[0.5px] bg-[#121F18]" />
+            <span className="h-full w-[2.5px] rounded-[0.5px] bg-[#121F18]" />
+            <span className="h-full w-[1px] rounded-[0.5px] bg-[#121F18]" />
+            <span className="h-full w-[1.5px] rounded-[0.5px] bg-[#121F18]" />
+            <span className="h-full w-[2.5px] rounded-[0.5px] bg-[#121F18]" />
+            <span className="h-full w-[1.5px] rounded-[0.5px] bg-[#121F18]" />
+          </span>
+          <span className="font-grotesk text-[11px] font-bold text-[#1B4332]">
+            출석 완료 ✓
+          </span>
+        </>
+      )}
+
+      {stepId === "photos" && (
+        <>
+          <span
+            aria-hidden="true"
+            className="flex h-[14px] items-end gap-[2px]"
+          >
+            <span className="h-[55%] w-[3px] rounded-t-[1.5px] bg-[#1B4332]/45" />
+            <span className="h-full w-[3px] rounded-t-[1.5px] bg-[#1B4332]" />
+            <span className="h-[75%] w-[3px] rounded-t-[1.5px] bg-[#2D6A4F]" />
+          </span>
+          <span className="text-[11.5px] font-bold text-[#1B4332]">
+            포토 · CSV 리포트
+          </span>
+        </>
+      )}
+    </span>
+  );
+}
 
 export default function ProductHomePage() {
   const {
@@ -246,128 +349,186 @@ export default function ProductHomePage() {
         )}
       </section>
 
-      {/* SECTION 2: 6-STEP PINE DUOTONE ALL-IN-ONE CARDS */}
+      {/* SECTION 2: CONNECTED ONE-STOP TIMELINE RAIL (OPTION A) */}
       <section className="mx-auto mt-6 max-w-[1140px] px-4 sm:mt-8 sm:px-7">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-full bg-[#EEF4F0] px-2.5 py-0.5 font-jakarta text-[10.5px] font-extrabold uppercase tracking-[0.06em] text-[#1B4332]">
-              ALL-IN-ONE
-            </span>
-            <h2 className="text-[13.5px] font-bold tracking-[-0.02em] text-[#121F18] sm:text-[14px]">
-              단 한 번의 생성으로 모집·알림·출석·리포트까지 한 번에
-            </h2>
-          </div>
-
-          <span className="hidden text-[12px] font-medium text-[#7C8C83] sm:inline">
-            각 단계를 눌러 기능을 확인해 보세요
-          </span>
-        </div>
-
         <div
           data-testid="all-in-one-flow-bar"
           onMouseEnter={() => setFlowPaused(true)}
           onMouseLeave={() => setFlowPaused(false)}
-          className="grid grid-cols-3 gap-2 sm:gap-2.5 lg:grid-cols-6"
+          className="rounded-[24px] border border-[#121F18]/[0.08] bg-white p-4 shadow-[0_16px_40px_-28px_rgba(18,31,24,0.18)] sm:px-7 sm:py-6"
         >
-          {ALL_IN_ONE_STEPS.map((step, idx) => {
-            const isActive = idx === activeFlowIdx;
-            return (
-              <motion.button
-                key={step.id}
-                type="button"
-                data-testid={`flow-step-${step.id}`}
-                aria-pressed={isActive}
-                whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-                whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
-                transition={{ type: "spring", stiffness: 420, damping: 26 }}
-                onClick={() => {
-                  setActiveFlowIdx(idx);
-                  setFlowLocked(true);
-                }}
-                onMouseEnter={() => {
-                  if (!flowLocked) setActiveFlowIdx(idx);
-                }}
-                className={`group flex flex-col justify-between rounded-[16px] p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] sm:p-3.5 ${
-                  isActive
-                    ? "border-[1.5px] border-[#1B4332] bg-white shadow-[0_12px_26px_-14px_rgba(27,67,50,0.22)]"
-                    : "border border-[#121F18]/[0.08] bg-white/90 hover:border-[#1B4332]/30"
-                }`}
+          {/* Row 1: Host Pain-Point Header */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center rounded-full bg-[#EEF4F0] px-2.5 py-0.5 font-jakarta text-[10px] font-extrabold uppercase tracking-[0.07em] text-[#1B4332]">
+                ALL-IN-ONE
+              </span>
+              <h2 className="text-[13.5px] font-bold tracking-[-0.02em] text-[#121F18] break-keep sm:text-[14.5px]">
+                구글폼·엑셀·단톡 공지 없이, 한 번의 생성으로 끝
+              </h2>
+            </div>
+
+            <div className="hidden items-center gap-1.5 sm:inline-flex">
+              <span className="rounded-full bg-[#F4F7F5] px-2.5 py-1 text-[11.5px] font-semibold text-[#53635A]">
+                수수료 0% · 클릭해 살펴보기
+              </span>
+            </div>
+          </div>
+
+          {/* Row 2A: Desktop Connected 6-Step Timeline Rail */}
+          <div className="mt-5 hidden sm:block">
+            <div className="relative grid grid-cols-6 gap-1">
+              {/* Background Track Line */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-[19px] left-[calc(100%/12)] right-[calc(100%/12)] h-[2px] rounded-full bg-[#E7EEEA]"
+              />
+              {/* Active Deep Pine Progress Line */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-[19px] left-[calc(100%/12)] right-[calc(100%/12)] h-[2px]"
               >
-                <div className="flex w-full items-center justify-between gap-2">
-                  <span
-                    className={`inline-flex h-8 w-8 items-center justify-center rounded-[10px] transition-colors ${
-                      isActive ? "bg-[#1B4332]" : "bg-[#EEF4F0]"
-                    }`}
-                  >
-                    <FlowStepIcon step={step.id} active={isActive} size={17} />
-                  </span>
-                  <span
-                    className={`font-grotesk text-[11px] font-bold tabular-nums transition-colors ${
-                      isActive ? "text-[#121F18]" : "text-[#8B9B92]"
-                    }`}
-                  >
-                    {step.number}
-                  </span>
-                </div>
-
-                <div className="mt-3">
-                  <span className="block text-[13px] font-bold tracking-[-0.02em] text-[#121F18] sm:hidden">
-                    {step.mobileLabel}
-                  </span>
-                  <span className="hidden text-[14px] font-bold tracking-[-0.02em] text-[#121F18] sm:block">
-                    {step.label}
-                  </span>
-                  <span className="mt-0.5 hidden text-[11.5px] leading-snug text-[#53635A] break-keep sm:block">
-                    {step.shortSub}
-                  </span>
-                </div>
-              </motion.button>
-            );
-          })}
-        </div>
-
-        {/* Bottom Interactive Live Summary Strip (Always visible on Desktop & Mobile) */}
-        <div
-          data-testid="flow-dock-caption"
-          className="mt-3 rounded-[16px] border border-[#1B4332]/15 bg-white px-4 py-3 shadow-[0_10px_24px_-18px_rgba(27,67,50,0.22)]"
-        >
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeFlowStep.id}
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
-              transition={{ duration: 0.18 }}
-              className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
-            >
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#1B4332] px-2.5 py-0.5 font-grotesk text-[11px] font-bold tabular-nums text-[#FAFBF9]">
-                  <span>{activeFlowStep.number}</span>
-                  <span>{activeFlowStep.label}</span>
-                </span>
-                <p className="text-[12.5px] font-semibold leading-snug text-[#121F18] break-keep sm:text-[13px]">
-                  {activeFlowStep.detail}
-                </p>
-                <div className="hidden items-center gap-1.5 xl:flex">
-                  {activeFlowStep.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="inline-flex shrink-0 items-center rounded-full bg-[#EEF4F0] px-2.5 py-0.5 text-[11px] font-bold text-[#1B4332]"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
+                <motion.div
+                  data-testid="flow-rail-progress"
+                  className="h-full rounded-full bg-[#1B4332]"
+                  initial={false}
+                  animate={{
+                    width: `${(activeFlowIdx / (ALL_IN_ONE_STEPS.length - 1)) * 100}%`,
+                  }}
+                  transition={
+                    shouldReduceMotion
+                      ? { duration: 0 }
+                      : { type: "spring", stiffness: 320, damping: 32 }
+                  }
+                />
               </div>
 
-              <Link
-                href="/new"
-                className="hidden shrink-0 items-center gap-1 text-[12.5px] font-bold text-[#1B4332] transition-opacity hover:opacity-75 sm:inline-flex"
+              {ALL_IN_ONE_STEPS.map((step, idx) => {
+                const isActive = idx === activeFlowIdx;
+                const isDone = idx < activeFlowIdx;
+                return (
+                  <button
+                    key={step.id}
+                    type="button"
+                    data-testid={`flow-step-${step.id}`}
+                    aria-pressed={isActive}
+                    onClick={() => {
+                      setActiveFlowIdx(idx);
+                      setFlowLocked(true);
+                    }}
+                    onMouseEnter={() => {
+                      if (!flowLocked) setActiveFlowIdx(idx);
+                    }}
+                    className="group relative z-10 flex flex-col items-center focus-visible:outline-none"
+                  >
+                    <span
+                      className={`flex h-[40px] w-[40px] items-center justify-center rounded-full transition-all group-focus-visible:ring-2 group-focus-visible:ring-[#1B4332] group-focus-visible:ring-offset-2 ${
+                        isActive
+                          ? "border-[1.5px] border-[#1B4332] bg-[#1B4332] text-[#FAFBF9] ring-[5px] ring-[#1B4332]/12"
+                          : isDone
+                            ? "border-[1.5px] border-[#1B4332] bg-[#EEF4F0] text-[#1B4332]"
+                            : "border-[1.5px] border-[#D5E2DA] bg-white text-[#7C8C83] group-hover:border-[#1B4332]/45"
+                      }`}
+                    >
+                      <FlowStepIcon
+                        step={step.id}
+                        active={isActive}
+                        size={17}
+                        className={
+                          !isActive && !isDone
+                            ? "opacity-65 transition-opacity group-hover:opacity-100"
+                            : undefined
+                        }
+                      />
+                    </span>
+                    <span
+                      className={`mt-2.5 text-[12.5px] tracking-[-0.02em] transition-colors ${
+                        isActive
+                          ? "font-extrabold text-[#1B4332]"
+                          : isDone
+                            ? "font-bold text-[#24332B]"
+                            : "font-semibold text-[#6F7F76] group-hover:text-[#24332B]"
+                      }`}
+                    >
+                      {step.nodeLabel}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Row 2B: Mobile Horizontal 1-Row Pill Strip */}
+          <div className="no-scrollbar mt-3.5 flex items-center gap-1.5 overflow-x-auto pb-1 sm:hidden">
+            {ALL_IN_ONE_STEPS.map((step, idx) => {
+              const isActive = idx === activeFlowIdx;
+              return (
+                <button
+                  key={step.id}
+                  type="button"
+                  data-testid={`flow-step-mobile-${step.id}`}
+                  aria-pressed={isActive}
+                  onClick={() => {
+                    setActiveFlowIdx(idx);
+                    setFlowLocked(true);
+                  }}
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] ${
+                    isActive
+                      ? "bg-[#1B4332] text-[#FAFBF9]"
+                      : "border border-[#121F18]/[0.08] bg-[#FAFBF9] text-[#53635A]"
+                  }`}
+                >
+                  {step.mobileLabel}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Hairline Divider */}
+          <div className="my-3.5 border-t border-[#121F18]/[0.06] sm:my-5" />
+
+          {/* Row 3: 1-Line Spotlight Pitch + Real-Object Micro Preview Chip */}
+          <div data-testid="flow-dock-caption">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeFlowStep.id}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
+                transition={{ duration: 0.18 }}
               >
-                <span>세션 만들어보기 →</span>
-              </Link>
-            </motion.div>
-          </AnimatePresence>
+                {/* Desktop 1-Line Layout */}
+                <div className="hidden items-center justify-between gap-4 sm:flex">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="shrink-0 rounded-full bg-[#EEF4F0] px-2.5 py-1 font-grotesk text-[11.5px] font-bold tabular-nums text-[#1B4332]">
+                      {activeFlowStep.number} / 06
+                    </span>
+                    <span className="shrink-0 text-[14.5px] font-extrabold tracking-[-0.02em] text-[#121F18]">
+                      {activeFlowStep.title}
+                    </span>
+                    <p className="min-w-0 text-[13px] font-medium text-[#53635A] break-keep">
+                      {activeFlowStep.pitch}
+                    </p>
+                  </div>
+
+                  <StepMicroPreview stepId={activeFlowStep.id} />
+                </div>
+
+                {/* Mobile Spotlight Layout */}
+                <div className="sm:hidden">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[13.5px] font-extrabold tracking-[-0.02em] text-[#1B4332]">
+                      {activeFlowStep.number} · {activeFlowStep.title}
+                    </span>
+                    <StepMicroPreview stepId={activeFlowStep.id} />
+                  </div>
+                  <p className="mt-2 text-[12.5px] font-medium leading-relaxed text-[#53635A] break-keep">
+                    {activeFlowStep.pitch}
+                  </p>
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
         </div>
       </section>
 
