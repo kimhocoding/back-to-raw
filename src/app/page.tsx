@@ -39,7 +39,7 @@ const ALL_IN_ONE_STEPS: readonly AllInOneStep[] = [
     nodeLabel: "01 생성",
     mobileLabel: "01 생성",
     title: "30초 생성",
-    pitch: "5대 축과 양각 코튼 커버 10종으로 디자이너 없이 감도 높은 초대장 완성",
+    pitch: "제목·일정·장소만 입력하면 30초 만에 완성, 가장 쉽고 빠른 세션 생성",
   },
   {
     id: "share",
@@ -47,7 +47,7 @@ const ALL_IN_ONE_STEPS: readonly AllInOneStep[] = [
     nodeLabel: "02 공유",
     mobileLabel: "02 공유",
     title: "1초 공유",
-    pitch: "초대 링크부터 인스타 9:16 코튼 포스터·초대 문구까지 한 번에 자동 제작",
+    pitch: "초대 링크부터 인스타 9:16 스토리 포스터·초대 문구까지 한 번에 자동 제작",
   },
   {
     id: "manage",
@@ -87,7 +87,7 @@ function StepMicroPreview({ stepId }: { stepId: FlowStepIconId }) {
   return (
     <span
       data-testid={`step-micro-preview-${stepId}`}
-      className="inline-flex shrink-0 items-center gap-2 rounded-[12px] border border-[#1B4332]/14 bg-[#FAFBF9] px-3 py-1.5"
+      className="inline-flex shrink-0 items-center gap-2 rounded-[12px] border border-[#1B4332]/14 bg-white/80 px-3 py-1.5"
     >
       {stepId === "create" && (
         <>
@@ -349,13 +349,13 @@ export default function ProductHomePage() {
         )}
       </section>
 
-      {/* SECTION 2: CONNECTED ONE-STOP TIMELINE RAIL (OPTION A) */}
-      <section className="mx-auto mt-6 max-w-[1140px] px-4 sm:mt-8 sm:px-7">
+      {/* SECTION 2: CONNECTED ONE-STOP TIMELINE RAIL (BORDERLESS EDITORIAL) */}
+      <section className="mx-auto mt-5 max-w-[1140px] px-4 sm:mt-7 sm:px-7">
         <div
           data-testid="all-in-one-flow-bar"
           onMouseEnter={() => setFlowPaused(true)}
           onMouseLeave={() => setFlowPaused(false)}
-          className="rounded-[24px] border border-[#121F18]/[0.08] bg-white p-4 shadow-[0_16px_40px_-28px_rgba(18,31,24,0.18)] sm:px-7 sm:py-6"
+          className="border-y border-[#121F18]/[0.07] py-5 sm:py-6"
         >
           {/* Row 1: Host Pain-Point Header */}
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -368,11 +368,9 @@ export default function ProductHomePage() {
               </h2>
             </div>
 
-            <div className="hidden items-center gap-1.5 sm:inline-flex">
-              <span className="rounded-full bg-[#F4F7F5] px-2.5 py-1 text-[11.5px] font-semibold text-[#53635A]">
-                수수료 0% · 클릭해 살펴보기
-              </span>
-            </div>
+            <span className="hidden text-[11.5px] font-semibold text-[#6F7F76] sm:inline">
+              수수료 0% · 클릭해 살펴보기
+            </span>
           </div>
 
           {/* Row 2A: Desktop Connected 6-Step Timeline Rail */}
@@ -381,7 +379,7 @@ export default function ProductHomePage() {
               {/* Background Track Line */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute top-[19px] left-[calc(100%/12)] right-[calc(100%/12)] h-[2px] rounded-full bg-[#E7EEEA]"
+                className="pointer-events-none absolute top-[19px] left-[calc(100%/12)] right-[calc(100%/12)] h-[2px] rounded-full bg-[#DCE6E0]"
               />
               {/* Active Deep Pine Progress Line */}
               <div
@@ -422,12 +420,12 @@ export default function ProductHomePage() {
                     className="group relative z-10 flex flex-col items-center focus-visible:outline-none"
                   >
                     <span
-                      className={`flex h-[40px] w-[40px] items-center justify-center rounded-full transition-all group-focus-visible:ring-2 group-focus-visible:ring-[#1B4332] group-focus-visible:ring-offset-2 ${
+                      className={`flex h-[40px] w-[40px] items-center justify-center rounded-full transition-all group-focus-visible:ring-2 group-focus-visible:ring-[#1B4332] group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-[#FAFBF9] ${
                         isActive
                           ? "border-[1.5px] border-[#1B4332] bg-[#1B4332] text-[#FAFBF9] ring-[5px] ring-[#1B4332]/12"
                           : isDone
                             ? "border-[1.5px] border-[#1B4332] bg-[#EEF4F0] text-[#1B4332]"
-                            : "border-[1.5px] border-[#D5E2DA] bg-white text-[#7C8C83] group-hover:border-[#1B4332]/45"
+                            : "border-[1.5px] border-[#CFDCD4] bg-[#FAFBF9] text-[#7C8C83] group-hover:border-[#1B4332]/45"
                       }`}
                     >
                       <FlowStepIcon
@@ -475,7 +473,7 @@ export default function ProductHomePage() {
                   className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332] ${
                     isActive
                       ? "bg-[#1B4332] text-[#FAFBF9]"
-                      : "border border-[#121F18]/[0.08] bg-[#FAFBF9] text-[#53635A]"
+                      : "border border-[#121F18]/[0.09] bg-white/80 text-[#53635A]"
                   }`}
                 >
                   {step.mobileLabel}
@@ -484,8 +482,8 @@ export default function ProductHomePage() {
             })}
           </div>
 
-          {/* Hairline Divider */}
-          <div className="my-3.5 border-t border-[#121F18]/[0.06] sm:my-5" />
+          {/* Subtle Divider */}
+          <div className="my-3.5 border-t border-[#121F18]/[0.05] sm:my-4" />
 
           {/* Row 3: 1-Line Spotlight Pitch + Real-Object Micro Preview Chip */}
           <div data-testid="flow-dock-caption">
@@ -500,10 +498,7 @@ export default function ProductHomePage() {
                 {/* Desktop 1-Line Layout */}
                 <div className="hidden items-center justify-between gap-4 sm:flex">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="shrink-0 rounded-full bg-[#EEF4F0] px-2.5 py-1 font-grotesk text-[11.5px] font-bold tabular-nums text-[#1B4332]">
-                      {activeFlowStep.number} / 06
-                    </span>
-                    <span className="shrink-0 text-[14.5px] font-extrabold tracking-[-0.02em] text-[#121F18]">
+                    <span className="shrink-0 text-[14.5px] font-extrabold tracking-[-0.02em] text-[#1B4332]">
                       {activeFlowStep.title}
                     </span>
                     <p className="min-w-0 text-[13px] font-medium text-[#53635A] break-keep">
@@ -518,7 +513,7 @@ export default function ProductHomePage() {
                 <div className="sm:hidden">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[13.5px] font-extrabold tracking-[-0.02em] text-[#1B4332]">
-                      {activeFlowStep.number} · {activeFlowStep.title}
+                      {activeFlowStep.title}
                     </span>
                     <StepMicroPreview stepId={activeFlowStep.id} />
                   </div>
