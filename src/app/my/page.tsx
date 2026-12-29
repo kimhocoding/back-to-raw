@@ -955,6 +955,40 @@ function MySpaceContent() {
         ============================================================ */}
         {activeTab === "host" && hasHostAccess && (
           <div data-testid="my-host-panel" className="mt-6 space-y-8">
+            {/* PENDING CREW APPROVAL ALERT BAR */}
+            {pendingCrewCount > 0 && (
+              <div
+                data-testid="my-host-pending-crew-banner"
+                className="flex flex-wrap items-center justify-between gap-2.5 rounded-[16px] border border-[#B84A32]/25 bg-[#FDF2EF] px-4 py-3 text-[13px]"
+              >
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full bg-[#B84A32]"
+                    aria-hidden="true"
+                  />
+                  <p className="font-bold tabular-nums text-[#121F18]">
+                    정회원 승인 대기{" "}
+                    <span className="text-[#B84A32]">{pendingCrewCount}명</span>이 있어요
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-testid="my-host-pending-crew-jump-btn"
+                  onClick={() => {
+                    setMemberSubTabOverride("crew");
+                    window.requestAnimationFrame(() => {
+                      document
+                        .querySelector('[data-testid="host-members-section"]')
+                        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    });
+                  }}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#1B4332] px-3.5 py-1.5 text-[12px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741]"
+                >
+                  바로 확인 →
+                </button>
+              </div>
+            )}
+
             {/* 1. HOST PROFILE BANNER (NO BANK / PAYMENT LINK TEXT) */}
             {myHostProfile && (
               <div className="space-y-3">

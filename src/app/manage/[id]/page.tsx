@@ -101,7 +101,9 @@ function ManageRoomContent() {
     hydrated,
     loadingLive,
     isAuthenticated,
+    currentUser,
     registrations,
+    crewMembers,
     getSessionById,
     getHostById,
     getSessionCounts,
@@ -111,6 +113,7 @@ function ManageRoomContent() {
     canManageSession,
     canStaffSession,
     updateRegistrationStatus,
+    reviewCrewMember,
     updateSessionAnnouncement,
     deleteSession,
     createCohostInvite,
@@ -133,6 +136,7 @@ function ManageRoomContent() {
   const [posterModalOpen, setPosterModalOpen] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [busyRegId, setBusyRegId] = useState<string | null>(null);
+  const [busyCrewId, setBusyCrewId] = useState<string | null>(null);
 
   // Notice draft derived from existing session.hostAnnouncement
   const [noticeDraft, setNoticeDraft] = useState<string | null>(null);
@@ -161,6 +165,32 @@ function ManageRoomContent() {
   const [revokingCohostId, setRevokingCohostId] = useState<string | null>(
     null
   );
+
+  const pendingCrewMembers = useMemo(() => {
+    if (
+      !session ||
+      session.visibility !== "members_only" ||
+      !host ||
+      host.ownerId !== currentUser.id
+    ) {
+      return [];
+    }
+    return crewMembers.filter(
+      (m) => m.hostId === session.hostId && m.status === "pending"
+    );
+  }, [session, host, currentUser.id, crewMembers]);
+
+  const handleReviewPendingCrew = async (
+    memberId: string,
+    status: "active" | "rejected"
+  ) => {
+    setBusyCrewId(memberId);
+    try {
+      await reviewCrewMember(memberId, { status });
+    } finally {
+      setBusyCrewId(null);
+    }
+  };
 
   const sessionRegs = useMemo(
     () =>
@@ -788,7 +818,7 @@ function ManageRoomContent() {
                 id: "attendees",
                 label: "참가자",
                 count: sessionRegs.length,
-                dot: counts.pending > 0,
+                dot: counts.pending > 0 || pendingCrewMembers.length > 0,
               },
               { id: "alimtalk", label: "알림톡 · 공지", mobileLabel: "알림톡" },
               { id: "photos", label: "포토", count: photos.length },
@@ -846,6 +876,86 @@ function ManageRoomContent() {
         ============================================================ */}
         {activeTab === "attendees" && (
           <div className="mt-5 space-y-4">
+            {/* PENDING CREW MEMBER APPROVAL CARD (members_only & host owner only) */}
+            {pendingCrewMembers.length > 0 && (
+              <div
+                data-testid="manage-pending-crew-card"
+                className="space-y-3 rounded-[18px] border border-[#B84A32]/25 bg-[#FDF2EF]/60 p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full bg-[#B84A32]"
+                      aria-hidden="true"
+                    />
+                    <p className="font-display text-[13.5px] font-extrabold text-[#121F18]">
+                      정회원 승인 대기{" "}
+                      <span className="font-grotesk tabular-nums text-[#B84A32]">
+                        ({pendingCrewMembers.length})
+                      </span>
+                    </p>
+                  </div>
+                  <p className="text-[11.5px] font-medium text-[#53635A] break-keep">
+                    승인하면 게스트가 이 세션에 바로 참여 신청할 수 있습니다
+                  </p>
+                </div>
+
+                <div className="divide-y divide-[#B84A32]/12 overflow-hidden rounded-[14px] border border-[#121F18]/[0.07] bg-white">
+                  {pendingCrewMembers.map((member) => {
+                    const busy = busyCrewId === member.id;
+                    return (
+                      <div
+                        key={member.id}
+                        data-testid={`pending-crew-row-${member.id}`}
+                        className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EEF4F0] font-jakarta text-[11px] font-extrabold text-[#1B4332]">
+                            {member.memberInitials}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-[13px] font-bold text-[#121F18]">
+                              {member.memberName}
+                            </p>
+                            {member.joinAnswer?.trim() && (
+                              <p className="truncate text-[11.5px] text-[#53635A]">
+                                {member.joinAnswer.trim()}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            data-testid={`pending-crew-approve-${member.id}`}
+                            onClick={() =>
+                              void handleReviewPendingCrew(member.id, "active")
+                            }
+                            className="inline-flex h-8 items-center justify-center rounded-full bg-[#1B4332] px-3.5 text-[12px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:opacity-50"
+                          >
+                            {busy ? "처리 중" : "승인"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            data-testid={`pending-crew-reject-${member.id}`}
+                            onClick={() =>
+                              void handleReviewPendingCrew(member.id, "rejected")
+                            }
+                            className="inline-flex h-8 items-center justify-center rounded-full border border-[#121F18]/[0.12] bg-white px-3 text-[12px] font-semibold text-[#53635A] transition-colors hover:border-[#B84A32]/40 hover:text-[#B84A32] disabled:opacity-50"
+                          >
+                            거절
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* ROW 1: STATUS FILTER PILLS + CSV */}
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
