@@ -162,6 +162,7 @@ export interface ReviewCrewMemberPatch {
   role?: CrewMemberRole;
   cohortLabel?: string;
   adminMemo?: string;
+  sessionId?: string;
 }
 
 export interface CrewMemberAttendanceStats {
@@ -3115,6 +3116,49 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (!supabase || !authUserId) {
           return { ok: false, message: "로그인이 필요합니다." };
         }
+
+        if (patch.status === "active" && patch.sessionId) {
+          const { data, error } = await supabase.rpc(
+            "approve_crew_member_for_session",
+            {
+              p_member_id: memberId,
+              p_session_id: patch.sessionId,
+            }
+          );
+          if (error || !data?.ok) {
+            const msg =
+              error?.message ||
+              data?.message ||
+              "정회원 승인 및 세션 등록에 실패했습니다.";
+            showToast(msg, "error");
+            return { ok: false, message: msg };
+          }
+          const regId = data.registration_id as string | null | undefined;
+          const regStatus = data.registration_status as string | null | undefined;
+          if (
+            regId &&
+            (regStatus === "confirmed" || regStatus === "pending_payment")
+          ) {
+            void fetch("/api/notifications/send", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                eventType:
+                  regStatus === "confirmed"
+                    ? "registration_confirmed"
+                    : "registration_pending",
+                registrationId: regId,
+                sessionId: patch.sessionId,
+              }),
+            }).catch(() => {});
+          }
+          await refreshData();
+          const msg =
+            data.message || "정회원 승인 및 세션 참여가 확정되었습니다.";
+          showToast(msg, "volt");
+          return { ok: true, message: msg };
+        }
+
         const { data, error } = await supabase.rpc("review_crew_member", {
           p_member_id: memberId,
           p_status: patch.status,
@@ -3154,15 +3198,59 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const activeCount = nextMembers.filter(
           (m) => m.hostId === target.hostId && m.status === "active"
         ).length;
+
+        let nextRegistrations = prev.registrations;
+        if (patch.status === "active" && patch.sessionId) {
+          const sess = prev.sessions.find((s) => s.id === patch.sessionId);
+          const alreadyRegistered = prev.registrations.some(
+            (r) =>
+              r.sessionId === patch.sessionId &&
+              r.userId === target.userId &&
+              r.status !== "cancelled"
+          );
+          if (sess && !alreadyRegistered) {
+            const isPaid =
+              (sess.pricingType === "paid" || sess.pricingType === "deposit") &&
+              sess.priceKrw > 0;
+            const regStatus: RegistrationStatus = isPaid
+              ? "pending_payment"
+              : "confirmed";
+            const newReg: RegistrationItem = {
+              id: `reg-crew-${Date.now()}`,
+              sessionId: sess.id,
+              userId: target.userId,
+              applicantName: target.memberName,
+              applicantInitials: target.memberInitials,
+              applicantAttendanceRate: 100,
+              applicantNoshowCount: 0,
+              status: regStatus,
+              selectedOption: "일반 참여",
+              emergencyContact: target.emergencyContact || "미입력",
+              waiverAgreedAt: nowIso,
+              refType: "direct",
+              checkinCode: generateCheckinCode(),
+              feeRatePct: 0,
+              platformFeeKrw: 0,
+              paymentMethod: isPaid ? "bank_transfer" : "none",
+              createdAt: nowIso,
+            };
+            nextRegistrations = [newReg, ...prev.registrations];
+          }
+        }
+
         return {
           ...prev,
           crewMembers: nextMembers,
+          registrations: nextRegistrations,
           hosts: prev.hosts.map((h) =>
             h.id === target.hostId ? { ...h, memberCount: activeCount } : h
           ),
         };
       });
-      const msg = "크루 멤버 정보가 저장되었습니다.";
+      const msg =
+        patch.status === "active" && patch.sessionId
+          ? "정회원 승인 및 세션 참여가 확정되었습니다."
+          : "크루 멤버 정보가 저장되었습니다.";
       showToast(msg, patch.status === "active" ? "volt" : "dark");
       return { ok: true, message: msg };
     },

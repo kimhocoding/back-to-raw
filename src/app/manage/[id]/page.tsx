@@ -186,7 +186,10 @@ function ManageRoomContent() {
   ) => {
     setBusyCrewId(memberId);
     try {
-      await reviewCrewMember(memberId, { status });
+      await reviewCrewMember(memberId, {
+        status,
+        sessionId: status === "active" && session ? session.id : undefined,
+      });
     } finally {
       setBusyCrewId(null);
     }
@@ -1051,7 +1054,7 @@ function ManageRoomContent() {
                           }
                           className="inline-flex h-8 items-center justify-center rounded-full bg-[#1B4332] px-3.5 text-[12px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:opacity-50"
                         >
-                          {busy ? "처리 중" : "정회원 승인"}
+                          {busy ? "처리 중" : "승인"}
                         </button>
                         <button
                           type="button"
