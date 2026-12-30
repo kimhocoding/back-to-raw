@@ -343,6 +343,20 @@ export async function POST(request: Request) {
           );
         }
       }
+      if (eventType === "post_session_recap") {
+        if (!customMessage) {
+          return NextResponse.json(
+            { ok: false, message: "호스트 마무리 한마디를 입력해 주세요." },
+            { status: 400 }
+          );
+        }
+        if (customMessage.length > 300) {
+          return NextResponse.json(
+            { ok: false, message: "마무리 한마디는 최대 300자까지 입력할 수 있습니다." },
+            { status: 400 }
+          );
+        }
+      }
 
       const { data: staffCheck, error: staffErr } = await supabase.rpc(
         "is_session_staff",
@@ -859,7 +873,10 @@ export async function POST(request: Request) {
             hostName: sess.host_name,
             checkinCode: target.checkin_code,
             selectedOption: target.selected_option,
-            customMessage: eventType === "host_notice" ? customMessage : undefined,
+            customMessage:
+              eventType === "host_notice" || eventType === "post_session_recap"
+                ? customMessage
+                : undefined,
           },
           email: target.email,
           phone: target.emergency_contact,

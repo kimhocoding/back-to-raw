@@ -89,7 +89,7 @@ const DIRECT_EVENT_CARDS: Array<{
   {
     id: "post_session_recap",
     label: "종료 후 포토 · 한줄평",
-    shortDesc: "세션 종료 · 사진 업로드 후 1클릭 안내",
+    shortDesc: "마무리 한마디와 포토 앨범 · 한줄평 안내",
   },
 ];
 
@@ -293,6 +293,7 @@ export function AlimtalkCenterPanel({
   const [customMessage, setCustomMessage] = useState(
     session.hostAnnouncement || ""
   );
+  const [recapMessage, setRecapMessage] = useState("");
   const [reinviteMessage, setReinviteMessage] = useState("");
   const [pastAttendees, setPastAttendees] = useState<PastAttendeeItem[]>([]);
   const [pastSessionCount, setPastSessionCount] = useState(0);
@@ -588,7 +589,10 @@ export function AlimtalkCenterPanel({
       return `[Back to Raw] 세션 진행 안내\n\n${sampleName}님, 참여 신청하신 웰니스 세션의 진행 안내가 등록되었습니다.\n\n■ 세션명: ${session.title}\n■ 일시: ${dateLabel}\n■ 집결지: ${venueLabel}\n\n■ 진행 안내 사항\n${msg}`;
     }
     if (eventType === "post_session_recap") {
-      return `[Back to Raw] 포토 앨범 · 한줄평 안내\n\n${sampleName}님, ${session.title} 세션에 함께해 주셔서 감사합니다. 공유 포토 앨범과 참여 한줄평을 확인해 보세요.\n\n■ 세션명: ${session.title}\n■ 일시: ${dateLabel}\n■ 집결지: ${venueLabel}`;
+      const closingMsg =
+        recapMessage.trim() ||
+        "여기에 입력한 마무리 한마디가 그대로 카카오톡 알림톡으로 발송됩니다.";
+      return `[Back to Raw] 포토 앨범 · 한줄평 안내\n\n${sampleName}님, ${session.title} 세션에 함께해 주셔서 감사합니다. 공유 포토 앨범과 참여 한줄평을 확인해 보세요.\n\n■ 세션명: ${session.title}\n■ 일시: ${dateLabel}\n■ 집결지: ${venueLabel}\n\n■ 호스트 마무리 한마디\n${closingMsg}`;
     }
     if (eventType === "dday_reminder") {
       return `[Back to Raw] 곧 시작합니다!\n\n${sampleName}님, 오늘 세션 시작이 다가왔습니다. 집결지와 체크인 코드를 확인해 주세요.\n\n■ 세션명: ${session.title}\n■ 일시: ${dateLabel}\n■ 집결지: ${venueLabel}\n■ 체크인 코드: ${sampleCode}`;
@@ -604,6 +608,7 @@ export function AlimtalkCenterPanel({
     sampleReinviteName,
     eventType,
     customMessage,
+    recapMessage,
     sampleName,
     session.title,
     dateLabel,
@@ -709,7 +714,11 @@ export function AlimtalkCenterPanel({
       : effectiveTargetCount > 0 && !nightImmediateBlocked) &&
     (isReinviteMode
       ? reinviteMessage.trim().length > 0
-      : eventType !== "host_notice" || customMessage.trim().length > 0) &&
+      : eventType === "host_notice"
+        ? customMessage.trim().length > 0
+        : eventType === "post_session_recap"
+          ? recapMessage.trim().length > 0
+          : true) &&
     !quotaShortage &&
     !sending;
 
@@ -733,6 +742,9 @@ export function AlimtalkCenterPanel({
             : `[데모] ${effectiveTargetCount}명에게 ${activeActionLabel} 발송을 시뮬레이션했습니다.`,
           "volt"
         );
+        if (!isReinviteMode && eventType === "post_session_recap") {
+          setRecapMessage("");
+        }
         setConfirmOpen(false);
         return;
       }
@@ -751,7 +763,11 @@ export function AlimtalkCenterPanel({
             audience,
             registrationIds: audience === "selected" ? selectedIds : undefined,
             customMessage:
-              eventType === "host_notice" ? customMessage.trim() : undefined,
+              eventType === "host_notice"
+                ? customMessage.trim()
+                : eventType === "post_session_recap"
+                  ? recapMessage.trim()
+                  : undefined,
             scheduledAt: sendMode === "schedule" ? scheduledIso : undefined,
           };
 
@@ -789,6 +805,9 @@ export function AlimtalkCenterPanel({
             : `${effectiveTargetCount}명에게 ${activeActionLabel}를 발송했습니다.`),
         (json.sentCount ?? 0) > 0 ? "volt" : "dark"
       );
+      if (!isReinviteMode && eventType === "post_session_recap") {
+        setRecapMessage("");
+      }
       setConfirmOpen(false);
       await loadStatusAndLogs();
     } catch {
@@ -798,7 +817,10 @@ export function AlimtalkCenterPanel({
     }
   };
 
-  const audienceStepNumber = eventType === "host_notice" ? "3" : "2";
+  const audienceStepNumber =
+    eventType === "host_notice" || eventType === "post_session_recap"
+      ? "3"
+      : "2";
   const hasPinnedAnnouncement = Boolean(pinnedAnnouncement?.trim());
 
   const statusBadgeText = selectedTemplateReady
@@ -1430,6 +1452,39 @@ export function AlimtalkCenterPanel({
                       <span>초대장 상단 고정 공지에도 함께 반영</span>
                     </label>
                   )}
+                </div>
+              )}
+
+              {/* Step 2: Host Closing Message (post_session_recap only) */}
+              {eventType === "post_session_recap" && (
+                <div className="space-y-2.5 border-t border-[#121F18]/[0.06] pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label
+                      htmlFor="alimtalk-recap-message"
+                      data-testid="alimtalk-step-recap"
+                      className="font-display text-[13px] font-extrabold text-[#121F18]"
+                    >
+                      2. 마무리 한마디
+                    </label>
+
+                    <span className="font-grotesk text-[11.5px] tabular-nums text-[#7C8C83]">
+                      {recapMessage.length} / 300자
+                    </span>
+                  </div>
+
+                  <textarea
+                    id="alimtalk-recap-message"
+                    data-testid="alimtalk-recap-message"
+                    rows={3}
+                    maxLength={300}
+                    value={recapMessage}
+                    onChange={(e) => {
+                      setRecapMessage(e.target.value);
+                      setConfirmOpen(false);
+                    }}
+                    placeholder="오늘 함께해 주셔서 감사합니다! 공유 포토 앨범에서 사진 저장하고 짧은 한줄평도 남겨주세요 :)"
+                    className="w-full rounded-[14px] border border-[#121F18]/[0.10] bg-[#FAFBF9] px-3.5 py-3 text-[13px] leading-relaxed text-[#121F18] placeholder:text-[#7C8C83] transition-colors focus:border-[#1B4332] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20"
+                  />
                 </div>
               )}
 

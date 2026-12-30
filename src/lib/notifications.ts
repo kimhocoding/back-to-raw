@@ -142,6 +142,7 @@ export function buildNotificationEmail(payload: EmailTemplatePayload): {
       subject = `[Back to Raw] ${payload.sessionTitle} 포토 앨범과 한줄평을 남겨보세요`;
       headline = `${payload.recipientName}님, ${payload.sessionTitle}에 함께해 주셔서 감사합니다.`;
       lead =
+        payload.customMessage?.trim() ||
         "공유 포토 앨범에 올라온 사진 원본을 저장하고, 10초 참여 한줄평을 남겨보세요.";
       ctaLabel = "포토 앨범 · 한줄평 보기";
       ctaHref = photosUrl;
