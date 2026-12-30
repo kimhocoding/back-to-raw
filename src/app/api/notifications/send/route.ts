@@ -634,7 +634,7 @@ export async function POST(request: Request) {
               code: "QUOTA_EXCEEDED",
               quota,
               requiredCount: alimtalkTargetCount,
-              message: `남은 카카오 알림톡 건수(${quota.remaining}건)가 발송 대상(${alimtalkTargetCount}명)보다 부족합니다. Plus(300건) 또는 Pro(월 800건) 요금제로 업그레이드해 주세요.`,
+              message: `남은 카카오 알림톡 건수(${quota.remaining}건)가 발송 대상(${alimtalkTargetCount}명)보다 부족합니다. Plus(150건) 또는 Pro(월 1,000건) 요금제로 업그레이드해 주세요.`,
             },
             { status: 402 }
           );
@@ -839,7 +839,7 @@ export async function POST(request: Request) {
             code: "QUOTA_EXCEEDED",
             quota,
             requiredCount: alimtalkTargetCount,
-            message: `남은 카카오 알림톡 건수(${quota.remaining}건)가 발송 대상(${alimtalkTargetCount}명)보다 부족합니다. Plus(300건) 또는 Pro(월 800건) 요금제로 업그레이드해 주세요.`,
+            message: `남은 카카오 알림톡 건수(${quota.remaining}건)가 발송 대상(${alimtalkTargetCount}명)보다 부족합니다. Plus(150건) 또는 Pro(월 1,000건) 요금제로 업그레이드해 주세요.`,
           },
           { status: 402 }
         );

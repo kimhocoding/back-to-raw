@@ -19,16 +19,78 @@ export const PLAN_ALIMTALK_QUOTAS: Record<HostPlanTier, PlanAlimtalkConfig> = {
   plus: {
     label: "Plus",
     scope: "session",
-    limit: 300,
+    limit: 150,
     scopeLabel: "이 세션",
   },
   pro: {
     label: "Pro",
     scope: "monthly",
-    limit: 800,
+    limit: 1000,
     scopeLabel: "이번 달",
   },
 };
+
+/**
+ * Beta launch switch:
+ * Keep `true` during beta so all hosts can experience Plus/Pro features freely.
+ * Flip to `false` after PG approval to enforce per-plan feature entitlements immediately.
+ */
+export const BETA_UNLOCK_ALL_FEATURES = true;
+
+export type PlanFeatureKey =
+  | "unlimitedSessions"
+  | "embossedCovers"
+  | "memberInviteAutoEnroll"
+  | "barcodeCheckin"
+  | "photoAlbumAndReview"
+  | "autoAlimtalk5"
+  | "directHostNotice"
+  | "postSessionRecap"
+  | "scheduledAlimtalk"
+  | "cohostInvite"
+  | "staffCheckinLink"
+  | "sessionReportExport"
+  | "pastAttendeeReinvite"
+  | "brandCollabPriority";
+
+const FREE_PLAN_FEATURES: readonly PlanFeatureKey[] = [
+  "unlimitedSessions",
+  "embossedCovers",
+  "memberInviteAutoEnroll",
+  "barcodeCheckin",
+  "photoAlbumAndReview",
+  "autoAlimtalk5",
+  "directHostNotice",
+  "postSessionRecap",
+];
+
+const PLUS_PLAN_FEATURES: readonly PlanFeatureKey[] = [
+  ...FREE_PLAN_FEATURES,
+  "scheduledAlimtalk",
+  "cohostInvite",
+  "staffCheckinLink",
+  "sessionReportExport",
+];
+
+const PRO_PLAN_FEATURES: readonly PlanFeatureKey[] = [
+  ...PLUS_PLAN_FEATURES,
+  "pastAttendeeReinvite",
+  "brandCollabPriority",
+];
+
+export const PLAN_FEATURES: Record<HostPlanTier, readonly PlanFeatureKey[]> = {
+  free: FREE_PLAN_FEATURES,
+  plus: PLUS_PLAN_FEATURES,
+  pro: PRO_PLAN_FEATURES,
+};
+
+export function hasPlanFeature(
+  tier: HostPlanTier,
+  feature: PlanFeatureKey
+): boolean {
+  if (BETA_UNLOCK_ALL_FEATURES) return true;
+  return PLAN_FEATURES[tier].includes(feature);
+}
 
 export interface AlimtalkQuotaSnapshot {
   tier: HostPlanTier;
@@ -78,8 +140,8 @@ export function buildQuotaSnapshot(
 /**
  * Computes the effective plan tier and Alimtalk usage snapshot for a session.
  * Priority:
- *  1) host.plan_tier === 'pro' -> Pro (800/mo across all host sessions)
- *  2) session.plan_tier === 'plus' || host.plan_tier === 'plus' -> Plus (300/session)
+ *  1) host.plan_tier === 'pro' -> Pro (1,000/mo across all host sessions)
+ *  2) session.plan_tier === 'plus' || host.plan_tier === 'plus' -> Plus (150/session)
  *  3) else -> Free (50/mo across all host sessions)
  */
 export async function getSessionAlimtalkQuota(

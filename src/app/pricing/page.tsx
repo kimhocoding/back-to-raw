@@ -48,10 +48,10 @@ const PLAN_CARDS: PlanCardConfig[] = [
     priceNote: "결제 수수료 0% · 평생 무료",
     badge: "기본 무료",
     features: [
-      "세션 개설 · 양각 커버 · 9:16 포스터 무제한",
-      "정원 20명 이하 세션 운영 (베타 기간 Plus 개방)",
-      "카카오 알림톡 월 50건 무료",
-      "바코드 체크인 · 공유 포토 앨범 · /@handle",
+      "세션 개설 · 10종 양각 커버 · 9:16 포스터 무제한",
+      "카카오 1초 접수 · 정회원 전용 초대 링크 자동 등록",
+      "자동 알림톡 5종 + 현장 공지 · 포토·한줄평 월 50건",
+      "바코드 출석 체크 · 공유 포토 앨범 · 10초 후기",
     ],
   },
   {
@@ -67,10 +67,10 @@ const PLAN_CARDS: PlanCardConfig[] = [
     badge: "베타 무료 개방",
     highlighted: true,
     features: [
-      "해당 세션 정원 무제한 해제",
-      "카카오 알림톡 · 재방문 초대 300건 포함",
-      "/explore 추천 노출 부스트 (7일)",
-      "체크인 스태프 링크 · 결과 리포트 (CSV/PDF)",
+      "Free 모든 기능 포함 · 결제 수수료 0%",
+      "해당 세션 카카오 알림톡 150건 포함",
+      "알림톡 예약 발송",
+      "공동 운영진 초대 · 스태프 체크인 링크 · 결과 리포트 (CSV/PDF)",
     ],
   },
   {
@@ -81,16 +81,16 @@ const PLAN_CARDS: PlanCardConfig[] = [
     desc: "매주 정기 세션 여는 러닝 크루 · 웰니스 스튜디오",
     price: "29,000원",
     unit: "/ 월",
-    priceNote: "월 3회면 Plus 대비 무조건 이득 (VAT 포함)",
+    priceNote: "월 3회면 Plus보다 저렴하고 알림톡 2배+ (VAT 포함)",
     servicePeriod: "제공 기간: 결제일로부터 30일",
     badge: "오픈 예정",
     dark: true,
     comingSoon: true,
     features: [
-      "Plus 단일 세션 혜택 매월 무제한",
-      "카카오 알림톡 · 재방문 초대 월 800건 포함",
-      "단골 CRM · 상시 우선 노출 · 워터마크 제거",
-      "브랜드 협업 · 스폰서십 크루 우선 매칭",
+      "Plus 모든 혜택 매월 모든 세션 무제한",
+      "카카오 알림톡 월 1,000건 포함",
+      "[Pro 전용] 과거 참여자 새 세션 초대 알림톡",
+      "[Pro 전용] 브랜드 협업 · 스폰서십 크루 우선 매칭",
     ],
   },
 ];
@@ -294,11 +294,11 @@ export default function PricingPage() {
           </nav>
 
           <h1 className="mt-6 font-display text-[28px] font-extrabold leading-[1.2] tracking-[-0.04em] text-[#121F18] break-keep sm:text-[38px]">
-            수수료 0%, 우리 크루 규모에 맞게 선택하세요
+            복잡한 운영은 덜어내고, 세션에만 집중
           </h1>
 
           <p className="mt-2.5 text-[14px] leading-[1.6] text-[#53635A] break-keep sm:text-[15px]">
-            유료 참가비는 호스트 계좌로 100% 직접 정산됩니다. 필요할 때만 Plus·Pro로 확장하세요.
+            기본 기능은 평생 무료. 정기 세션과 대형 모임에는 Plus·Pro로 여유를 더하세요.
           </p>
 
           <span
