@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   Bell,
   Check,
+  ChevronDown,
   Clock,
   Loader2,
   RefreshCw,
@@ -75,7 +76,7 @@ interface NotificationLogRow {
   createdAt: string;
 }
 
-const EVENT_CARDS: Array<{
+const DIRECT_EVENT_CARDS: Array<{
   id: ComposerEventType;
   label: string;
   shortDesc: string;
@@ -83,29 +84,51 @@ const EVENT_CARDS: Array<{
   {
     id: "host_notice",
     label: "현장 공지",
-    shortDesc: "직접 작성한 공지를 참가자에게 발송",
-  },
-  {
-    id: "dday_reminder",
-    label: "시작 전 리마인더",
-    shortDesc: "일시 · 집결지 · 체크인 코드 안내",
-  },
-  {
-    id: "registration_confirmed",
-    label: "참여 확정 안내",
-    shortDesc: "체크인 패스 · 오픈채팅 링크 발송",
-  },
-  {
-    id: "registration_pending",
-    label: "신청 · 입금 안내",
-    shortDesc: "대기 신청자에게 확인 절차 안내",
+    shortDesc: "우천 · 집결지 변경 · 준비물 등 직접 작성",
   },
   {
     id: "post_session_recap",
     label: "종료 후 포토 · 한줄평",
-    shortDesc: "공유 포토 앨범 · 10초 한줄평 안내 발송",
+    shortDesc: "세션 종료 · 사진 업로드 후 1클릭 안내",
   },
 ];
+
+const AUTO_RESEND_CHIPS: Array<{
+  id: ComposerEventType;
+  label: string;
+  chipLabel: string;
+}> = [
+  {
+    id: "dday_reminder",
+    label: "시작 전 리마인더",
+    chipLabel: "시작 전 리마인더 재발송",
+  },
+  {
+    id: "registration_confirmed",
+    label: "참여 확정 안내",
+    chipLabel: "참여 확정 재발송",
+  },
+  {
+    id: "registration_pending",
+    label: "신청 · 입금 안내",
+    chipLabel: "신청 · 입금 안내 재발송",
+  },
+];
+
+const AUTO_DISPATCH_PILLS: Array<{ title: string; timing: string }> = [
+  { title: "신청·입금", timing: "신청 시" },
+  { title: "참여 확정", timing: "확정 시" },
+  { title: "승인·취소", timing: "상태 변경 시" },
+  { title: "리마인더", timing: "시작 24시간 전" },
+];
+
+const COMPOSER_ACTION_LABELS: Record<ComposerEventType, string> = {
+  host_notice: "현장 공지",
+  post_session_recap: "포토 · 한줄평 안내",
+  dday_reminder: "시작 전 리마인더",
+  registration_confirmed: "참여 확정 안내",
+  registration_pending: "신청 · 입금 안내",
+};
 
 const EVENT_TYPE_LABELS: Record<string, string> = {
   host_notice: "현장 공지",
@@ -118,6 +141,23 @@ const EVENT_TYPE_LABELS: Record<string, string> = {
   host_new_applicant: "신규 신청 알림",
   session_reinvite: "새 세션 초대",
 };
+
+const AUTO_LOG_EVENT_SET = new Set<string>([
+  "registration_confirmed",
+  "registration_pending",
+  "status_approved",
+  "status_cancelled",
+  "dday_reminder",
+  "host_new_applicant",
+]);
+
+function isAutoResendEvent(ev: ComposerEventType): boolean {
+  return (
+    ev === "dday_reminder" ||
+    ev === "registration_confirmed" ||
+    ev === "registration_pending"
+  );
+}
 
 function isValidKrPhone(raw?: string | null): boolean {
   if (!raw) return false;
@@ -236,12 +276,18 @@ export function AlimtalkCenterPanel({
   const sessionHost = getHostById(session.hostId);
   const hostDisplayName = sessionHost?.name?.trim() || "Back to Raw";
 
+  const resolvedInitialEvent: ComposerEventType =
+    initialEventType ?? "host_notice";
+
   const [composerMode, setComposerMode] = useState<ComposerMode>("current");
-  const [eventType, setEventType] = useState<ComposerEventType>(
-    initialEventType ?? "host_notice"
+  const [eventType, setEventType] =
+    useState<ComposerEventType>(resolvedInitialEvent);
+  const [resendDrawerOpen, setResendDrawerOpen] = useState<boolean>(() =>
+    isAutoResendEvent(resolvedInitialEvent)
   );
+  const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
   const [audience, setAudience] = useState<ComposerAudience>(
-    initialEventType === "registration_pending" ? "pending" : "confirmed"
+    resolvedInitialEvent === "registration_pending" ? "pending" : "confirmed"
   );
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [customMessage, setCustomMessage] = useState(
@@ -314,7 +360,9 @@ export function AlimtalkCenterPanel({
     try {
       const [statusRes, logsRes] = await Promise.all([
         fetch("/api/notifications/status"),
-        fetch(`/api/notifications/send?sessionId=${encodeURIComponent(session.id)}`),
+        fetch(
+          `/api/notifications/send?sessionId=${encodeURIComponent(session.id)}`
+        ),
       ]);
       if (statusRes.ok) {
         const sJson = (await statusRes.json()) as {
@@ -355,7 +403,9 @@ export function AlimtalkCenterPanel({
       try {
         const [statusRes, logsRes] = await Promise.all([
           fetch("/api/notifications/status"),
-          fetch(`/api/notifications/send?sessionId=${encodeURIComponent(session.id)}`),
+          fetch(
+            `/api/notifications/send?sessionId=${encodeURIComponent(session.id)}`
+          ),
         ]);
         if (cancelled) return;
         if (statusRes.ok) {
@@ -507,8 +557,10 @@ export function AlimtalkCenterPanel({
   const reinviteTemplateMissing = Boolean(
     isReinviteMode && status && !status.templates.session_reinvite
   );
-  const activeEventCard = EVENT_CARDS.find((c) => c.id === eventType)!;
-  const activeActionLabel = isReinviteMode ? "새 세션 초대" : activeEventCard.label;
+  const activeActionLabel = isReinviteMode
+    ? "새 세션 초대"
+    : COMPOSER_ACTION_LABELS[eventType];
+  const selectedIsAutoResend = isAutoResendEvent(eventType);
 
   const effectiveStart = getEffectiveSessionStart(session);
   const dateLabel = formatSessionDate(effectiveStart);
@@ -535,14 +587,14 @@ export function AlimtalkCenterPanel({
         "여기에 입력한 진행 안내가 그대로 카카오톡 알림톡으로 발송됩니다.";
       return `[Back to Raw] 세션 진행 안내\n\n${sampleName}님, 참여 신청하신 웰니스 세션의 진행 안내가 등록되었습니다.\n\n■ 세션명: ${session.title}\n■ 일시: ${dateLabel}\n■ 집결지: ${venueLabel}\n\n■ 진행 안내 사항\n${msg}`;
     }
+    if (eventType === "post_session_recap") {
+      return `[Back to Raw] 포토 앨범 · 한줄평 안내\n\n${sampleName}님, ${session.title} 세션에 함께해 주셔서 감사합니다. 공유 포토 앨범과 참여 한줄평을 확인해 보세요.\n\n■ 세션명: ${session.title}\n■ 일시: ${dateLabel}\n■ 집결지: ${venueLabel}`;
+    }
     if (eventType === "dday_reminder") {
       return `[Back to Raw] 곧 시작합니다!\n\n${sampleName}님, 오늘 세션 시작이 다가왔습니다. 집결지와 체크인 코드를 확인해 주세요.\n\n■ 세션명: ${session.title}\n■ 일시: ${dateLabel}\n■ 집결지: ${venueLabel}\n■ 체크인 코드: ${sampleCode}`;
     }
     if (eventType === "registration_confirmed") {
       return `[Back to Raw] 참여 확정 안내\n\n${sampleName}님, 세션 참여가 확정되었습니다. 현장 도착 시 체크인 코드를 보여주세요.\n\n■ 세션명: ${session.title}\n■ 일시: ${dateLabel}\n■ 집결지: ${venueLabel}\n■ 체크인 코드: ${sampleCode}`;
-    }
-    if (eventType === "post_session_recap") {
-      return `[Back to Raw] 포토 앨범 · 한줄평 안내\n\n${sampleName}님, ${session.title} 세션에 함께해 주셔서 감사합니다. 공유 포토 앨범과 참여 한줄평을 확인해 보세요.\n\n■ 세션명: ${session.title}\n■ 일시: ${dateLabel}\n■ 집결지: ${venueLabel}`;
     }
     return `[Back to Raw] 신청 · 입금 안내\n\n${sampleName}님, 세션 신청이 접수되었습니다. 승인 또는 입금 확인이 완료되면 오픈채팅과 체크인 패스가 즉시 열립니다.\n\n■ 세션명: ${session.title}\n■ 일시: ${dateLabel}\n■ 집결지: ${venueLabel}`;
   }, [
@@ -749,68 +801,156 @@ export function AlimtalkCenterPanel({
   const audienceStepNumber = eventType === "host_notice" ? "3" : "2";
   const hasPinnedAnnouncement = Boolean(pinnedAnnouncement?.trim());
 
+  const statusBadgeText = selectedTemplateReady
+    ? "알림톡 연결됨"
+    : status?.solapiReady
+      ? "알림톡 점검 중"
+      : "이메일 모드";
+
+  const previewCtaLabel = isReinviteMode
+    ? "새 세션 초대장 바로 보기 →"
+    : eventType === "post_session_recap"
+      ? "포토 앨범 · 한줄평 보기"
+      : "내 일정에서 확인하기";
+
+  const renderKakaoBubble = (includeTestId: boolean) => (
+    <div className="overflow-hidden rounded-[16px] border border-[#121F18]/[0.08] bg-white shadow-[0_8px_22px_-14px_rgba(18,31,24,0.16)]">
+      <div className="flex items-center justify-between bg-[#FEE500] px-4 py-2.5 text-[#191919]">
+        <span className="text-[12px] font-extrabold">
+          {isReinviteMode
+            ? "(광고) 새 세션 초대 · 브랜드 메시지"
+            : "알림톡 도착"}
+        </span>
+        <span className="font-mono text-[10.5px] font-bold opacity-70">
+          kakao
+        </span>
+      </div>
+
+      <div className="space-y-3.5 p-4">
+        <p
+          {...(includeTestId ? { "data-testid": "alimtalk-preview-body" } : {})}
+          className="whitespace-pre-line break-keep text-[12.5px] leading-[1.65] text-[#191919]"
+        >
+          {previewBody}
+        </p>
+
+        <div className="rounded-[10px] border border-[#121F18]/[0.08] bg-[#FAFBF9] py-2.5 text-center text-[12px] font-semibold text-[#121F18]">
+          {previewCtaLabel}
+        </div>
+      </div>
+    </div>
+  );
+
   return (
-    <div data-testid="alimtalk-center-panel" className="space-y-5">
-      {/* Plan-Based Alimtalk Quota & Integration Status Strip */}
+    <div data-testid="alimtalk-center-panel" className="space-y-4">
+      {/* 1. UNIFIED SLIM TOP CONTROL BAR */}
       <div
         data-testid="alimtalk-status-strip"
-        className="flex flex-col justify-between gap-3.5 rounded-[20px] border border-[#121F18]/[0.08] bg-white px-4 py-3.5 text-[12px] shadow-[0_8px_22px_-18px_rgba(18,31,24,0.14)] sm:flex-row sm:items-center sm:px-5"
+        className="flex flex-col gap-2.5 rounded-[18px] border border-[#121F18]/[0.08] bg-white px-3.5 py-2.5 shadow-[0_8px_22px_-18px_rgba(18,31,24,0.14)] sm:flex-row sm:items-center sm:justify-between sm:gap-3"
       >
-        <div className="flex min-w-0 items-start gap-2.5 sm:items-center">
-          <span
-            data-testid="alimtalk-plan-badge"
-            className="inline-flex shrink-0 items-center rounded-full bg-[#EEF4F0] px-2.5 py-1 font-jakarta text-[11px] font-extrabold text-[#1B4332]"
+        {/* Elevated White Segmented Mode Switcher */}
+        <div
+          role="tablist"
+          aria-label="알림 대상 모드 선택"
+          data-testid="alimtalk-composer-mode-switch"
+          className="grid w-full grid-cols-2 rounded-full bg-[#EEF2EF] p-0.5 sm:inline-flex sm:w-auto"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!isReinviteMode}
+            data-testid="alimtalk-composer-mode-current"
+            onClick={() => {
+              setComposerMode("current");
+              setConfirmOpen(false);
+            }}
+            className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-3.5 text-[12.5px] transition-all ${
+              !isReinviteMode
+                ? "bg-white font-extrabold text-[#121F18] shadow-xs"
+                : "font-semibold text-[#53635A] hover:text-[#121F18]"
+            }`}
           >
-            {quota ? `${quota.tierLabel} 플랜` : "Free 플랜"}
-          </span>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
+            {!isReinviteMode && (
               <span
-                className={`h-2 w-2 shrink-0 rounded-full ${
-                  selectedTemplateReady ? "bg-[#1B4332]" : "bg-[#B84A32]"
-                }`}
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#1B4332]"
                 aria-hidden="true"
               />
-              {selectedTemplateReady ? (
-                <span className="font-bold text-[#121F18]">
-                  카카오 알림톡 발송 가능
-                </span>
-              ) : status?.solapiReady ? (
-                <span className="font-semibold text-[#121F18]">
-                  알림톡 점검 중 · 이메일 자동 발송
-                </span>
-              ) : (
-                <span className="font-semibold text-[#53635A]">
-                  이메일 자동 발송 모드
-                </span>
-              )}
-            </div>
-            <p className="mt-0.5 text-[11px] text-[#7C8C83] break-keep">
-              하루 횟수 제한 없음 · 발송 성공 건만 차감
-            </p>
-          </div>
+            )}
+            <span className="truncate">이번 세션 알림</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={isReinviteMode}
+            data-testid="alimtalk-composer-mode-reinvite"
+            onClick={() => {
+              setComposerMode("reinvite");
+              setConfirmOpen(false);
+              if (!pastAttendeesLoaded) {
+                void loadPastAttendees();
+              }
+            }}
+            className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-full px-3.5 text-[12.5px] transition-all ${
+              isReinviteMode
+                ? "bg-white font-extrabold text-[#121F18] shadow-xs"
+                : "font-semibold text-[#53635A] hover:text-[#121F18]"
+            }`}
+          >
+            {isReinviteMode && (
+              <span
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#1B4332]"
+                aria-hidden="true"
+              />
+            )}
+            <span className="truncate">과거 참여자 초대</span>
+          </button>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+        {/* Desktop Right: Status Soft Chip + Mini Quota Gauge + Upgrade + Refresh */}
+        <div className="hidden items-center gap-2.5 sm:flex">
+          <span
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+              selectedTemplateReady
+                ? "bg-[#EEF4F0] text-[#1B4332]"
+                : status?.solapiReady
+                  ? "bg-[#FDF2EF] text-[#B84A32]"
+                  : "bg-[#EEF2EF] text-[#53635A]"
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                selectedTemplateReady
+                  ? "bg-[#1B4332]"
+                  : status?.solapiReady
+                    ? "bg-[#B84A32]"
+                    : "bg-[#7C8C83]"
+              }`}
+              aria-hidden="true"
+            />
+            {statusBadgeText}
+          </span>
+
           <div
             data-testid="alimtalk-quota-gauge"
-            className="min-w-[168px] flex-1 sm:w-[200px] sm:flex-none"
+            className="w-[172px] shrink-0"
           >
-            <div className="flex items-baseline justify-between gap-2 tabular-nums">
+            <div className="flex items-baseline justify-between gap-1.5 text-[11px] tabular-nums">
               <span
-                className={`text-[12.5px] font-extrabold ${
+                className={`font-extrabold ${
                   isLowQuota ? "text-[#B84A32]" : "text-[#1B4332]"
                 }`}
               >
                 잔여 {quota ? quota.remaining : "-"}건
               </span>
-              <span className="font-grotesk text-[11px] font-medium text-[#7C8C83]">
-                {quota
-                  ? `${quota.used} / ${quota.limit}건 사용 (${quota.scopeLabel})`
-                  : "불러오는 중..."}
+              <span
+                data-testid="alimtalk-plan-badge"
+                className="font-grotesk font-medium text-[#7C8C83]"
+              >
+                {quota ? `${quota.tierLabel} ${quota.used}/${quota.limit}` : "..."}
               </span>
             </div>
-            <div className="mt-1.5 h-[6px] w-full overflow-hidden rounded-full bg-[#E9F1EC]">
+            <div className="mt-1 h-[5px] w-full overflow-hidden rounded-full bg-[#E9F1EC]">
               <div
                 className={`h-full rounded-full transition-all ${
                   isLowQuota ? "bg-[#B84A32]" : "bg-[#1B4332]"
@@ -820,109 +960,132 @@ export function AlimtalkCenterPanel({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+          <Link
+            href="/pricing"
+            data-testid="alimtalk-upgrade-link"
+            className="inline-flex h-7 shrink-0 items-center rounded-full border border-[#1B4332]/20 bg-[#F4F8F5] px-2.5 text-[11px] font-bold text-[#1B4332] transition-colors hover:bg-[#EEF4F0]"
+          >
+            건수 늘리기
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => void loadStatusAndLogs()}
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#121F18]/[0.08] bg-[#FAFBF9] text-[#53635A] transition-colors hover:border-[#1B4332]/35 hover:text-[#1B4332]"
+            aria-label="상태 새로고침"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${loadingLogs ? "animate-spin" : ""}`}
+            />
+          </button>
+        </div>
+
+        {/* Mobile Row 2: Compact Status + Quota + Upgrade + Refresh */}
+        <div className="flex items-center justify-between gap-2 border-t border-[#121F18]/[0.06] pt-2 text-[11.5px] sm:hidden">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                selectedTemplateReady
+                  ? "bg-[#1B4332]"
+                  : status?.solapiReady
+                    ? "bg-[#B84A32]"
+                    : "bg-[#7C8C83]"
+              }`}
+              aria-hidden="true"
+            />
+            <span className="truncate font-bold text-[#121F18]">
+              {statusBadgeText}
+            </span>
+            <span className="text-[#7C8C83]">·</span>
+            <span className="font-jakarta font-semibold text-[#53635A]">
+              {quota ? quota.tierLabel : "Free"}
+            </span>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2 tabular-nums">
+            <span
+              className={`font-bold ${
+                isLowQuota ? "text-[#B84A32]" : "text-[#1B4332]"
+              }`}
+            >
+              잔여 {quota ? `${quota.remaining}/${quota.limit}건` : "-"}
+            </span>
             <Link
               href="/pricing"
-              data-testid="alimtalk-upgrade-link"
-              className="inline-flex h-8 items-center rounded-full border border-[#1B4332]/20 bg-[#F4F8F5] px-3 text-[11.5px] font-bold text-[#1B4332] transition-colors hover:bg-[#1B4332] hover:text-[#FAFBF9]"
+              className="rounded-full bg-[#EEF4F0] px-2 py-0.5 text-[11px] font-bold text-[#1B4332]"
             >
-              건수 늘리기 →
+              늘리기
             </Link>
             <button
               type="button"
               onClick={() => void loadStatusAndLogs()}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#121F18]/[0.08] bg-[#FAFBF9] text-[#53635A] transition-colors hover:border-[#1B4332]/35 hover:text-[#1B4332]"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[#121F18]/[0.08] bg-[#FAFBF9] text-[#53635A]"
               aria-label="상태 새로고침"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loadingLogs ? "animate-spin" : ""}`} />
+              <RefreshCw
+                className={`h-3 w-3 ${loadingLogs ? "animate-spin" : ""}`}
+              />
             </button>
           </div>
         </div>
       </div>
 
-      {/* Top 2-Mode Composer Switcher: Current Session vs Past Attendees Reinvite */}
-      <div
-        role="tablist"
-        aria-label="알림 대상 모드 선택"
-        data-testid="alimtalk-composer-mode-switch"
-        className="grid grid-cols-1 gap-2 rounded-[20px] border border-[#121F18]/[0.08] bg-[#EEF2EF] p-1.5 sm:grid-cols-2"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={!isReinviteMode}
-          data-testid="alimtalk-composer-mode-current"
-          onClick={() => {
-            setComposerMode("current");
-            setConfirmOpen(false);
-          }}
-          className={`rounded-[15px] px-4 py-3 text-left transition-all ${
-            !isReinviteMode
-              ? "bg-[#1B4332] text-[#FAFBF9] shadow-[0_10px_22px_-14px_rgba(27,67,50,0.55)]"
-              : "bg-transparent text-[#121F18] hover:bg-white/70"
-          }`}
+      {/* 2. AUTO-DISPATCH ON REASSURANCE BAR (Current Session Mode Only) */}
+      {!isReinviteMode && (
+        <div
+          data-testid="alimtalk-auto-dispatch-note"
+          className="rounded-[16px] border border-[#1B4332]/12 bg-[#F4F8F5] px-4 py-2.5"
         >
-          <p className="text-[13.5px] font-extrabold tracking-[-0.02em]">
-            이번 세션 참가자 알림
-          </p>
-          <p
-            className={`mt-0.5 text-[11.5px] ${
-              !isReinviteMode ? "text-[#D4E7DC]" : "text-[#53635A]"
-            }`}
-          >
-            현장 공지 · 리마인더 · 확정/입금 안내
-          </p>
-        </button>
+          {/* Desktop 1-row reassurance bar */}
+          <div className="hidden flex-wrap items-center justify-between gap-2.5 sm:flex">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#EEF4F0] px-2.5 py-0.5 text-[11px] font-extrabold text-[#1B4332]">
+                <span
+                  className="h-1.5 w-1.5 rounded-full bg-[#1B4332]"
+                  aria-hidden="true"
+                />
+                자동 발송 ON
+              </span>
+              <span className="text-[12px] font-semibold text-[#24332B]">
+                별도 조작 없이 자동 발송돼요
+              </span>
+            </div>
 
-        <button
-          type="button"
-          role="tab"
-          aria-selected={isReinviteMode}
-          data-testid="alimtalk-composer-mode-reinvite"
-          onClick={() => {
-            setComposerMode("reinvite");
-            setConfirmOpen(false);
-            if (!pastAttendeesLoaded) {
-              void loadPastAttendees();
-            }
-          }}
-          className={`rounded-[15px] px-4 py-3 text-left transition-all ${
-            isReinviteMode
-              ? "bg-[#1B4332] text-[#FAFBF9] shadow-[0_10px_22px_-14px_rgba(27,67,50,0.55)]"
-              : "bg-transparent text-[#121F18] hover:bg-white/70"
-          }`}
-        >
-          <div className="flex items-center gap-1.5">
-            <p className="text-[13.5px] font-extrabold tracking-[-0.02em]">
-              과거 참여자 새 세션 초대
-            </p>
-            <span
-              className={`rounded-full px-2 py-0.5 font-jakarta text-[9.5px] font-extrabold uppercase tracking-[0.06em] ${
-                isReinviteMode
-                  ? "bg-white/18 text-[#FAFBF9]"
-                  : "bg-[#1B4332]/12 text-[#1B4332]"
-              }`}
-            >
-              NEW
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {AUTO_DISPATCH_PILLS.map((pill) => (
+                <span
+                  key={pill.title}
+                  className="inline-flex items-center gap-1 rounded-full border border-[#121F18]/[0.07] bg-white px-2.5 py-0.5 text-[11px]"
+                >
+                  <span className="font-bold text-[#121F18]">{pill.title}</span>
+                  <span className="text-[#7C8C83]">{pill.timing}</span>
+                </span>
+              ))}
+            </div>
           </div>
-          <p
-            className={`mt-0.5 text-[11.5px] ${
-              isReinviteMode ? "text-[#D4E7DC]" : "text-[#53635A]"
-            }`}
-          >
-            내 이전 세션 멤버에게 새 세션 오픈 알림
-          </p>
-        </button>
-      </div>
 
-      {/* 2-Column Desktop Layout: Left Composer (7) / Right Pine-Sage Live Preview (5) */}
+          {/* Mobile 2-line compact reassurance summary */}
+          <div className="space-y-1 sm:hidden">
+            <p className="flex items-center gap-1.5 text-[11.5px] font-extrabold text-[#1B4332]">
+              <span
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#1B4332]"
+                aria-hidden="true"
+              />
+              <span>자동 발송 ON (5종) · 조작 불필요</span>
+            </p>
+            <p className="text-[11px] leading-snug text-[#53635A] break-keep">
+              신청·입금 · 참여 확정 · 승인·취소 · 시작 24시간 전 리마인더가 자동으로 발송돼요.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* 3. 2-COLUMN DESKTOP LAYOUT: LEFT COMPOSER (7) / RIGHT STICKY PREVIEW (5) */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* LEFT: COMPOSER */}
-        <div className="min-w-0 space-y-6 rounded-[24px] border border-[#121F18]/[0.08] bg-white p-5 shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)] sm:p-6 lg:col-span-7">
+        <div className="min-w-0 space-y-5 rounded-[24px] border border-[#121F18]/[0.08] bg-white p-4 shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)] sm:p-6 lg:col-span-7">
           {isReinviteMode ? (
             <>
-              {/* Template Not Configured Notice */}
               {reinviteTemplateMissing && (
                 <div
                   data-testid="alimtalk-reinvite-tpl-notice"
@@ -932,7 +1095,7 @@ export function AlimtalkCenterPanel({
                 </div>
               )}
 
-              {/* Step 1: Auto-Extracted Past Attendees Target Box */}
+              {/* Past Attendees Target Box */}
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -950,7 +1113,7 @@ export function AlimtalkCenterPanel({
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center rounded-full bg-[#1B4332] px-3 py-1 text-[11.5px] font-bold tabular-nums text-[#FAFBF9]">
+                    <span className="inline-flex items-center rounded-full bg-[#EEF4F0] px-3 py-1 text-[11.5px] font-bold tabular-nums text-[#1B4332]">
                       총 {selectedPastAttendees.length}명 선택됨
                     </span>
                     <button
@@ -1029,8 +1192,8 @@ export function AlimtalkCenterPanel({
                             onClick={() => toggleSelectedPastUser(member.userId)}
                             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] transition-colors ${
                               selected
-                                ? "border-[#1B4332] bg-white font-bold text-[#121F18] shadow-[0_4px_10px_-6px_rgba(27,67,50,0.3)]"
-                                : "border-[#121F18]/[0.09] bg-[#F4F6F4] font-medium text-[#7C8C83] hover:border-[#1B4332]/30"
+                                ? "border-[#1B4332] bg-[#EEF4F0] font-bold text-[#1B4332]"
+                                : "border-[#121F18]/[0.09] bg-white font-medium text-[#7C8C83] hover:border-[#1B4332]/30"
                             }`}
                           >
                             <Check
@@ -1042,7 +1205,7 @@ export function AlimtalkCenterPanel({
                             <span
                               className={`rounded-full px-1.5 py-0.5 font-grotesk text-[10px] font-bold tabular-nums ${
                                 member.visitCount >= 2
-                                  ? "bg-[#EEF4F0] text-[#1B4332]"
+                                  ? "bg-white/80 text-[#1B4332]"
                                   : "bg-[#EEF2EF] text-[#53635A]"
                               }`}
                             >
@@ -1063,7 +1226,7 @@ export function AlimtalkCenterPanel({
                 )}
               </div>
 
-              {/* Step 2: Host Invitation Message */}
+              {/* Host Invitation Message */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <label
@@ -1093,43 +1256,52 @@ export function AlimtalkCenterPanel({
             </>
           ) : (
             <>
-              {/* Step 1: Notification Type */}
+              {/* Step 1: Direct Dispatch 2 Symmetric Cards + Collapsible Auto Resend */}
               <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
                   <p
                     data-testid="alimtalk-step-type"
-                    className="font-display text-[13px] font-extrabold text-[#121F18]"
+                    className="font-display text-[13.5px] font-extrabold text-[#121F18]"
                   >
-                    1 · 알림 종류
+                    1. 호스트가 직접 보내는 알림
                   </p>
-                  <span className="text-[11.5px] text-[#7C8C83]">
-                    선택한 유형에 맞는 수신 대상이 자동 선택돼요
+                  <span className="rounded-full bg-[#EEF2EF] px-2 py-0.5 text-[10.5px] font-bold text-[#53635A]">
+                    직접 발송
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {EVENT_CARDS.map((card) => {
+                <div className="grid grid-cols-2 gap-2.5">
+                  {DIRECT_EVENT_CARDS.map((card) => {
                     const active = eventType === card.id;
                     return (
                       <button
                         key={card.id}
                         type="button"
+                        aria-pressed={active}
                         data-testid={`alimtalk-type-${card.id}`}
                         onClick={() => handleSelectEventType(card.id)}
-                        className={`rounded-[16px] border p-4 text-left transition-all ${
-                          card.id === "post_session_recap" ? "sm:col-span-2" : ""
-                        } ${
+                        className={`relative rounded-[16px] border p-3.5 text-left transition-all sm:p-4 ${
                           active
-                            ? "border-[#1B4332] bg-[#1B4332] text-[#FAFBF9] shadow-[0_10px_22px_-14px_rgba(27,67,50,0.55)]"
-                            : "border-[#121F18]/[0.08] bg-[#FAFBF9] text-[#121F18] hover:border-[#1B4332]/35 hover:bg-white"
+                            ? "border-[#1B4332] bg-[#EEF4F0] text-[#121F18]"
+                            : "border-[#121F18]/[0.09] bg-[#FAFBF9] text-[#121F18] hover:border-[#1B4332]/35 hover:bg-white"
                         }`}
                       >
-                        <p className="text-[14px] font-bold">{card.label}</p>
+                        {active && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute right-3 top-3 inline-flex h-[18px] w-[18px] items-center justify-center rounded-full bg-[#1B4332] text-[#FAFBF9]"
+                          >
+                            <Check className="h-3 w-3" strokeWidth={2.5} />
+                          </span>
+                        )}
                         <p
-                          className={`mt-1 text-[11.5px] leading-snug ${
-                            active ? "text-[#D8EAE0]" : "text-[#53635A]"
+                          className={`pr-5 text-[13.5px] font-extrabold tracking-[-0.02em] sm:text-[14px] ${
+                            active ? "text-[#1B4332]" : "text-[#121F18]"
                           }`}
                         >
+                          {card.label}
+                        </p>
+                        <p className="mt-1 text-[11.5px] leading-snug text-[#53635A] break-keep">
                           {card.shortDesc}
                         </p>
                       </button>
@@ -1137,24 +1309,84 @@ export function AlimtalkCenterPanel({
                   })}
                 </div>
 
-                <p
-                  data-testid="alimtalk-auto-dispatch-note"
-                  className="text-[11.5px] text-[#7C8C83]"
-                >
-                  승인 완료 · 취소 알림은 참가자 상태 변경 시 자동 발송됩니다.
-                </p>
+                {/* Collapsible Auto Notification Resend Drawer */}
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    aria-expanded={resendDrawerOpen}
+                    data-testid="alimtalk-auto-resend-toggle"
+                    onClick={() => setResendDrawerOpen((v) => !v)}
+                    className={`flex w-full items-center justify-between gap-2 rounded-[12px] border border-dashed px-3 py-2 text-left text-[12px] font-semibold transition-colors ${
+                      selectedIsAutoResend
+                        ? "border-[#1B4332]/45 bg-[#EEF4F0]/60 text-[#1B4332]"
+                        : "border-[#121F18]/[0.14] bg-[#FAFBF9] text-[#53635A] hover:border-[#1B4332]/35 hover:text-[#121F18]"
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span>자동 알림 다시 보내기</span>
+                      {selectedIsAutoResend && (
+                        <span className="truncate rounded-full bg-white px-2 py-0.5 text-[10.5px] font-bold text-[#1B4332]">
+                          {COMPOSER_ACTION_LABELS[eventType]} 선택됨
+                        </span>
+                      )}
+                    </span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 shrink-0 transition-transform ${
+                        resendDrawerOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+
+                  {resendDrawerOpen && (
+                    <div
+                      data-testid="alimtalk-auto-resend-drawer"
+                      className="space-y-2 rounded-[14px] border border-[#121F18]/[0.07] bg-[#FAFBF9] p-3"
+                    >
+                      <div className="flex flex-wrap gap-1.5">
+                        {AUTO_RESEND_CHIPS.map((chip) => {
+                          const active = eventType === chip.id;
+                          return (
+                            <button
+                              key={chip.id}
+                              type="button"
+                              aria-pressed={active}
+                              data-testid={`alimtalk-type-${chip.id}`}
+                              onClick={() => handleSelectEventType(chip.id)}
+                              className={`rounded-full border px-3 py-1.5 text-[12px] transition-colors ${
+                                active
+                                  ? "border-[#1B4332] bg-[#EEF4F0] font-bold text-[#1B4332]"
+                                  : "border-[#121F18]/[0.10] bg-white font-semibold text-[#53635A] hover:border-[#1B4332]/35 hover:text-[#121F18]"
+                              }`}
+                            >
+                              {chip.chipLabel}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {selectedIsAutoResend && (
+                        <p
+                          data-testid="alimtalk-auto-resend-notice"
+                          className="text-[11.5px] font-medium text-[#53635A] break-keep"
+                        >
+                          이미 자동 발송되는 알림입니다. 못 받은 참가자에게 다시 보낼 때만 사용해 주세요.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
 
-              {/* Step 2: Notice Content (Only when host_notice is selected) */}
+              {/* Step 2: Notice Content (host_notice only) */}
               {eventType === "host_notice" && (
-                <div className="space-y-2.5">
+                <div className="space-y-2.5 border-t border-[#121F18]/[0.06] pt-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <label
                       htmlFor="alimtalk-custom-message"
                       data-testid="alimtalk-step-content"
                       className="font-display text-[13px] font-extrabold text-[#121F18]"
                     >
-                      2 · 공지 내용
+                      2. 공지 내용
                     </label>
 
                     <div className="flex items-center gap-2">
@@ -1165,7 +1397,7 @@ export function AlimtalkCenterPanel({
                           onClick={() =>
                             setCustomMessage(pinnedAnnouncement!.trim())
                           }
-                          className="rounded-full bg-[#EEF4F0] px-2.5 py-1 text-[11px] font-bold text-[#1B4332] transition-colors hover:bg-[#1B4332] hover:text-[#FAFBF9]"
+                          className="rounded-full border border-[#1B4332]/20 bg-[#EEF4F0] px-2.5 py-0.5 text-[11px] font-bold text-[#1B4332] transition-colors hover:border-[#1B4332]/45"
                         >
                           고정 공지 불러오기
                         </button>
@@ -1178,7 +1410,7 @@ export function AlimtalkCenterPanel({
 
                   <textarea
                     id="alimtalk-custom-message"
-                    rows={4}
+                    rows={3}
                     maxLength={300}
                     value={customMessage}
                     onChange={(e) => setCustomMessage(e.target.value)}
@@ -1187,7 +1419,7 @@ export function AlimtalkCenterPanel({
                   />
 
                   {onSyncAnnouncement && (
-                    <label className="inline-flex cursor-pointer items-center gap-2 pt-0.5 text-[12.5px] font-semibold text-[#121F18]">
+                    <label className="inline-flex cursor-pointer items-center gap-2 pt-0.5 text-[12px] font-semibold text-[#53635A]">
                       <input
                         type="checkbox"
                         data-testid="alimtalk-sync-pinned-checkbox"
@@ -1201,20 +1433,27 @@ export function AlimtalkCenterPanel({
                 </div>
               )}
 
-              {/* Step 2 or 3: Target Audience Selection */}
-              <div className="space-y-3">
+              {/* Step 2 or 3: Target Audience */}
+              <div className="space-y-2.5 border-t border-[#121F18]/[0.06] pt-4">
                 <p
                   data-testid="alimtalk-step-audience"
                   className="font-display text-[13px] font-extrabold text-[#121F18]"
                 >
-                  {audienceStepNumber} · 받을 사람
+                  {audienceStepNumber}. 받을 사람
                 </p>
-                <div className="flex flex-wrap gap-2">
+
+                <div className="flex flex-wrap gap-1.5">
                   {(
                     [
-                      { id: "confirmed", label: `확정 · 출석 (${confirmedRegs.length}명)` },
-                      { id: "pending", label: `승인 · 입금 대기 (${pendingRegs.length}명)` },
-                      { id: "all", label: `전체 (${activeRegs.length}명)` },
+                      {
+                        id: "confirmed",
+                        label: `확정 · 출석 ${confirmedRegs.length}`,
+                      },
+                      {
+                        id: "pending",
+                        label: `승인 대기 ${pendingRegs.length}`,
+                      },
+                      { id: "all", label: `전체 ${activeRegs.length}` },
                       { id: "selected", label: "직접 선택" },
                     ] as Array<{ id: ComposerAudience; label: string }>
                   ).map((chip) => {
@@ -1223,15 +1462,16 @@ export function AlimtalkCenterPanel({
                       <button
                         key={chip.id}
                         type="button"
+                        aria-pressed={active}
                         data-testid={`alimtalk-audience-${chip.id}`}
                         onClick={() => {
                           setAudience(chip.id);
                           setConfirmOpen(false);
                         }}
-                        className={`rounded-full border px-3.5 py-1.5 text-[12px] font-semibold tabular-nums transition-colors ${
+                        className={`rounded-full border px-3 py-1.5 text-[12px] tabular-nums transition-colors ${
                           active
-                            ? "border-[#1B4332] bg-[#1B4332] text-[#FAFBF9]"
-                            : "border-[#121F18]/[0.10] bg-white text-[#53635A] hover:border-[#1B4332]/40 hover:text-[#121F18]"
+                            ? "border-[#1B4332] bg-[#EEF4F0] font-bold text-[#1B4332]"
+                            : "border-[#121F18]/[0.10] bg-white font-semibold text-[#53635A] hover:border-[#1B4332]/35 hover:text-[#121F18]"
                         }`}
                       >
                         {chip.label}
@@ -1240,27 +1480,24 @@ export function AlimtalkCenterPanel({
                   })}
                 </div>
 
-                {/* Deep Pine Tinted Audience Summary Bar */}
-                <div
+                <p
                   data-testid="alimtalk-audience-summary"
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[#1B4332]/10 bg-[#F6F9F7] px-3.5 py-2.5 text-[12px] tabular-nums"
+                  className="text-[12px] font-medium tabular-nums text-[#53635A]"
                 >
-                  <span className="font-semibold text-[#121F18]">
-                    총 <strong className="font-extrabold">{targetRegs.length}명</strong>에게 발송 예정
-                  </span>
-                  <span className="text-[#53635A]">
-                    카카오 알림톡{" "}
-                    <strong className="font-bold text-[#1B4332]">
-                      {alimtalkEligibleCount}명
-                    </strong>{" "}
-                    · 이메일 자동 발송{" "}
-                    <strong className="font-bold text-[#53635A]">
-                      {emailFallbackCount}명
-                    </strong>
-                  </span>
-                </div>
+                  총{" "}
+                  <strong className="font-extrabold text-[#121F18]">
+                    {targetRegs.length}명
+                  </strong>{" "}
+                  발송 예정 · 알림톡{" "}
+                  <strong className="font-bold text-[#1B4332]">
+                    {alimtalkEligibleCount}명
+                  </strong>{" "}
+                  · 이메일{" "}
+                  <strong className="font-bold text-[#53635A]">
+                    {emailFallbackCount}명
+                  </strong>
+                </p>
 
-                {/* Manual Individual Checkbox List */}
                 {audience === "selected" && (
                   <div className="overflow-hidden rounded-[14px] border border-[#121F18]/[0.08] bg-white">
                     <div className="flex items-center justify-between border-b border-[#121F18]/[0.06] bg-[#FAFBF9] px-3.5 py-2 text-[11.5px]">
@@ -1309,18 +1546,19 @@ export function AlimtalkCenterPanel({
                                   {reg.applicantName}
                                 </span>
                                 <span className="text-[11px] text-[#7C8C83]">
-                                  {reg.status === "confirmed" || reg.status === "attended"
+                                  {reg.status === "confirmed" ||
+                                  reg.status === "attended"
                                     ? "확정"
                                     : "대기"}
                                 </span>
                               </div>
                               {hasPhone ? (
-                                <span className="shrink-0 rounded-full bg-[#FEE500]/55 px-2.5 py-0.5 font-mono text-[10.5px] font-semibold tabular-nums text-[#191919]">
+                                <span className="shrink-0 rounded-full bg-[#EEF4F0] px-2.5 py-0.5 font-mono text-[10.5px] font-semibold tabular-nums text-[#1B4332]">
                                   알림톡 {masked}
                                 </span>
                               ) : (
                                 <span className="shrink-0 rounded-full bg-[#EEF2EF] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#53635A]">
-                                  이메일 자동 발송
+                                  이메일
                                 </span>
                               )}
                             </label>
@@ -1334,10 +1572,10 @@ export function AlimtalkCenterPanel({
             </>
           )}
 
-          {/* Send Timing: Immediate vs Scheduled + Night Restriction Guide */}
-          <div className="space-y-2.5">
+          {/* Send Timing: Elevated White Segmented Toggle + Night Policy */}
+          <div className="space-y-2.5 border-t border-[#121F18]/[0.06] pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[12px] font-bold text-[#121F18]">
+              <span className="text-[12.5px] font-bold text-[#121F18]">
                 발송 시점
               </span>
               <div
@@ -1351,10 +1589,10 @@ export function AlimtalkCenterPanel({
                   aria-checked={sendMode === "now"}
                   data-testid="alimtalk-mode-now"
                   onClick={() => handleSelectSendMode("now")}
-                  className={`rounded-full px-3 py-1 text-[11.5px] font-bold transition-colors ${
+                  className={`rounded-full px-3 py-1 text-[11.5px] transition-all ${
                     sendMode === "now"
-                      ? "bg-[#1B4332] text-[#FAFBF9]"
-                      : "text-[#53635A] hover:text-[#121F18]"
+                      ? "bg-white font-bold text-[#121F18] shadow-xs"
+                      : "font-semibold text-[#53635A] hover:text-[#121F18]"
                   }`}
                 >
                   즉시 발송
@@ -1365,10 +1603,10 @@ export function AlimtalkCenterPanel({
                   aria-checked={sendMode === "schedule"}
                   data-testid="alimtalk-mode-schedule"
                   onClick={() => handleSelectSendMode("schedule")}
-                  className={`rounded-full px-3 py-1 text-[11.5px] font-bold transition-colors ${
+                  className={`rounded-full px-3 py-1 text-[11.5px] transition-all ${
                     sendMode === "schedule"
-                      ? "bg-[#1B4332] text-[#FAFBF9]"
-                      : "text-[#53635A] hover:text-[#121F18]"
+                      ? "bg-white font-bold text-[#121F18] shadow-xs"
+                      : "font-semibold text-[#53635A] hover:text-[#121F18]"
                   }`}
                 >
                   예약 발송
@@ -1432,14 +1670,14 @@ export function AlimtalkCenterPanel({
                   data-testid="alimtalk-night-block-banner"
                   className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[#B84A32]/20 bg-[#FDF2EF] px-3.5 py-2.5"
                 >
-                  <p className="text-[12px] font-medium text-[#8C3522]">
+                  <p className="text-[12px] font-medium text-[#8C3522] break-keep">
                     야간 시간대(20:50~08:00)에는 브랜드 메시지 즉시 발송이 제한됩니다. 원하시는 시간으로 예약 발송해 주세요.
                   </p>
                   <button
                     type="button"
                     data-testid="alimtalk-switch-schedule-btn"
                     onClick={() => handleSelectSendMode("schedule")}
-                    className="shrink-0 rounded-full bg-[#1B4332] px-3 py-1.5 text-[11.5px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741]"
+                    className="shrink-0 rounded-full border border-[#1B4332]/30 bg-white px-3 py-1.5 text-[11.5px] font-bold text-[#1B4332] transition-colors hover:bg-[#EEF4F0]"
                   >
                     예약 발송으로 전환
                   </button>
@@ -1454,8 +1692,42 @@ export function AlimtalkCenterPanel({
               ))}
           </div>
 
-          {/* Primary Send Action + Quota Shortage Banner + Confirmation Bar */}
-          <div className="space-y-2.5 pt-1">
+          {/* Mobile-Only Collapsible Preview Bar (Directly above Primary CTA) */}
+          <div className="space-y-2.5 lg:hidden">
+            <button
+              type="button"
+              aria-expanded={mobilePreviewOpen}
+              data-testid="alimtalk-mobile-preview-toggle"
+              onClick={() => setMobilePreviewOpen((v) => !v)}
+              className="flex w-full items-center justify-between gap-2 rounded-[12px] bg-[#EBF1ED] px-3.5 py-2.5 text-[12px] font-bold text-[#1B4332] transition-colors hover:bg-[#E1ECE5]"
+            >
+              <span>
+                {mobilePreviewOpen
+                  ? "카카오톡 미리보기 접기"
+                  : "카카오톡 미리보기 펼쳐보기"}
+              </span>
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 transition-transform ${
+                  mobilePreviewOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            {mobilePreviewOpen && (
+              <div
+                data-testid="alimtalk-mobile-preview-body"
+                className="space-y-2.5 rounded-[18px] bg-[#EBF1ED] p-3.5"
+              >
+                {renderKakaoBubble(false)}
+                <p className="text-center text-[11px] font-medium text-[#53635A]">
+                  휴대폰 미등록자는 이메일로 자동 발송돼요
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* SINGLE PRIMARY DEEP PINE CTA + Quota Shortage + 2-Step Confirmation */}
+          <div className="space-y-2.5 pt-0.5">
             {quotaShortage && quota && (
               <div
                 data-testid="alimtalk-quota-shortage-banner"
@@ -1466,7 +1738,7 @@ export function AlimtalkCenterPanel({
                 </p>
                 <Link
                   href="/pricing"
-                  className="shrink-0 rounded-full bg-[#B84A32] px-3 py-1 text-[11.5px] font-bold text-white transition-opacity hover:opacity-90"
+                  className="shrink-0 rounded-full border border-[#B84A32]/30 bg-white px-3 py-1 text-[11.5px] font-bold text-[#B84A32] transition-colors hover:bg-[#FDF2EF]"
                 >
                   요금제 보기 →
                 </Link>
@@ -1479,7 +1751,7 @@ export function AlimtalkCenterPanel({
                 data-testid="alimtalk-send-trigger"
                 disabled={!canSend}
                 onClick={() => setConfirmOpen(true)}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1B4332] text-[14px] font-bold tabular-nums text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:cursor-not-allowed disabled:opacity-45"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1B4332] text-[14px] font-bold tabular-nums text-[#FAFBF9] shadow-[0_12px_26px_-14px_rgba(27,67,50,0.65)] transition-colors hover:bg-[#245741] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {sendMode === "schedule" ? (
                   <>
@@ -1567,73 +1839,34 @@ export function AlimtalkCenterPanel({
           </div>
         </div>
 
-        {/* RIGHT: PINE-SAGE REAL-TIME KAKAOTALK ALIMTALK PREVIEW */}
-        <div className="min-w-0 lg:col-span-5">
-          <div className="lg:sticky lg:top-20">
+        {/* 4. DESKTOP STICKY REAL-TIME PREVIEW (Single Sage Canvas, No Duplicate Header) */}
+        <div className="hidden min-w-0 lg:col-span-5 lg:block">
+          <div className="sticky top-20">
             <div
               data-testid="alimtalk-preview-frame"
-              className="overflow-hidden rounded-[24px] border border-[#121F18]/[0.08] bg-[#E9F0ED] shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)]"
+              className="space-y-3 rounded-[22px] border border-[#121F18]/[0.06] bg-[#EBF1ED] p-4"
             >
-              {/* Pine-Sage Top Preview Header */}
-              <div className="flex items-center justify-between border-b border-[#121F18]/[0.06] bg-white/75 px-4 py-3 backdrop-blur">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#1B4332] font-display text-[10px] font-extrabold text-[#FAFBF9]">
-                    BR
-                  </span>
-                  <span className="text-[13px] font-bold text-[#121F18]">
-                    Back to Raw
-                  </span>
-                </div>
-                <span className="rounded-full bg-[#EEF4F0] px-2.5 py-1 text-[11px] font-bold text-[#1B4332]">
-                  실시간 미리보기
+              <div className="flex items-center justify-between gap-2 px-0.5 text-[11.5px]">
+                <span className="font-bold text-[#1B4332]">실시간 미리보기</span>
+                <span className="font-medium text-[#53635A]">
+                  발송 성공 건만 차감
                 </span>
               </div>
 
-              {/* KakaoTalk Alimtalk Bubble */}
-              <div className="p-4 sm:p-5">
-                <div className="overflow-hidden rounded-[16px] border border-[#121F18]/[0.08] bg-white shadow-[0_8px_22px_-14px_rgba(18,31,24,0.16)]">
-                  <div className="flex items-center justify-between bg-[#FEE500] px-4 py-2.5 text-[#191919]">
-                    <span className="text-[12px] font-extrabold">
-                      {isReinviteMode
-                        ? "(광고) 새 세션 초대 · 브랜드 메시지"
-                        : "알림톡 도착"}
-                    </span>
-                    <span className="font-mono text-[10.5px] font-bold opacity-70">
-                      kakao
-                    </span>
-                  </div>
+              {renderKakaoBubble(true)}
 
-                  <div className="space-y-3.5 p-4">
-                    <p
-                      data-testid="alimtalk-preview-body"
-                      className="whitespace-pre-line break-keep text-[12.5px] leading-[1.65] text-[#191919]"
-                    >
-                      {previewBody}
-                    </p>
-
-                    <div className="rounded-[10px] border border-[#121F18]/[0.08] bg-[#FAFBF9] py-2.5 text-center text-[12px] font-semibold text-[#121F18]">
-                      {isReinviteMode
-                        ? "새 세션 초대장 바로 보기 →"
-                        : eventType === "post_session_recap"
-                          ? "포토 앨범 · 한줄평 보기"
-                          : "내 일정에서 확인하기"}
-                    </div>
-                  </div>
-                </div>
-
-                <p className="mt-3.5 text-center text-[11px] font-medium text-[#53635A]">
-                  휴대폰 미등록 참가자는 동일 내용이 이메일로 자동 발송됩니다
-                </p>
-              </div>
+              <p className="text-center text-[11px] font-medium text-[#53635A]">
+                휴대폰 미등록자는 이메일로 자동 발송돼요
+              </p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* RECENT NOTIFICATION LOGS */}
-      <div className="space-y-3 rounded-[20px] border border-[#121F18]/[0.08] bg-white p-5 shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)]">
+      {/* 5. RECENT NOTIFICATION LOGS (Diet Badges + Auto/Direct Tag) */}
+      <div className="space-y-3 rounded-[20px] border border-[#121F18]/[0.08] bg-white p-4 shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)] sm:p-5">
         <div className="flex items-center justify-between">
-          <h3 className="inline-flex items-center gap-1.5 font-display text-[15px] font-extrabold text-[#121F18]">
+          <h3 className="inline-flex items-center gap-1.5 font-display text-[14.5px] font-extrabold text-[#121F18]">
             <Bell className="h-4 w-4 text-[#1B4332]" />
             최근 발송 이력 ({logs.length})
           </h3>
@@ -1656,62 +1889,106 @@ export function AlimtalkCenterPanel({
               const reserveMatch = log.subject.match(/^\[예약\s+([^\]]+)\]/);
               const isScheduledLog = Boolean(reserveMatch);
               const reservedAtText = reserveMatch?.[1] || "";
+              const isAuto = AUTO_LOG_EVENT_SET.has(log.eventType);
+              const eventLabel =
+                EVENT_TYPE_LABELS[log.eventType] || log.eventType;
+              const statusText =
+                log.status === "sent"
+                  ? isScheduledLog
+                    ? "예약 접수"
+                    : "발송 완료"
+                  : log.status === "skipped_no_key"
+                    ? "기록 완료"
+                    : "발송 실패";
+              const statusClass =
+                log.status === "sent"
+                  ? "font-bold text-[#1B4332]"
+                  : log.status === "skipped_no_key"
+                    ? "font-semibold text-[#53635A]"
+                    : "font-bold text-[#B84A32]";
+              const channelLabel =
+                log.channel === "alimtalk" ? "알림톡" : "이메일";
 
               return (
                 <div
                   key={log.id}
-                  className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-[12px]"
+                  title={log.errorMessage || undefined}
+                  className="px-3.5 py-2.5 text-[12px]"
                 >
-                  <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1 font-mono text-[11px] tabular-nums text-[#7C8C83]">
-                      <Clock className="h-3 w-3" />
+                  {/* Desktop 4-Column Row */}
+                  <div className="hidden grid-cols-12 items-center gap-2 sm:grid">
+                    <span className="col-span-2 inline-flex items-center gap-1 font-mono text-[11px] tabular-nums text-[#7C8C83]">
+                      <Clock className="h-3 w-3 shrink-0" />
                       {formatLogTime(log.createdAt)}
                     </span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
-                        log.channel === "alimtalk"
-                          ? "bg-[#FEE500] text-[#191919]"
-                          : "bg-[#EEF2EF] text-[#53635A]"
-                      }`}
-                    >
-                      {log.channel === "alimtalk" ? "알림톡" : "이메일"}
-                    </span>
-                    {isScheduledLog && (
-                      <span className="rounded-full bg-[#EEF4F0] px-2 py-0.5 font-mono text-[10.5px] font-bold tabular-nums text-[#1B4332]">
-                        예약 {reservedAtText}
+
+                    <div className="col-span-4 flex min-w-0 items-center gap-1.5">
+                      <span className="truncate font-bold text-[#121F18]">
+                        {eventLabel}
                       </span>
-                    )}
-                    <span className="font-bold text-[#121F18]">
-                      {EVENT_TYPE_LABELS[log.eventType] || log.eventType}
-                    </span>
-                    <span className="text-[#53635A]">
-                      {log.recipientName}
-                      {log.recipientContact && log.recipientContact !== "-"
-                        ? ` (${log.recipientContact})`
-                        : ""}
+                      <span
+                        className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                          isAuto
+                            ? "bg-[#EEF4F0] text-[#1B4332]"
+                            : "bg-[#EEF2EF] text-[#53635A]"
+                        }`}
+                      >
+                        {isAuto ? "자동" : "직접"}
+                      </span>
+                      {isScheduledLog && (
+                        <span className="shrink-0 font-mono text-[10.5px] font-semibold tabular-nums text-[#1B4332]">
+                          {reservedAtText}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="col-span-4 flex min-w-0 items-center gap-1.5">
+                      <span className="truncate text-[#53635A]">
+                        {log.recipientName}
+                        {log.recipientContact && log.recipientContact !== "-"
+                          ? ` (${log.recipientContact})`
+                          : ""}
+                      </span>
+                      <span className="shrink-0 rounded-full bg-[#F4F6F4] px-2 py-0.5 text-[10px] font-semibold text-[#53635A]">
+                        {channelLabel}
+                      </span>
+                    </div>
+
+                    <span className={`col-span-2 text-right text-[11.5px] ${statusClass}`}>
+                      {statusText}
                     </span>
                   </div>
 
-                  <span
-                    title={log.errorMessage || undefined}
-                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
-                      log.status === "sent"
-                        ? isScheduledLog
-                          ? "bg-[#EEF4F0] text-[#1B4332]"
-                          : "bg-[#1B4332] text-[#FAFBF9]"
-                        : log.status === "skipped_no_key"
-                          ? "bg-[#EEF2EF] text-[#53635A]"
-                          : "bg-[#FDF2EF] text-[#B84A32]"
-                    }`}
-                  >
-                    {log.status === "sent"
-                      ? isScheduledLog
-                        ? "예약 접수"
-                        : "발송 완료"
-                      : log.status === "skipped_no_key"
-                        ? "기록 완료"
-                        : "발송 실패"}
-                  </span>
+                  {/* Mobile 2-Line Compact Row */}
+                  <div className="space-y-1 sm:hidden">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate font-bold text-[#121F18]">
+                          {eventLabel}
+                        </span>
+                        <span
+                          className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                            isAuto
+                              ? "bg-[#EEF4F0] text-[#1B4332]"
+                              : "bg-[#EEF2EF] text-[#53635A]"
+                          }`}
+                        >
+                          {isAuto ? "자동" : "직접"}
+                        </span>
+                      </div>
+                      <span className={`shrink-0 text-[11.5px] ${statusClass}`}>
+                        {statusText}
+                      </span>
+                    </div>
+                    <p className="truncate text-[11px] tabular-nums text-[#7C8C83]">
+                      {formatLogTime(log.createdAt)} · {log.recipientName}
+                      {log.recipientContact && log.recipientContact !== "-"
+                        ? ` (${log.recipientContact})`
+                        : ""}{" "}
+                      · {channelLabel}
+                      {isScheduledLog ? ` · 예약 ${reservedAtText}` : ""}
+                    </p>
+                  </div>
                 </div>
               );
             })}
@@ -1745,7 +2022,10 @@ export function AlimtalkComposerModal({
         <div className="flex items-center justify-between border-b border-[#121F18]/[0.07] pb-3.5">
           <div>
             <p className="inline-flex items-center gap-1.5 font-jakarta text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#1B4332]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#1B4332]" aria-hidden="true" />
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-[#1B4332]"
+                aria-hidden="true"
+              />
               HOST ALIMTALK CENTER
             </p>
             <h2 className="mt-1 font-display text-[19px] font-extrabold text-[#121F18]">
