@@ -29,7 +29,9 @@ import {
   PricingType,
   SessionItem,
   SportCategory,
+  WELCOME_TAG_LABELS,
   WELLNESS_PILLARS,
+  WelcomeTag,
   WellnessPillarId,
 } from "@/lib/types";
 import { formatSessionDate, isValidHttpsUrl } from "@/lib/format";
@@ -200,7 +202,10 @@ function NewSessionBuilderInner({
     src?.bankAccountNotice ?? ""
   );
 
-  // 4 Fully Independent Switches
+  // 4 Fully Independent Switches + Welcome Tags
+  const [welcomeTags, setWelcomeTags] = useState<WelcomeTag[]>(
+    src?.sportMeta?.welcomeTags ?? []
+  );
   const [isPublicExplore, setIsPublicExplore] = useState(src?.isPublicExplore ?? true);
   const [membersOnly, setMembersOnly] = useState(src?.visibility === "members_only");
   const [approvalRequired, setApprovalRequired] = useState(Boolean(src?.approvalRequired));
@@ -316,6 +321,12 @@ function NewSessionBuilderInner({
     return Math.max(1, Math.min(500, Math.round(next)));
   };
 
+  const toggleWelcomeTag = (tag: WelcomeTag) => {
+    setWelcomeTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+    );
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -382,7 +393,11 @@ function NewSessionBuilderInner({
         capacity: clampCapacity(capacity),
         allowWaitlist,
         waiverText: requireWaiver ? DEFAULT_WAIVER_TEXT : "",
-        sportMeta: {},
+        sportMeta: (() => {
+          const rest = { ...(src?.sportMeta ?? {}) };
+          delete rest.welcomeTags;
+          return welcomeTags.length > 0 ? { ...rest, welcomeTags } : rest;
+        })(),
         ticketTiers: [],
         classDetails: {},
         customQuestionLabel: customQuestionLabel.trim(),
@@ -1258,15 +1273,20 @@ function NewSessionBuilderInner({
                         className={fieldCls}
                       />
                     </div>
-                    <input
-                      id="opt-refund"
-                      aria-label="취소 · 환불 안내"
-                      type="text"
-                      value={refundPolicy}
-                      onChange={(e) => setRefundPolicy(e.target.value)}
-                      placeholder="취소 · 환불 안내"
-                      className={fieldCls}
-                    />
+                    <div className="space-y-1">
+                      <input
+                        id="opt-refund"
+                        aria-label="취소 · 환불 안내"
+                        type="text"
+                        value={refundPolicy}
+                        onChange={(e) => setRefundPolicy(e.target.value)}
+                        placeholder="예: 시작 24시간 전까지 무료 취소 · 우천 시 전날 21시 알림톡 안내"
+                        className={fieldCls}
+                      />
+                      <p className="px-0.5 text-[11px] text-[#7C8C83]">
+                        비워두면 기본 취소 · 우천 안내 문구가 초대장에 자동으로 표시됩니다.
+                      </p>
+                    </div>
                   </div>
                 )}
               </div>
@@ -1279,6 +1299,31 @@ function NewSessionBuilderInner({
                   <Settings2 className="h-3.5 w-3.5" />
                 </span>
                 <span>공개 · 운영 옵션</span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11.5px] font-semibold text-[#7C8C83]">
+                  게스트 안심 태그 (선택)
+                </span>
+                {(["beginner_friendly", "solo_friendly"] as const).map((tag) => {
+                  const active = welcomeTags.includes(tag);
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      data-testid={`builder-welcome-tag-${tag}`}
+                      aria-pressed={active}
+                      onClick={() => toggleWelcomeTag(tag)}
+                      className={`inline-flex h-8 items-center rounded-full border px-3 text-[12px] font-semibold transition-colors ${
+                        active
+                          ? "border-[#1B4332] bg-[#1B4332] text-[#FAFBF9]"
+                          : "border-[#121F18]/[0.10] bg-[#FAFBF9] text-[#53635A] hover:border-[#1B4332]/35 hover:text-[#121F18]"
+                      }`}
+                    >
+                      {WELCOME_TAG_LABELS[tag]}
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">

@@ -63,6 +63,7 @@ const VALID_EVENTS = new Set<NotificationEventType>([
   "dday_reminder",
   "host_notice",
   "session_reinvite",
+  "post_session_recap",
 ]);
 
 const BULK_ALLOWED_EVENTS = new Set<NotificationEventType>([
@@ -71,6 +72,7 @@ const BULK_ALLOWED_EVENTS = new Set<NotificationEventType>([
   "registration_confirmed",
   "registration_pending",
   "session_reinvite",
+  "post_session_recap",
 ]);
 
 const MIN_SCHEDULE_LEAD_MS = 60 * 1000;
@@ -295,6 +297,7 @@ export async function POST(request: Request) {
       eventType === "host_notice" ||
       eventType === "dday_reminder" ||
       eventType === "session_reinvite" ||
+      eventType === "post_session_recap" ||
       (Boolean(body?.audience) &&
         !body?.registrationId &&
         BULK_ALLOWED_EVENTS.has(eventType));
@@ -405,7 +408,9 @@ export async function POST(request: Request) {
             message:
               eventType === "session_reinvite"
                 ? "새 세션 초대(브랜드 메시지)는 20:50 ~ 다음 날 08:00 야간 발송이 제한됩니다. '예약 발송'에서 원하시는 시간으로 예약해 주세요."
-                : "현장 공지(브랜드 메시지)는 20:50 ~ 다음 날 08:00 야간 발송이 제한됩니다. '예약 발송'에서 원하시는 시간으로 예약해 주세요.",
+                : eventType === "post_session_recap"
+                  ? "종료 후 포토 · 한줄평(브랜드 메시지)은 20:50 ~ 다음 날 08:00 야간 발송이 제한됩니다. '예약 발송'에서 원하시는 시간으로 예약해 주세요."
+                  : "현장 공지(브랜드 메시지)는 20:50 ~ 다음 날 08:00 야간 발송이 제한됩니다. '예약 발송'에서 원하시는 시간으로 예약해 주세요.",
           },
           { status: 400 }
         );

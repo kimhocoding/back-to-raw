@@ -9,7 +9,8 @@ export type NotificationEventType =
   | "status_cancelled"
   | "dday_reminder"
   | "host_notice"
-  | "session_reinvite";
+  | "session_reinvite"
+  | "post_session_recap";
 
 export type NotificationSendStatus = "sent" | "skipped_no_key" | "failed";
 
@@ -61,6 +62,7 @@ export function buildNotificationEmail(payload: EmailTemplatePayload): {
     payload.eventType === "session_reinvite" && payload.inviteCode?.trim()
       ? `${origin}/s/${encodeURIComponent(payload.sessionSlug)}?ref=host&invite=${encodeURIComponent(payload.inviteCode.trim())}`
       : `${origin}/s/${encodeURIComponent(payload.sessionSlug)}`;
+  const photosUrl = `${origin}/s/${encodeURIComponent(payload.sessionSlug)}#photos`;
   const studioUrl = `${origin}/manage/${payload.sessionId}`;
 
   let kicker = "BACK TO RAW · NOTIFICATION";
@@ -134,6 +136,15 @@ export function buildNotificationEmail(payload: EmailTemplatePayload): {
         `${payload.recipientName}님, 함께했던 호스트의 새로운 세션에 초대합니다.`;
       ctaLabel = "새 세션 초대장 보기";
       ctaHref = sessionUrl;
+      break;
+    case "post_session_recap":
+      kicker = "AFTER SESSION · 포토 · 한줄평";
+      subject = `[Back to Raw] ${payload.sessionTitle} 포토 앨범과 한줄평을 남겨보세요`;
+      headline = `${payload.recipientName}님, ${payload.sessionTitle}에 함께해 주셔서 감사합니다.`;
+      lead =
+        "공유 포토 앨범에 올라온 사진 원본을 저장하고, 10초 참여 한줄평을 남겨보세요.";
+      ctaLabel = "포토 앨범 · 한줄평 보기";
+      ctaHref = photosUrl;
       break;
   }
 

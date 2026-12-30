@@ -8,6 +8,7 @@ import {
   Calendar,
   Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
   ExternalLink,
   Link2,
@@ -29,7 +30,7 @@ import {
   getPillarConfig,
   getPillarForCategory,
   PublicAttendee,
-  SPORT_META_CONFIG,
+  WELCOME_TAG_LABELS,
 } from "@/lib/types";
 import {
   buildGoogleCalendarUrl,
@@ -45,6 +46,7 @@ import {
   getEffectiveSessionStart,
   getStatusLabel,
   isCancelDeadlinePassed,
+  isPastSingleSession,
   normalizeKrPhone,
   safeDecodeSlug,
 } from "@/lib/format";
@@ -179,6 +181,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
   const [customAnswer, setCustomAnswer] = useState("");
   const [waiverChecked, setWaiverChecked] = useState(true);
   const [waiverOpen, setWaiverOpen] = useState(false);
+  const [policyOpen, setPolicyOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [kakaoRedirecting, setKakaoRedirecting] = useState(false);
   const [passOpen, setPassOpen] = useState(false);
@@ -385,11 +388,6 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
   const photos = getPhotosBySessionId(session.id);
   const pillarId = getPillarForCategory(session.sportCategory);
   const pillarCfg = getPillarConfig(pillarId);
-  const sportMeta = SPORT_META_CONFIG[session.sportCategory] ?? {
-    label: "웰니스",
-    shortLabel: "웰니스",
-    tag: "WELLNESS",
-  };
   const coords = getSessionCoords(session);
   const effectiveStart = getEffectiveSessionStart(session);
   const ticketTiers = session.ticketTiers ?? [];
@@ -713,9 +711,15 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
           </div>
 
           {counts.spotsLeft <= 0 ? (
-            <span className="rounded-full bg-[#EEF2EF] px-2.5 py-0.5 text-[11px] font-bold text-[#53635A]">
-              정원 마감
-            </span>
+            session.allowWaitlist ? (
+              <span className="rounded-full bg-[#EEF4F0] px-2.5 py-0.5 text-[11px] font-bold text-[#1B4332]">
+                대기 가능
+              </span>
+            ) : (
+              <span className="rounded-full bg-[#EEF2EF] px-2.5 py-0.5 text-[11px] font-bold text-[#53635A]">
+                정원 마감
+              </span>
+            )
           ) : isUrgent ? (
             <span className="rounded-full bg-[#FDF2EF] px-2.5 py-0.5 text-[11px] font-bold text-[#B84A32]">
               잔여 {counts.spotsLeft}석
@@ -1247,12 +1251,14 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
           <button
             type="submit"
             data-testid="submit-rsvp-btn"
-            disabled={submitting}
+            disabled={submitting || (counts.spotsLeft <= 0 && !session.allowWaitlist)}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1B4332] text-[14.5px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:opacity-50"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             {counts.spotsLeft <= 0
-              ? "대기 등록하기"
+              ? session.allowWaitlist
+                ? "대기 등록하기"
+                : "정원 마감"
               : isPaidOrDeposit
                 ? "참여 신청하기"
                 : session.approvalRequired && !(isMembersOnly && validMemberInvite)
@@ -1260,6 +1266,15 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                   : "참여 확정하기"}
           </button>
         </form>
+
+        <p
+          data-testid="guest-attendance-signal"
+          className="mt-3 text-center text-[11.5px] font-medium text-[#1B4332] break-keep"
+        >
+          {currentUser.totalAttended >= 1 && currentUser.attendanceRate >= 80
+            ? `내 출석률 ${currentUser.attendanceRate}% · 믿고 함께하는 멤버로 기록돼요`
+            : "출석 기록이 내 공간에 쌓여 호스트 신뢰로 이어져요"}
+        </p>
 
         {renderTrustGuide()}
       </div>
@@ -1320,10 +1335,6 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                 <span>
                   {pillarCfg.number} {pillarCfg.en}
                 </span>
-              </span>
-
-              <span className="rounded-full border border-[#121F18]/[0.09] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#53635A]">
-                {sportMeta.shortLabel}
               </span>
 
               {session.region && (
@@ -1485,11 +1496,24 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                         <span>신규 웰니스 호스트 · 첫 세션을 열어가는 중</span>
                       )}
                     </p>
-                    {session.visibility !== "members_only" && (
+                    {session.sportMeta?.welcomeTags &&
+                    session.sportMeta.welcomeTags.length > 0 ? (
+                      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                        {session.sportMeta.welcomeTags.map((tag) => (
+                          <span
+                            key={tag}
+                            data-testid={`session-welcome-tag-${tag}`}
+                            className="inline-flex shrink-0 items-center rounded-full bg-[#EEF4F0] px-2.5 py-0.5 text-[11px] font-bold text-[#1B4332]"
+                          >
+                            {WELCOME_TAG_LABELS[tag]}
+                          </span>
+                        ))}
+                      </div>
+                    ) : session.visibility !== "members_only" ? (
                       <span className="inline-flex shrink-0 items-center rounded-full bg-[#EEF4F0] px-2.5 py-0.5 text-[11px] font-bold text-[#1B4332]">
                         첫 참여 환영
                       </span>
-                    )}
+                    ) : null}
                   </div>
                 </div>
               );
@@ -1652,18 +1676,51 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                     )}
                   </div>
 
-                  {/* Refund Policy */}
-                  {(session.refundPolicy || isPaidOrDeposit) && (
-                    <div className="rounded-[18px] border border-[#121F18]/[0.08] bg-white p-5">
-                      <h2 className="text-[14.5px] font-bold text-[#121F18]">
-                        환불 · 취소 안내
-                      </h2>
-                      <p className="mt-2 whitespace-pre-line text-[13px] leading-relaxed text-[#53635A] break-keep">
-                        {session.refundPolicy ||
-                          "참가비는 호스트에게 수수료 0원으로 직접 전달됩니다. 취소 및 환불은 세션 시작 전 안내된 기준에 따라 호스트와 직접 진행됩니다."}
-                      </p>
-                    </div>
-                  )}
+                  {/* Collapsible Cancel & Weather Guide */}
+                  <div
+                    data-testid="session-cancel-weather-guide"
+                    className="overflow-hidden rounded-[18px] border border-[#121F18]/[0.08] bg-white"
+                  >
+                    <button
+                      type="button"
+                      aria-expanded={policyOpen}
+                      data-testid="session-cancel-weather-toggle"
+                      onClick={() => setPolicyOpen((v) => !v)}
+                      className="flex w-full items-center justify-between gap-2 px-5 py-3.5 text-left transition-colors hover:bg-[#FAFBF9]"
+                    >
+                      <span className="text-[13.5px] font-bold text-[#121F18]">
+                        취소 · 우천 안내
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#53635A]">
+                        <span>{policyOpen ? "접기" : "보기"}</span>
+                        <ChevronDown
+                          className={`h-3.5 w-3.5 transition-transform ${
+                            policyOpen ? "rotate-180" : ""
+                          }`}
+                        />
+                      </span>
+                    </button>
+                    {policyOpen && (
+                      <div className="border-t border-[#121F18]/[0.06] px-5 py-3.5 text-[13px] leading-relaxed text-[#53635A] break-keep">
+                        {session.refundPolicy?.trim() ? (
+                          <p className="whitespace-pre-line">
+                            {session.refundPolicy.trim()}
+                          </p>
+                        ) : (
+                          <ul className="space-y-1.5">
+                            <li>
+                              취소 안내: 세션 시작 {session.cancelDeadlineHours ?? 24}시간
+                              전까지 내 공간에서 직접 취소할 수 있어요.
+                            </li>
+                            <li>
+                              우천 · 현장 변동: 기상 악화나 집결지 변경 시 호스트가 카카오
+                              알림톡으로 사전 안내해 드립니다.
+                            </li>
+                          </ul>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -1778,6 +1835,32 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                     setSubmittingReview(false);
                   }
                 };
+
+                const canAccessMembersOnly =
+                  isStaff ||
+                  isHostOwner ||
+                  myCrewMembership?.status === "active";
+                const nextHostSession = host
+                  ? sessions
+                      .filter((s) => {
+                        if (s.id === session.id) return false;
+                        if (s.hostId !== session.hostId) return false;
+                        if (s.status !== "open") return false;
+                        if (isPastSingleSession(s, nowMs)) return false;
+                        if (s.visibility === "members_only" && !canAccessMembersOnly) {
+                          return false;
+                        }
+                        return true;
+                      })
+                      .sort((a, b) =>
+                        getEffectiveSessionStart(a, nowMs).localeCompare(
+                          getEffectiveSessionStart(b, nowMs)
+                        )
+                      )[0]
+                  : undefined;
+                const nextHostCounts = nextHostSession
+                  ? getSessionCounts(nextHostSession.id)
+                  : null;
 
                 return (
                   <div
@@ -1914,6 +1997,37 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                         </div>
                       </div>
                     )}
+
+                    {host && nextHostSession && nextHostCounts && (
+                      <Link
+                        href={`/s/${encodeURIComponent(nextHostSession.slug)}`}
+                        data-testid="host-next-session-card"
+                        className="group flex items-center justify-between gap-3 rounded-[18px] border border-[#1B4332]/15 bg-[#F4F8F5] px-4 py-3.5 transition-colors hover:border-[#1B4332]/35 hover:bg-[#EEF4F0]"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-bold text-[#1B4332]">
+                            {host.name}의 다음 세션
+                          </p>
+                          <p className="mt-0.5 truncate text-[14px] font-extrabold text-[#121F18] group-hover:text-[#1B4332]">
+                            {nextHostSession.title}
+                          </p>
+                          <p className="mt-0.5 truncate text-[12px] tabular-nums text-[#53635A]">
+                            {formatSessionDate(
+                              getEffectiveSessionStart(nextHostSession, nowMs)
+                            )}{" "}
+                            · {nextHostSession.locationName} ·{" "}
+                            {nextHostCounts.spotsLeft <= 0
+                              ? nextHostSession.allowWaitlist
+                                ? "대기 가능"
+                                : "정원 마감"
+                              : `잔여 ${nextHostCounts.spotsLeft}석`}
+                          </p>
+                        </div>
+                        <span className="shrink-0 rounded-full bg-[#1B4332] px-3.5 py-1.5 text-[12px] font-bold text-[#FAFBF9] transition-colors group-hover:bg-[#245741]">
+                          바로 보기 →
+                        </span>
+                      </Link>
+                    )}
                   </div>
                 );
               })()}
@@ -1959,7 +2073,7 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                   ? "text-[#1B4332]"
                   : isUrgent
                     ? "text-[#B84A32]"
-                    : counts.spotsLeft > 0
+                    : counts.spotsLeft > 0 || session.allowWaitlist
                       ? "text-[#1B4332]"
                       : "text-[#53635A]"
               }`}
@@ -1968,7 +2082,9 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                 ? `${statusInfo.label} · 패스 보기`
                 : counts.spotsLeft > 0
                   ? `잔여 ${counts.spotsLeft}석 · ${counts.confirmed}/${session.capacity}명`
-                  : `정원 마감 · 대기 접수`}
+                  : session.allowWaitlist
+                    ? "정원 마감 · 대기 가능"
+                    : "정원 마감"}
             </p>
           </div>
 

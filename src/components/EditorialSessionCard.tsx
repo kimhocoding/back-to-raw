@@ -106,7 +106,13 @@ export function EditorialSessionCard({
             )}
 
             {isFull ? (
-              <span className="font-medium text-[#8B9B92]">대기 접수</span>
+              session.allowWaitlist ? (
+                <span className="rounded-full bg-[#EEF4F0] px-2 py-0.5 text-[11px] font-bold text-[#1B4332]">
+                  대기 가능
+                </span>
+              ) : (
+                <span className="font-medium text-[#8B9B92]">정원 마감</span>
+              )
             ) : isUrgent ? (
               <span className="rounded-full bg-[#FDF2EF] px-2 py-0.5 text-[11px] font-bold text-[#B84A32]">
                 잔여 {spotsLeft}석

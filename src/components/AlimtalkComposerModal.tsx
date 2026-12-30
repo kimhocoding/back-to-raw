@@ -20,11 +20,12 @@ import { RegistrationItem, SessionItem } from "@/lib/types";
 
 type ComposerMode = "current" | "reinvite";
 
-type ComposerEventType =
+export type ComposerEventType =
   | "host_notice"
   | "dday_reminder"
   | "registration_confirmed"
-  | "registration_pending";
+  | "registration_pending"
+  | "post_session_recap";
 
 type ComposerAudience = "confirmed" | "pending" | "all" | "selected";
 
@@ -49,6 +50,7 @@ interface IntegrationStatus {
     status_approved: boolean;
     status_cancelled: boolean;
     session_reinvite?: boolean;
+    post_session_recap?: boolean;
   };
   brandTemplates?: {
     host_notice: boolean;
@@ -56,6 +58,7 @@ interface IntegrationStatus {
     registration_confirmed: boolean;
     registration_pending: boolean;
     session_reinvite?: boolean;
+    post_session_recap?: boolean;
   };
 }
 
@@ -97,6 +100,11 @@ const EVENT_CARDS: Array<{
     label: "신청 · 입금 안내",
     shortDesc: "대기 신청자에게 확인 절차 안내",
   },
+  {
+    id: "post_session_recap",
+    label: "종료 후 포토 · 한줄평",
+    shortDesc: "공유 포토 앨범 · 10초 한줄평 안내 발송",
+  },
 ];
 
 const EVENT_TYPE_LABELS: Record<string, string> = {
@@ -104,6 +112,7 @@ const EVENT_TYPE_LABELS: Record<string, string> = {
   dday_reminder: "시작 전 리마인더",
   registration_confirmed: "참여 확정 안내",
   registration_pending: "신청 · 입금 안내",
+  post_session_recap: "포토 · 한줄평 안내",
   status_approved: "승인 완료",
   status_cancelled: "취소 안내",
   host_new_applicant: "신규 신청 알림",
@@ -213,6 +222,7 @@ export interface AlimtalkCenterPanelProps {
   registrations: RegistrationItem[];
   pinnedAnnouncement?: string;
   onSyncAnnouncement?: (text: string) => Promise<void>;
+  initialEventType?: ComposerEventType;
 }
 
 export function AlimtalkCenterPanel({
@@ -220,14 +230,19 @@ export function AlimtalkCenterPanel({
   registrations,
   pinnedAnnouncement,
   onSyncAnnouncement,
+  initialEventType,
 }: AlimtalkCenterPanelProps) {
   const { isLiveMode, showToast, getHostById } = useApp();
   const sessionHost = getHostById(session.hostId);
   const hostDisplayName = sessionHost?.name?.trim() || "Back to Raw";
 
   const [composerMode, setComposerMode] = useState<ComposerMode>("current");
-  const [eventType, setEventType] = useState<ComposerEventType>("host_notice");
-  const [audience, setAudience] = useState<ComposerAudience>("confirmed");
+  const [eventType, setEventType] = useState<ComposerEventType>(
+    initialEventType ?? "host_notice"
+  );
+  const [audience, setAudience] = useState<ComposerAudience>(
+    initialEventType === "registration_pending" ? "pending" : "confirmed"
+  );
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [customMessage, setCustomMessage] = useState(
     session.hostAnnouncement || ""
@@ -264,6 +279,7 @@ export function AlimtalkCenterPanel({
             status_approved: false,
             status_cancelled: false,
             session_reinvite: false,
+            post_session_recap: false,
           },
           brandTemplates: {
             host_notice: false,
@@ -271,6 +287,7 @@ export function AlimtalkCenterPanel({
             registration_confirmed: false,
             registration_pending: false,
             session_reinvite: true,
+            post_session_recap: false,
           },
         }
   );
@@ -523,6 +540,9 @@ export function AlimtalkCenterPanel({
     }
     if (eventType === "registration_confirmed") {
       return `[Back to Raw] 참여 확정 안내\n\n${sampleName}님, 세션 참여가 확정되었습니다. 현장 도착 시 체크인 코드를 보여주세요.\n\n■ 세션명: ${session.title}\n■ 일시: ${dateLabel}\n■ 집결지: ${venueLabel}\n■ 체크인 코드: ${sampleCode}`;
+    }
+    if (eventType === "post_session_recap") {
+      return `[Back to Raw] 포토 앨범 · 한줄평 안내\n\n${sampleName}님, ${session.title} 세션에 함께해 주셔서 감사합니다. 공유 포토 앨범과 참여 한줄평을 확인해 보세요.\n\n■ 세션명: ${session.title}\n■ 일시: ${dateLabel}\n■ 집결지: ${venueLabel}`;
     }
     return `[Back to Raw] 신청 · 입금 안내\n\n${sampleName}님, 세션 신청이 접수되었습니다. 승인 또는 입금 확인이 완료되면 오픈채팅과 체크인 패스가 즉시 열립니다.\n\n■ 세션명: ${session.title}\n■ 일시: ${dateLabel}\n■ 집결지: ${venueLabel}`;
   }, [
@@ -1097,6 +1117,8 @@ export function AlimtalkCenterPanel({
                         data-testid={`alimtalk-type-${card.id}`}
                         onClick={() => handleSelectEventType(card.id)}
                         className={`rounded-[16px] border p-4 text-left transition-all ${
+                          card.id === "post_session_recap" ? "sm:col-span-2" : ""
+                        } ${
                           active
                             ? "border-[#1B4332] bg-[#1B4332] text-[#FAFBF9] shadow-[0_10px_22px_-14px_rgba(27,67,50,0.55)]"
                             : "border-[#121F18]/[0.08] bg-[#FAFBF9] text-[#121F18] hover:border-[#1B4332]/35 hover:bg-white"
@@ -1592,7 +1614,9 @@ export function AlimtalkCenterPanel({
                     <div className="rounded-[10px] border border-[#121F18]/[0.08] bg-[#FAFBF9] py-2.5 text-center text-[12px] font-semibold text-[#121F18]">
                       {isReinviteMode
                         ? "새 세션 초대장 바로 보기 →"
-                        : "내 일정에서 확인하기"}
+                        : eventType === "post_session_recap"
+                          ? "포토 앨범 · 한줄평 보기"
+                          : "내 일정에서 확인하기"}
                     </div>
                   </div>
                 </div>
@@ -1703,6 +1727,7 @@ export function AlimtalkComposerModal({
   registrations,
   pinnedAnnouncement,
   onSyncAnnouncement,
+  initialEventType,
   onClose,
 }: AlimtalkCenterPanelProps & { onClose: () => void }) {
   return (
@@ -1741,6 +1766,7 @@ export function AlimtalkComposerModal({
           registrations={registrations}
           pinnedAnnouncement={pinnedAnnouncement}
           onSyncAnnouncement={onSyncAnnouncement}
+          initialEventType={initialEventType}
         />
       </div>
     </div>

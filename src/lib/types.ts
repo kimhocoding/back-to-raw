@@ -121,7 +121,16 @@ export type AttributionRef = "host_link" | "discover" | "direct";
 export type PaymentMethod = "none" | "tosspay" | "kakaopay" | "card" | "bank_transfer";
 export type TimeSlotFilter = "all" | "morning" | "afternoon" | "weekday_evening" | "weekend";
 
+export type WelcomeTag = "beginner_friendly" | "solo_friendly";
+
+export const WELCOME_TAG_LABELS = {
+  beginner_friendly: "초보 환영",
+  solo_friendly: "혼자 참여 OK",
+} as const;
+
 export interface SportMeta {
+  // Guest Welcome Signals
+  welcomeTags?: Array<"beginner_friendly" | "solo_friendly">;
   // Move (Running, Trail, Hiking, Fitness, Yoga, etc.)
   distanceKm?: number;
   paceGroups?: string[];

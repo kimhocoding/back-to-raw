@@ -16,6 +16,7 @@ const TEMPLATE_ENV_MAP: Partial<Record<NotificationEventType, string>> = {
   dday_reminder: "SOLAPI_TPL_REMINDER",
   host_notice: "SOLAPI_TPL_NOTICE",
   session_reinvite: "SOLAPI_TPL_REINVITE",
+  post_session_recap: "SOLAPI_TPL_POST_SESSION",
 };
 
 export interface NotificationIntegrationStatus {
@@ -29,6 +30,7 @@ export interface NotificationIntegrationStatus {
     status_approved: boolean;
     status_cancelled: boolean;
     session_reinvite: boolean;
+    post_session_recap: boolean;
   };
   brandTemplates: {
     host_notice: boolean;
@@ -36,6 +38,7 @@ export interface NotificationIntegrationStatus {
     registration_confirmed: boolean;
     registration_pending: boolean;
     session_reinvite: boolean;
+    post_session_recap: boolean;
   };
 }
 
@@ -70,6 +73,7 @@ export function getNotificationIntegrationStatus(): NotificationIntegrationStatu
   const confirmedTpl = process.env.SOLAPI_TPL_CONFIRMED?.trim();
   const pendingTpl = process.env.SOLAPI_TPL_PENDING?.trim();
   const reinviteTpl = process.env.SOLAPI_TPL_REINVITE?.trim();
+  const postSessionTpl = process.env.SOLAPI_TPL_POST_SESSION?.trim();
 
   return {
     solapiReady,
@@ -82,6 +86,7 @@ export function getNotificationIntegrationStatus(): NotificationIntegrationStatu
       status_approved: Boolean(process.env.SOLAPI_TPL_APPROVED?.trim()),
       status_cancelled: Boolean(process.env.SOLAPI_TPL_CANCELLED?.trim()),
       session_reinvite: Boolean(reinviteTpl),
+      post_session_recap: Boolean(postSessionTpl),
     },
     brandTemplates: {
       host_notice: isBrandMessageTemplateId(noticeTpl),
@@ -89,6 +94,7 @@ export function getNotificationIntegrationStatus(): NotificationIntegrationStatu
       registration_confirmed: isBrandMessageTemplateId(confirmedTpl),
       registration_pending: isBrandMessageTemplateId(pendingTpl),
       session_reinvite: true,
+      post_session_recap: isBrandMessageTemplateId(postSessionTpl),
     },
   };
 }
@@ -173,9 +179,11 @@ export async function sendSolapiAlimtalk(params: {
       ? params.payload.inviteCode?.trim()
         ? `${origin}/s/${encodeURIComponent(params.payload.sessionSlug)}?ref=host&invite=${encodeURIComponent(params.payload.inviteCode.trim())}`
         : `${origin}/s/${encodeURIComponent(params.payload.sessionSlug)}?ref=host`
-      : params.payload.eventType === "status_cancelled"
-        ? `${origin}/s/${encodeURIComponent(params.payload.sessionSlug)}`
-        : `${origin}/my`;
+      : params.payload.eventType === "post_session_recap"
+        ? `${origin}/s/${encodeURIComponent(params.payload.sessionSlug)}#photos`
+        : params.payload.eventType === "status_cancelled"
+          ? `${origin}/s/${encodeURIComponent(params.payload.sessionSlug)}`
+          : `${origin}/my`;
 
   const variables: Record<string, string> = {
     "#{이름}": params.payload.recipientName || "러너",

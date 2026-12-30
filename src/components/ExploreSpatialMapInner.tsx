@@ -679,7 +679,9 @@ export default function ExploreSpatialMapInner({
               <p className="mt-0.5 truncate text-[10.5px] text-[#53635A]">
                 {selectedSession.locationName} ·{" "}
                 {selectedMeta.spotsLeft <= 0
-                  ? "대기 접수"
+                  ? selectedSession.allowWaitlist
+                    ? "대기 가능"
+                    : "정원 마감"
                   : selectedMeta.spotsLeft <= 4
                     ? `잔여 ${selectedMeta.spotsLeft}석`
                     : `${selectedMeta.confirmed}/${selectedSession.capacity}명`}

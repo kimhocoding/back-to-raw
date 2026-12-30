@@ -37,7 +37,10 @@ import {
   getEffectiveSessionStart,
   getStatusLabel,
 } from "@/lib/format";
-import { AlimtalkCenterPanel } from "@/components/AlimtalkComposerModal";
+import {
+  AlimtalkCenterPanel,
+  ComposerEventType,
+} from "@/components/AlimtalkComposerModal";
 import { StoryPosterModal } from "@/components/StoryPosterModal";
 import { SessionPhotoAlbum } from "@/components/SessionPhotoAlbum";
 import {
@@ -129,6 +132,8 @@ function ManageRoomContent() {
   const isStaff = session ? canStaffSession(session.id) : false;
 
   const [activeTab, setActiveTab] = useState<ManageTab>("attendees");
+  const [alimtalkInitialEventType, setAlimtalkInitialEventType] =
+    useState<ComposerEventType>("host_notice");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [checkinInput, setCheckinInput] = useState("");
@@ -1308,9 +1313,11 @@ function ManageRoomContent() {
             )}
 
             <AlimtalkCenterPanel
+              key={alimtalkInitialEventType}
               session={session}
               registrations={sessionRegs}
               pinnedAnnouncement={noticeText}
+              initialEventType={alimtalkInitialEventType}
               onSyncAnnouncement={
                 isManager
                   ? async (text: string) => {
@@ -1327,15 +1334,35 @@ function ManageRoomContent() {
             TAB 3: 포토
         ============================================================ */}
         {activeTab === "photos" && (
-          <div className="mt-5 rounded-[20px] border border-[#121F18]/[0.08] bg-white p-5 shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)]">
-            <SessionPhotoAlbum
-              sessionId={session.id}
-              sessionTitle={session.title}
-              canUpload={true}
-              canManageAll={isManager}
-              pillarId={pillarId}
-              compactHeader
-            />
+          <div className="mt-5 space-y-3">
+            {photos.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[16px] border border-[#1B4332]/15 bg-[#F4F8F5] px-4 py-3">
+                <span className="text-[12.5px] font-semibold text-[#121F18] break-keep">
+                  업로드된 포토 {photos.length}장 · 세션 종료 후 포토 앨범과 한줄평 안내를 보내보세요
+                </span>
+                <button
+                  type="button"
+                  data-testid="photos-send-recap-alimtalk-btn"
+                  onClick={() => {
+                    setAlimtalkInitialEventType("post_session_recap");
+                    setActiveTab("alimtalk");
+                  }}
+                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-[#1B4332] px-3.5 text-[12px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741]"
+                >
+                  참가자에게 포토 · 한줄평 알림톡 보내기 →
+                </button>
+              </div>
+            )}
+            <div className="rounded-[20px] border border-[#121F18]/[0.08] bg-white p-5 shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)]">
+              <SessionPhotoAlbum
+                sessionId={session.id}
+                sessionTitle={session.title}
+                canUpload={true}
+                canManageAll={isManager}
+                pillarId={pillarId}
+                compactHeader
+              />
+            </div>
           </div>
         )}
 

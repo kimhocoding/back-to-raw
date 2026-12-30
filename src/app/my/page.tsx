@@ -564,6 +564,17 @@ function MySpaceContent() {
                   <span>
                     구독 <strong className="font-bold text-[#121F18]">{subscribedHosts.length}</strong>
                   </span>
+                  {currentUser.totalAttended >= 1 && (
+                    <>
+                      <span className="mx-1.5 text-[#7C8C83]">·</span>
+                      <span
+                        data-testid="my-attendance-rate"
+                        className="font-semibold text-[#1B4332]"
+                      >
+                        출석률 <strong className="font-bold">{currentUser.attendanceRate}%</strong>
+                      </span>
+                    </>
+                  )}
                 </p>
               </div>
             </div>
