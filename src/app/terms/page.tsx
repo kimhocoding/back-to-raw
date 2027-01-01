@@ -97,7 +97,7 @@ export default function TermsPage() {
               >
                 취소·환불 안내(/refund-policy)
               </Link>
-              에 따릅니다. 호스트가 자발적으로 선택한 경우에만 적용되며, 베타 기간 동안은 Plus(단일 세션 패스) 혜택을 무료로 이용할 수 있습니다.
+              에 따릅니다. 호스트가 자발적으로 선택한 경우에만 적용됩니다.
             </p>
           </section>
 

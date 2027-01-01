@@ -3,20 +3,20 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  ArrowLeft,
   ArrowRight,
   Check,
-  CheckCircle2,
   CreditCard,
   Loader2,
-  Sparkles,
+  ShoppingBag,
+  Trash2,
   X,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
-import { getTossClientKey, isTossTestMode } from "@/lib/payments";
-import { RawPebbleCharacter } from "@/components/RawPebbleCharacter";
+import { getTossClientKey } from "@/lib/payments";
 
 type PlanTier = "plus" | "pro";
-type PlusModalTab = "card" | "beta";
+type ModalStep = "cart" | "order";
 
 interface PlanCardConfig {
   id: "free" | PlanTier;
@@ -62,7 +62,7 @@ const PLAN_CARDS: PlanCardConfig[] = [
     unit: "/ 1세션",
     priceNote: "구독 없이 1회 결제 (VAT 포함)",
     servicePeriod: "제공 기간: 선택 세션 1회 완료 시까지 (최대 1년)",
-    badge: "베타 무료 개방",
+    badge: "단일 세션 추천",
     highlighted: true,
     features: [
       "Free 모든 기능 포함 · 결제 수수료 0%",
@@ -92,66 +92,58 @@ const PLAN_CARDS: PlanCardConfig[] = [
   },
 ];
 
-const PLAN_LABELS: Record<PlanTier, string> = {
-  plus: "Plus (단일 세션 패스 · 9,900원)",
-  pro: "Pro (월간 세션 패스 · 월 29,000원)",
-};
-
 const PLAN_CHECKOUT_META: Record<
   PlanTier,
   {
     amount: number;
     priceText: string;
+    shortOption: string;
+    optionDetail: string;
     orderPrefix: string;
     orderName: string;
     displayName: string;
     servicePeriod: string;
-    ctaLabel: string;
+    billingType: string;
   }
 > = {
   plus: {
     amount: 9900,
     priceText: "9,900원",
+    shortOption: "Plus · 단일 세션 (9,900원)",
+    optionDetail: "단일 세션 패스 · 1세션 이용권 (알림톡 150건 포함)",
     orderPrefix: "BTR-PLAN-PLUS",
     orderName: "Back to Raw Plus 단일 세션 패스",
     displayName: "Back to Raw Plus (단일 세션 패스)",
     servicePeriod: "선택 세션 1회 운영 완료 시까지 (미사용 시 1년)",
-    ctaLabel: "Plus 구매 · 베타 체험",
+    billingType: "1회 결제",
   },
   pro: {
     amount: 29000,
     priceText: "29,000원",
+    shortOption: "Pro · 월간 구독 (29,000원)",
+    optionDetail: "월간 세션 패스 · 30일 정기구독 (알림톡 월 1,000건)",
     orderPrefix: "BTR-PLAN-PRO",
     orderName: "Back to Raw Pro 월간 세션 패스",
     displayName: "Back to Raw Pro (월간 세션 패스)",
     servicePeriod: "결제일로부터 30일 (30일 단위 정기구독 · 자동갱신)",
-    ctaLabel: "Pro 구독 · 결제하기",
+    billingType: "30일 정기구독",
   },
 };
 
 export default function PricingPage() {
-  const { isAuthenticated, currentUser, myHostProfile, showToast } = useApp();
+  const { isAuthenticated, currentUser, myHostProfile } = useApp();
 
-  const [selectedTier, setSelectedTier] = useState<PlanTier | null>(null);
-  const [modalTab, setModalTab] = useState<PlusModalTab>("card");
+  const [cartTier, setCartTier] = useState<PlanTier | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalStep, setModalStep] = useState<ModalStep>("cart");
   const [hostName, setHostName] = useState("");
   const [contactInfo, setContactInfo] = useState("");
   const [buyerEmail, setBuyerEmail] = useState("");
   const [agreedTerms, setAgreedTerms] = useState(false);
-  const [memo, setMemo] = useState("");
   const [paying, setPaying] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [submittedMessage, setSubmittedMessage] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const tossTestMode = isTossTestMode();
-
-  const openModalForTier = (tier: PlanTier) => {
-    setSelectedTier(tier);
-    setModalTab("card");
-    setSubmittedMessage(null);
-    setErrorMsg(null);
-    setAgreedTerms(false);
+  const prefillBuyerIfAuthenticated = () => {
     if (isAuthenticated) {
       const defaultHost =
         myHostProfile?.name?.trim() ||
@@ -165,18 +157,40 @@ export default function PricingPage() {
     }
   };
 
+  const handleAddToCart = (tier: PlanTier) => {
+    setCartTier(tier);
+    setModalStep("cart");
+    setModalOpen(true);
+    setErrorMsg(null);
+    setAgreedTerms(false);
+    prefillBuyerIfAuthenticated();
+  };
+
+  const handleOpenCart = () => {
+    if (!cartTier) return;
+    setModalStep("cart");
+    setModalOpen(true);
+    setErrorMsg(null);
+  };
+
+  const handleRemoveFromCart = () => {
+    setCartTier(null);
+    setModalOpen(false);
+    setErrorMsg(null);
+  };
+
   useEffect(() => {
-    if (!selectedTier) return;
+    if (!modalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelectedTier(null);
+      if (e.key === "Escape") setModalOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedTier]);
+  }, [modalOpen]);
 
   const handleTossCardPayment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedTier) return;
+    if (!cartTier) return;
     setErrorMsg(null);
 
     if (!hostName.trim()) {
@@ -209,7 +223,7 @@ export default function PricingPage() {
           : "";
       const customerKey = sanitizedUid.length >= 22 ? sanitizedUid : ANONYMOUS;
       const payment = tossPayments.payment({ customerKey });
-      const planMeta = PLAN_CHECKOUT_META[selectedTier];
+      const planMeta = PLAN_CHECKOUT_META[cartTier];
       const orderId = `${planMeta.orderPrefix}-${Date.now()}-${Math.random()
         .toString(36)
         .slice(2, 8)
@@ -221,7 +235,7 @@ export default function PricingPage() {
         amount: { currency: "KRW", value: planMeta.amount },
         orderId,
         orderName: planMeta.orderName,
-        successUrl: `${window.location.origin}/payments/plan-success?plan=${selectedTier}&buyer=${encodeURIComponent(
+        successUrl: `${window.location.origin}/payments/plan-success?plan=${cartTier}&buyer=${encodeURIComponent(
           hostName.trim()
         )}`,
         failUrl: `${window.location.origin}/payments/fail?from=pricing`,
@@ -254,74 +268,50 @@ export default function PricingPage() {
     }
   };
 
-  const handleSubmitInquiry = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedTier) return;
-    setErrorMsg(null);
-
-    if (!hostName.trim() || !contactInfo.trim()) {
-      setErrorMsg("호스트/크루명과 연락처를 모두 입력해 주세요.");
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const res = await fetch("/api/plan-inquiries", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          planTier: selectedTier,
-          hostName: hostName.trim(),
-          contactInfo: contactInfo.trim(),
-          memo: memo.trim(),
-        }),
-      });
-      const json = (await res.json().catch(() => ({}))) as {
-        ok?: boolean;
-        message?: string;
-      };
-      if (!res.ok || !json.ok) {
-        setErrorMsg(json.message || "사전 신청 접수에 실패했습니다.");
-        return;
-      }
-      const okMsg =
-        json.message ||
-        "사전 신청이 접수되었습니다. 베타 기간 동안 Plus(단일 세션 패스) 혜택을 무료로 바로 이용하실 수 있습니다.";
-      setSubmittedMessage(okMsg);
-      setMemo("");
-      showToast("사전 신청이 접수되었습니다.", "volt");
-    } catch {
-      setErrorMsg("네트워크 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const activeMeta = cartTier ? PLAN_CHECKOUT_META[cartTier] : null;
 
   return (
     <div className="pine-mist-backdrop min-h-screen bg-[#FAFBF9]">
       <div className="mx-auto max-w-[1060px] px-4 pb-24 pt-10 sm:px-7 sm:pt-14">
         {/* Top Unified Segment Switcher + Editorial Hero */}
         <header className="mx-auto max-w-[740px] text-center">
-          <nav
-            aria-label="요금제 및 브랜드 협업 전환"
-            data-testid="pricing-partner-switcher"
-            className="inline-grid grid-cols-2 gap-1 rounded-full bg-[#EAEFEA] p-1"
-          >
-            <Link
-              href="/pricing"
-              aria-current="page"
-              className="rounded-full bg-[#1B4332] px-5 py-2 text-[13px] font-bold text-[#FAFBF9] shadow-[0_8px_18px_-10px_rgba(27,67,50,0.5)] transition-colors"
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <nav
+              aria-label="요금제 및 브랜드 협업 전환"
+              data-testid="pricing-partner-switcher"
+              className="inline-grid grid-cols-2 gap-1 rounded-full bg-[#EAEFEA] p-1"
             >
-              호스트 요금제
-            </Link>
-            <Link
-              href="/partner"
-              data-testid="switcher-to-partner"
-              className="rounded-full px-5 py-2 text-[13px] font-bold text-[#53635A] transition-colors hover:text-[#121F18]"
-            >
-              브랜드 협업 문의
-            </Link>
-          </nav>
+              <Link
+                href="/pricing"
+                aria-current="page"
+                className="rounded-full bg-[#1B4332] px-5 py-2 text-[13px] font-bold text-[#FAFBF9] shadow-[0_8px_18px_-10px_rgba(27,67,50,0.5)] transition-colors"
+              >
+                호스트 요금제
+              </Link>
+              <Link
+                href="/partner"
+                data-testid="switcher-to-partner"
+                className="rounded-full px-5 py-2 text-[13px] font-bold text-[#53635A] transition-colors hover:text-[#121F18]"
+              >
+                브랜드 협업 문의
+              </Link>
+            </nav>
+
+            {cartTier && (
+              <button
+                type="button"
+                data-testid="pricing-open-cart-pill"
+                onClick={handleOpenCart}
+                className="inline-flex h-[42px] items-center gap-2 rounded-full border border-[#1B4332]/25 bg-white px-4 text-[13px] font-bold text-[#1B4332] shadow-[0_8px_20px_-14px_rgba(27,67,50,0.35)] transition-colors hover:bg-[#EEF4F0]"
+              >
+                <ShoppingBag className="h-3.5 w-3.5" />
+                <span>장바구니</span>
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#1B4332] px-1.5 text-[11px] font-extrabold text-[#FAFBF9] tabular-nums">
+                  1
+                </span>
+              </button>
+            )}
+          </div>
 
           <h1 className="mt-6 font-display text-[28px] font-extrabold leading-[1.2] tracking-[-0.04em] text-[#121F18] break-keep sm:text-[38px]">
             복잡한 운영은 덜어내고, 세션에만 집중
@@ -330,14 +320,6 @@ export default function PricingPage() {
           <p className="mt-2.5 text-[14px] leading-[1.6] text-[#53635A] break-keep sm:text-[15px]">
             기본 기능은 평생 무료. 정기 세션과 대형 모임에는 Plus·Pro로 여유를 더하세요.
           </p>
-
-          <span
-            data-testid="pricing-beta-banner"
-            className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#1B4332]/12 bg-[#EEF4F0] px-3.5 py-1 text-[11.5px] font-bold text-[#1B4332] break-keep"
-          >
-            <Sparkles className="h-3 w-3 shrink-0" />
-            BETA OPEN · 유료 패스 정식 결제 및 베타 무료 체험 지원
-          </span>
         </header>
 
         {/* 3-Plan Editorial Grid: Mobile 1col / Desktop 3col */}
@@ -357,25 +339,24 @@ export default function PricingPage() {
                   isDark
                     ? "border border-[#1B4332] bg-[#122D21] text-[#FAFBF9] shadow-[0_24px_56px_-26px_rgba(18,31,24,0.45)]"
                     : isHighlighted
-                      ? "border-[1.8px] border-[#1B4332] bg-white text-[#121F18] shadow-[0_22px_50px_-28px_rgba(27,67,50,0.26)]"
-                      : "border border-[#121F18]/[0.09] bg-white text-[#121F18] shadow-[0_14px_34px_-24px_rgba(18,31,24,0.14)]"
+                      ? "border-[1.5px] border-[#1B4332] bg-white text-[#121F18] shadow-[0_24px_54px_-28px_rgba(27,67,50,0.28)]"
+                      : "border border-[#121F18]/[0.08] bg-white text-[#121F18] shadow-[0_12px_30px_-22px_rgba(18,31,24,0.16)]"
                 }`}
               >
                 <div>
-                  {/* Internal Top Row: Kicker + Clean Aligned Badge (No Floating -top-3) */}
                   <div className="flex items-center justify-between gap-2">
-                    <p
-                      className={`font-jakarta text-[10.5px] font-extrabold uppercase tracking-[0.09em] ${
+                    <span
+                      className={`font-jakarta text-[10.5px] font-bold uppercase tracking-[0.10em] ${
                         isDark ? "text-[#9FD3B8]" : "text-[#7C8C83]"
                       }`}
                     >
                       {plan.kicker}
-                    </p>
+                    </span>
                     {plan.badge && (
                       <span
-                        className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
+                        className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
                           isDark
-                            ? "bg-white/14 text-[#D9EDE1]"
+                            ? "bg-white/14 text-[#E3EFE8]"
                             : isHighlighted
                               ? "bg-[#1B4332] text-[#FAFBF9]"
                               : "bg-[#F1F4F1] text-[#53635A]"
@@ -468,15 +449,15 @@ export default function PricingPage() {
                     <button
                       type="button"
                       data-testid={`pricing-cta-${plan.id}`}
-                      onClick={() => openModalForTier(plan.id as PlanTier)}
+                      onClick={() => handleAddToCart(plan.id as PlanTier)}
                       className={`flex h-11 w-full items-center justify-center gap-1.5 rounded-full text-[13.5px] font-bold transition-colors ${
                         isDark
                           ? "bg-[#FAFBF9] text-[#1B4332] hover:bg-white"
                           : "bg-[#1B4332] text-[#FAFBF9] hover:bg-[#245741]"
                       }`}
                     >
-                      <CreditCard className="h-3.5 w-3.5" />
-                      <span>{PLAN_CHECKOUT_META[plan.id as PlanTier].ctaLabel}</span>
+                      <ShoppingBag className="h-3.5 w-3.5" />
+                      <span>장바구니 담기</span>
                     </button>
                   )}
                 </div>
@@ -536,346 +517,342 @@ export default function PricingPage() {
         </section>
       </div>
 
-      {/* Plus Purchase (Toss SDK v2) + Beta Pre-Registration Dual-Tab Modal */}
-      {selectedTier && (
+      {/* 2-Step Cart (장바구니) -> Order Sheet (주문서) Checkout Modal */}
+      {modalOpen && cartTier && activeMeta && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`${PLAN_CHECKOUT_META[selectedTier].displayName} 결제 및 사전 신청`}
+          aria-label={modalStep === "cart" ? "장바구니" : "주문서"}
           data-testid="plan-inquiry-modal-backdrop"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setSelectedTier(null);
+            if (e.target === e.currentTarget) setModalOpen(false);
           }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#121F18]/50 p-4 backdrop-blur-sm"
         >
           <div
             data-testid="plan-inquiry-modal"
-            className="relative max-h-[90vh] w-full max-w-[460px] overflow-y-auto rounded-[26px] border border-[#121F18]/[0.08] bg-white p-6 shadow-[0_28px_70px_-22px_rgba(18,31,24,0.32)] sm:p-7"
+            className="relative max-h-[92vh] w-full max-w-[480px] overflow-y-auto rounded-[26px] border border-[#121F18]/[0.08] bg-white p-6 shadow-[0_28px_70px_-22px_rgba(18,31,24,0.32)] sm:p-7"
           >
             <button
               type="button"
-              onClick={() => setSelectedTier(null)}
+              onClick={() => setModalOpen(false)}
               aria-label="닫기"
               className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full border border-[#121F18]/[0.08] bg-white text-[#53635A] transition-colors hover:border-[#1B4332]/30 hover:text-[#121F18]"
             >
               <X className="h-4 w-4" />
             </button>
 
-            {submittedMessage ? (
-              <div className="py-4 text-center">
-                <div className="flex justify-center">
-                  <RawPebbleCharacter variant="default" size={56} interactive />
+            {modalStep === "cart" ? (
+              <div data-testid="pricing-cart-view" className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#EEF4F0] text-[#1B4332]">
+                    <ShoppingBag className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h2 className="font-display text-[19px] font-extrabold tracking-[-0.03em] text-[#121F18]">
+                      장바구니
+                    </h2>
+                    <p className="text-[12px] text-[#7C8C83]">
+                      선택한 패스 옵션을 확인하고 주문서로 이동하세요
+                    </p>
+                  </div>
                 </div>
-                <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#EEF4F0] px-3 py-1 text-[11.5px] font-bold text-[#1B4332]">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  사전 신청 완료
-                </div>
-                <h3 className="mt-3 font-display text-[19px] font-extrabold text-[#121F18]">
-                  신청이 접수되었어요
-                </h3>
-                <p className="mt-2 text-[13px] leading-[1.6] text-[#53635A] break-keep">
-                  {submittedMessage}
-                </p>
-                <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-                  <Link
-                    href="/new"
-                    onClick={() => setSelectedTier(null)}
-                    className="flex h-11 flex-1 items-center justify-center rounded-full bg-[#1B4332] text-[13.5px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741]"
+
+                {/* Option Switcher inside Cart */}
+                <div className="space-y-1.5">
+                  <p className="text-[11.5px] font-bold text-[#53635A]">
+                    패스 옵션 선택
+                  </p>
+                  <div
+                    role="radiogroup"
+                    aria-label="패스 옵션 선택"
+                    className="grid grid-cols-2 gap-2"
                   >
-                    지금 무료로 세션 열기
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedTier(null)}
-                    className="flex h-11 items-center justify-center rounded-full border border-[#121F18]/[0.12] px-5 text-[13px] font-semibold text-[#53635A] hover:text-[#121F18]"
-                  >
-                    닫기
-                  </button>
+                    {(["plus", "pro"] as const).map((tier) => {
+                      const meta = PLAN_CHECKOUT_META[tier];
+                      const selected = cartTier === tier;
+                      return (
+                        <button
+                          key={tier}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          data-testid={`cart-option-${tier}`}
+                          onClick={() => {
+                            setCartTier(tier);
+                            setErrorMsg(null);
+                          }}
+                          className={`rounded-[14px] border px-3 py-2.5 text-left transition-all ${
+                            selected
+                              ? "border-[#1B4332] bg-[#F2F7F4] text-[#121F18]"
+                              : "border-[#121F18]/[0.09] bg-white text-[#53635A] hover:border-[#1B4332]/35"
+                          }`}
+                        >
+                          <p className="text-[12px] font-bold text-[#121F18]">
+                            {tier === "plus" ? "Plus (단일 세션)" : "Pro (월간 구독)"}
+                          </p>
+                          <p className="mt-0.5 font-display text-[14px] font-extrabold tabular-nums text-[#1B4332]">
+                            {meta.priceText}
+                            <span className="ml-0.5 font-sans text-[11px] font-medium text-[#7C8C83]">
+                              {tier === "plus" ? "/ 1회" : "/ 월"}
+                            </span>
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+
+                {/* Cart Item Card */}
+                <div className="rounded-[18px] border border-[#121F18]/[0.09] bg-[#FAFBF9] p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <span className="inline-flex items-center rounded-full bg-[#EEF4F0] px-2.5 py-0.5 text-[10.5px] font-bold text-[#1B4332]">
+                        {activeMeta.billingType}
+                      </span>
+                      <p className="mt-1.5 font-display text-[15px] font-extrabold text-[#121F18]">
+                        {activeMeta.displayName}
+                      </p>
+                      <p className="mt-0.5 text-[12px] text-[#53635A] break-keep">
+                        {activeMeta.optionDetail}
+                      </p>
+                      <p className="mt-1 text-[11.5px] text-[#7C8C83] break-keep">
+                        제공 기간: {activeMeta.servicePeriod}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleRemoveFromCart}
+                      aria-label="장바구니에서 삭제"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#7C8C83] transition-colors hover:bg-[#EAEFEA] hover:text-[#121F18]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between border-t border-[#121F18]/[0.07] pt-3 text-[12.5px]">
+                    <span className="font-medium text-[#53635A]">수량 1개</span>
+                    <span className="font-display text-[16px] font-extrabold tabular-nums text-[#121F18]">
+                      {activeMeta.priceText}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Cart Price Summary */}
+                <dl className="space-y-1.5 rounded-[16px] border border-[#121F18]/[0.07] bg-white px-4 py-3.5 text-[12.5px]">
+                  <div className="flex items-center justify-between text-[#53635A]">
+                    <dt>총 상품 금액 (1건)</dt>
+                    <dd className="font-semibold tabular-nums text-[#121F18]">
+                      {activeMeta.priceText}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between text-[#53635A]">
+                    <dt>할인 금액</dt>
+                    <dd className="font-semibold tabular-nums">0원</dd>
+                  </div>
+                  <div className="flex items-baseline justify-between border-t border-[#121F18]/[0.07] pt-2">
+                    <dt className="font-bold text-[#121F18]">결제 예정 금액</dt>
+                    <dd className="font-display text-[18px] font-extrabold tabular-nums text-[#1B4332]">
+                      {activeMeta.priceText}{" "}
+                      <span className="font-sans text-[11px] font-medium text-[#7C8C83]">
+                        (VAT 포함)
+                      </span>
+                    </dd>
+                  </div>
+                </dl>
+
+                <button
+                  type="button"
+                  data-testid="cart-proceed-order-btn"
+                  onClick={() => {
+                    setModalStep("order");
+                    setErrorMsg(null);
+                  }}
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#1B4332] text-[14px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741]"
+                >
+                  <span>주문서 작성하기 ({activeMeta.priceText})</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
               </div>
             ) : (
-              <div>
-                <span className="inline-flex items-center rounded-full bg-[#EEF4F0] px-3 py-1 text-[11px] font-extrabold text-[#1B4332]">
-                  {PLAN_LABELS[selectedTier]}
-                </span>
-
-                {/* 2-Tab Switcher: Card Payment (Default) | Beta Free Pre-Registration */}
-                <div
-                  role="tablist"
-                  aria-label="이용 방식 선택"
-                  className="mt-4 grid grid-cols-2 gap-1 rounded-full border border-[#121F18]/[0.06] bg-[#EEF2EF] p-1"
-                >
+              <div data-testid="pricing-order-view">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    role="tab"
-                    aria-selected={modalTab === "card"}
-                    data-testid="pricing-modal-tab-card"
+                    data-testid="order-back-to-cart"
                     onClick={() => {
-                      setModalTab("card");
+                      setModalStep("cart");
                       setErrorMsg(null);
                     }}
-                    className={`h-[34px] rounded-full text-[12.5px] transition-all ${
-                      modalTab === "card"
-                        ? "bg-[#1B4332] font-bold text-[#FAFBF9] shadow-[0_6px_14px_-8px_rgba(27,67,50,0.5)]"
-                        : "font-semibold text-[#53635A] hover:text-[#121F18]"
-                    }`}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#121F18]/[0.09] px-2.5 py-1 text-[11.5px] font-semibold text-[#53635A] transition-colors hover:border-[#1B4332]/30 hover:text-[#121F18]"
                   >
-                    카드 결제 ({PLAN_CHECKOUT_META[selectedTier].priceText})
+                    <ArrowLeft className="h-3 w-3" />
+                    장바구니
                   </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={modalTab === "beta"}
-                    data-testid="pricing-modal-tab-beta"
-                    onClick={() => {
-                      setModalTab("beta");
-                      setErrorMsg(null);
-                    }}
-                    className={`h-[34px] rounded-full text-[12.5px] transition-all ${
-                      modalTab === "beta"
-                        ? "bg-[#1B4332] font-bold text-[#FAFBF9] shadow-[0_6px_14px_-8px_rgba(27,67,50,0.5)]"
-                        : "font-semibold text-[#53635A] hover:text-[#121F18]"
-                    }`}
-                  >
-                    베타 무료 사전 신청
-                  </button>
+                  <span className="font-jakarta text-[11px] font-bold uppercase tracking-[0.08em] text-[#7C8C83]">
+                    ORDER SHEET
+                  </span>
                 </div>
 
-                {modalTab === "card" ? (
-                  <form onSubmit={handleTossCardPayment} className="mt-4 space-y-3.5">
-                    {/* Order Summary Box */}
-                    <dl className="space-y-1.5 rounded-[16px] border border-[#121F18]/[0.08] bg-[#FAFBF9] p-4 text-[12.5px]">
-                      <div className="flex items-start justify-between gap-2">
-                        <dt className="shrink-0 text-[#7C8C83]">상품명</dt>
-                        <dd className="text-right font-bold text-[#121F18]">
-                          {PLAN_CHECKOUT_META[selectedTier].displayName}
-                        </dd>
-                      </div>
-                      <div className="flex items-start justify-between gap-2">
-                        <dt className="shrink-0 text-[#7C8C83]">제공 기간</dt>
-                        <dd className="text-right font-medium text-[#53635A] break-keep">
-                          {PLAN_CHECKOUT_META[selectedTier].servicePeriod}
-                        </dd>
-                      </div>
-                      <div className="flex items-baseline justify-between gap-2 border-t border-[#121F18]/[0.06] pt-2">
-                        <dt className="shrink-0 font-semibold text-[#121F18]">
-                          결제 금액
-                        </dt>
-                        <dd className="text-right font-display text-[17px] font-extrabold tabular-nums text-[#1B4332]">
-                          {PLAN_CHECKOUT_META[selectedTier].priceText}{" "}
-                          <span className="font-sans text-[11px] font-medium text-[#7C8C83]">
-                            (VAT 포함)
-                          </span>
-                        </dd>
-                      </div>
-                    </dl>
+                <h2 className="mt-2 font-display text-[20px] font-extrabold tracking-[-0.03em] text-[#121F18]">
+                  주문서
+                </h2>
 
-                    {tossTestMode && (
-                      <p
-                        data-testid="pricing-toss-test-badge"
-                        className="rounded-[12px] border border-[#1B4332]/15 bg-[#F5F9F6] px-3.5 py-2 text-[11.5px] leading-[1.55] font-medium text-[#1B4332] break-keep"
-                      >
-                        PG 심사 테스트 결제 모드 · 토스페이먼츠 테스트 키가 연결되어 있어 실제 금액은 청구되지 않습니다.
-                      </p>
-                    )}
-
-                    <div className="space-y-1">
-                      <label
-                        htmlFor="card-buyer-name"
-                        className="block text-[12px] font-bold text-[#121F18]"
-                      >
-                        구매자(호스트) 이름 <span className="text-[#B84A32]">*</span>
-                      </label>
-                      <input
-                        id="card-buyer-name"
-                        data-testid="pricing-buyer-name"
-                        type="text"
-                        required
-                        value={hostName}
-                        onChange={(e) => setHostName(e.target.value)}
-                        placeholder="예: 홍길동 / 성수 모닝 러너스"
-                        className="h-10 w-full rounded-[12px] border border-[#121F18]/[0.10] bg-[#FAFBF9] px-3.5 text-[13.5px] text-[#121F18] placeholder:text-[#7C8C83] focus:border-[#1B4332] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20"
-                      />
+                <form onSubmit={handleTossCardPayment} className="mt-3.5 space-y-3">
+                  {/* Order Summary Box */}
+                  <dl className="space-y-1.5 rounded-[16px] border border-[#121F18]/[0.08] bg-[#FAFBF9] p-4 text-[12.5px]">
+                    <div className="flex items-start justify-between gap-2">
+                      <dt className="shrink-0 text-[#7C8C83]">주문 상품</dt>
+                      <dd className="text-right font-bold text-[#121F18]">
+                        {activeMeta.displayName}
+                      </dd>
                     </div>
-
-                    <div className="space-y-1">
-                      <label
-                        htmlFor="card-buyer-phone"
-                        className="block text-[12px] font-bold text-[#121F18]"
-                      >
-                        연락처 <span className="text-[#B84A32]">*</span>
-                      </label>
-                      <input
-                        id="card-buyer-phone"
-                        data-testid="pricing-buyer-phone"
-                        type="tel"
-                        required
-                        value={contactInfo}
-                        onChange={(e) => setContactInfo(e.target.value)}
-                        placeholder="010-0000-0000"
-                        className="h-10 w-full rounded-[12px] border border-[#121F18]/[0.10] bg-[#FAFBF9] px-3.5 text-[13.5px] tabular-nums text-[#121F18] placeholder:text-[#7C8C83] focus:border-[#1B4332] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20"
-                      />
+                    <div className="flex items-start justify-between gap-2">
+                      <dt className="shrink-0 text-[#7C8C83]">옵션 · 수량</dt>
+                      <dd className="text-right font-medium text-[#53635A]">
+                        {activeMeta.billingType} · 1개
+                      </dd>
                     </div>
-
-                    <div className="space-y-1">
-                      <label
-                        htmlFor="card-buyer-email"
-                        className="block text-[12px] font-bold text-[#121F18]"
-                      >
-                        영수증 이메일 <span className="text-[#B84A32]">*</span>
-                      </label>
-                      <input
-                        id="card-buyer-email"
-                        data-testid="pricing-buyer-email"
-                        type="email"
-                        required
-                        value={buyerEmail}
-                        onChange={(e) => setBuyerEmail(e.target.value)}
-                        placeholder="example@domain.com"
-                        className="h-10 w-full rounded-[12px] border border-[#121F18]/[0.10] bg-[#FAFBF9] px-3.5 text-[13.5px] text-[#121F18] placeholder:text-[#7C8C83] focus:border-[#1B4332] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20"
-                      />
+                    <div className="flex items-start justify-between gap-2">
+                      <dt className="shrink-0 text-[#7C8C83]">제공 기간</dt>
+                      <dd className="text-right font-medium text-[#53635A] break-keep">
+                        {activeMeta.servicePeriod}
+                      </dd>
                     </div>
-
-                    {/* Mandatory Terms & Refund Agreement Checkbox */}
-                    <label className="flex cursor-pointer items-start gap-2.5 rounded-[12px] border border-[#121F18]/[0.08] bg-[#FAFBF9] px-3.5 py-2.5 text-[12px] leading-[1.55] text-[#53635A] break-keep">
-                      <input
-                        type="checkbox"
-                        data-testid="pricing-terms-checkbox"
-                        checked={agreedTerms}
-                        onChange={(e) => {
-                          setAgreedTerms(e.target.checked);
-                          if (e.target.checked) setErrorMsg(null);
-                        }}
-                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#121F18]/25 accent-[#1B4332]"
-                      />
-                      <span>
-                        <strong className="font-bold text-[#121F18]">[필수]</strong>{" "}
-                        상품 가격·제공 기간을 확인했으며,{" "}
-                        <Link
-                          href="/terms"
-                          target="_blank"
-                          className="font-bold text-[#1B4332] underline underline-offset-2"
-                        >
-                          이용약관
-                        </Link>{" "}
-                        및{" "}
-                        <Link
-                          href="/refund-policy"
-                          target="_blank"
-                          className="font-bold text-[#1B4332] underline underline-offset-2"
-                        >
-                          취소·환불 규정
-                        </Link>
-                        에 동의합니다.
-                      </span>
-                    </label>
-
-                    {errorMsg && (
-                      <p className="rounded-[12px] border border-[#B84A32]/20 bg-[#FDF2EF] px-3 py-2 text-[12px] font-medium text-[#B84A32] break-keep">
-                        {errorMsg}
-                      </p>
-                    )}
-
-                    <button
-                      type="submit"
-                      data-testid="pricing-toss-pay-btn"
-                      disabled={paying || !agreedTerms}
-                      className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#1B4332] text-[14px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:cursor-not-allowed disabled:opacity-55"
-                    >
-                      {paying ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <CreditCard className="h-4 w-4" />
-                      )}
-                      <span>
-                        {paying
-                          ? "결제창 여는 중..."
-                          : `${PLAN_CHECKOUT_META[selectedTier].priceText} 결제하기`}
-                      </span>
-                    </button>
-                  </form>
-                ) : (
-                  <div className="mt-4">
-                    <p className="rounded-[14px] border border-[#1B4332]/12 bg-[#F5F9F6] px-3.5 py-2.5 text-[12px] leading-[1.6] text-[#53635A] break-keep">
-                      현재 PG 정식 결제 심사 중으로, 베타 기간 동안 Plus(단일 세션 패스) 혜택을 무료로 바로 이용하실 수 있습니다. 사전 신청을 남겨주시면 정식 오픈 시 얼리버드 혜택과 함께 안내드립니다.
-                    </p>
-
-                    <form onSubmit={handleSubmitInquiry} className="mt-4 space-y-3.5">
-                      <div className="space-y-1">
-                        <label
-                          htmlFor="plan-host-name"
-                          className="block text-[12px] font-bold text-[#121F18]"
-                        >
-                          호스트 / 크루명 <span className="text-[#B84A32]">*</span>
-                        </label>
-                        <input
-                          id="plan-host-name"
-                          data-testid="plan-inquiry-host"
-                          type="text"
-                          required
-                          value={hostName}
-                          onChange={(e) => setHostName(e.target.value)}
-                          placeholder="예: 성수 모닝 러너스 / 김호진"
-                          className="h-10 w-full rounded-[12px] border border-[#121F18]/[0.10] bg-[#FAFBF9] px-3.5 text-[13.5px] text-[#121F18] placeholder:text-[#7C8C83] focus:border-[#1B4332] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20"
-                        />
-                      </div>
-
-                      <div className="space-y-1">
-                        <label
-                          htmlFor="plan-contact"
-                          className="block text-[12px] font-bold text-[#121F18]"
-                        >
-                          연락처 <span className="text-[#B84A32]">*</span>
-                        </label>
-                        <input
-                          id="plan-contact"
-                          data-testid="plan-inquiry-contact"
-                          type="text"
-                          required
-                          value={contactInfo}
-                          onChange={(e) => setContactInfo(e.target.value)}
-                          placeholder="010-0000-0000 또는 이메일"
-                          className="h-10 w-full rounded-[12px] border border-[#121F18]/[0.10] bg-[#FAFBF9] px-3.5 text-[13.5px] text-[#121F18] placeholder:text-[#7C8C83] focus:border-[#1B4332] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20"
-                        />
-                      </div>
-
-                      <div className="space-y-1">
-                        <label
-                          htmlFor="plan-memo"
-                          className="block text-[12px] font-bold text-[#121F18]"
-                        >
-                          간단 메모 <span className="font-normal text-[#7C8C83]">(선택)</span>
-                        </label>
-                        <textarea
-                          id="plan-memo"
-                          rows={2}
-                          value={memo}
-                          onChange={(e) => setMemo(e.target.value)}
-                          placeholder="월 세션 횟수나 기대하는 기능이 있다면 알려주세요"
-                          className="w-full rounded-[12px] border border-[#121F18]/[0.10] bg-[#FAFBF9] px-3.5 py-2.5 text-[13px] text-[#121F18] placeholder:text-[#7C8C83] focus:border-[#1B4332] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20"
-                        />
-                      </div>
-
-                      {errorMsg && (
-                        <p className="rounded-[12px] border border-[#B84A32]/20 bg-[#FDF2EF] px-3 py-2 text-[12px] font-medium text-[#B84A32]">
-                          {errorMsg}
-                        </p>
-                      )}
-
-                      <button
-                        type="submit"
-                        data-testid="plan-inquiry-submit"
-                        disabled={submitting}
-                        className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#1B4332] text-[14px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:opacity-60"
-                      >
-                        {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-                        <span>
-                          {submitting ? "신청 중..." : "사전 신청 남기고 무료 이용하기"}
+                    <div className="flex items-center justify-between gap-2 border-t border-[#121F18]/[0.06] pt-2">
+                      <dt className="shrink-0 text-[#7C8C83]">상품 가격</dt>
+                      <dd className="text-right font-semibold tabular-nums text-[#121F18]">
+                        {activeMeta.priceText}
+                      </dd>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <dt className="shrink-0 font-bold text-[#121F18]">
+                        최종 결제 금액
+                      </dt>
+                      <dd className="text-right font-display text-[17px] font-extrabold tabular-nums text-[#1B4332]">
+                        {activeMeta.priceText}{" "}
+                        <span className="font-sans text-[11px] font-medium text-[#7C8C83]">
+                          (VAT 포함)
                         </span>
-                      </button>
-                    </form>
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="card-buyer-name"
+                      className="block text-[12px] font-bold text-[#121F18]"
+                    >
+                      주문자(호스트) 이름 <span className="text-[#B84A32]">*</span>
+                    </label>
+                    <input
+                      id="card-buyer-name"
+                      data-testid="pricing-buyer-name"
+                      type="text"
+                      required
+                      value={hostName}
+                      onChange={(e) => setHostName(e.target.value)}
+                      placeholder="예: 홍길동 / 성수 모닝 러너스"
+                      className="h-10 w-full rounded-[12px] border border-[#121F18]/[0.10] bg-[#FAFBF9] px-3.5 text-[13.5px] text-[#121F18] placeholder:text-[#7C8C83] focus:border-[#1B4332] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20"
+                    />
                   </div>
-                )}
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="card-buyer-phone"
+                      className="block text-[12px] font-bold text-[#121F18]"
+                    >
+                      연락처 <span className="text-[#B84A32]">*</span>
+                    </label>
+                    <input
+                      id="card-buyer-phone"
+                      data-testid="pricing-buyer-phone"
+                      type="tel"
+                      required
+                      value={contactInfo}
+                      onChange={(e) => setContactInfo(e.target.value)}
+                      placeholder="010-0000-0000"
+                      className="h-10 w-full rounded-[12px] border border-[#121F18]/[0.10] bg-[#FAFBF9] px-3.5 text-[13.5px] tabular-nums text-[#121F18] placeholder:text-[#7C8C83] focus:border-[#1B4332] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="card-buyer-email"
+                      className="block text-[12px] font-bold text-[#121F18]"
+                    >
+                      영수증 이메일 <span className="text-[#B84A32]">*</span>
+                    </label>
+                    <input
+                      id="card-buyer-email"
+                      data-testid="pricing-buyer-email"
+                      type="email"
+                      required
+                      value={buyerEmail}
+                      onChange={(e) => setBuyerEmail(e.target.value)}
+                      placeholder="example@domain.com"
+                      className="h-10 w-full rounded-[12px] border border-[#121F18]/[0.10] bg-[#FAFBF9] px-3.5 text-[13.5px] text-[#121F18] placeholder:text-[#7C8C83] focus:border-[#1B4332] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20"
+                    />
+                  </div>
+
+                  {/* Mandatory Terms & Refund Agreement Checkbox */}
+                  <label className="flex cursor-pointer items-start gap-2.5 rounded-[12px] border border-[#121F18]/[0.08] bg-[#FAFBF9] px-3.5 py-2.5 text-[12px] leading-[1.55] text-[#53635A] break-keep">
+                    <input
+                      type="checkbox"
+                      data-testid="pricing-terms-checkbox"
+                      checked={agreedTerms}
+                      onChange={(e) => {
+                        setAgreedTerms(e.target.checked);
+                        if (e.target.checked) setErrorMsg(null);
+                      }}
+                      className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#121F18]/25 accent-[#1B4332]"
+                    />
+                    <span>
+                      <strong className="font-bold text-[#121F18]">[필수]</strong>{" "}
+                      상품 가격·제공 기간을 확인했으며,{" "}
+                      <Link
+                        href="/terms"
+                        target="_blank"
+                        className="font-bold text-[#1B4332] underline underline-offset-2"
+                      >
+                        이용약관
+                      </Link>{" "}
+                      및{" "}
+                      <Link
+                        href="/refund-policy"
+                        target="_blank"
+                        className="font-bold text-[#1B4332] underline underline-offset-2"
+                      >
+                        취소·환불 규정
+                      </Link>
+                      에 동의합니다.
+                    </span>
+                  </label>
+
+                  {errorMsg && (
+                    <p className="rounded-[12px] border border-[#B84A32]/20 bg-[#FDF2EF] px-3 py-2 text-[12px] font-medium text-[#B84A32] break-keep">
+                      {errorMsg}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    data-testid="pricing-toss-pay-btn"
+                    disabled={paying || !agreedTerms}
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#1B4332] text-[14px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:cursor-not-allowed disabled:opacity-55"
+                  >
+                    {paying ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <CreditCard className="h-4 w-4" />
+                    )}
+                    <span>
+                      {paying
+                        ? "결제창 여는 중..."
+                        : `${activeMeta.priceText} 결제하기`}
+                    </span>
+                  </button>
+                </form>
               </div>
             )}
           </div>
