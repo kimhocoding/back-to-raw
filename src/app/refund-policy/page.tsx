@@ -31,7 +31,7 @@ export default function RefundPolicyPage() {
             취소 및 환불 안내
           </h1>
           <p className="mt-2 font-grotesk text-[12.5px] tabular-nums text-[#7C8C83]">
-            시행일: 2026년 12월 27일 · 운영사: {BUSINESS_INFO.name} (
+            시행일: 2027년 1월 1일 · 운영사: {BUSINESS_INFO.name} (
             {BUSINESS_INFO.serviceName})
           </p>
         </header>
@@ -49,7 +49,77 @@ export default function RefundPolicyPage() {
               회사가 직접 판매하는 커뮤니티 운영 소프트웨어 유료 패스(Plus · Pro)의 서비스 제공 기간 및 청약철회·환불 기준은 전자상거래 등에서의 소비자보호에 관한 법률을 따릅니다.
             </p>
 
-            <div className="overflow-x-auto rounded-[18px] border border-[#121F18]/[0.08] bg-white shadow-[0_10px_28px_-22px_rgba(18,31,24,0.14)]">
+            {/* Mobile Stacked Cards (< 640px) */}
+            <div className="space-y-3 sm:hidden">
+              <div className="rounded-[18px] border border-[#121F18]/[0.08] bg-white p-4 shadow-[0_10px_28px_-22px_rgba(18,31,24,0.14)]">
+                <div className="border-b border-[#121F18]/[0.07] pb-2.5">
+                  <p className="font-display text-[15px] font-extrabold text-[#121F18]">
+                    Plus
+                  </p>
+                  <p className="mt-0.5 text-[12.5px] font-semibold text-[#1B4332]">
+                    단일 세션 패스 · 9,900원 (VAT 포함)
+                  </p>
+                </div>
+                <dl className="mt-3 space-y-2.5 text-[13px] leading-[1.65]">
+                  <div>
+                    <dt className="text-[11.5px] font-bold text-[#7C8C83]">
+                      서비스 제공 기간
+                    </dt>
+                    <dd className="mt-0.5 font-medium text-[#121F18]">
+                      선택 세션 1회 운영 완료 시까지 (미사용 시 결제일로부터 1년)
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11.5px] font-bold text-[#7C8C83]">
+                      취소 및 환불 기준
+                    </dt>
+                    <dd className="mt-0.5 text-[#53635A]">
+                      결제일로부터 7일 이내 미사용(세션 적용·알림톡 발송 전) 시{" "}
+                      <strong className="font-bold text-[#1B4332]">
+                        100% 전액 환불
+                      </strong>
+                      . 세션 적용 등 디지털 서비스 개시 이후에는 전자상거래법 제17조 제2항에 따라 환불 제한(단, 회사 귀책·시스템 장애 시 전액 환불)
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div className="rounded-[18px] border border-[#121F18]/[0.08] bg-white p-4 shadow-[0_10px_28px_-22px_rgba(18,31,24,0.14)]">
+                <div className="border-b border-[#121F18]/[0.07] pb-2.5">
+                  <p className="font-display text-[15px] font-extrabold text-[#121F18]">
+                    Pro
+                  </p>
+                  <p className="mt-0.5 text-[12.5px] font-semibold text-[#53635A]">
+                    월간 세션 패스 · 월 29,000원 (VAT 포함)
+                  </p>
+                </div>
+                <dl className="mt-3 space-y-2.5 text-[13px] leading-[1.65]">
+                  <div>
+                    <dt className="text-[11.5px] font-bold text-[#7C8C83]">
+                      서비스 제공 기간
+                    </dt>
+                    <dd className="mt-0.5 font-medium text-[#121F18]">
+                      결제일로부터 30일 (30일 단위 정기구독 · 자동갱신)
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11.5px] font-bold text-[#7C8C83]">
+                      취소 및 환불 기준
+                    </dt>
+                    <dd className="mt-0.5 text-[#53635A]">
+                      결제일로부터 7일 이내 미사용 시{" "}
+                      <strong className="font-bold text-[#1B4332]">
+                        100% 전액 환불
+                      </strong>
+                      . 이용 개시 후 중도 해지 시 실제 이용 일수를 일할 계산하여 공제한 잔액 환불. 정기결제 자동갱신은 다음 결제 예정일 전까지 내 공간 또는 고객센터를 통해 언제든 해지 가능(해지 시 잔여 기간까지 정상 이용 후 차기 결제 중단)
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+
+            {/* Desktop Table (>= 640px) */}
+            <div className="hidden overflow-x-auto rounded-[18px] border border-[#121F18]/[0.08] bg-white shadow-[0_10px_28px_-22px_rgba(18,31,24,0.14)] sm:block">
               <table className="w-full min-w-[600px] border-collapse text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-[#121F18]/[0.08] bg-[#EEF4F0]/70">
@@ -91,14 +161,14 @@ export default function RefundPolicyPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3.5 align-top font-medium text-[#121F18]">
-                      결제일로부터 30일
+                      결제일로부터 30일 (30일 단위 정기구독 · 자동갱신)
                     </td>
                     <td className="px-4 py-3.5 align-top">
                       결제일로부터 7일 이내 미사용 시{" "}
                       <strong className="font-bold text-[#1B4332]">
                         100% 전액 환불
                       </strong>
-                      . 이용 개시 후 중도 해지 시 실제 이용 일수를 일할 계산하여 공제한 잔액 환불
+                      . 이용 개시 후 중도 해지 시 실제 이용 일수를 일할 계산하여 공제한 잔액 환불. 정기결제 자동갱신은 다음 결제 예정일 전까지 내 공간 또는 고객센터를 통해 언제든 해지 가능(해지 시 잔여 기간까지 정상 이용 후 차기 결제 중단)
                     </td>
                   </tr>
                 </tbody>
@@ -133,7 +203,36 @@ export default function RefundPolicyPage() {
               </strong>
               으로 운영됩니다. 환불 또한 호스트가 직접 계좌이체로 처리합니다.
             </p>
-            <div className="overflow-x-auto rounded-[18px] border border-[#121F18]/[0.08] bg-white shadow-[0_10px_28px_-22px_rgba(18,31,24,0.14)]">
+            {/* Mobile Stacked Cards (< 640px) */}
+            <div className="divide-y divide-[#121F18]/[0.07] rounded-[18px] border border-[#121F18]/[0.08] bg-white shadow-[0_10px_28px_-22px_rgba(18,31,24,0.14)] sm:hidden">
+              <div className="p-4 text-[13px] leading-[1.65]">
+                <p className="font-bold text-[#121F18]">
+                  취소 마감 전 (기본 시작 24시간 전)
+                </p>
+                <p className="mt-1 font-semibold text-[#1B4332]">
+                  참가비 · 보증금 100% 전액 환불
+                </p>
+              </div>
+              <div className="p-4 text-[13px] leading-[1.65]">
+                <p className="font-bold text-[#121F18]">
+                  취소 마감 경과 후 / 당일 불참(노쇼)
+                </p>
+                <p className="mt-1 text-[#53635A]">
+                  장소·인원 확정으로 환불 불가 (호스트 사전 협의 시 예외 가능)
+                </p>
+              </div>
+              <div className="p-4 text-[13px] leading-[1.65]">
+                <p className="font-bold text-[#121F18]">
+                  입금 확인 전 · 승인 대기 · 대기자 취소
+                </p>
+                <p className="mt-1 text-[#53635A]">
+                  시점과 무관하게 자유 취소 (이미 입금한 경우 호스트 확인 후 전액 반환)
+                </p>
+              </div>
+            </div>
+
+            {/* Desktop Table (>= 640px) */}
+            <div className="hidden overflow-x-auto rounded-[18px] border border-[#121F18]/[0.08] bg-white shadow-[0_10px_28px_-22px_rgba(18,31,24,0.14)] sm:block">
               <table className="w-full min-w-[520px] border-collapse text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-[#121F18]/[0.08] bg-[#EEF4F0]/65">

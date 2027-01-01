@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   CreditCard,
   Loader2,
-  Lock,
   Sparkles,
   X,
 } from "lucide-react";
@@ -33,7 +32,6 @@ interface PlanCardConfig {
   features: string[];
   highlighted?: boolean;
   dark?: boolean;
-  comingSoon?: boolean;
 }
 
 const PLAN_CARDS: PlanCardConfig[] = [
@@ -81,11 +79,10 @@ const PLAN_CARDS: PlanCardConfig[] = [
     desc: "매주 정기 세션 여는 러닝 크루 · 웰니스 스튜디오",
     price: "29,000원",
     unit: "/ 월",
-    priceNote: "월 3회면 Plus보다 저렴하고 알림톡 2배+ (VAT 포함)",
-    servicePeriod: "제공 기간: 결제일로부터 30일",
-    badge: "오픈 예정",
+    priceNote: "30일 단위 정기구독(자동갱신) · VAT 포함",
+    servicePeriod: "제공 기간: 결제일로부터 30일 · 언제든 해지 가능",
+    badge: "정기 크루 추천",
     dark: true,
-    comingSoon: true,
     features: [
       "Plus 모든 혜택 매월 모든 세션 무제한",
       "카카오 알림톡 월 1,000건 포함",
@@ -98,6 +95,38 @@ const PLAN_CARDS: PlanCardConfig[] = [
 const PLAN_LABELS: Record<PlanTier, string> = {
   plus: "Plus (단일 세션 패스 · 9,900원)",
   pro: "Pro (월간 세션 패스 · 월 29,000원)",
+};
+
+const PLAN_CHECKOUT_META: Record<
+  PlanTier,
+  {
+    amount: number;
+    priceText: string;
+    orderPrefix: string;
+    orderName: string;
+    displayName: string;
+    servicePeriod: string;
+    ctaLabel: string;
+  }
+> = {
+  plus: {
+    amount: 9900,
+    priceText: "9,900원",
+    orderPrefix: "BTR-PLAN-PLUS",
+    orderName: "Back to Raw Plus 단일 세션 패스",
+    displayName: "Back to Raw Plus (단일 세션 패스)",
+    servicePeriod: "선택 세션 1회 운영 완료 시까지 (미사용 시 1년)",
+    ctaLabel: "Plus 구매 · 베타 체험",
+  },
+  pro: {
+    amount: 29000,
+    priceText: "29,000원",
+    orderPrefix: "BTR-PLAN-PRO",
+    orderName: "Back to Raw Pro 월간 세션 패스",
+    displayName: "Back to Raw Pro (월간 세션 패스)",
+    servicePeriod: "결제일로부터 30일 (30일 단위 정기구독 · 자동갱신)",
+    ctaLabel: "Pro 구독 · 결제하기",
+  },
 };
 
 export default function PricingPage() {
@@ -180,7 +209,8 @@ export default function PricingPage() {
           : "";
       const customerKey = sanitizedUid.length >= 22 ? sanitizedUid : ANONYMOUS;
       const payment = tossPayments.payment({ customerKey });
-      const orderId = `BTR-PLAN-PLUS-${Date.now()}-${Math.random()
+      const planMeta = PLAN_CHECKOUT_META[selectedTier];
+      const orderId = `${planMeta.orderPrefix}-${Date.now()}-${Math.random()
         .toString(36)
         .slice(2, 8)
         .toUpperCase()}`;
@@ -188,10 +218,10 @@ export default function PricingPage() {
 
       await payment.requestPayment({
         method: "CARD",
-        amount: { currency: "KRW", value: 9900 },
+        amount: { currency: "KRW", value: planMeta.amount },
         orderId,
-        orderName: "Back to Raw Plus 단일 세션 패스",
-        successUrl: `${window.location.origin}/payments/plan-success?plan=plus&buyer=${encodeURIComponent(
+        orderName: planMeta.orderName,
+        successUrl: `${window.location.origin}/payments/plan-success?plan=${selectedTier}&buyer=${encodeURIComponent(
           hostName.trim()
         )}`,
         failUrl: `${window.location.origin}/payments/fail?from=pricing`,
@@ -306,7 +336,7 @@ export default function PricingPage() {
             className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#1B4332]/12 bg-[#EEF4F0] px-3.5 py-1 text-[11.5px] font-bold text-[#1B4332] break-keep"
           >
             <Sparkles className="h-3 w-3 shrink-0" />
-            BETA OPEN · PG 정식 오픈 전까지 Plus(단일 세션 패스) 혜택 무료 체험 가능
+            BETA OPEN · 유료 패스 정식 결제 및 베타 무료 체험 지원
           </span>
         </header>
 
@@ -318,7 +348,6 @@ export default function PricingPage() {
           {PLAN_CARDS.map((plan) => {
             const isDark = Boolean(plan.dark);
             const isHighlighted = Boolean(plan.highlighted);
-            const isComingSoon = Boolean(plan.comingSoon);
 
             return (
               <div
@@ -435,30 +464,19 @@ export default function PricingPage() {
                     >
                       무료로 시작하기
                     </Link>
-                  ) : isComingSoon ? (
-                    <button
-                      type="button"
-                      disabled
-                      data-testid={`pricing-cta-${plan.id}`}
-                      aria-disabled="true"
-                      className={`flex h-11 w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-full text-[13px] font-bold ${
-                        isDark
-                          ? "border border-white/15 bg-white/10 text-[#A7C5B4]"
-                          : "border border-[#121F18]/[0.09] bg-[#F3F5F2] text-[#7C8C83]"
-                      }`}
-                    >
-                      <Lock className="h-3.5 w-3.5" />
-                      <span>정식 오픈 예정</span>
-                    </button>
                   ) : (
                     <button
                       type="button"
                       data-testid={`pricing-cta-${plan.id}`}
                       onClick={() => openModalForTier(plan.id as PlanTier)}
-                      className="flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-[#1B4332] text-[13.5px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741]"
+                      className={`flex h-11 w-full items-center justify-center gap-1.5 rounded-full text-[13.5px] font-bold transition-colors ${
+                        isDark
+                          ? "bg-[#FAFBF9] text-[#1B4332] hover:bg-white"
+                          : "bg-[#1B4332] text-[#FAFBF9] hover:bg-[#245741]"
+                      }`}
                     >
                       <CreditCard className="h-3.5 w-3.5" />
-                      <span>Plus 구매 · 베타 체험</span>
+                      <span>{PLAN_CHECKOUT_META[plan.id as PlanTier].ctaLabel}</span>
                     </button>
                   )}
                 </div>
@@ -467,8 +485,37 @@ export default function PricingPage() {
           })}
         </section>
 
+        {/* Compact Subscription & Refund Policy Notice */}
+        <section
+          aria-label="결제·구독 및 환불 안내"
+          className="mt-7 rounded-[18px] border border-[#121F18]/[0.07] bg-[#F5F8F5] px-5 py-4 text-[12.5px] leading-[1.65] text-[#53635A] sm:px-6"
+        >
+          <p className="break-keep">
+            <strong className="font-bold text-[#121F18]">
+              결제·구독 및 해지 안내:
+            </strong>{" "}
+            Plus(9,900원)는 1회 결제 단일 세션 패스이며, Pro(월 29,000원)는 30일 단위 정기구독(자동갱신) 상품입니다. 정기구독은 다음 결제 예정일 전까지{" "}
+            <span className="font-semibold text-[#121F18]">내 공간</span> 또는{" "}
+            <span className="font-semibold text-[#121F18]">고객센터</span>를 통해 언제든 해지할 수 있으며, 해지 시 잔여 기간까지 정상 이용 후 차기 결제가 중단됩니다. 유료 패스는 회원 계정(호스트)에 적용됩니다.
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] font-semibold">
+            <Link
+              href="/refund-policy"
+              className="text-[#1B4332] underline underline-offset-2 transition-opacity hover:opacity-75"
+            >
+              취소·환불 및 청약철회 규정 보기
+            </Link>
+            <Link
+              href="/terms"
+              className="text-[#53635A] underline underline-offset-2 transition-colors hover:text-[#121F18]"
+            >
+              서비스 이용약관
+            </Link>
+          </div>
+        </section>
+
         {/* Slim Bottom B2B Partner Strip */}
-        <section className="mt-7 flex flex-col items-start justify-between gap-3 rounded-[18px] border border-[#121F18]/[0.07] bg-white/80 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
+        <section className="mt-4 flex flex-col items-start justify-between gap-3 rounded-[18px] border border-[#121F18]/[0.07] bg-white/80 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center rounded-full bg-[#EEF4F0] px-2.5 py-0.5 font-jakarta text-[10.5px] font-extrabold tracking-[0.06em] text-[#1B4332]">
               BRAND PARTNER
@@ -494,7 +541,7 @@ export default function PricingPage() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Plus 패스 결제 및 사전 신청"
+          aria-label={`${PLAN_CHECKOUT_META[selectedTier].displayName} 결제 및 사전 신청`}
           data-testid="plan-inquiry-modal-backdrop"
           onClick={(e) => {
             if (e.target === e.currentTarget) setSelectedTier(null);
@@ -573,7 +620,7 @@ export default function PricingPage() {
                         : "font-semibold text-[#53635A] hover:text-[#121F18]"
                     }`}
                   >
-                    카드 결제 (9,900원)
+                    카드 결제 ({PLAN_CHECKOUT_META[selectedTier].priceText})
                   </button>
                   <button
                     type="button"
@@ -601,13 +648,13 @@ export default function PricingPage() {
                       <div className="flex items-start justify-between gap-2">
                         <dt className="shrink-0 text-[#7C8C83]">상품명</dt>
                         <dd className="text-right font-bold text-[#121F18]">
-                          Back to Raw Plus (단일 세션 패스)
+                          {PLAN_CHECKOUT_META[selectedTier].displayName}
                         </dd>
                       </div>
                       <div className="flex items-start justify-between gap-2">
                         <dt className="shrink-0 text-[#7C8C83]">제공 기간</dt>
                         <dd className="text-right font-medium text-[#53635A] break-keep">
-                          선택 세션 1회 운영 완료 시까지 (미사용 시 1년)
+                          {PLAN_CHECKOUT_META[selectedTier].servicePeriod}
                         </dd>
                       </div>
                       <div className="flex items-baseline justify-between gap-2 border-t border-[#121F18]/[0.06] pt-2">
@@ -615,7 +662,7 @@ export default function PricingPage() {
                           결제 금액
                         </dt>
                         <dd className="text-right font-display text-[17px] font-extrabold tabular-nums text-[#1B4332]">
-                          9,900원{" "}
+                          {PLAN_CHECKOUT_META[selectedTier].priceText}{" "}
                           <span className="font-sans text-[11px] font-medium text-[#7C8C83]">
                             (VAT 포함)
                           </span>
@@ -740,7 +787,11 @@ export default function PricingPage() {
                       ) : (
                         <CreditCard className="h-4 w-4" />
                       )}
-                      <span>{paying ? "결제창 여는 중..." : "9,900원 결제하기"}</span>
+                      <span>
+                        {paying
+                          ? "결제창 여는 중..."
+                          : `${PLAN_CHECKOUT_META[selectedTier].priceText} 결제하기`}
+                      </span>
                     </button>
                   </form>
                 ) : (

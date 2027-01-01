@@ -254,10 +254,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <p>
                 사업장 주소: {BUSINESS_INFO.address} | 이메일: {BUSINESS_INFO.supportEmail}
                 {BUSINESS_INFO.supportPhone ? ` | 고객센터: ${BUSINESS_INFO.supportPhone}` : ""}
-                {" | "}호스팅 서비스 제공자: Vercel Inc.
+                {" | "}호스팅 서비스 제공자: Vercel Inc.{" | "}도메인: {BUSINESS_INFO.domain}
               </p>
-              <p className="pt-1 font-mono text-[10.5px]">
-                © {new Date().getFullYear()} BACK TO RAW. ALL RIGHTS RESERVED.
+              <p className="pt-1 font-mono text-[10.5px]" suppressHydrationWarning>
+                © <span suppressHydrationWarning>{new Date().getFullYear()}</span> BACK TO RAW. ALL RIGHTS RESERVED.
               </p>
             </div>
           </div>

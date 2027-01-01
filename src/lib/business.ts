@@ -13,4 +13,5 @@ export const BUSINESS_INFO = {
   supportEmail:
     process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || "support@backtoraw.kr",
   supportPhone: process.env.NEXT_PUBLIC_SUPPORT_PHONE?.trim() || "",
+  domain: process.env.NEXT_PUBLIC_SITE_DOMAIN?.trim() || "backtoraw.kr",
 };

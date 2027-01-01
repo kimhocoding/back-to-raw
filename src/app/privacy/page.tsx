@@ -30,7 +30,7 @@ export default function PrivacyPage() {
             개인정보처리방침
           </h1>
           <p className="mt-2 font-grotesk text-[12.5px] tabular-nums text-[#7C8C83]">
-            시행일: 2026년 12월 29일 · 운영사: {BUSINESS_INFO.name} (
+            시행일: 2027년 1월 1일 · 운영사: {BUSINESS_INFO.name} (
             {BUSINESS_INFO.serviceName})
           </p>
         </header>
@@ -74,13 +74,13 @@ export default function PrivacyPage() {
                   </tr>
                   <tr>
                     <td className="px-4 py-3.5 font-semibold text-[#121F18]">
-                      유료·보증금 결제
+                      유료 패스(Plus·Pro) 결제
                     </td>
                     <td className="px-4 py-3.5">
                       주문번호, 결제수단, 결제금액, 결제승인키(paymentKey), 영수증 URL
                     </td>
                     <td className="px-4 py-3.5">
-                      결제 승인 검증, 보증금 자동 환급 및 취소·환불 처리
+                      유료 패스 결제 승인 검증, 영수증 발급 및 취소·환불 처리
                     </td>
                   </tr>
                   <tr>
@@ -91,7 +91,7 @@ export default function PrivacyPage() {
                       호스트명, 핸들, 인스타그램 ID, 정산 계좌 안내(선택)
                     </td>
                     <td className="px-4 py-3.5">
-                      전용 캘린더 개설, 티켓 대금 정산
+                      전용 캘린더 개설 및 호스트 직접 정산 계좌 안내 표시
                     </td>
                   </tr>
                 </tbody>

@@ -744,7 +744,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         occurrencesRes,
         reviewsRes,
         statsRes,
-        photosRes,
       ] = await Promise.all([
         supabase.auth.getUser(),
         supabase.from("hosts").select("*").order("follower_count", { ascending: false }),
@@ -755,11 +754,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           .order("week_number", { ascending: true }),
         supabase.from("reviews").select("*").order("created_at", { ascending: false }),
         supabase.rpc("get_session_public_stats"),
-        supabase
-          .from("session_photos")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .limit(300),
       ]);
 
       if (!mountedRef.current) return;
@@ -787,17 +781,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const hosts = (hostsRes.data ?? []).map(mapHostRow);
       const occurrences = (occurrencesRes.data ?? []).map(mapOccurrenceRow);
       const reviews = (reviewsRes.data ?? []).map(mapReviewRow);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const sessionPhotos: SessionPhotoItem[] = (photosRes.data ?? []).map((row: any) => ({
-        id: row.id,
-        sessionId: row.session_id,
-        uploaderUserId: row.uploader_user_id,
-        uploaderName: row.uploader_name ?? "멤버",
-        storagePath: row.storage_path ?? "",
-        publicUrl: row.public_url ?? "",
-        caption: row.caption ?? "",
-        createdAt: row.created_at ?? new Date().toISOString(),
-      }));
+      let sessionPhotos: SessionPhotoItem[] = [];
 
       const statsMap: Record<string, PublicSessionStat> = {};
       if (Array.isArray(statsRes.data)) {
@@ -837,6 +821,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           waitPosRes,
           crewMembersRes,
           hostPrivateRes,
+          photosRes,
         ] = await Promise.all([
           supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
           supabase
@@ -859,6 +844,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             .select("*")
             .order("created_at", { ascending: false }),
           supabase.from("host_private_info").select("host_id, crew_chat_url"),
+          supabase
+            .from("session_photos")
+            .select("*")
+            .order("created_at", { ascending: false })
+            .limit(300),
         ]);
 
         if (!mountedRef.current) return;
@@ -911,6 +901,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         occurrenceCheckins = (checkinsRes.data ?? []).map(mapCheckinRow);
         cohosts = (cohostsRes.data ?? []).map(mapCohostRow);
         crewMembers = (crewMembersRes.data ?? []).map(mapCrewMemberRow);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        sessionPhotos = (photosRes.data ?? []).map((row: any) => ({
+          id: row.id,
+          sessionId: row.session_id,
+          uploaderUserId: row.uploader_user_id,
+          uploaderName: row.uploader_name ?? "멤버",
+          storagePath: row.storage_path ?? "",
+          publicUrl: row.public_url ?? "",
+          caption: row.caption ?? "",
+          createdAt: row.created_at ?? new Date().toISOString(),
+        }));
         for (const hp of hostPrivateRes.data ?? []) {
           if (hp.host_id && hp.crew_chat_url) {
             crewChatUrls[hp.host_id] = hp.crew_chat_url;
