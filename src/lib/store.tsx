@@ -10,11 +10,14 @@ import React, {
 } from "react";
 import {
   AttributionRef,
+  AutoAlimtalkSettings,
   ClassDetails,
   CohostRole,
   CrewMember,
   CrewMemberRole,
   CrewMemberStatus,
+  DEFAULT_AUTO_ALIMTALK_SETTINGS,
+  DefaultCohostPreset,
   FeePayer,
   HostPayoutAccount,
   HostPayoutTaxType,
@@ -49,6 +52,7 @@ import {
 } from "./seed";
 import {
   generateCheckinCode,
+  generateShortCode,
   normalizeKrPhone,
   safeDecodeSlug,
   slugifyTitle,
@@ -209,6 +213,12 @@ export interface CreateSessionInput {
   ticketTiers?: TicketTier[];
   classDetails?: ClassDetails;
   customQuestionLabel?: string;
+  preQuestionOptions?: string[];
+  autoAlimtalkSettings?: AutoAlimtalkSettings;
+  hostOverride?: {
+    name: string;
+    handle: string;
+  };
   openchatUrl: string;
   exactMeetingNote: string;
 }
@@ -303,6 +313,7 @@ interface AppContextValue {
   }) => Promise<void>;
   signOut: () => Promise<void>;
   uploadPoster: (file: File) => Promise<string | null>;
+  uploadHostAvatar: (file: File) => Promise<string | null>;
   uploadSessionPhoto: (
     sessionId: string,
     file: File,
@@ -356,6 +367,10 @@ interface AppContextValue {
   cloneSession: (sessionId: string) => Promise<SessionItem | null>;
   deleteSession: (sessionId: string) => Promise<{ ok: boolean; message: string }>;
   updateSessionAnnouncement: (sessionId: string, announcement: string) => Promise<void>;
+  updateSessionAutoAlimtalkSettings: (
+    sessionId: string,
+    settings: AutoAlimtalkSettings
+  ) => Promise<boolean>;
   updateHostProfile: (patch: Partial<HostProfile> & { crewChatUrl?: string }) => Promise<{
     ok: boolean;
     message: string;
@@ -460,6 +475,7 @@ function mapHostRow(row: any): HostProfile {
     tagline: row.tagline ?? "",
     bio: row.bio ?? "",
     avatarInitials: row.avatar_initials ?? "BR",
+    avatarUrl: row.avatar_url ?? "",
     accentColor: row.accent_color ?? "#131517",
     coverUrl: row.cover_url ?? "/posters/run-club.jpg",
     instagramHandle: row.instagram_handle ?? "",
@@ -467,6 +483,11 @@ function mapHostRow(row: any): HostProfile {
     isVerified: Boolean(row.is_verified),
     isFoundingHost: Boolean(row.is_founding_host),
     bankInfo: row.bank_info ?? "",
+    defaultPayoutAccount: row.default_payout_account ?? row.bank_info ?? "",
+    defaultOpenchatUrl: row.default_openchat_url ?? "",
+    defaultCohosts: Array.isArray(row.default_cohosts)
+      ? (row.default_cohosts as DefaultCohostPreset[])
+      : [],
     defaultPaymentLink: row.default_payment_link ?? "",
     totalSessionsHosted: Number(row.total_sessions_hosted ?? 0),
     avgAttendanceRate: Number(row.avg_attendance_rate ?? 100),
@@ -528,10 +549,33 @@ function mapSessionRow(
   >
 ): SessionItem {
   const priv = privateMap.get(row.id);
+  const rawAutoAlimtalk =
+    row.auto_alimtalk_settings && typeof row.auto_alimtalk_settings === "object"
+      ? row.auto_alimtalk_settings
+      : null;
+  const autoAlimtalkSettings: AutoAlimtalkSettings = {
+    apply:
+      rawAutoAlimtalk?.apply === undefined
+        ? DEFAULT_AUTO_ALIMTALK_SETTINGS.apply
+        : Boolean(rawAutoAlimtalk.apply),
+    confirm:
+      rawAutoAlimtalk?.confirm === undefined
+        ? DEFAULT_AUTO_ALIMTALK_SETTINGS.confirm
+        : Boolean(rawAutoAlimtalk.confirm),
+    status:
+      rawAutoAlimtalk?.status === undefined
+        ? DEFAULT_AUTO_ALIMTALK_SETTINGS.status
+        : Boolean(rawAutoAlimtalk.status),
+    reminder:
+      rawAutoAlimtalk?.reminder === undefined
+        ? DEFAULT_AUTO_ALIMTALK_SETTINGS.reminder
+        : Boolean(rawAutoAlimtalk.reminder),
+  };
   return {
     id: row.id,
     hostId: row.host_id,
     slug: row.slug,
+    shortCode: row.short_code ?? "",
     title: row.title,
     subtitle: row.subtitle ?? "",
     description: row.description ?? "",
@@ -573,6 +617,12 @@ function mapSessionRow(
       ? row.class_details
       : {}) as ClassDetails,
     customQuestionLabel: row.custom_question_label || undefined,
+    preQuestionOptions: Array.isArray(row.pre_question_options)
+      ? row.pre_question_options.filter(
+          (x: unknown): x is string => typeof x === "string" && x.trim().length > 0
+        )
+      : [],
+    autoAlimtalkSettings,
     openchatUrl: priv?.openchat_url ?? "",
     exactMeetingNote: priv?.exact_meeting_note ?? "",
     hostAnnouncement: row.host_announcement ?? "",
@@ -1515,6 +1565,53 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [isLiveMode, authUserId, openAuthModal, showToast]
   );
 
+  const uploadHostAvatar = useCallback(
+    async (file: File): Promise<string | null> => {
+      if (!file.type.startsWith("image/")) {
+        showToast("이미지 파일(JPG, PNG, WEBP)만 업로드할 수 있습니다.", "error");
+        return null;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        showToast("프로필 이미지는 5MB 이하만 업로드할 수 있습니다.", "error");
+        return null;
+      }
+      if (!isLiveMode) return URL.createObjectURL(file);
+      const supabase = createClient();
+      if (!supabase || !authUserId) {
+        openAuthModal("크루 로고 이미지를 업로드하려면 먼저 로그인해 주세요.");
+        return null;
+      }
+      const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+      const safeExt = ["jpg", "jpeg", "png", "webp", "avif"].includes(ext) ? ext : "jpg";
+      const storagePath = `avatars/${authUserId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${safeExt}`;
+      const { error } = await supabase.storage
+        .from("session-photos")
+        .upload(storagePath, file, { upsert: false, contentType: file.type });
+
+      if (error) {
+        // Fallback to public `posters` bucket (`{authUserId}/avatar-...`) if avatar policy is unavailable
+        const fallbackPath = `${authUserId}/avatar-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${safeExt}`;
+        const fallbackRes = await supabase.storage
+          .from("posters")
+          .upload(fallbackPath, file, { upsert: false, contentType: file.type });
+        if (fallbackRes.error) {
+          showToast(`로고 업로드 실패: ${fallbackRes.error.message}`, "error");
+          return null;
+        }
+        const { data: fallbackPub } = supabase.storage
+          .from("posters")
+          .getPublicUrl(fallbackPath);
+        showToast("크루 로고 이미지가 업로드되었습니다.", "volt");
+        return fallbackPub.publicUrl;
+      }
+
+      const { data } = supabase.storage.from("session-photos").getPublicUrl(storagePath);
+      showToast("크루 로고 이미지가 업로드되었습니다.", "volt");
+      return data.publicUrl;
+    },
+    [isLiveMode, authUserId, openAuthModal, showToast]
+  );
+
   const uploadSessionPhoto = useCallback(
     async (
       sessionId: string,
@@ -1710,7 +1807,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const getSessionBySlug = useCallback(
     (slug: string) => {
       const normalized = safeDecodeSlug(slug);
-      return state.sessions.find((s) => safeDecodeSlug(s.slug) === normalized);
+      const lower = normalized.toLowerCase();
+      return state.sessions.find(
+        (s) =>
+          safeDecodeSlug(s.slug) === normalized ||
+          (Boolean(s.shortCode) && s.shortCode?.toLowerCase() === lower)
+      );
     },
     [state.sessions]
   );
@@ -2180,23 +2282,41 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
 
         let hostId = myHostProfile?.id;
+        const overrideName = input.hostOverride?.name?.trim() || "";
+        const overrideHandle = input.hostOverride?.handle
+          ? normalizeHostHandle(input.hostOverride.handle)
+          : "";
+
+        if (overrideHandle) {
+          if (overrideHandle.length < 3) {
+            showToast("호스트 핸들은 영문 소문자·숫자·밑줄(_) 3자 이상 입력해 주세요.", "error");
+            return null;
+          }
+          if (RESERVED_HOST_HANDLES.has(overrideHandle)) {
+            showToast(`'@${overrideHandle}'은(는) 시스템 예약어로 사용할 수 없습니다.`, "error");
+            return null;
+          }
+        }
+
         if (!hostId) {
           const asciiBase =
             currentUser.displayName
               .toLowerCase()
               .replace(/[^a-z0-9]/g, "")
               .slice(0, 12) || "raw";
-          const handle = `${asciiBase}_${Math.floor(1000 + Math.random() * 8999)}`;
+          const handle =
+            overrideHandle || `${asciiBase}_${Math.floor(1000 + Math.random() * 8999)}`;
+          const hostDisplayName = overrideName || currentUser.displayName;
           const { data: newHost, error: hostErr } = await supabase
             .from("hosts")
             .insert({
               owner_id: authUserId,
               handle,
-              name: currentUser.displayName,
+              name: hostDisplayName,
               host_type: "influencer",
               tagline: "Back to Raw 웰니스 호스트",
               bio: currentUser.bio || "함께 움직이고, 숨 쉬고, 회복하는 웰니스 세션을 운영합니다.",
-              avatar_initials: currentUser.avatarInitials,
+              avatar_initials: extractHostInitials(hostDisplayName),
               accent_color: "#131517",
               cover_url: input.posterUrl,
               instagram_handle: "",
@@ -2204,40 +2324,72 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               is_verified: false,
               is_founding_host: true,
               bank_info: input.bankAccountNotice,
+              default_payout_account: input.bankAccountNotice?.trim() || "",
+              default_openchat_url: input.openchatUrl?.trim() || "",
               default_payment_link: input.paymentLink?.trim() ?? "",
             })
             .select("*")
             .single();
 
           if (hostErr || !newHost) {
-            showToast(`호스트 생성 오류: ${hostErr?.message ?? "알 수 없는 오류"}`, "error");
+            const msg = hostErr?.message?.toLowerCase().includes("unique")
+              ? `이미 사용 중인 핸들(@${handle})입니다. 다른 영문 핸들을 입력해 주세요.`
+              : `호스트 생성 오류: ${hostErr?.message ?? "알 수 없는 오류"}`;
+            showToast(msg, "error");
             return null;
           }
           hostId = newHost.id;
-        } else if (
-          myHostProfile &&
-          ((input.bankAccountNotice?.trim() && !myHostProfile.bankInfo) ||
-            (input.paymentLink?.trim() && !myHostProfile.defaultPaymentLink))
-        ) {
+        } else if (myHostProfile) {
           const hostAutoPatch: Record<string, string> = {};
+          if (overrideName && overrideName !== myHostProfile.name) {
+            hostAutoPatch.name = overrideName;
+            hostAutoPatch.avatar_initials = extractHostInitials(overrideName);
+          }
+          if (overrideHandle && overrideHandle !== myHostProfile.handle) {
+            hostAutoPatch.handle = overrideHandle;
+          }
           if (input.bankAccountNotice?.trim() && !myHostProfile.bankInfo) {
             hostAutoPatch.bank_info = input.bankAccountNotice.trim();
+            if (!myHostProfile.defaultPayoutAccount) {
+              hostAutoPatch.default_payout_account = input.bankAccountNotice.trim();
+            }
+          }
+          if (input.openchatUrl?.trim() && !myHostProfile.defaultOpenchatUrl) {
+            hostAutoPatch.default_openchat_url = input.openchatUrl.trim();
           }
           if (input.paymentLink?.trim() && !myHostProfile.defaultPaymentLink) {
             hostAutoPatch.default_payment_link = input.paymentLink.trim();
           }
-          await supabase
-            .from("hosts")
-            .update(hostAutoPatch)
-            .eq("id", myHostProfile.id);
+          if (Object.keys(hostAutoPatch).length > 0) {
+            const { error: patchErr } = await supabase
+              .from("hosts")
+              .update(hostAutoPatch)
+              .eq("id", myHostProfile.id);
+            if (patchErr) {
+              const msg = patchErr.message.toLowerCase().includes("unique")
+                ? `이미 사용 중인 핸들(@${overrideHandle})입니다. 다른 영문 핸들을 입력해 주세요.`
+                : `호스트 정보 저장 오류: ${patchErr.message}`;
+              showToast(msg, "error");
+              return null;
+            }
+          }
         }
 
         const slug = slugifyTitle(input.title);
+        const shortCode = generateShortCode();
+        const cleanedPreOptions = (input.preQuestionOptions ?? [])
+          .map((item) => item.trim())
+          .filter(Boolean)
+          .slice(0, 6);
+        const autoAlimtalkPayload =
+          input.autoAlimtalkSettings ?? DEFAULT_AUTO_ALIMTALK_SETTINGS;
+
         const { data: sessRow, error: sessErr } = await supabase
           .from("sessions")
           .insert({
             host_id: hostId,
             slug,
+            short_code: shortCode,
             title: input.title,
             subtitle: input.subtitle,
             description: input.description,
@@ -2277,6 +2429,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             ticket_tiers: input.ticketTiers ?? [],
             class_details: input.classDetails ?? {},
             custom_question_label: input.customQuestionLabel ?? "",
+            pre_question_options: cleanedPreOptions,
+            auto_alimtalk_settings: autoAlimtalkPayload,
             host_announcement: "",
             status: "open",
           })
@@ -2442,6 +2596,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ticket_tiers: input.ticketTiers ?? [],
           class_details: input.classDetails ?? {},
           custom_question_label: input.customQuestionLabel ?? "",
+          pre_question_options: (input.preQuestionOptions ?? [])
+            .map((item) => item.trim())
+            .filter(Boolean)
+            .slice(0, 6),
           updated_at: new Date().toISOString(),
         };
         if (shouldSyncNextOcc) {
@@ -2556,6 +2714,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ticketTiers: input.ticketTiers ?? [],
         classDetails: input.classDetails ?? {},
         customQuestionLabel: input.customQuestionLabel ?? "",
+        preQuestionOptions: (input.preQuestionOptions ?? [])
+          .map((item) => item.trim())
+          .filter(Boolean)
+          .slice(0, 6),
         openchatUrl: input.openchatUrl,
         exactMeetingNote: input.exactMeetingNote,
       };
@@ -2625,6 +2787,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ticketTiers: origin.ticketTiers ?? [],
         classDetails: origin.classDetails ?? {},
         customQuestionLabel: origin.customQuestionLabel,
+        preQuestionOptions: origin.preQuestionOptions ?? [],
+        autoAlimtalkSettings: origin.autoAlimtalkSettings ?? DEFAULT_AUTO_ALIMTALK_SETTINGS,
         openchatUrl: origin.openchatUrl,
         exactMeetingNote: origin.exactMeetingNote,
       });
@@ -2735,6 +2899,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         await refreshData();
         showToast("참가자 전체 공지가 실시간 저장되었습니다.", "volt");
       }
+    },
+    [isLiveMode, refreshData, showToast]
+  );
+
+  const updateSessionAutoAlimtalkSettings = useCallback(
+    async (sessionId: string, settings: AutoAlimtalkSettings): Promise<boolean> => {
+      setState((prev) => ({
+        ...prev,
+        sessions: prev.sessions.map((s) =>
+          s.id === sessionId ? { ...s, autoAlimtalkSettings: settings } : s
+        ),
+      }));
+      if (!isLiveMode) {
+        showToast("자동 알림톡 발송 설정이 저장되었습니다.", "dark");
+        return true;
+      }
+      const supabase = createClient();
+      if (!supabase) return false;
+      const { error } = await supabase
+        .from("sessions")
+        .update({ auto_alimtalk_settings: settings })
+        .eq("id", sessionId);
+      if (error) {
+        showToast(`자동 알림톡 설정 저장 실패: ${error.message}`, "error");
+        await refreshData();
+        return false;
+      }
+      showToast("자동 알림톡 발송 설정이 저장되었습니다.", "dark");
+      return true;
     },
     [isLiveMode, refreshData, showToast]
   );
@@ -2985,6 +3178,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (patch.bio !== undefined) dbPatch.bio = patch.bio.trim();
       if (nextInsta !== undefined) dbPatch.instagram_handle = nextInsta;
       if (patch.bankInfo !== undefined) dbPatch.bank_info = patch.bankInfo.trim();
+      if (patch.defaultPayoutAccount !== undefined) {
+        const trimmedPayout = patch.defaultPayoutAccount.trim();
+        dbPatch.default_payout_account = trimmedPayout;
+        if (patch.bankInfo === undefined) {
+          dbPatch.bank_info = trimmedPayout;
+        }
+      }
+      if (patch.defaultOpenchatUrl !== undefined) {
+        dbPatch.default_openchat_url = patch.defaultOpenchatUrl.trim();
+      }
+      if (patch.avatarUrl !== undefined) {
+        dbPatch.avatar_url = patch.avatarUrl.trim();
+      }
+      if (patch.defaultCohosts !== undefined) {
+        dbPatch.default_cohosts = patch.defaultCohosts;
+      }
       if (patch.defaultPaymentLink !== undefined) {
         dbPatch.default_payment_link = patch.defaultPaymentLink.trim();
       }
@@ -3807,6 +4016,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updateMyProfile,
         signOut,
         uploadPoster,
+        uploadHostAvatar,
         uploadSessionPhoto,
         deleteSessionPhoto,
         getPhotosBySessionId,
@@ -3835,6 +4045,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         cloneSession,
         deleteSession,
         updateSessionAnnouncement,
+        updateSessionAutoAlimtalkSettings,
         updateHostProfile,
         applyToCrew,
         reviewCrewMember,

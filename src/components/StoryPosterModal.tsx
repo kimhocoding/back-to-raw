@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Download, Loader2, X } from "lucide-react";
-import { HostProfile, SessionItem } from "@/lib/types";
+import { Download, Loader2, Share2, X } from "lucide-react";
+import { COVER_GALLERY_PRESETS, HostProfile, SessionItem } from "@/lib/types";
 import { formatPriceLabel, getEffectiveSessionStart } from "@/lib/format";
 import { useApp } from "@/lib/store";
 
@@ -178,11 +178,22 @@ export function StoryPosterModal({
 }: StoryPosterModalProps) {
   const { showToast } = useApp();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [theme, setTheme] = useState<"light" | "dark">(() =>
+  const hasCustomCoverPhoto = Boolean(
+    session.posterUrl &&
+      !session.posterUrl.startsWith("/posters/") &&
+      !COVER_GALLERY_PRESETS.some((p) => p.url === session.posterUrl)
+  );
+  const [theme, setTheme] = useState<"light" | "dark" | "photo">(() =>
     session.posterUrl?.includes("-02.jpg") ? "dark" : "light"
   );
   const [rendering, setRendering] = useState(true);
   const [dataUrl, setDataUrl] = useState<string>("");
+  const [sharing, setSharing] = useState(false);
+  const [canNativeShare] = useState(() =>
+    typeof navigator !== "undefined" &&
+    typeof navigator.share === "function" &&
+    typeof navigator.canShare === "function"
+  );
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -213,16 +224,17 @@ export function StoryPosterModal({
       if (cancelled) return;
 
       const isDark = theme === "dark";
-      const bgHex = isDark ? "#152F23" : "#F5F2EA";
+      const isPhoto = theme === "photo";
+      const bgHex = isPhoto ? "#0E1813" : isDark ? "#152F23" : "#F5F2EA";
       const bgRgb = isDark ? "21, 47, 35" : "245, 242, 234";
 
-      // 1. Base cotton paper background
+      // 1. Base background
       ctx.fillStyle = bgHex;
       ctx.fillRect(0, 0, 1080, 1920);
 
-      // 2. Top full-bleed cover artwork (x=0, y=0, w=1080, h=1190, object-cover center crop)
+      // 2. Cover artwork (full 1080x1920 for "photo" theme, top 1080x1190 for light/dark)
       const imgW = 1080;
-      const imgH = 1190;
+      const imgH = isPhoto ? 1920 : 1190;
       try {
         const img = new Image();
         img.crossOrigin = "anonymous";
@@ -250,29 +262,48 @@ export function StoryPosterModal({
         }
         ctx.drawImage(img, sx, sy, sw, sh, 0, 0, imgW, imgH);
       } catch {
-        // Keep solid cotton background when image fails to load
+        // Keep solid background when image fails to load
       }
 
       if (cancelled) return;
 
-      // 3. Seamless vertical fade gradient (y = 740 -> y = 1230)
-      const fadeGrad = ctx.createLinearGradient(0, 740, 0, 1230);
-      fadeGrad.addColorStop(0.0, `rgba(${bgRgb}, 0)`);
-      fadeGrad.addColorStop(0.45, `rgba(${bgRgb}, 0.55)`);
-      fadeGrad.addColorStop(0.8, `rgba(${bgRgb}, 0.94)`);
-      fadeGrad.addColorStop(1.0, `rgba(${bgRgb}, 1)`);
-      ctx.fillStyle = fadeGrad;
-      ctx.fillRect(0, 740, 1080, 1230 - 740);
+      if (isPhoto) {
+        // 3-photo. Editorial dark scrim overlay for full-bleed photo readability
+        const topScrim = ctx.createLinearGradient(0, 0, 0, 340);
+        topScrim.addColorStop(0.0, "rgba(14, 24, 19, 0.56)");
+        topScrim.addColorStop(1.0, "rgba(14, 24, 19, 0)");
+        ctx.fillStyle = topScrim;
+        ctx.fillRect(0, 0, 1080, 340);
 
-      // Solid cotton bottom fill (y = 1228 -> 1920) to eliminate any seam
-      ctx.fillStyle = bgHex;
-      ctx.fillRect(0, 1228, 1080, 1920 - 1228);
+        const bottomScrim = ctx.createLinearGradient(0, 860, 0, 1920);
+        bottomScrim.addColorStop(0.0, "rgba(14, 24, 19, 0)");
+        bottomScrim.addColorStop(0.42, "rgba(14, 24, 19, 0.64)");
+        bottomScrim.addColorStop(0.78, "rgba(14, 24, 19, 0.88)");
+        bottomScrim.addColorStop(1.0, "rgba(14, 24, 19, 0.94)");
+        ctx.fillStyle = bottomScrim;
+        ctx.fillRect(0, 860, 1080, 1920 - 860);
+      } else {
+        // 3. Seamless vertical fade gradient (y = 740 -> y = 1230)
+        const fadeGrad = ctx.createLinearGradient(0, 740, 0, 1230);
+        fadeGrad.addColorStop(0.0, `rgba(${bgRgb}, 0)`);
+        fadeGrad.addColorStop(0.45, `rgba(${bgRgb}, 0.55)`);
+        fadeGrad.addColorStop(0.8, `rgba(${bgRgb}, 0.94)`);
+        fadeGrad.addColorStop(1.0, `rgba(${bgRgb}, 1)`);
+        ctx.fillStyle = fadeGrad;
+        ctx.fillRect(0, 740, 1080, 1230 - 740);
+
+        // Solid cotton bottom fill (y = 1228 -> 1920) to eliminate any seam
+        ctx.fillStyle = bgHex;
+        ctx.fillRect(0, 1228, 1080, 1920 - 1228);
+      }
+
+      const useLightInk = isDark || isPhoto;
 
       // 4. Top centered brand wordmark (y = 88)
       ctx.font =
         "800 24px 'Plus Jakarta Sans', 'Pretendard Variable', sans-serif";
-      ctx.fillStyle = isDark
-        ? "rgba(239, 233, 219, 0.72)"
+      ctx.fillStyle = useLightInk
+        ? "rgba(250, 251, 249, 0.84)"
         : "rgba(27, 67, 50, 0.72)";
       drawSpacedCenteredText(ctx, "BACK TO RAW", 540, 88, 7);
 
@@ -283,7 +314,7 @@ export function StoryPosterModal({
       );
       if (dateStamp) {
         ctx.font = "600 42px Georgia, 'Times New Roman', serif";
-        ctx.fillStyle = isDark ? "#EFE9DB" : "#1B4332";
+        ctx.fillStyle = useLightInk ? "#EFE9DB" : "#1B4332";
         ctx.textAlign = "center";
         ctx.fillText(dateStamp, 540, 1260);
       }
@@ -291,7 +322,7 @@ export function StoryPosterModal({
       // 5-2. Session title (y = 1352, maxWidth 860, lineHeight 82, max 2 lines)
       ctx.font =
         "800 62px 'Pretendard Variable', 'SUIT Variable', -apple-system, sans-serif";
-      ctx.fillStyle = isDark ? "#FAFBF9" : "#121F18";
+      ctx.fillStyle = useLightInk ? "#FAFBF9" : "#121F18";
       const afterTitleY = drawCenteredWrappedText(
         ctx,
         session.title,
@@ -304,8 +335,8 @@ export function StoryPosterModal({
 
       // 5-3. Thin centered hairline divider (96px x 2px)
       const hairlineY = afterTitleY + 24;
-      ctx.fillStyle = isDark
-        ? "rgba(239, 233, 219, 0.34)"
+      ctx.fillStyle = useLightInk
+        ? "rgba(239, 233, 219, 0.40)"
         : "rgba(27, 67, 50, 0.30)";
       ctx.fillRect(492, hairlineY, 96, 2);
 
@@ -321,18 +352,18 @@ export function StoryPosterModal({
 
       ctx.font =
         "600 32px 'Pretendard Variable', 'SUIT Variable', -apple-system, sans-serif";
-      ctx.fillStyle = isDark ? "#C4D6CC" : "#53635A";
+      ctx.fillStyle = useLightInk ? "#DCE7E0" : "#53635A";
       drawCenteredSingleLine(ctx, placeLine, 540, hairlineY + 64, 900);
 
       const hostLine = `Hosted by ${host?.name || "Back to Raw"}`;
       ctx.font =
         "500 30px 'Pretendard Variable', 'SUIT Variable', -apple-system, sans-serif";
-      ctx.fillStyle = isDark ? "#A7BEB1" : "#6E7E75";
+      ctx.fillStyle = useLightInk ? "#BACBC1" : "#6E7E75";
       drawCenteredSingleLine(ctx, hostLine, 540, hairlineY + 64 + 52, 900);
 
       // 5-5. Bottom domain signature (y = 1838)
       ctx.font = "700 22px 'Plus Jakarta Sans', sans-serif";
-      ctx.fillStyle = isDark ? "rgba(239, 233, 219, 0.52)" : "#7C8C83";
+      ctx.fillStyle = useLightInk ? "rgba(239, 233, 219, 0.62)" : "#7C8C83";
       drawSpacedCenteredText(ctx, "BACKTORAW.KR", 540, 1838, 6);
 
       if (!cancelled) {
@@ -363,6 +394,36 @@ export function StoryPosterModal({
     a.click();
     document.body.removeChild(a);
     showToast("9:16 초대장 포스터 PNG를 저장했습니다!", "volt");
+  };
+
+  const handleNativeShare = async () => {
+    if (!dataUrl || !canNativeShare) return;
+    setSharing(true);
+    try {
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      const file = new File(
+        [blob],
+        `backtoraw-story-${session.slug || "session"}-${theme}.png`,
+        { type: "image/png" }
+      );
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: session.title,
+        });
+      } else {
+        handleDownload();
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") {
+        // User dismissed share sheet
+      } else {
+        handleDownload();
+      }
+    } finally {
+      setSharing(false);
+    }
   };
 
   return (
@@ -399,33 +460,47 @@ export function StoryPosterModal({
         </div>
 
         {/* Theme Switcher */}
-        <div className="flex items-center justify-between border-b border-[#121F18]/[0.07] bg-[#FAFBF9] px-5 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#121F18]/[0.07] bg-[#FAFBF9] px-5 py-2.5">
           <span className="text-[12px] font-semibold text-[#53635A]">테마 선택</span>
           <div className="inline-flex rounded-full border border-[#121F18]/[0.08] bg-[#EEF2EF] p-0.5 text-[11.5px] font-semibold">
             <button
               type="button"
               data-testid="poster-theme-light"
               onClick={() => setTheme("light")}
-              className={`rounded-full px-3 py-1 transition-all ${
+              className={`rounded-full px-2.5 py-1 transition-all ${
                 theme === "light"
                   ? "bg-[#1B4332] font-bold text-[#FAFBF9]"
                   : "text-[#53635A] hover:text-[#121F18]"
               }`}
             >
-              아이보리 코튼
+              아이보리
             </button>
             <button
               type="button"
               data-testid="poster-theme-dark"
               onClick={() => setTheme("dark")}
-              className={`rounded-full px-3 py-1 transition-all ${
+              className={`rounded-full px-2.5 py-1 transition-all ${
                 theme === "dark"
                   ? "bg-[#1B4332] font-bold text-[#FAFBF9]"
                   : "text-[#53635A] hover:text-[#121F18]"
               }`}
             >
-              딥파인 나이트
+              딥파인
             </button>
+            {hasCustomCoverPhoto && (
+              <button
+                type="button"
+                data-testid="poster-theme-photo"
+                onClick={() => setTheme("photo")}
+                className={`rounded-full px-2.5 py-1 transition-all ${
+                  theme === "photo"
+                    ? "bg-[#1B4332] font-bold text-[#FAFBF9]"
+                    : "text-[#53635A] hover:text-[#121F18]"
+                }`}
+              >
+                세션 사진
+              </button>
+            )}
           </div>
         </div>
 
@@ -446,18 +521,38 @@ export function StoryPosterModal({
           )}
         </div>
 
-        {/* Download CTA */}
-        <div className="border-t border-[#121F18]/[0.07] bg-white p-4">
+        {/* Download & Share CTA */}
+        <div className="flex items-center gap-2 border-t border-[#121F18]/[0.07] bg-white p-4">
           <button
             type="button"
             data-testid="poster-download-btn"
             disabled={rendering || !dataUrl}
             onClick={handleDownload}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#1B4332] text-[13.5px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:opacity-50"
+            className={`flex h-11 flex-1 items-center justify-center gap-2 rounded-full text-[13.5px] font-bold transition-colors disabled:opacity-50 ${
+              canNativeShare
+                ? "border border-[#121F18]/[0.12] bg-white text-[#121F18] hover:border-[#1B4332]/40 hover:text-[#1B4332]"
+                : "bg-[#1B4332] text-[#FAFBF9] hover:bg-[#245741]"
+            }`}
           >
             <Download className="h-4 w-4" />
-            1080×1920 PNG 저장하기
+            {canNativeShare ? "PNG 저장" : "1080×1920 PNG 저장하기"}
           </button>
+          {canNativeShare && (
+            <button
+              type="button"
+              data-testid="poster-native-share-btn"
+              disabled={rendering || !dataUrl || sharing}
+              onClick={() => void handleNativeShare()}
+              className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#1B4332] text-[13.5px] font-bold text-[#FAFBF9] transition-colors hover:bg-[#245741] disabled:opacity-50"
+            >
+              {sharing ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Share2 className="h-4 w-4" />
+              )}
+              바로 공유하기
+            </button>
+          )}
         </div>
       </div>
     </div>

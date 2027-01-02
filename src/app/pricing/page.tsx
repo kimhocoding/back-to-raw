@@ -87,7 +87,7 @@ const PLAN_CARDS: PlanCardConfig[] = [
       "Plus 모든 혜택 매월 모든 세션 무제한",
       "카카오 알림톡 월 1,000건 포함",
       "[Pro 전용] 과거 참여자 새 세션 초대 알림톡",
-      "[Pro 전용] 브랜드 협업 · 스폰서십 크루 우선 매칭",
+      "[Pro 전용] 크루 고정 스태프 · 세션 1클릭 복제 무제한",
     ],
   },
 ];
@@ -273,29 +273,15 @@ export default function PricingPage() {
   return (
     <div className="pine-mist-backdrop min-h-screen bg-[#FAFBF9]">
       <div className="mx-auto max-w-[1060px] px-4 pb-24 pt-10 sm:px-7 sm:pt-14">
-        {/* Top Unified Segment Switcher + Editorial Hero */}
+        {/* Top Pill Badge + Editorial Hero */}
         <header className="mx-auto max-w-[740px] text-center">
           <div className="flex flex-wrap items-center justify-center gap-2.5">
-            <nav
-              aria-label="요금제 및 브랜드 협업 전환"
-              data-testid="pricing-partner-switcher"
-              className="inline-grid grid-cols-2 gap-1 rounded-full bg-[#EAEFEA] p-1"
+            <span
+              data-testid="pricing-host-badge"
+              className="inline-flex h-[34px] items-center rounded-full border border-[#1B4332]/15 bg-[#EEF4F0] px-4 font-jakarta text-[11px] font-extrabold uppercase tracking-[0.09em] text-[#1B4332]"
             >
-              <Link
-                href="/pricing"
-                aria-current="page"
-                className="rounded-full bg-[#1B4332] px-5 py-2 text-[13px] font-bold text-[#FAFBF9] shadow-[0_8px_18px_-10px_rgba(27,67,50,0.5)] transition-colors"
-              >
-                호스트 요금제
-              </Link>
-              <Link
-                href="/partner"
-                data-testid="switcher-to-partner"
-                className="rounded-full px-5 py-2 text-[13px] font-bold text-[#53635A] transition-colors hover:text-[#121F18]"
-              >
-                브랜드 협업 문의
-              </Link>
-            </nav>
+              HOST PRICING
+            </span>
 
             {cartTier && (
               <button
@@ -493,27 +479,6 @@ export default function PricingPage() {
               서비스 이용약관
             </Link>
           </div>
-        </section>
-
-        {/* Slim Bottom B2B Partner Strip */}
-        <section className="mt-4 flex flex-col items-start justify-between gap-3 rounded-[18px] border border-[#121F18]/[0.07] bg-white/80 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center rounded-full bg-[#EEF4F0] px-2.5 py-0.5 font-jakarta text-[10.5px] font-extrabold tracking-[0.06em] text-[#1B4332]">
-              BRAND PARTNER
-            </span>
-            <p className="text-[13.5px] font-semibold text-[#121F18] break-keep">
-              브랜드 팝업 · 시착회 · 전국 크루 매칭이 필요하신가요?
-            </p>
-          </div>
-
-          <Link
-            href="/partner"
-            data-testid="pricing-partner-cta"
-            className="inline-flex shrink-0 items-center gap-1 text-[13px] font-bold text-[#1B4332] transition-opacity hover:opacity-75"
-          >
-            <span>브랜드 협업 문의</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
         </section>
       </div>
 

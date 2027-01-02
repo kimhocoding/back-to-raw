@@ -13,7 +13,6 @@ export default function robots(): MetadataRoute.Robots {
           "/",
           "/explore",
           "/pricing",
-          "/partner",
           "/s/",
           "/host/",
           "/@",

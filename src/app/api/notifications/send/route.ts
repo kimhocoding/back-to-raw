@@ -1049,6 +1049,36 @@ export async function POST(request: Request) {
     }
 
     const adminClient = createAdminSupabaseClient();
+
+    // Respect per-session auto_alimtalk_settings (graceful fallback if column is absent)
+    const autoSettingKey: "apply" | "confirm" | "status" | null =
+      eventType === "registration_pending"
+        ? "apply"
+        : eventType === "registration_confirmed"
+          ? "confirm"
+          : eventType === "status_approved" || eventType === "status_cancelled"
+            ? "status"
+            : null;
+    if (autoSettingKey) {
+      const settingsRes = await (adminClient ?? supabase)
+        .from("sessions")
+        .select("auto_alimtalk_settings")
+        .eq("id", sess.id)
+        .maybeSingle();
+      const rawSettings = settingsRes.data?.auto_alimtalk_settings as
+        | Record<string, unknown>
+        | null
+        | undefined;
+      if (rawSettings && rawSettings[autoSettingKey] === false) {
+        return NextResponse.json({
+          ok: true,
+          skipped: true,
+          reason: "auto_alimtalk_disabled",
+          message: "세션 설정에서 해당 자동 알림이 꺼져 있어 발송을 건너뛰었습니다.",
+        });
+      }
+    }
+
     const autoQuota = await getSessionAlimtalkQuota(
       adminClient ?? supabase,
       sess.id

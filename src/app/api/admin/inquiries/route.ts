@@ -76,27 +76,14 @@ export async function GET() {
       });
     }
 
-    const [partnerRes, planRes] = await Promise.all([
-      admin
-        .from("partner_inquiries")
-        .select("id, brand_name, contact_info, collab_types, details, created_at")
-        .order("created_at", { ascending: false })
-        .limit(50),
-      admin
-        .from("plan_inquiries")
-        .select(
-          "id, user_id, plan_tier, host_name, contact_info, memo, created_at"
-        )
-        .order("created_at", { ascending: false })
-        .limit(50),
-    ]);
+    const planRes = await admin
+      .from("plan_inquiries")
+      .select(
+        "id, user_id, plan_tier, host_name, contact_info, memo, created_at"
+      )
+      .order("created_at", { ascending: false })
+      .limit(50);
 
-    if (partnerRes.error) {
-      console.error(
-        "[api/admin/inquiries] partner_inquiries error:",
-        partnerRes.error.message
-      );
-    }
     if (planRes.error) {
       console.error(
         "[api/admin/inquiries] plan_inquiries error:",
@@ -107,7 +94,7 @@ export async function GET() {
     return NextResponse.json({
       ok: true,
       isAdmin: true,
-      partnerInquiries: partnerRes.data ?? [],
+      partnerInquiries: [],
       planInquiries: planRes.data ?? [],
     });
   } catch (err) {

@@ -584,8 +584,16 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
       showToast("안전 면책에 동의해 주세요.", "error");
       return;
     }
-    if (session.customQuestionLabel && !customAnswer.trim()) {
-      showToast("사전 질문에 답변해 주세요.", "error");
+    const hasPreQuestion =
+      Boolean(session.customQuestionLabel) ||
+      Boolean(session.preQuestionOptions && session.preQuestionOptions.length > 0);
+    if (hasPreQuestion && !customAnswer.trim()) {
+      showToast(
+        session.preQuestionOptions && session.preQuestionOptions.length > 0
+          ? "사전 질문 선택지를 선택해 주세요."
+          : "사전 질문에 답변해 주세요.",
+        "error"
+      );
       return;
     }
     if (isPaidOrDeposit && !depositorName.trim()) {
@@ -1200,23 +1208,53 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
             className="w-full rounded-[12px] border border-[#121F18]/[0.1] bg-[#FAFBF9] px-3.5 py-2.5 text-[13px] tabular-nums text-[#121F18] placeholder:text-[#7C8C83] focus:border-[#1B4332] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#EEF4F0]"
           />
 
-          {session.customQuestionLabel && (
+          {(session.customQuestionLabel ||
+            (session.preQuestionOptions && session.preQuestionOptions.length > 0)) && (
             <div>
               <label
                 htmlFor={`rsvp-custom-answer-${scope}`}
-                className="mb-1 block text-[12px] font-bold text-[#121F18]"
+                className="mb-1.5 block text-[12px] font-bold text-[#121F18]"
               >
-                {session.customQuestionLabel} *
+                {session.customQuestionLabel || "참여 옵션을 선택해 주세요"} *
               </label>
-              <input
-                id={`rsvp-custom-answer-${scope}`}
-                type="text"
-                required
-                value={customAnswer}
-                onChange={(e) => setCustomAnswer(e.target.value)}
-                placeholder="답변 입력"
-                className="w-full rounded-[12px] border border-[#121F18]/[0.1] bg-[#FAFBF9] px-3.5 py-2.5 text-[13px] text-[#121F18] placeholder:text-[#7C8C83] focus:border-[#1B4332] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#EEF4F0]"
-              />
+              {session.preQuestionOptions && session.preQuestionOptions.length > 0 ? (
+                <div
+                  role="radiogroup"
+                  aria-label={session.customQuestionLabel || "사전 질문 선택지"}
+                  data-testid={`rsvp-pre-question-chips-${scope}`}
+                  className="flex flex-wrap gap-1.5"
+                >
+                  {session.preQuestionOptions.map((option) => {
+                    const active = customAnswer === option;
+                    return (
+                      <button
+                        key={option}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setCustomAnswer(option)}
+                        className={`inline-flex min-h-[36px] items-center rounded-full border px-3.5 py-1.5 text-[12.5px] transition-colors ${
+                          active
+                            ? "border-[#1B4332] bg-[#EEF4F0] font-bold text-[#1B4332]"
+                            : "border-[#121F18]/[0.10] bg-[#FAFBF9] font-medium text-[#53635A] hover:border-[#1B4332]/35 hover:text-[#121F18]"
+                        }`}
+                      >
+                        {option}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <input
+                  id={`rsvp-custom-answer-${scope}`}
+                  type="text"
+                  required
+                  value={customAnswer}
+                  onChange={(e) => setCustomAnswer(e.target.value)}
+                  placeholder="답변 입력"
+                  className="w-full rounded-[12px] border border-[#121F18]/[0.1] bg-[#FAFBF9] px-3.5 py-2.5 text-[13px] text-[#121F18] placeholder:text-[#7C8C83] focus:border-[#1B4332] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#EEF4F0]"
+                />
+              )}
             </div>
           )}
 
@@ -1445,9 +1483,17 @@ export function SessionInviteClient({ slug }: SessionInviteClientProps) {
                       href={`/@${host.handle}`}
                       className="group flex min-w-0 items-center gap-3"
                     >
-                      <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-[#1B4332] font-grotesk text-[12.5px] font-bold text-[#FAFBF9]">
-                        {host.avatarInitials}
-                      </span>
+                      {host.avatarUrl ? (
+                        <img
+                          src={host.avatarUrl}
+                          alt={host.name}
+                          className="h-[38px] w-[38px] shrink-0 rounded-full border border-[#121F18]/[0.08] object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-[#1B4332] font-grotesk text-[12.5px] font-bold text-[#FAFBF9]">
+                          {host.avatarInitials}
+                        </span>
+                      )}
                       <div className="min-w-0">
                         <p className="truncate text-[14px] font-bold text-[#121F18] transition-colors group-hover:text-[#1B4332]">
                           {host.name}

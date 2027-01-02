@@ -63,21 +63,26 @@ function formatShortReviewDate(iso: string): string {
 export function ManageReportPanel({
   sessionId,
   sessionTitle,
+  attendeeCount,
 }: {
   sessionId: string;
   sessionTitle: string;
+  attendeeCount?: number;
 }) {
+  const isDefinitelyEmpty = attendeeCount === 0;
   const [data, setData] = useState<SessionReportData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!isDefinitelyEmpty);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const loadReport = useCallback(async () => {
     setLoading(true);
     setErrorMsg(null);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 8000);
     try {
       const res = await fetch(
         `/api/manage/${encodeURIComponent(sessionId)}/report`,
-        { cache: "no-store" }
+        { cache: "no-store", signal: controller.signal }
       );
       const json = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
@@ -91,17 +96,21 @@ export function ManageReportPanel({
     } catch {
       setErrorMsg("결과 리포트 조회 중 네트워크 오류가 발생했습니다.");
     } finally {
+      window.clearTimeout(timeoutId);
       setLoading(false);
     }
   }, [sessionId]);
 
   useEffect(() => {
+    if (isDefinitelyEmpty) return;
     let cancelled = false;
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 8000);
     const run = async () => {
       try {
         const res = await fetch(
           `/api/manage/${encodeURIComponent(sessionId)}/report`,
-          { cache: "no-store" }
+          { cache: "no-store", signal: controller.signal }
         );
         const json = (await res.json().catch(() => ({}))) as {
           ok?: boolean;
@@ -118,14 +127,17 @@ export function ManageReportPanel({
           setErrorMsg("결과 리포트 조회 중 네트워크 오류가 발생했습니다.");
         }
       } finally {
+        window.clearTimeout(timeoutId);
         if (!cancelled) setLoading(false);
       }
     };
     void run();
     return () => {
       cancelled = true;
+      window.clearTimeout(timeoutId);
+      controller.abort();
     };
-  }, [sessionId]);
+  }, [sessionId, isDefinitelyEmpty]);
 
   const handleDownloadCsv = () => {
     if (!data) return;
@@ -185,6 +197,60 @@ export function ManageReportPanel({
     URL.revokeObjectURL(url);
   };
 
+  const renderEmptyReportCard = () => (
+    <div
+      data-testid="manage-report-empty"
+      className="space-y-5 rounded-[22px] border border-[#121F18]/[0.08] bg-white p-6 shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)] sm:p-7"
+    >
+      <div className="space-y-1.5 text-center">
+        <span className="mx-auto inline-flex h-10 w-10 items-center justify-center rounded-[12px] bg-[#EEF4F0] text-[#1B4332]">
+          <BarChart3 className="h-5 w-5" />
+        </span>
+        <h3 className="pt-1 font-display text-[17px] font-extrabold tracking-[-0.02em] text-[#121F18]">
+          아직 집계할 참가 기록이 없어요
+        </h3>
+        <p className="mx-auto max-w-md text-[13px] leading-relaxed text-[#53635A] break-keep">
+          참가자가 신청·확정되고 현장 체크인이 진행되면 아래 4가지 항목이 자동으로 집계됩니다.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          {
+            title: "출석률",
+            desc: "확정 인원 대비 바코드 현장 출석률 자동 계산",
+          },
+          {
+            title: "연령 · 성별 분포",
+            desc: "참가자 익명 통계 그래프 자동 생성",
+          },
+          {
+            title: "사전 질문 요약",
+            desc: "페이스 그룹 · 준비물 응답 및 한줄 후기 정리",
+          },
+          {
+            title: "CSV · PDF 내보내기",
+            desc: "운영 회고 및 정산 기록 1클릭 다운로드",
+          },
+        ].map((item) => (
+          <div
+            key={item.title}
+            className="rounded-[14px] border border-[#121F18]/[0.07] bg-[#FAFBF9] p-3.5"
+          >
+            <p className="text-[12.5px] font-bold text-[#121F18]">{item.title}</p>
+            <p className="mt-1 text-[11.5px] leading-snug text-[#7C8C83] break-keep">
+              {item.desc}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  if (isDefinitelyEmpty && !data) {
+    return renderEmptyReportCard();
+  }
+
   if (loading && !data) {
     return (
       <div className="flex items-center justify-center gap-2 rounded-[20px] border border-[#121F18]/[0.08] bg-white py-16 text-[13px] font-semibold text-[#53635A]">
@@ -210,6 +276,10 @@ export function ManageReportPanel({
         </button>
       </div>
     );
+  }
+
+  if (data.totalConfirmed === 0 && data.reviewCount === 0) {
+    return renderEmptyReportCard();
   }
 
   return (
@@ -402,7 +472,7 @@ export function ManageReportPanel({
       {/* Bottom Export Actions */}
       <div className="flex flex-col items-start justify-between gap-3 rounded-[18px] border border-[#121F18]/[0.08] bg-white px-5 py-4 sm:flex-row sm:items-center print:hidden">
         <p className="text-[12.5px] font-medium text-[#53635A] break-keep">
-          브랜드 팝업·체험 세션 제출용 요약 리포트로 바로 활용할 수 있습니다.
+          세션 종료 후 크루 운영 회고 · 정산 요약 리포트로 바로 활용할 수 있습니다.
         </p>
         <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
           <button

@@ -188,6 +188,26 @@ export interface ClassDetails {
   bringItems?: string[];
 }
 
+export interface AutoAlimtalkSettings {
+  apply: boolean;
+  confirm: boolean;
+  status: boolean;
+  reminder: boolean;
+}
+
+export const DEFAULT_AUTO_ALIMTALK_SETTINGS: AutoAlimtalkSettings = {
+  apply: true,
+  confirm: true,
+  status: true,
+  reminder: true,
+};
+
+export interface DefaultCohostPreset {
+  role: CohostRole;
+  label: string;
+  displayName?: string;
+}
+
 export interface HostProfile {
   id: string;
   ownerId: string;
@@ -197,6 +217,7 @@ export interface HostProfile {
   tagline: string;
   bio: string;
   avatarInitials: string;
+  avatarUrl?: string;
   accentColor: string;
   coverUrl: string;
   instagramHandle: string;
@@ -204,6 +225,9 @@ export interface HostProfile {
   isVerified: boolean;
   isFoundingHost: boolean;
   bankInfo: string;
+  defaultPayoutAccount?: string;
+  defaultOpenchatUrl?: string;
+  defaultCohosts?: DefaultCohostPreset[];
   defaultPaymentLink?: string;
   totalSessionsHosted: number;
   avgAttendanceRate: number;
@@ -221,6 +245,7 @@ export interface SessionItem {
   id: string;
   hostId: string;
   slug: string;
+  shortCode?: string;
   title: string;
   subtitle: string;
   description: string;
@@ -259,6 +284,8 @@ export interface SessionItem {
   ticketTiers?: TicketTier[];
   classDetails?: ClassDetails;
   customQuestionLabel?: string;
+  preQuestionOptions?: string[];
+  autoAlimtalkSettings?: AutoAlimtalkSettings;
   openchatUrl: string;
   exactMeetingNote: string;
   hostAnnouncement: string;

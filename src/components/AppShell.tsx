@@ -28,7 +28,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isHome = pathname === "/";
   const isExplore = pathname === "/explore";
-  const isPricing = pathname === "/pricing" || pathname === "/partner";
+  const isPricing = pathname === "/pricing";
   const isNew = pathname === "/new";
   const isMy = pathname === "/my" || pathname.startsWith("/manage");
   const isStaffCheckin = pathname.startsWith("/checkin/");

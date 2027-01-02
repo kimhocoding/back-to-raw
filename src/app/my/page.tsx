@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -8,7 +8,9 @@ import {
   Camera,
   Check,
   Copy,
+  CopyPlus,
   ExternalLink,
+  Link2,
   Loader2,
   LogOut,
   Plus,
@@ -16,31 +18,24 @@ import {
   Settings,
   Ticket,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import {
-  buildHostSessionInviteUrl,
   formatPriceLabel,
   formatSessionDate,
   formatSessionDateLong,
   getEffectiveSessionStart,
+  getSessionSharePath,
   getStatusLabel,
   isPastSingleSession,
+  isValidHttpsUrl,
   normalizeKrPhone,
 } from "@/lib/format";
 import { RegistrationItem, SessionItem } from "@/lib/types";
 import { CheckinPassModal } from "@/components/CheckinPassModal";
 import { RawPebbleCharacter } from "@/components/RawPebbleCharacter";
-
-interface AdminPartnerInquiry {
-  id: string;
-  brand_name: string;
-  contact_info: string;
-  collab_types: string[] | null;
-  details: string | null;
-  created_at: string;
-}
 
 interface AdminPlanInquiry {
   id: string;
@@ -72,7 +67,6 @@ function formatPlanTierLabel(tier: string): string {
 
 type HostSessionFilter = "upcoming" | "past" | "all";
 type MemberSubTab = "crm" | "crew";
-type AdminInquiryTab = "partner" | "plan";
 
 const inputCls =
   "h-10 w-full min-w-0 rounded-[11px] border border-[#121F18]/[0.10] bg-[#F7F9F7] px-3 text-[13px] font-medium text-[#121F18] placeholder:text-[#7C8C83] transition-colors focus:border-[#1B4332] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/20";
@@ -146,6 +140,7 @@ function MySpaceContent() {
     getSessionCounts,
     updateMyProfile,
     updateHostProfile,
+    uploadHostAvatar,
     reviewCrewMember,
     deleteSession,
     signOut,
@@ -186,12 +181,17 @@ function MySpaceContent() {
   const [displayNameInput, setDisplayNameInput] = useState("");
   const [phoneInput, setPhoneInput] = useState("");
 
+  const hostAvatarInputRef = useRef<HTMLInputElement>(null);
   const [hostSettingsOpen, setHostSettingsOpen] = useState(false);
   const [hostName, setHostName] = useState("");
   const [hostHandle, setHostHandle] = useState("");
   const [hostTagline, setHostTagline] = useState("");
   const [hostInsta, setHostInsta] = useState("");
   const [hostRegion, setHostRegion] = useState("");
+  const [hostAvatarUrl, setHostAvatarUrl] = useState("");
+  const [hostDefaultPayout, setHostDefaultPayout] = useState("");
+  const [hostDefaultOpenchat, setHostDefaultOpenchat] = useState("");
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [savingHost, setSavingHost] = useState(false);
 
   const [confirmDeleteSessionId, setConfirmDeleteSessionId] = useState<string | null>(
@@ -200,13 +200,9 @@ function MySpaceContent() {
   const [busyCrewId, setBusyCrewId] = useState<string | null>(null);
 
   const [isAdminUser, setIsAdminUser] = useState(false);
-  const [adminPartnerInquiries, setAdminPartnerInquiries] = useState<
-    AdminPartnerInquiry[]
-  >([]);
   const [adminPlanInquiries, setAdminPlanInquiries] = useState<AdminPlanInquiry[]>(
     []
   );
-  const [adminTab, setAdminTab] = useState<AdminInquiryTab>("partner");
   const [adminLoading, setAdminLoading] = useState(false);
 
   const fetchAdminInquiries = useCallback(async () => {
@@ -217,14 +213,10 @@ function MySpaceContent() {
       const json = (await res.json().catch(() => null)) as {
         ok?: boolean;
         isAdmin?: boolean;
-        partnerInquiries?: AdminPartnerInquiry[];
         planInquiries?: AdminPlanInquiry[];
       } | null;
       if (json?.isAdmin) {
         setIsAdminUser(true);
-        setAdminPartnerInquiries(
-          Array.isArray(json.partnerInquiries) ? json.partnerInquiries : []
-        );
         setAdminPlanInquiries(
           Array.isArray(json.planInquiries) ? json.planInquiries : []
         );
@@ -248,15 +240,11 @@ function MySpaceContent() {
         const json = (await res.json().catch(() => null)) as {
           ok?: boolean;
           isAdmin?: boolean;
-          partnerInquiries?: AdminPartnerInquiry[];
           planInquiries?: AdminPlanInquiry[];
         } | null;
         if (cancelled) return;
         if (json?.isAdmin) {
           setIsAdminUser(true);
-          setAdminPartnerInquiries(
-            Array.isArray(json.partnerInquiries) ? json.partnerInquiries : []
-          );
           setAdminPlanInquiries(
             Array.isArray(json.planInquiries) ? json.planInquiries : []
           );
@@ -483,12 +471,36 @@ function MySpaceContent() {
     setHostTagline(myHostProfile.tagline);
     setHostInsta(myHostProfile.instagramHandle);
     setHostRegion(myHostProfile.homeRegion);
+    setHostAvatarUrl(myHostProfile.avatarUrl ?? "");
+    setHostDefaultPayout(
+      myHostProfile.defaultPayoutAccount || myHostProfile.bankInfo || ""
+    );
+    setHostDefaultOpenchat(myHostProfile.defaultOpenchatUrl ?? "");
     setHostSettingsOpen(true);
+  };
+
+  const handleHostAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploadingAvatar(true);
+    try {
+      const url = await uploadHostAvatar(file);
+      if (url) {
+        setHostAvatarUrl(url);
+      }
+    } finally {
+      setUploadingAvatar(false);
+    }
   };
 
   const handleSaveHostSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!myHostProfile) return;
+    if (hostDefaultOpenchat.trim() && !isValidHttpsUrl(hostDefaultOpenchat.trim())) {
+      showToast("기본 오픈채팅방 링크는 https:// URL이어야 합니다.", "error");
+      return;
+    }
     setSavingHost(true);
     try {
       const res = await updateHostProfile({
@@ -497,13 +509,26 @@ function MySpaceContent() {
         tagline: hostTagline.trim(),
         instagramHandle: hostInsta.trim(),
         homeRegion: hostRegion.trim(),
-        bankInfo: myHostProfile.bankInfo,
+        avatarUrl: hostAvatarUrl.trim(),
+        defaultPayoutAccount: hostDefaultPayout.trim(),
+        bankInfo: hostDefaultPayout.trim(),
+        defaultOpenchatUrl: hostDefaultOpenchat.trim(),
         defaultPaymentLink: "",
       });
       if (res.ok) setHostSettingsOpen(false);
     } finally {
       setSavingHost(false);
     }
+  };
+
+  const handleCopyCrewInviteLink = async () => {
+    if (!myHostProfile) return;
+    const url = `${window.location.origin}/@${myHostProfile.handle}?join=1`;
+    const ok = await copyTextSafely(url);
+    showToast(
+      ok ? "정회원 전용 초대 링크가 복사되었습니다." : "복사에 실패했습니다.",
+      ok ? "volt" : "error"
+    );
   };
 
   const handleReviewCrew = async (
@@ -519,7 +544,7 @@ function MySpaceContent() {
   };
 
   const handleCopyHostInviteLink = async (sess: SessionItem) => {
-    const url = buildHostSessionInviteUrl(sess, window.location.origin);
+    const url = `${window.location.origin.replace(/\/+$/, "")}${getSessionSharePath(sess)}`;
     const ok = await copyTextSafely(url);
     showToast(
       ok ? "초대 링크 복사 완료" : "복사에 실패했습니다.",
@@ -929,9 +954,17 @@ function MySpaceContent() {
                       className="group flex items-center justify-between gap-3 rounded-[16px] border border-[#121F18]/[0.08] bg-white px-4 py-3 shadow-[0_10px_28px_-20px_rgba(18,31,24,0.14)] transition-colors hover:border-[#1B4332]/30"
                     >
                       <div className="flex min-w-0 items-center gap-3">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1B4332] font-grotesk text-[12px] font-bold text-[#FAFBF9]">
-                          {h.avatarInitials}
-                        </span>
+                        {h.avatarUrl ? (
+                          <img
+                            src={h.avatarUrl}
+                            alt={h.name}
+                            className="h-10 w-10 shrink-0 rounded-full border border-[#121F18]/[0.08] object-cover"
+                          />
+                        ) : (
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1B4332] font-grotesk text-[12px] font-bold text-[#FAFBF9]">
+                            {h.avatarInitials}
+                          </span>
+                        )}
                         <div className="min-w-0">
                           <p className="truncate font-display text-[14px] font-bold text-[#121F18] transition-colors group-hover:text-[#1B4332]">
                             {h.name}
@@ -1009,7 +1042,16 @@ function MySpaceContent() {
                 >
                   <div className="flex min-w-0 items-center gap-3.5">
                     <div className="shrink-0">
-                      <RawPebbleCharacter variant="default" size={44} />
+                      {myHostProfile.avatarUrl ? (
+                        <img
+                          src={myHostProfile.avatarUrl}
+                          alt={myHostProfile.name}
+                          data-testid="host-profile-avatar-img"
+                          className="h-12 w-12 rounded-full border border-[#121F18]/[0.10] object-cover"
+                        />
+                      ) : (
+                        <RawPebbleCharacter variant="default" size={44} />
+                      )}
                     </div>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
@@ -1067,6 +1109,63 @@ function MySpaceContent() {
                       >
                         <X className="h-4 w-4" />
                       </button>
+                    </div>
+
+                    {/* Crew Logo / Avatar Upload */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#121F18]/[0.07] bg-[#FAFBF9] px-3.5 py-3">
+                      <div className="flex items-center gap-3">
+                        {hostAvatarUrl ? (
+                          <img
+                            src={hostAvatarUrl}
+                            alt="크루 로고 미리보기"
+                            className="h-12 w-12 shrink-0 rounded-full border border-[#121F18]/[0.10] object-cover"
+                          />
+                        ) : (
+                          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#1B4332] font-grotesk text-[13px] font-bold text-[#FAFBF9]">
+                            {myHostProfile.avatarInitials}
+                          </span>
+                        )}
+                        <div>
+                          <p className="text-[12.5px] font-bold text-[#121F18]">
+                            크루 로고 · 아바타 이미지
+                          </p>
+                          <p className="text-[11px] text-[#7C8C83]">
+                            /@{myHostProfile.handle} · 초대장 호스트 카드에 표시됩니다
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          ref={hostAvatarInputRef}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,image/avif"
+                          onChange={handleHostAvatarUpload}
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          data-testid="host-avatar-upload-btn"
+                          disabled={uploadingAvatar}
+                          onClick={() => hostAvatarInputRef.current?.click()}
+                          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#1B4332]/25 bg-white px-3 text-[11.5px] font-bold text-[#1B4332] transition-colors hover:bg-[#EEF4F0] disabled:opacity-50"
+                        >
+                          {uploadingAvatar ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Upload className="h-3.5 w-3.5" />
+                          )}
+                          <span>{hostAvatarUrl ? "로고 변경" : "로고 업로드"}</span>
+                        </button>
+                        {hostAvatarUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setHostAvatarUrl("")}
+                            className="inline-flex h-8 items-center rounded-full border border-[#121F18]/[0.10] bg-white px-2.5 text-[11.5px] font-semibold text-[#7C8C83] hover:text-[#B84A32]"
+                          >
+                            삭제
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1139,6 +1238,34 @@ function MySpaceContent() {
                           value={hostInsta}
                           onChange={(e) => setHostInsta(e.target.value)}
                           placeholder="@instagram"
+                          className={inputCls}
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="mb-1 block text-[11.5px] font-bold text-[#53635A]">
+                          기본 정산 계좌 (유료·보증금 세션 생성 시 자동 불러오기)
+                        </label>
+                        <input
+                          aria-label="기본 정산 계좌"
+                          data-testid="host-setting-payout-account"
+                          type="text"
+                          value={hostDefaultPayout}
+                          onChange={(e) => setHostDefaultPayout(e.target.value)}
+                          placeholder="예: 카카오뱅크 3333-00-0000000 김호진"
+                          className={inputCls}
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="mb-1 block text-[11.5px] font-bold text-[#53635A]">
+                          기본 오픈채팅방 링크 (새 세션 생성 시 자동 불러오기)
+                        </label>
+                        <input
+                          aria-label="기본 오픈채팅방 링크"
+                          data-testid="host-setting-openchat-url"
+                          type="url"
+                          value={hostDefaultOpenchat}
+                          onChange={(e) => setHostDefaultOpenchat(e.target.value)}
+                          placeholder="https://open.kakao.com/o/..."
                           className={inputCls}
                         />
                       </div>
@@ -1341,6 +1468,16 @@ function MySpaceContent() {
                                 링크 복사
                               </button>
                               {isMine && (
+                                <Link
+                                  href={`/new?copy=${sess.id}`}
+                                  data-testid={`my-copy-session-${sess.id}`}
+                                  className="inline-flex h-9 items-center gap-1 rounded-full border border-[#121F18]/[0.12] bg-white px-3 text-[12px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332]/40 hover:text-[#1B4332]"
+                                >
+                                  <CopyPlus className="h-3.5 w-3.5 text-[#53635A]" />
+                                  복제
+                                </Link>
+                              )}
+                              {isMine && (
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDeleteSessionId(sess.id)}
@@ -1375,12 +1512,25 @@ function MySpaceContent() {
                   </span>
                 </div>
 
-                {/* 2-Tab Mini Switcher */}
-                <div
-                  role="tablist"
-                  aria-label="멤버 관리 하위 탭"
-                  className="inline-flex items-center rounded-full border border-[#121F18]/[0.06] bg-[#EEF2EF] p-0.5"
-                >
+                <div className="flex flex-wrap items-center gap-2">
+                  {myHostProfile && (
+                    <button
+                      type="button"
+                      data-testid="copy-crew-invite-link-btn"
+                      onClick={() => void handleCopyCrewInviteLink()}
+                      className="inline-flex h-[34px] items-center gap-1.5 rounded-full border border-[#1B4332]/25 bg-white px-3.5 text-[12px] font-bold text-[#1B4332] transition-colors hover:bg-[#EEF4F0]"
+                    >
+                      <Link2 className="h-3.5 w-3.5" />
+                      <span>정회원 전용 초대 링크 복사</span>
+                    </button>
+                  )}
+
+                  {/* 2-Tab Mini Switcher */}
+                  <div
+                    role="tablist"
+                    aria-label="멤버 관리 하위 탭"
+                    className="inline-flex items-center rounded-full border border-[#121F18]/[0.06] bg-[#EEF2EF] p-0.5"
+                  >
                   <button
                     type="button"
                     role="tab"
@@ -1415,6 +1565,7 @@ function MySpaceContent() {
                       />
                     )}
                   </button>
+                </div>
                 </div>
               </div>
 
@@ -1567,7 +1718,7 @@ function MySpaceContent() {
         )}
 
         {/* ============================================================
-            ADMIN ONLY: 운영자 문의함 (브랜드 협업 · 패스 사전 신청)
+            ADMIN ONLY: 운영자 문의함 (패스 신청 내역)
         ============================================================ */}
         {isAdminUser && (
           <section
@@ -1580,8 +1731,11 @@ function MySpaceContent() {
                   ADMIN
                 </span>
                 <h2 className="font-display text-[16px] font-extrabold tracking-[-0.02em] text-[#121F18]">
-                  운영자 문의함
+                  패스 사전 신청 내역
                 </h2>
+                <span className="inline-flex h-5 min-w-[22px] items-center justify-center rounded-full bg-[#EEF2EF] px-2 font-grotesk text-[11px] font-bold tabular-nums text-[#53635A]">
+                  {adminPlanInquiries.length}
+                </span>
               </div>
 
               <button
@@ -1597,87 +1751,10 @@ function MySpaceContent() {
               </button>
             </div>
 
-            <div
-              role="tablist"
-              aria-label="운영자 문의함 탭"
-              className="mt-4 inline-flex items-center rounded-full border border-[#121F18]/[0.06] bg-[#EEF2EF] p-0.5"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={adminTab === "partner"}
-                onClick={() => setAdminTab("partner")}
-                className={`inline-flex h-[32px] items-center gap-1 rounded-full px-3.5 text-[12px] transition-all ${
-                  adminTab === "partner"
-                    ? "bg-white font-bold text-[#121F18] shadow-xs"
-                    : "font-semibold text-[#53635A] hover:text-[#121F18]"
-                }`}
-              >
-                <span>브랜드 협업 ({adminPartnerInquiries.length})</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={adminTab === "plan"}
-                onClick={() => setAdminTab("plan")}
-                className={`inline-flex h-[32px] items-center gap-1 rounded-full px-3.5 text-[12px] transition-all ${
-                  adminTab === "plan"
-                    ? "bg-white font-bold text-[#121F18] shadow-xs"
-                    : "font-semibold text-[#53635A] hover:text-[#121F18]"
-                }`}
-              >
-                <span>패스 사전 신청 ({adminPlanInquiries.length})</span>
-              </button>
-            </div>
-
             <div className="mt-4 overflow-hidden rounded-[16px] border border-[#121F18]/[0.08] bg-[#FAFBF9]">
-              {adminTab === "partner" ? (
-                adminPartnerInquiries.length === 0 ? (
-                  <p className="px-4 py-8 text-center text-[13px] text-[#7C8C83]">
-                    아직 접수된 문의가 없습니다.
-                  </p>
-                ) : (
-                  <div className="divide-y divide-[#121F18]/[0.06]">
-                    {adminPartnerInquiries.map((item) => (
-                      <div key={item.id} className="space-y-2 bg-white px-4 py-3.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-[13.5px] font-bold text-[#121F18]">
-                              {item.brand_name}
-                            </span>
-                            <span className="font-grotesk text-[12px] font-medium text-[#53635A]">
-                              {item.contact_info}
-                            </span>
-                          </div>
-                          <span className="font-grotesk text-[11px] tabular-nums text-[#7C8C83]">
-                            {formatInquiryTime(item.created_at)}
-                          </span>
-                        </div>
-                        {Array.isArray(item.collab_types) &&
-                          item.collab_types.length > 0 && (
-                            <div className="flex flex-wrap gap-1.5">
-                              {item.collab_types.map((chip) => (
-                                <span
-                                  key={chip}
-                                  className="rounded-full bg-[#EEF4F0] px-2.5 py-0.5 text-[11px] font-bold text-[#1B4332]"
-                                >
-                                  {chip}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        {item.details && (
-                          <p className="whitespace-pre-wrap text-[12.5px] leading-relaxed text-[#53635A] break-keep">
-                            {item.details}
-                          </p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )
-              ) : adminPlanInquiries.length === 0 ? (
+              {adminPlanInquiries.length === 0 ? (
                 <p className="px-4 py-8 text-center text-[13px] text-[#7C8C83]">
-                  아직 접수된 문의가 없습니다.
+                  아직 접수된 패스 신청이 없습니다.
                 </p>
               ) : (
                 <div className="divide-y divide-[#121F18]/[0.06]">

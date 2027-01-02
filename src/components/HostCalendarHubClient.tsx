@@ -10,6 +10,8 @@ import {
   ExternalLink,
   Loader2,
   MapPin,
+  MessageSquareQuote,
+  Star,
   UserPlus,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
@@ -33,6 +35,7 @@ export function HostCalendarHubClient({ handle }: HostCalendarHubClientProps) {
     isAuthenticated,
     currentUser,
     sessions,
+    reviews,
     sessionPhotos,
     followedHostIds,
     crewMembers,
@@ -50,40 +53,58 @@ export function HostCalendarHubClient({ handle }: HostCalendarHubClientProps) {
   const [joinAnswer, setJoinAnswer] = useState("");
   const [joiningCrew, setJoiningCrew] = useState(false);
 
-  const { upcomingSessions, totalSessionCount, hostPhotos, hasMembersOnlySession } =
-    useMemo(() => {
-      if (!host) {
-        return {
-          upcomingSessions: [],
-          totalSessionCount: 0,
-          hostPhotos: [],
-          hasMembersOnlySession: false,
-        };
-      }
-      const mySessions = sessions.filter((s) => s.hostId === host.id);
-      const upcoming = mySessions
-        .filter((s) => s.status === "open" && !isPastSingleSession(s, nowMs))
-        .sort((a, b) =>
-          getEffectiveSessionStart(a, nowMs).localeCompare(
-            getEffectiveSessionStart(b, nowMs)
-          )
-        );
-
-      const mySessionIds = new Set(mySessions.map((s) => s.id));
-      const photos = sessionPhotos
-        .filter((p) => mySessionIds.has(p.sessionId))
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .slice(0, 12);
-
-      const hasMembersOnly = mySessions.some((s) => s.visibility === "members_only");
-
+  const {
+    upcomingSessions,
+    totalSessionCount,
+    hostPhotos,
+    hostReviews,
+    hasMembersOnlySession,
+  } = useMemo(() => {
+    if (!host) {
       return {
-        upcomingSessions: upcoming,
-        totalSessionCount: mySessions.length,
-        hostPhotos: photos,
-        hasMembersOnlySession: hasMembersOnly,
+        upcomingSessions: [],
+        totalSessionCount: 0,
+        hostPhotos: [],
+        hostReviews: [],
+        hasMembersOnlySession: false,
       };
-    }, [host, sessions, sessionPhotos, nowMs]);
+    }
+    const mySessions = sessions.filter((s) => s.hostId === host.id);
+    const publicSessions = mySessions.filter(
+      (s) =>
+        String(s.visibility) !== "link_only" &&
+        String(s.visibility) !== "unlisted" &&
+        s.isPublicExplore !== false
+    );
+    const upcoming = publicSessions
+      .filter((s) => s.status === "open" && !isPastSingleSession(s, nowMs))
+      .sort((a, b) =>
+        getEffectiveSessionStart(a, nowMs).localeCompare(
+          getEffectiveSessionStart(b, nowMs)
+        )
+      );
+
+    const mySessionIds = new Set(mySessions.map((s) => s.id));
+    const photos = sessionPhotos
+      .filter((p) => mySessionIds.has(p.sessionId))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, 12);
+
+    const recentReviews = reviews
+      .filter((r) => r.hostId === host.id || mySessionIds.has(r.sessionId))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, 6);
+
+    const hasMembersOnly = mySessions.some((s) => s.visibility === "members_only");
+
+    return {
+      upcomingSessions: upcoming,
+      totalSessionCount: publicSessions.length,
+      hostPhotos: photos,
+      hostReviews: recentReviews,
+      hasMembersOnlySession: hasMembersOnly,
+    };
+  }, [host, sessions, reviews, sessionPhotos, nowMs]);
 
   if (!hydrated || (loadingLive && !host)) {
     return (
@@ -117,6 +138,30 @@ export function HostCalendarHubClient({ handle }: HostCalendarHubClientProps) {
     ? crewMembers.find((m) => m.hostId === host.id && m.userId === currentUser.id)
     : undefined;
   const instaClean = host.instagramHandle.replace(/^@+/, "").trim();
+
+  // Deduplicate generic default tagline/bio into 1 clean line
+  const GENERIC_DEFAULTS = new Set([
+    "Back to Raw 웰니스 호스트",
+    "Back to Raw 웰니스 멤버",
+    "Back to Raw 액티브 멤버",
+  ]);
+  const rawTagline = host.tagline.trim();
+  const rawBio = host.bio.trim();
+  const isGenericTagline = GENERIC_DEFAULTS.has(rawTagline);
+  const isGenericBio = GENERIC_DEFAULTS.has(rawBio);
+  const primaryIntro =
+    !isGenericTagline && rawTagline
+      ? rawTagline
+      : !isGenericBio && rawBio
+        ? rawBio
+        : rawTagline || rawBio || "함께 움직이고 회복하는 웰니스 호스트";
+  const secondaryIntro =
+    !isGenericTagline &&
+    !isGenericBio &&
+    rawBio &&
+    rawBio !== primaryIntro
+      ? rawBio
+      : "";
 
   const handleCopyHubLink = () => {
     const url = `${window.location.origin}/@${host.handle}`;
@@ -159,42 +204,51 @@ export function HostCalendarHubClient({ handle }: HostCalendarHubClientProps) {
         <div className="mx-auto max-w-[1040px] px-4 py-9 sm:px-6 sm:py-12">
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-start">
             <div className="flex items-start gap-4">
-              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[18px] bg-[#141618] font-jakarta text-[20px] font-extrabold text-white shadow-[0_10px_24px_-10px_rgba(20,22,24,0.3)]">
-                {host.avatarInitials}
-              </span>
+              {host.avatarUrl ? (
+                <img
+                  src={host.avatarUrl}
+                  alt={host.name}
+                  data-testid="host-hub-avatar-img"
+                  className="h-16 w-16 shrink-0 rounded-[18px] border border-[#121F18]/[0.10] object-cover shadow-[0_10px_24px_-12px_rgba(18,31,24,0.22)]"
+                />
+              ) : (
+                <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[18px] bg-[#1B4332] font-jakarta text-[20px] font-extrabold text-[#FAFBF9] shadow-[0_10px_24px_-10px_rgba(27,67,50,0.35)]">
+                  {host.avatarInitials}
+                </span>
+              )}
               <div className="min-w-0 space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2 font-mono text-[11.5px] font-semibold text-[#5E646B]">
-                  <span className="text-[#3B7A5E]">/@{host.handle}</span>
+                <div className="flex flex-wrap items-center gap-2 font-mono text-[11.5px] font-semibold text-[#53635A]">
+                  <span className="text-[#1B4332]">/@{host.handle}</span>
                   <span>·</span>
                   <span>{HOST_TYPE_LABELS[host.hostType] || "호스트"}</span>
                 </div>
-                <h1 className="font-display text-[26px] font-bold tracking-[-0.035em] text-[#141618] sm:text-[34px]">
+                <h1 className="font-display text-[26px] font-bold tracking-[-0.035em] text-[#121F18] sm:text-[34px]">
                   {host.name}
                 </h1>
-                {host.tagline && (
-                  <p className="text-[14.5px] font-medium text-[#141618] break-keep">
-                    {host.tagline}
+                {primaryIntro && (
+                  <p className="max-w-xl text-[14px] font-medium leading-relaxed text-[#24332B] break-keep">
+                    {primaryIntro}
                   </p>
                 )}
-                {host.bio && (
-                  <p className="max-w-xl text-[13px] leading-relaxed text-[#5E646B] break-keep">
-                    {host.bio}
+                {secondaryIntro && (
+                  <p className="max-w-xl text-[13px] leading-relaxed text-[#53635A] break-keep">
+                    {secondaryIntro}
                   </p>
                 )}
 
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1.5 text-[12px] text-[#5E646B]">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1.5 text-[12px] text-[#53635A]">
                   {host.homeRegion && (
                     <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3.5 w-3.5 text-[#3B7A5E]" />
+                      <MapPin className="h-3.5 w-3.5 text-[#1B4332]" />
                       {host.homeRegion}
                     </span>
                   )}
                   <span className="tabular-nums">
-                    구독 <strong className="font-bold text-[#141618]">{host.followerCount}</strong>
+                    구독 <strong className="font-bold text-[#121F18]">{host.followerCount}</strong>
                   </span>
                   <span className="tabular-nums">
                     세션{" "}
-                    <strong className="font-bold text-[#141618]">
+                    <strong className="font-bold text-[#121F18]">
                       {totalSessionCount}
                     </strong>
                   </span>
@@ -203,9 +257,10 @@ export function HostCalendarHubClient({ handle }: HostCalendarHubClientProps) {
                       href={`https://instagram.com/${encodeURIComponent(instaClean)}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-semibold text-[#141618] hover:text-[#3B7A5E]"
+                      data-testid="host-hub-insta-btn"
+                      className="inline-flex h-7 items-center gap-1 rounded-full border border-[#1B4332]/25 bg-white px-3 text-[12px] font-bold text-[#1B4332] transition-colors hover:border-[#1B4332] hover:bg-[#EEF4F0]"
                     >
-                      @{instaClean}
+                      <span>@{instaClean}</span>
                       <ExternalLink className="h-3 w-3" />
                     </a>
                   )}
@@ -214,8 +269,8 @@ export function HostCalendarHubClient({ handle }: HostCalendarHubClientProps) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {/* P0: Members-only membership apply button */}
-              {hasMembersOnlySession && !isOwner && (
+              {/* Permanent Crew Membership Apply Button (for members_only sessions or recruiting hosts) */}
+              {(hasMembersOnlySession || host.isRecruitingMembers) && !isOwner && (
                 <>
                   {myMembership?.status === "active" ? (
                     <span
@@ -394,6 +449,63 @@ export function HostCalendarHubClient({ handle }: HostCalendarHubClientProps) {
             </div>
           )}
         </section>
+
+        {/* PARTICIPANT REVIEWS ARCHIVE (Max 6, rendered only when reviews exist) */}
+        {hostReviews.length > 0 && (
+          <section
+            data-testid="host-hub-reviews-section"
+            className="mt-12 space-y-4 border-t border-[#121F18]/[0.07] pt-9"
+          >
+            <h2 className="inline-flex items-center gap-1.5 font-display text-[19px] font-bold tracking-[-0.025em] text-[#121F18]">
+              <MessageSquareQuote className="h-4 w-4 text-[#1B4332]" />
+              참여자 한줄평{" "}
+              <span className="font-grotesk text-[15px] font-semibold tabular-nums text-[#7C8C83]">
+                {hostReviews.length}
+              </span>
+            </h2>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {hostReviews.map((review) => {
+                const sess = sessions.find((s) => s.id === review.sessionId);
+                return (
+                  <article
+                    key={review.id}
+                    className="flex flex-col justify-between gap-3 rounded-[16px] border border-[#121F18]/[0.08] bg-white p-4"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-0.5 text-[#1B4332]">
+                          {Array.from({ length: Math.max(1, Math.min(5, review.rating)) }).map(
+                            (_, idx) => (
+                              <Star
+                                key={idx}
+                                className="h-3.5 w-3.5 fill-[#1B4332] text-[#1B4332]"
+                              />
+                            )
+                          )}
+                        </span>
+                        <span className="text-[11px] font-medium text-[#7C8C83]">
+                          {review.authorName}
+                        </span>
+                      </div>
+                      <p className="text-[13px] leading-relaxed text-[#24332B] break-keep">
+                        {review.content}
+                      </p>
+                    </div>
+                    {sess && (
+                      <Link
+                        href={`/s/${encodeURIComponent(sess.slug)}`}
+                        className="truncate border-t border-[#121F18]/[0.06] pt-2 text-[11.5px] font-semibold text-[#53635A] transition-colors hover:text-[#1B4332]"
+                      >
+                        {sess.title}
+                      </Link>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {/* 1-LINE VIRAL HOOK */}
         <div className="mt-12 border-t border-[#141618]/[0.07] pt-5">

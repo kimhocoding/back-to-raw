@@ -23,13 +23,22 @@ export async function generateMetadata({
   try {
     const supabase = await createServerSupabaseClient();
     if (supabase) {
-      const { data } = await supabase
+      const selectCols =
+        "slug, short_code, title, subtitle, sport_category, region, location_name, starts_at, pricing_type, price_krw, hosts(name)";
+      let { data } = await supabase
         .from("sessions")
-        .select(
-          "title, subtitle, sport_category, region, location_name, starts_at, pricing_type, price_krw, hosts(name)"
-        )
+        .select(selectCols)
         .eq("slug", slug)
         .maybeSingle();
+
+      if (!data && /^[a-zA-Z0-9]{4,12}$/.test(slug)) {
+        const byShortCode = await supabase
+          .from("sessions")
+          .select(selectCols)
+          .eq("short_code", slug.toLowerCase())
+          .maybeSingle();
+        data = byShortCode.data;
+      }
 
       if (data) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any

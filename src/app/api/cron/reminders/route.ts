@@ -50,7 +50,7 @@ export async function GET(request: Request) {
     const { data: openSessions, error: sessErr } = await admin
       .from("sessions")
       .select(
-        "id, slug, title, starts_at, schedule_type, next_occurrence_at, location_name, region"
+        "id, slug, title, starts_at, schedule_type, next_occurrence_at, location_name, region, auto_alimtalk_settings"
       )
       .eq("status", "open");
 
@@ -63,6 +63,13 @@ export async function GET(request: Request) {
     }
 
     const dueSessions = (openSessions ?? []).filter((s) => {
+      const autoSettings = s.auto_alimtalk_settings as
+        | Record<string, unknown>
+        | null
+        | undefined;
+      if (autoSettings && autoSettings.reminder === false) {
+        return false;
+      }
       const effectiveIso = getEffectiveSessionStart(
         {
           scheduleType: (s.schedule_type ?? "short") as ScheduleType,

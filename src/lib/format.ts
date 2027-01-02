@@ -308,16 +308,34 @@ export function downloadSessionIcs(session: SessionItem): void {
   URL.revokeObjectURL(url);
 }
 
+export function getSessionSharePath(
+  session: Pick<SessionItem, "slug" | "visibility" | "memberInviteCode"> & {
+    shortCode?: string;
+  },
+  options?: { encodeSlug?: boolean }
+): string {
+  const encodeSlug = options?.encodeSlug ?? true;
+  const codeOrSlug = session.shortCode?.trim()
+    ? session.shortCode.trim()
+    : encodeSlug
+      ? encodeURIComponent(session.slug)
+      : session.slug;
+  if (session.visibility === "members_only" && session.memberInviteCode?.trim()) {
+    return `/s/${codeOrSlug}?invite=${encodeURIComponent(
+      session.memberInviteCode.trim()
+    )}`;
+  }
+  return `/s/${codeOrSlug}`;
+}
+
 export function buildHostSessionInviteUrl(
-  session: Pick<SessionItem, "slug" | "visibility" | "memberInviteCode">,
+  session: Pick<SessionItem, "slug" | "visibility" | "memberInviteCode"> & {
+    shortCode?: string;
+  },
   origin = "https://backtoraw.kr"
 ): string {
   const baseOrigin = origin.replace(/\/+$/, "");
-  const params = new URLSearchParams({ ref: "host" });
-  if (session.visibility === "members_only" && session.memberInviteCode?.trim()) {
-    params.set("invite", session.memberInviteCode.trim());
-  }
-  return `${baseOrigin}/s/${encodeURIComponent(session.slug)}?${params.toString()}`;
+  return `${baseOrigin}${getSessionSharePath(session)}`;
 }
 
 export function buildKakaoGroupShareText(
@@ -340,6 +358,15 @@ export function buildKakaoGroupShareText(
     url,
   ].filter((line, idx, arr) => line !== "" || (idx > 0 && arr[idx - 1] !== ""));
   return lines.join("\n");
+}
+
+export function generateShortCode(): string {
+  const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+  let out = "";
+  for (let i = 0; i < 6; i++) {
+    out += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return out;
 }
 
 export function generateCheckinCode(): string {

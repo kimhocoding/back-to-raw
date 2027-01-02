@@ -6,6 +6,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   Check,
+  ChevronDown,
   Copy,
   Download,
   ExternalLink,
@@ -35,6 +36,7 @@ import {
   formatPriceLabel,
   formatSessionDate,
   getEffectiveSessionStart,
+  getSessionSharePath,
   getStatusLabel,
 } from "@/lib/format";
 import {
@@ -105,6 +107,8 @@ function ManageRoomContent() {
     loadingLive,
     isAuthenticated,
     currentUser,
+    sessions,
+    cohosts: allCohosts,
     registrations,
     crewMembers,
     getSessionById,
@@ -142,6 +146,8 @@ function ManageRoomContent() {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [busyRegId, setBusyRegId] = useState<string | null>(null);
   const [busyCrewId, setBusyCrewId] = useState<string | null>(null);
+  const [importingPrevCohosts, setImportingPrevCohosts] = useState(false);
+  const [pinnedNoticeOpen, setPinnedNoticeOpen] = useState(false);
 
   // Notice draft derived from existing session.hostAnnouncement
   const [noticeDraft, setNoticeDraft] = useState<string | null>(null);
@@ -413,8 +419,59 @@ function ManageRoomContent() {
   const totalPendingCount = counts.pending + pendingCrewMembers.length;
   const photos = getPhotosBySessionId(session.id);
   const cohosts = getCohostsBySessionId(session.id);
+
+  // P1-6: Previous cohosts from other sessions owned by the same host (deduplicated)
+  const previousCohosts = (() => {
+    const sameHostOtherSessionIds = new Set(
+      sessions
+        .filter((s) => s.hostId === session.hostId && s.id !== session.id)
+        .map((s) => s.id)
+    );
+    const currentKeys = new Set(
+      cohosts.map(
+        (c) =>
+          `${c.role}::${(c.invitedLabel || c.displayName || "").trim().toLowerCase()}`
+      )
+    );
+    const seen = new Set<string>();
+    const list: Array<{ role: CohostRole; label: string }> = [];
+    for (const c of allCohosts) {
+      if (c.status === "revoked" || !sameHostOtherSessionIds.has(c.sessionId)) {
+        continue;
+      }
+      const label = (c.invitedLabel || c.displayName || "").trim();
+      if (!label) continue;
+      const key = `${c.role}::${label.toLowerCase()}`;
+      if (currentKeys.has(key) || seen.has(key)) continue;
+      seen.add(key);
+      list.push({ role: c.role, label });
+    }
+    return list;
+  })();
+
+  const handleImportPreviousCohosts = async () => {
+    if (previousCohosts.length === 0) return;
+    setImportingPrevCohosts(true);
+    let createdCount = 0;
+    try {
+      for (const prev of previousCohosts) {
+        const res = await createCohostInvite(session.id, prev.role, prev.label);
+        if (res.ok) createdCount += 1;
+      }
+      if (createdCount > 0) {
+        showToast(
+          `이전 운영진 ${createdCount}명의 초대 링크를 불러왔습니다.`,
+          "volt"
+        );
+      }
+    } finally {
+      setImportingPrevCohosts(false);
+    }
+  };
   const pillarId = getPillarForCategory(session.sportCategory);
   const pillarCfg = getPillarConfig(pillarId);
+  const sharePath = getSessionSharePath(session);
+  const sharePathDisplay = getSessionSharePath(session, { encodeSlug: false });
   const inviteUrl = buildHostSessionInviteUrl(
     session,
     typeof window !== "undefined" ? window.location.origin : "https://backtoraw.kr"
@@ -593,11 +650,7 @@ function ManageRoomContent() {
 
           <div className="relative flex shrink-0 items-center gap-2">
             <Link
-              href={
-                session.visibility === "members_only" && session.memberInviteCode?.trim()
-                  ? `/s/${encodeURIComponent(session.slug)}?ref=host&invite=${encodeURIComponent(session.memberInviteCode.trim())}`
-                  : `/s/${encodeURIComponent(session.slug)}`
-              }
+              href={sharePath}
               target="_blank"
               className="inline-flex h-9 items-center gap-1 rounded-full border border-[#121F18]/[0.11] bg-white px-3.5 text-[12.5px] font-semibold text-[#121F18] transition-colors hover:border-[#1B4332]/40 hover:text-[#1B4332]"
             >
@@ -797,9 +850,7 @@ function ManageRoomContent() {
                 1초 공유
               </span>
               <span className="hidden truncate font-mono text-[11.5px] text-[#7C8C83] sm:inline">
-                {session.visibility === "members_only" && session.memberInviteCode?.trim()
-                  ? `/s/${session.slug}?invite=${session.memberInviteCode.trim()}`
-                  : `/s/${session.slug}`}
+                {sharePathDisplay}
               </span>
             </div>
 
@@ -1144,7 +1195,14 @@ function ManageRoomContent() {
                           </div>
 
                           {reg.customAnswer && (
-                            <p className="mt-1 inline-block rounded-[9px] bg-[#F7F9F7] px-2.5 py-1 text-[12px] text-[#24332B] break-keep">
+                            <p
+                              className={`mt-1 inline-block px-2.5 py-1 text-[12px] break-keep ${
+                                session.preQuestionOptions &&
+                                session.preQuestionOptions.length > 0
+                                  ? "rounded-full border border-[#1B4332]/20 bg-[#EEF4F0] font-semibold text-[#1B4332]"
+                                  : "rounded-[9px] bg-[#F7F9F7] text-[#24332B]"
+                              }`}
+                            >
                               {reg.customAnswer}
                             </p>
                           )}
@@ -1274,42 +1332,63 @@ function ManageRoomContent() {
             TAB 2: 알림톡 · 공지
         ============================================================ */}
         {activeTab === "alimtalk" && (
-          <div className="mt-5 space-y-5">
+          <div className="mt-5 space-y-3.5">
             {isManager && (
-              <form
-                onSubmit={handleSaveAnnouncement}
+              <div
                 data-testid="pinned-announcement-card"
-                className="flex flex-col gap-3 rounded-[20px] border border-[#121F18]/[0.08] bg-white p-4 shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)] sm:flex-row sm:items-center sm:px-5 sm:py-3.5"
+                className="overflow-hidden rounded-[16px] border border-[#121F18]/[0.08] bg-white shadow-[0_8px_22px_-18px_rgba(18,31,24,0.14)]"
               >
-                <div className="flex shrink-0 items-center gap-2">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-[#EEF4F0] text-[#1B4332]">
-                    <Megaphone className="h-3.5 w-3.5" />
-                  </span>
-                  <label
-                    htmlFor="pinned-announcement"
-                    className="font-display text-[13.5px] font-extrabold text-[#121F18]"
-                  >
-                    초대장 상단 고정 공지
-                  </label>
-                </div>
-
-                <input
-                  id="pinned-announcement"
-                  type="text"
-                  value={noticeText}
-                  onChange={(e) => setNoticeDraft(e.target.value)}
-                  placeholder="초대장 상단에 고정할 현장 안내를 입력해 주세요"
-                  className={`${inputCls} flex-1`}
-                />
-
                 <button
-                  type="submit"
-                  disabled={savingNotice}
-                  className="h-10 shrink-0 rounded-full bg-[#EEF4F0] px-5 text-[13px] font-bold text-[#1B4332] transition-colors hover:bg-[#1B4332] hover:text-[#FAFBF9] disabled:opacity-50"
+                  type="button"
+                  aria-expanded={pinnedNoticeOpen}
+                  data-testid="pinned-announcement-toggle"
+                  onClick={() => setPinnedNoticeOpen((v) => !v)}
+                  className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-[#FAFBF9]"
                 >
-                  {savingNotice ? "저장 중" : "공지 저장"}
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] bg-[#EEF4F0] text-[#1B4332]">
+                      <Megaphone className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="shrink-0 font-display text-[13px] font-extrabold text-[#121F18]">
+                      초대장 상단 고정 공지
+                    </span>
+                    <span className="truncate text-[12px] font-medium text-[#7C8C83]">
+                      {noticeText.trim()
+                        ? noticeText.trim()
+                        : "미설정 · 클릭해서 작성"}
+                    </span>
+                  </div>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-[#53635A] transition-transform ${
+                      pinnedNoticeOpen ? "rotate-180 text-[#1B4332]" : ""
+                    }`}
+                  />
                 </button>
-              </form>
+
+                {pinnedNoticeOpen && (
+                  <form
+                    onSubmit={handleSaveAnnouncement}
+                    className="flex flex-col gap-2.5 border-t border-[#121F18]/[0.06] bg-[#FAFBF9] px-4 py-3 sm:flex-row sm:items-center"
+                  >
+                    <input
+                      id="pinned-announcement"
+                      aria-label="초대장 상단 고정 공지"
+                      type="text"
+                      value={noticeText}
+                      onChange={(e) => setNoticeDraft(e.target.value)}
+                      placeholder="초대장 상단에 고정할 현장 안내를 입력해 주세요"
+                      className={`${inputCls} flex-1 bg-white`}
+                    />
+                    <button
+                      type="submit"
+                      disabled={savingNotice}
+                      className="h-10 shrink-0 rounded-full bg-[#EEF4F0] px-5 text-[13px] font-bold text-[#1B4332] transition-colors hover:bg-[#1B4332] hover:text-[#FAFBF9] disabled:opacity-50"
+                    >
+                      {savingNotice ? "저장 중" : "공지 저장"}
+                    </button>
+                  </form>
+                )}
+              </div>
             )}
 
             <AlimtalkCenterPanel
@@ -1378,18 +1457,36 @@ function ManageRoomContent() {
                 data-testid="cohost-invite-card"
                 className="space-y-4 rounded-[22px] border border-[#121F18]/[0.08] bg-white p-5 shadow-[0_10px_28px_-20px_rgba(18,31,24,0.16)] sm:p-6"
               >
-                <div className="flex items-start gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#EEF4F0] text-[#1B4332]">
-                    <UserPlus className="h-5 w-5" />
-                  </span>
-                  <div className="min-w-0">
-                    <h2 className="font-display text-[16px] font-extrabold tracking-[-0.02em] text-[#121F18]">
-                      공동 운영진 초대하기
-                    </h2>
-                    <p className="mt-0.5 text-[12.5px] text-[#53635A] break-keep">
-                      역할을 고르고 1회용 초대 링크를 만들어 카톡으로 전달하세요
-                    </p>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#EEF4F0] text-[#1B4332]">
+                      <UserPlus className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="font-display text-[16px] font-extrabold tracking-[-0.02em] text-[#121F18]">
+                        공동 운영진 초대하기
+                      </h2>
+                      <p className="mt-0.5 text-[12.5px] text-[#53635A] break-keep">
+                        역할을 고르고 1회용 초대 링크를 만들어 카톡으로 전달하세요
+                      </p>
+                    </div>
                   </div>
+                  {previousCohosts.length > 0 && (
+                    <button
+                      type="button"
+                      data-testid="cohost-import-previous-btn"
+                      disabled={importingPrevCohosts}
+                      onClick={() => void handleImportPreviousCohosts()}
+                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#1B4332]/25 bg-[#F4F8F5] px-3.5 text-[12px] font-bold text-[#1B4332] transition-colors hover:bg-[#EEF4F0] disabled:opacity-50"
+                    >
+                      {importingPrevCohosts ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <UserPlus className="h-3.5 w-3.5" />
+                      )}
+                      <span>이전 운영진 불러오기 ({previousCohosts.length}명)</span>
+                    </button>
+                  )}
                 </div>
 
                 {/* 2-Column Visual Role Selector Cards */}
@@ -1576,10 +1673,18 @@ function ManageRoomContent() {
                   className="flex items-center justify-between gap-3 px-5 py-3.5"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1B4332] font-grotesk text-[12px] font-bold text-[#FAFBF9]">
-                      {host?.avatarInitials ||
-                        (host?.name ? host.name.slice(0, 1) : "호")}
-                    </span>
+                    {host?.avatarUrl ? (
+                      <img
+                        src={host.avatarUrl}
+                        alt={host.name}
+                        className="h-9 w-9 shrink-0 rounded-full border border-[#121F18]/[0.08] object-cover"
+                      />
+                    ) : (
+                      <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1B4332] font-grotesk text-[12px] font-bold text-[#FAFBF9]">
+                        {host?.avatarInitials ||
+                          (host?.name ? host.name.slice(0, 1) : "호")}
+                      </span>
+                    )}
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="truncate text-[14px] font-extrabold text-[#121F18]">
@@ -1729,6 +1834,7 @@ function ManageRoomContent() {
             <ManageReportPanel
               sessionId={session.id}
               sessionTitle={session.title}
+              attendeeCount={sessionRegs.length}
             />
           </div>
         )}
