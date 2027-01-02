@@ -484,18 +484,139 @@
       border-radius: var(--radius-lg);
       border: 1px solid var(--line);
       background: linear-gradient(160deg, #FFFFFF 0%, #F4F7F4 100%);
-      padding: 24px;
+      padding: 18px;
       box-shadow: var(--shadow-card);
       display: flex;
       align-items: center;
       justify-content: center;
       min-height: 410px;
     }
-    .preview-pane { display: none; width: 100%; max-width: 540px; animation: fadeUp 0.24s ease; }
+    .preview-pane { display: none; width: 100%; animation: fadeUp 0.24s ease; }
     .preview-pane.active { display: block; }
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(7px); }
       to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Real Product Screenshot Showcase Frame */
+    .real-shot-card {
+      background: var(--card);
+      border: 1px solid var(--line-strong);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(18, 31, 24, 0.08);
+    }
+    .real-shot-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--bg-soft);
+      border-bottom: 1px solid var(--line);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .real-shot-dots { display: inline-flex; align-items: center; gap: 5px; }
+    .real-shot-dots i { width: 8px; height: 8px; border-radius: 99px; background: #CFD8D2; display: block; }
+    .real-shot-url {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--pine);
+      background: #fff;
+      padding: 3px 9px;
+      border-radius: 99px;
+      border: 1px solid var(--line);
+    }
+    .real-shot-zoom-btn {
+      position: relative;
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: none;
+      background: #FAFBF9;
+      cursor: zoom-in;
+      overflow: hidden;
+    }
+    .real-shot-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      transition: transform 0.24s ease;
+    }
+    .real-shot-zoom-btn:hover .real-shot-img { transform: scale(1.012); }
+    .real-shot-zoom-pill {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      background: rgba(18, 31, 24, 0.78);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+    }
+    .real-shot-caption {
+      padding: 13px 16px;
+      background: var(--card);
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--muted);
+      word-break: keep-all;
+    }
+    .real-shot-caption strong { color: var(--ink); }
+
+    /* Lightbox Modal for Enlarged Screenshot */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(12, 22, 17, 0.84);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-inner {
+      position: relative;
+      max-width: 1040px;
+      width: 100%;
+      background: #fff;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
+    }
+    .lightbox-inner img { width: 100%; height: auto; max-height: 82vh; object-fit: contain; display: block; background: #FAFBF9; }
+    .lightbox-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: #fff;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .lightbox-close {
+      border: 1px solid var(--line-strong);
+      background: var(--bg-soft);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     .mock-card {
@@ -1117,152 +1238,97 @@
           </div>
 
           <div class="preview-stage">
-            <!-- Pane 1 -->
+            <!-- Pane 1: Real Live Invitation Page -->
             <div class="preview-pane active" data-pane="1">
-              <div class="mock-card">
-                <div style="height:164px; overflow:hidden; background:#EFE9DD;">
-                  <img id="pane1-cover" src="/posters/print-move-01.jpg" alt="초대장 디자인 예시" style="width:100%; height:100%; object-fit:cover; display:block;" />
+              <div class="real-shot-card">
+                <div class="real-shot-bar">
+                  <span class="real-shot-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="real-shot-url">backtoraw.kr/s/초대장</span>
+                  <span>실제 서비스 화면</span>
                 </div>
-                <div class="mock-body">
-                  <div class="mock-badges">
-                    <span class="mini-badge">화면 예시 · 초대장</span>
-                    <span class="mini-badge gray">초보 환영</span>
-                    <span class="mini-badge gray">혼자 참여 가능</span>
-                  </div>
-                  <div class="mock-h" id="pane1-title">주말 아침 웰니스 모임 &amp; 티타임</div>
-                  <div class="mock-meta">주최 · <strong data-crew-name>우리 모임</strong> · 참가비 수수료 0원</div>
-                  <div style="margin-top:11px; font-size:11.5px; font-weight:700; color:var(--muted);">
-                    희망 옵션 선택 (직접 눌러보세요)
-                  </div>
-                  <div class="chip-row" id="demo-pace-chips">
-                    <button type="button" class="choice-chip selected">A그룹 · 편안한 페이스</button>
-                    <button type="button" class="choice-chip">B그룹 · 중급</button>
-                    <button type="button" class="choice-chip">C그룹 · 첫 참여 입문</button>
-                  </div>
-                  <div class="kakao-btn">💬 카카오로 3초 만에 신청하기</div>
+                <button type="button" class="real-shot-zoom-btn" data-zoom-src="/guide/step1-invite.jpg" data-zoom-cap="1단계 · 실제 모임 초대장 화면 (감성 초대장 · 수수료 0원 · 카카오 3초 신청)">
+                  <img src="/guide/step1-invite.jpg" alt="Back to Raw 실제 모임 초대장 화면" class="real-shot-img" loading="eager" />
+                  <span class="real-shot-zoom-pill">눌러서 크게 보기</span>
+                </button>
+                <div class="real-shot-caption">
+                  <span><strong>실제 초대장 화면</strong> · 감성 디자인과 카카오 3초 신청 버튼이 자동 완성됩니다.</span>
+                  <span class="mini-badge">실제 캡처</span>
                 </div>
               </div>
             </div>
 
-            <!-- Pane 2 -->
+            <!-- Pane 2: Real 9:16 Story Poster Modal -->
             <div class="preview-pane" data-pane="2">
-              <div class="poster-demo-grid">
-                <div class="story-frame ivory" id="demo-story-frame">
-                  <div class="story-brand font-jakarta">BACK TO RAW</div>
-                  <img id="story-cover-img" src="/posters/print-move-01.jpg" alt="9:16 인스타 스토리 포스터 예시" class="story-top-img" />
-                  <div>
-                    <div class="story-date font-jakarta">SAT · 07:30</div>
-                    <div class="story-title" id="story-session-title">주말 아침 웰니스 모임</div>
-                    <div class="story-host">주최 · <span data-crew-name>우리 모임</span></div>
-                  </div>
-                  <div class="story-brand font-jakarta">BACKTORAW.KR</div>
+              <div class="real-shot-card">
+                <div class="real-shot-bar">
+                  <span class="real-shot-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="real-shot-url">9:16 인스타 스토리 포스터</span>
+                  <span>실제 서비스 화면</span>
                 </div>
-
-                <div>
-                  <div class="theme-pills" role="group" aria-label="포스터 색감 전환">
-                    <button type="button" class="theme-pill active" data-poster-theme="ivory">크림색</button>
-                    <button type="button" class="theme-pill" data-poster-theme="pine">어두운 초록</button>
-                  </div>
-                  <h3 style="font-size:18.5px; font-weight:800; letter-spacing:-0.03em; word-break:keep-all;">
-                    인스타 스토리에 바로 올리는<br /><span data-crew-name>우리 모임</span> 9:16 포스터
-                  </h3>
-                  <p style="margin-top:8px; font-size:13.5px; color:var(--muted); line-height:1.62; word-break:keep-all;">
-                    모임을 만드는 즉시 세로 포스터가 자동 완성됩니다. 모바일에서는 저장 없이 바로 공유할 수 있고, 모임장이 올린 현장 사진 배경도 지원합니다.
-                  </p>
-                  <div class="url-box">
-                    <span>https://backtoraw.kr/s/ab12cd</span>
-                    <span style="font-family:inherit; font-weight:800; font-size:11px; background:#fff; padding:4px 9px; border-radius:99px; border:1px solid var(--line);">짧은 신청 링크</span>
-                  </div>
+                <button type="button" class="real-shot-zoom-btn" data-zoom-src="/guide/step2-poster.jpg" data-zoom-cap="2단계 · 실제 9:16 인스타 스토리 포스터 생성 화면 (크림·어두운 초록 테마 + 바로 공유)">
+                  <img src="/guide/step2-poster.jpg" alt="Back to Raw 실제 9:16 인스타 포스터 화면" class="real-shot-img" loading="lazy" />
+                  <span class="real-shot-zoom-pill">눌러서 크게 보기</span>
+                </button>
+                <div class="real-shot-caption">
+                  <span><strong>실제 포스터 생성 화면</strong> · 버튼 한 번으로 PNG 저장 또는 인스타 바로 공유가 가능합니다.</span>
+                  <span class="mini-badge">실제 캡처</span>
                 </div>
               </div>
             </div>
 
-            <!-- Pane 3 -->
+            <!-- Pane 3: Real Alimtalk & Field Notice Tab -->
             <div class="preview-pane" data-pane="3">
-              <div class="auto-chips">
-                <span class="auto-chip">● 신청·입금 안내</span>
-                <span class="auto-chip">● 참여 확정</span>
-                <span class="auto-chip">● 승인·취소</span>
-                <span class="auto-chip">● 하루 전 리마인더</span>
-                <span class="auto-chip">● 모임 후 사진·후기</span>
-              </div>
-              <div class="alim-card">
-                <div class="alim-head">
-                  <span>알림톡 도착 (예시)</span>
-                  <span>kakao</span>
+              <div class="real-shot-card">
+                <div class="real-shot-bar">
+                  <span class="real-shot-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="real-shot-url">운영룸 · 알림톡·공지</span>
+                  <span>실제 서비스 화면</span>
                 </div>
-                <div class="alim-body">
-                  <strong>[Back to Raw] 모임 현장 안내</strong><br /><br />
-                  김민지님, <strong><span data-crew-name>우리 모임</span></strong> 안내가 도착했습니다.<br /><br />
-                  ■ 일시: 이번 주 토요일 07:30<br />
-                  ■ 집결지: 서울숲역 3번 출구 (우천 시 정상 진행)<br />
-                  ■ 선택 옵션: A그룹 · 편안한 페이스
-                  <div class="alim-btn">내 바코드 출석 패스 열기</div>
+                <button type="button" class="real-shot-zoom-btn" data-zoom-src="/guide/step3-alimtalk.jpg" data-zoom-cap="3단계 · 실제 카카오 알림톡 자동 발송 ON/OFF 및 현장 공지 화면">
+                  <img src="/guide/step3-alimtalk.jpg" alt="Back to Raw 실제 카카오 알림톡 및 현장 공지 운영 화면" class="real-shot-img" loading="lazy" />
+                  <span class="real-shot-zoom-pill">눌러서 크게 보기</span>
+                </button>
+                <div class="real-shot-caption">
+                  <span><strong>실제 알림톡 운영 화면</strong> · 자동 알림을 켜고 끄고, 우천 현장 공지를 실시간 미리보며 발송합니다.</span>
+                  <span class="mini-badge">실제 캡처</span>
                 </div>
               </div>
-              <p style="margin-top:12px; text-align:center; font-size:12px; color:var(--muted); word-break:keep-all;">
-                모임마다 필요한 자동 알림만 골라 켜고 끌 수 있어 월 50건 무료로도 충분히 운영됩니다.
-              </p>
             </div>
 
-            <!-- Pane 4 -->
+            <!-- Pane 4: Real Cohost & Field Staff Tab -->
             <div class="preview-pane" data-pane="4">
-              <div class="mock-card" style="padding:20px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-                  <div>
-                    <div class="mini-badge" style="margin-bottom:6px; display:inline-block;">현장 출석 &amp; 공동 운영진</div>
-                    <div class="mock-h">야외 현장에서도 바코드 스캔 1초 출석</div>
-                  </div>
-                  <div style="font-size:20px; font-weight:800; color:var(--pine);" class="tabular">38 / 40 출석</div>
+              <div class="real-shot-card">
+                <div class="real-shot-bar">
+                  <span class="real-shot-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="real-shot-url">운영룸 · 공동 운영진 초대</span>
+                  <span>실제 서비스 화면</span>
                 </div>
-                <div style="margin-top:14px; display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                  <div style="background:var(--pine-deep); color:#fff; border-radius:14px; padding:14px;">
-                    <div style="font-size:10.5px; color:#9FD3B8; font-weight:800;">현장 스태프 (Plus·Pro)</div>
-                    <div style="margin-top:3px; font-size:14px; font-weight:800;">페이서 / 보조 운영진</div>
-                    <p style="margin-top:5px; font-size:12px; color:#D4E6DC;">명단 확인 · 바코드 출석 체크 · 사진 업로드만 안전하게 맡기기</p>
-                  </div>
-                  <div style="background:var(--bg-soft); border:1px solid var(--line); border-radius:14px; padding:14px;">
-                    <div style="font-size:10.5px; color:var(--pine); font-weight:800;">공동 매니저 (Plus·Pro)</div>
-                    <div style="margin-top:3px; font-size:14px; font-weight:800;">공동 모임장</div>
-                    <p style="margin-top:5px; font-size:12px; color:var(--muted);">입금 승인 · 알림톡 발송 · 모임 수정 권한 함께 관리</p>
-                  </div>
-                </div>
-                <div style="margin-top:12px; padding:10px 13px; border-radius:11px; background:var(--bg-tint); font-size:12px; color:var(--pine); font-weight:700;">
-                  ✓ 참가자 명단은 언제든 엑셀 파일로 저장 가능 · Plus/Pro는 출석률·연령 결과표(엑셀·PDF) 제공
+                <button type="button" class="real-shot-zoom-btn" data-zoom-src="/guide/step4-manage.jpg" data-zoom-cap="4단계 · 실제 공동 운영진(현장 스태프 · 전체 매니저) 권한 분리 초대 화면">
+                  <img src="/guide/step4-manage.jpg" alt="Back to Raw 실제 공동 운영진 초대 및 현장 체크인 권한 화면" class="real-shot-img" loading="lazy" />
+                  <span class="real-shot-zoom-pill">눌러서 크게 보기</span>
+                </button>
+                <div class="real-shot-caption">
+                  <span><strong>실제 운영진 초대 화면</strong> · 현장 출석 담당과 전체 매니저 권한을 나눠 1회용 링크로 초대합니다.</span>
+                  <span class="mini-badge">실제 캡처</span>
                 </div>
               </div>
             </div>
 
-            <!-- Pane 5 -->
+            <!-- Pane 5: Real Crew Hub Page -->
             <div class="preview-pane" data-pane="5">
-              <div class="mock-card" style="padding:20px;">
-                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
-                  <div style="display:flex; align-items:center; gap:11px;">
-                    <div id="hub-avatar-initials" style="width:42px; height:42px; border-radius:12px; background:var(--pine); color:#FAFBF9; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13.5px;">우리</div>
-                    <div>
-                      <div style="font-size:11.5px; font-weight:700; color:var(--pine);" data-crew-url>backtoraw.kr/@우리모임주소</div>
-                      <div class="mock-h" data-crew-name>우리 모임</div>
-                    </div>
-                  </div>
-                  <span class="mini-badge">인스타 프로필 링크 1개로 끝</span>
+              <div class="real-shot-card">
+                <div class="real-shot-bar">
+                  <span class="real-shot-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="real-shot-url">backtoraw.kr/@모임페이지</span>
+                  <span>실제 서비스 화면</span>
                 </div>
-                <div style="margin-top:14px; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center;">
-                  <div style="background:var(--bg-soft); border-radius:12px; padding:10px;">
-                    <div style="font-size:14.5px; font-weight:800; color:var(--pine);">모임 일정표</div>
-                    <div style="font-size:11px; color:var(--muted); margin-top:2px;">다가오는 모임 한눈에</div>
-                  </div>
-                  <div style="background:var(--bg-soft); border-radius:12px; padding:10px;">
-                    <div style="font-size:14.5px; font-weight:800; color:var(--pine);">공유 사진첩</div>
-                    <div style="font-size:11px; color:var(--muted); margin-top:2px;">모임 원본 사진 보관</div>
-                  </div>
-                  <div style="background:var(--bg-soft); border-radius:12px; padding:10px;">
-                    <div style="font-size:14.5px; font-weight:800; color:var(--pine);">정회원 링크</div>
-                    <div style="font-size:11px; color:var(--muted); margin-top:2px;">기존 멤버 자동 등록</div>
-                  </div>
-                </div>
-                <div style="margin-top:12px; padding:12px 14px; border-radius:12px; border:1px dashed var(--line-strong); background:var(--bg); font-size:12px; color:var(--muted); line-height:1.55;">
-                  <span class="mini-badge gray" style="margin-bottom:5px; display:inline-block;">화면 예시 · 참가자 한줄 후기 영역</span><br />
-                  모임이 끝나면 참가자가 남긴 짧은 소감과 현장 사진이 <strong><span data-crew-name>우리 모임</span> 전용 페이지</strong>에 차곡차곡 쌓여 신규 멤버 신뢰를 높여줍니다.
+                <button type="button" class="real-shot-zoom-btn" data-zoom-src="/guide/step5-hub.jpg" data-zoom-cap="5단계 · 실제 모임 전용 페이지 (인스타 프로필 링크용 일정·정회원 신청·구독)">
+                  <img src="/guide/step5-hub.jpg" alt="Back to Raw 실제 모임 전용 페이지 화면" class="real-shot-img" loading="lazy" />
+                  <span class="real-shot-zoom-pill">눌러서 크게 보기</span>
+                </button>
+                <div class="real-shot-caption">
+                  <span><strong>실제 모임 전용 페이지</strong> · 인스타 프로필에 링크 하나만 걸어 다가오는 일정과 구독을 모읍니다.</span>
+                  <span class="mini-badge">실제 캡처</span>
                 </div>
               </div>
             </div>
@@ -1554,6 +1620,17 @@
     </footer>
   </div>
 
+  <!-- Lightbox Modal for Real Screenshots -->
+  <div class="lightbox" id="shot-lightbox" role="dialog" aria-modal="true" aria-label="실제 화면 크게 보기">
+    <div class="lightbox-inner">
+      <img id="lightbox-img" src="" alt="실제 화면 확대" />
+      <div class="lightbox-foot">
+        <span id="lightbox-cap">실제 서비스 화면</span>
+        <button type="button" class="lightbox-close" id="lightbox-close">닫기</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Mobile Sticky Bottom Single CTA -->
   <div class="mobile-sticky-cta" id="mobile-sticky-cta" aria-label="빠른 모임 만들기">
     <a href="https://backtoraw.kr/new" class="btn btn-pine btn-full" style="padding:13px 18px; font-size:14.5px;">
@@ -1567,14 +1644,9 @@
     const crewInput = document.getElementById("crew-name-input");
     const crewNameNodes = document.querySelectorAll("[data-crew-name]");
     const crewUrlNodes = document.querySelectorAll("[data-crew-url]");
-    const hubAvatar = document.getElementById("hub-avatar-initials");
     const noticeTextEl = document.getElementById("crew-notice-text");
     const heroTitleEl = document.getElementById("hero-session-title");
-    const pane1TitleEl = document.getElementById("pane1-title");
-    const storyTitleEl = document.getElementById("story-session-title");
     const heroCoverImg = document.getElementById("hero-cover-img");
-    const pane1CoverImg = document.getElementById("pane1-cover");
-    const storyCoverImg = document.getElementById("story-cover-img");
 
     function formatPreviewUrl(rawName, explicitHandle) {
       if (explicitHandle) return `backtoraw.kr/@${explicitHandle}`;
@@ -1591,7 +1663,6 @@
 
       crewNameNodes.forEach((n) => (n.textContent = clean));
       crewUrlNodes.forEach((n) => (n.textContent = previewUrl));
-      if (hubAvatar) hubAvatar.textContent = clean.replace(/\s+/g, "").slice(0, 2);
       if (noticeTextEl) {
         noticeTextEl.textContent = `[${clean} 이번 주 신청 안내 🌿]\n\n이번 주부터 번거로운 구글폼 대신 카카오 3초 신청 링크로 바꿨어요!\n앱 설치 없이 링크 누르면 바로 신청되고, 하루 전 카톡 알림과 출석 바코드까지 자동으로 도착합니다.\n\n👉 신청 링크: https://backtoraw.kr/s/xxxxxx\n(희망 옵션만 톡 눌러서 신청해 주세요!)`;
       }
@@ -1611,15 +1682,11 @@
         const cover = pill.dataset.cover;
         crewInput.value = name;
         syncCrewName(name, handle);
-        if (session) {
+        if (session && heroTitleEl) {
           heroTitleEl.textContent = session;
-          pane1TitleEl.textContent = session;
-          storyTitleEl.textContent = session.split("(")[0].trim();
         }
-        if (cover) {
+        if (cover && heroCoverImg) {
           heroCoverImg.src = cover;
-          pane1CoverImg.src = cover;
-          storyCoverImg.src = cover;
           document.querySelectorAll(".cover-dot").forEach((d) =>
             d.classList.toggle("active", d.dataset.heroCover === cover)
           );
@@ -1631,13 +1698,11 @@
       dot.addEventListener("click", () => {
         const src = dot.dataset.heroCover;
         document.querySelectorAll(".cover-dot").forEach((d) => d.classList.toggle("active", d === dot));
-        heroCoverImg.src = src;
-        pane1CoverImg.src = src;
-        storyCoverImg.src = src;
+        if (heroCoverImg) heroCoverImg.src = src;
       });
     });
 
-    // 2. 5-Step Showcase Switcher
+    // 2. 5-Step Showcase Switcher + Lightbox Zoom
     const stepBtns = document.querySelectorAll(".step-btn");
     const panes = document.querySelectorAll(".preview-pane");
     stepBtns.forEach((btn) => {
@@ -1652,28 +1717,23 @@
       });
     });
 
-    document.querySelectorAll("#demo-pace-chips .choice-chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        document.querySelectorAll("#demo-pace-chips .choice-chip").forEach((c) => c.classList.remove("selected"));
-        chip.classList.add("selected");
-      });
-    });
-
-    const posterBtns = document.querySelectorAll("[data-poster-theme]");
-    const storyFrame = document.getElementById("demo-story-frame");
-    posterBtns.forEach((btn) => {
+    const lightbox = document.getElementById("shot-lightbox");
+    const lightboxImg = document.getElementById("lightbox-img");
+    const lightboxCap = document.getElementById("lightbox-cap");
+    const lightboxClose = document.getElementById("lightbox-close");
+    document.querySelectorAll("[data-zoom-src]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const theme = btn.dataset.posterTheme;
-        posterBtns.forEach((b) => b.classList.toggle("active", b === btn));
-        storyFrame.classList.remove("ivory", "pine");
-        storyFrame.classList.add(theme);
-        if (theme === "pine" && storyCoverImg.src.includes("-01.jpg")) {
-          storyCoverImg.src = storyCoverImg.src.replace("-01.jpg", "-02.jpg");
-        } else if (theme === "ivory" && storyCoverImg.src.includes("-02.jpg")) {
-          storyCoverImg.src = storyCoverImg.src.replace("-02.jpg", "-01.jpg");
-        }
+        lightboxImg.src = btn.dataset.zoomSrc;
+        lightboxCap.textContent = btn.dataset.zoomCap || "실제 서비스 화면";
+        lightbox.classList.add("open");
       });
     });
+    const closeLightbox = () => lightbox.classList.remove("open");
+    if (lightboxClose) lightboxClose.addEventListener("click", closeLightbox);
+    if (lightbox) {
+      lightbox.addEventListener("click", (e) => { if (e.target === lightbox) closeLightbox(); });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLightbox(); });
+    }
 
     // 3. 5 Wellness Setup Recipes (Honest practical setups — no fake quotes)
     const PILLARS = {
