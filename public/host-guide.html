@@ -3,269 +3,243 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Back to Raw — 웰니스·러닝 호스트를 위한 30초 운영 가이드</title>
-  <meta name="description" content="구글폼·엑셀·포스터·단톡 공지를 30초로. 결제 수수료 0원, 카카오 1초 접수, 9:16 초대장 포스터, 자동 알림톡까지." />
+  <title>Back to Raw — 쉽고 빠른 모임 개설, 운영과 출석까지 한 번에</title>
+  <meta name="description" content="구글폼·엑셀·포스터 따로 만들지 마세요. 1분 만에 신청 링크를 만들면 인스타 포스터, 카카오 알림톡, 현장 출석 체크까지 한 번에 끝납니다. 참가비 수수료 0원." />
+
+  <!-- OG / KakaoTalk / Instagram DM Link Preview -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Back to Raw" />
   <meta property="og:url" content="https://backtoraw.kr/host-guide" />
-  <meta property="og:title" content="Back to Raw — 웰니스·러닝 호스트를 위한 30초 운영 가이드" />
-  <meta property="og:description" content="결제 수수료 0원 · 30초 생성 · 카카오 1초 접수 · 9:16 인스타 포스터 · 자동 알림톡. 우리 크루 이름으로 1초 만에 미리보세요." />
-  <meta property="og:image" content="https://backtoraw.kr/api/og?title=Back%20to%20Raw%20%ED%98%B8%EC%8A%A4%ED%8A%B8%20%EA%B0%80%EC%9D%B4%EB%93%9C&amp;subtitle=30%EC%B4%88%20%EC%83%9D%EC%84%B1%20%C2%B7%20%EC%B9%B4%EC%B9%B4%EC%98%A4%201%EC%B4%88%20%EC%A0%91%EC%88%98%20%C2%B7%20%EC%88%98%EC%88%98%EB%A3%8C%200%EC%9B%90" />
+  <meta property="og:title" content="Back to Raw — 쉽고 빠른 모임 개설, 운영과 출석까지 한 번에" />
+  <meta property="og:description" content="1분 개설 · 카카오 3초 신청 · 참가비 수수료 0원. 우리 모임 이름으로 초대장과 인스타 포스터를 바로 미리보세요." />
+  <meta property="og:image" content="https://backtoraw.kr/api/og?title=Back%20to%20Raw%20%EB%AA%A8%EC%9E%84%EC%9E%A5%20%EA%B0%80%EC%9D%B4%EB%93%9C&subtitle=1%EB%B6%84%20%EA%B0%9C%EC%84%A4%20%C2%B7%20%EC%B9%B4%EC%B9%B4%EC%98%A4%203%EC%B4%88%20%EC%8B%A0%EC%B2%AD%20%C2%B7%20%EC%88%98%EC%88%98%EB%A3%8C%200%EC%9B%90" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="icon" href="/icon.png" />
+  <meta name="theme-color" content="#FAFBF9" />
+
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
   <style>
     :root {
       --bg: #FAFBF9;
       --bg-soft: #F3F5F2;
-      --bg-tint: #EEF4F0;
-      --surface: #FFFFFF;
-      --pine: #1B4332;
-      --pine-hover: #245741;
-      --pine-deep: #122D21;
+      --bg-tint: #EEF3EF;
+      --card: #FFFFFF;
       --ink: #121F18;
-      --muted: #53635A;
-      --subtle: #7C8C83;
-      --line: rgba(18, 31, 24, 0.09);
-      --line-strong: rgba(27, 67, 50, 0.22);
+      --muted: #526158;
+      --subtle: #78887F;
+      --pine: #193D2D;
+      --pine-hover: #122F22;
+      --pine-deep: #112A1F;
+      --line: #E3EAE5;
+      --line-strong: #CBD6CE;
       --kakao: #FEE500;
-      --kakao-ink: #191600;
-      --radius-xl: 26px;
-      --radius-lg: 20px;
-      --shadow-card: 0 22px 54px -32px rgba(18, 31, 24, 0.20);
-      --shadow-float: 0 30px 70px -28px rgba(18, 31, 24, 0.26);
+      --kakao-ink: #191919;
+      --danger: #9B3B2E;
+      --danger-bg: #FCF3F1;
+      --shadow-card: 0 1px 2px rgba(18, 31, 24, 0.04), 0 10px 28px rgba(18, 31, 24, 0.04);
+      --shadow-float: 0 14px 38px rgba(18, 31, 24, 0.09);
+      --radius-lg: 24px;
+      --radius-md: 16px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
     body {
-      font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
       background: var(--bg);
       color: var(--ink);
-      line-height: 1.6;
+      font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.62;
+      letter-spacing: -0.015em;
       -webkit-font-smoothing: antialiased;
-      word-break: keep-all;
       overflow-x: hidden;
     }
 
+    a { color: inherit; text-decoration: none; }
+    button, input { font-family: inherit; }
     .font-jakarta { font-family: "Plus Jakarta Sans", "Pretendard Variable", sans-serif; }
-    .font-serif-it { font-family: "Instrument Serif", Georgia, serif; font-style: italic; }
     .tabular { font-variant-numeric: tabular-nums; }
+    .container { max-width: 1060px; margin: 0 auto; padding: 0 22px; }
 
     .ambient-wrap {
+      position: relative;
       background:
-        radial-gradient(880px 500px at 88% -4%, rgba(27, 67, 50, 0.08), transparent 65%),
-        radial-gradient(720px 440px at 6% 10%, rgba(167, 197, 180, 0.14), transparent 65%),
+        radial-gradient(640px 380px at 88% 4%, rgba(25, 61, 45, 0.065), transparent 72%),
+        radial-gradient(480px 340px at 6% 18%, rgba(226, 237, 230, 0.72), transparent 74%),
         var(--bg);
     }
 
-    .container {
-      width: 100%;
-      max-width: 1060px;
-      margin: 0 auto;
-      padding: 0 20px;
-    }
-
-    /* Sticky Topbar */
+    /* ── Topbar (Simplified: 3 links + 1 CTA) ── */
     .topbar {
       position: sticky;
       top: 0;
-      z-index: 40;
+      z-index: 50;
       background: rgba(250, 251, 249, 0.88);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(227, 234, 229, 0.85);
     }
     .topbar-inner {
-      height: 60px;
+      height: 62px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 16px;
     }
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 9px;
-      text-decoration: none;
-      color: var(--ink);
+      gap: 10px;
       font-weight: 800;
-      font-size: 13.5px;
-      letter-spacing: 0.08em;
+      font-size: 14px;
+      letter-spacing: 0.04em;
     }
     .pebble {
       width: 26px;
-      height: 22px;
-      border-radius: 52% 48% 46% 54% / 56% 54% 46% 44%;
-      background: radial-gradient(circle at 36% 28%, #FFFDF9 0%, #EFE9DC 64%, #D9D0BE 100%);
-      box-shadow: inset -2px -3px 5px rgba(18, 31, 24, 0.12), 0 4px 10px -4px rgba(18, 31, 24, 0.25);
+      height: 20px;
+      border-radius: 52% 48% 46% 54% / 56% 52% 48% 44%;
+      background: radial-gradient(circle at 35% 32%, #FFFFFF 0%, #EFECE4 68%, #DFDAD0 100%);
+      border: 1px solid rgba(18, 31, 24, 0.12);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 4px;
-      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(18, 31, 24, 0.09);
     }
-    .pebble i {
-      display: block;
-      width: 2.5px;
-      height: 4.5px;
-      border-radius: 99px;
-      background: #1A241E;
-    }
-    .topbar-nav {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-    }
-    .topbar-link {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--muted);
-      text-decoration: none;
-      transition: color 0.15s;
-    }
+    .pebble i { width: 2.5px; height: 4px; border-radius: 99px; background: var(--ink); display: block; }
+    .topbar-nav { display: flex; align-items: center; gap: 20px; }
+    .topbar-link { font-size: 13.5px; font-weight: 600; color: var(--muted); transition: color 0.15s; }
     .topbar-link:hover { color: var(--ink); }
 
+    /* ── Buttons ── */
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
+      gap: 8px;
+      padding: 14px 24px;
       border-radius: 999px;
       font-weight: 700;
-      text-decoration: none;
-      cursor: pointer;
+      font-size: 15px;
       border: 1px solid transparent;
-      transition: background 0.18s, border-color 0.18s, transform 0.15s, color 0.18s;
-      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+      white-space: nowrap;
     }
     .btn:active { transform: scale(0.985); }
     .btn-pine {
       background: var(--pine);
       color: #FAFBF9;
-      padding: 12px 22px;
-      font-size: 14px;
-      box-shadow: 0 12px 26px -14px rgba(27, 67, 50, 0.65);
+      box-shadow: 0 8px 22px rgba(25, 61, 45, 0.22);
     }
-    .btn-pine:hover { background: var(--pine-hover); }
-    .btn-sm { padding: 8px 15px; font-size: 12.5px; }
+    .btn-pine:hover { background: var(--pine-hover); transform: translateY(-1px); }
     .btn-outline {
-      background: var(--surface);
+      background: var(--card);
       color: var(--ink);
-      border-color: rgba(18, 31, 24, 0.13);
-      padding: 12px 20px;
-      font-size: 14px;
+      border-color: var(--line-strong);
     }
-    .btn-outline:hover { border-color: var(--pine); color: var(--pine); }
+    .btn-outline:hover { background: var(--bg-soft); border-color: var(--pine); }
+    .btn-white {
+      background: #FFFFFF;
+      color: var(--pine);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    }
+    .btn-white:hover { background: #F1F6F3; transform: translateY(-1px); }
+    .btn-sm { padding: 9px 16px; font-size: 13px; }
+    .btn-full { width: 100%; }
 
-    /* Split Editorial Hero + Live Crew Name Preview */
-    .hero {
-      padding: 46px 0 42px;
-    }
+    /* ── Section 1: Hero ── */
+    .hero { padding: 48px 0 42px; }
     .hero-grid {
       display: grid;
-      grid-template-columns: 1.08fr 0.92fr;
-      gap: 32px;
+      grid-template-columns: 1.06fr 0.94fr;
+      gap: 36px;
       align-items: center;
     }
     .kicker {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 5px 13px;
+      padding: 6px 13px;
       border-radius: 999px;
       background: var(--bg-tint);
-      border: 1px solid rgba(27, 67, 50, 0.12);
+      border: 1px solid rgba(25, 61, 45, 0.12);
       color: var(--pine);
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+      font-size: 12px;
+      font-weight: 700;
     }
-    .kicker-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 99px;
-      background: var(--pine);
-    }
-    .hero h1 {
-      margin-top: 18px;
-      font-size: clamp(29px, 4.2vw, 44px);
+    .kicker-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--pine); }
+    h1 {
+      margin-top: 16px;
+      font-size: clamp(30px, 4.1vw, 44px);
       font-weight: 800;
       line-height: 1.2;
-      letter-spacing: -0.04em;
-      color: var(--ink);
+      letter-spacing: -0.036em;
+      word-break: keep-all;
     }
-    .hero h1 em { font-style: normal; color: var(--pine); }
+    h1 em { font-style: normal; color: var(--pine); }
     .hero-sub {
       margin-top: 14px;
-      font-size: 15.5px;
+      font-size: 16px;
       color: var(--muted);
-      line-height: 1.65;
+      max-width: 500px;
+      word-break: keep-all;
     }
+    .hero-sub strong { color: var(--ink); font-weight: 700; }
 
-    /* Live Personalizer Box */
+    /* Live Personalizer */
     .live-try-box {
       margin-top: 22px;
-      background: var(--surface);
-      border: 1.5px solid rgba(27, 67, 50, 0.18);
-      border-radius: 20px;
-      padding: 16px;
-      box-shadow: 0 16px 36px -26px rgba(27, 67, 50, 0.28);
+      padding: 15px 16px;
+      border-radius: 18px;
+      background: var(--card);
+      border: 1px solid var(--line-strong);
+      box-shadow: var(--shadow-card);
     }
     .live-try-label {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 12px;
-      font-weight: 800;
-      color: var(--pine);
-      margin-bottom: 8px;
-    }
-    .live-try-input-wrap {
-      display: flex;
       gap: 8px;
-    }
-    .live-try-input {
-      flex: 1;
-      height: 44px;
-      border-radius: 12px;
-      border: 1px solid rgba(18, 31, 24, 0.12);
-      background: var(--bg);
-      padding: 0 14px;
-      font-size: 14.5px;
+      font-size: 12.5px;
       font-weight: 700;
       color: var(--ink);
-      font-family: inherit;
+      margin-bottom: 9px;
+    }
+    .live-try-input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--line-strong);
+      background: var(--bg);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
       outline: none;
-      transition: border-color 0.16s, background 0.16s;
+      transition: border-color 0.15s, background 0.15s;
     }
-    .live-try-input:focus {
-      border-color: var(--pine);
-      background: #fff;
-    }
+    .live-try-input::placeholder { color: var(--subtle); font-weight: 500; }
+    .live-try-input:focus { border-color: var(--pine); background: #fff; }
     .sample-pills {
       margin-top: 9px;
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
       align-items: center;
+      gap: 6px;
     }
-    .sample-pill-lbl { font-size: 11px; color: var(--subtle); font-weight: 600; }
+    .sample-pill-lbl { font-size: 11.5px; color: var(--subtle); font-weight: 600; margin-right: 2px; }
     .sample-pill {
       padding: 4px 10px;
       border-radius: 999px;
       border: 1px solid var(--line);
       background: var(--bg-soft);
+      font-size: 12px;
+      font-weight: 600;
       color: var(--muted);
-      font-size: 11.5px;
-      font-weight: 700;
       cursor: pointer;
-      font-family: inherit;
       transition: all 0.14s;
     }
     .sample-pill:hover, .sample-pill.active {
@@ -274,23 +248,23 @@
       color: #fff;
     }
 
-    .hero-cta {
-      margin-top: 18px;
-      display: flex;
+    .hero-cta-wrap { margin-top: 20px; }
+    .hero-steps-hint {
+      margin-top: 10px;
+      display: inline-flex;
       flex-wrap: wrap;
-      gap: 10px;
-    }
-    .hero-reassure {
-      margin-top: 11px;
-      font-size: 12px;
-      color: var(--subtle);
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--muted);
       font-weight: 600;
     }
+    .hero-steps-hint b { color: var(--pine); font-weight: 700; }
 
-    /* Hero Right Live Invitation Card */
+    /* Hero Preview Card */
     .hero-preview-card {
-      background: #fff;
-      border: 1px solid rgba(18, 31, 24, 0.09);
+      background: var(--card);
+      border: 1px solid var(--line);
       border-radius: 26px;
       overflow: hidden;
       box-shadow: var(--shadow-float);
@@ -313,7 +287,7 @@
       right: 10px;
       display: flex;
       gap: 5px;
-      background: rgba(255, 255, 255, 0.88);
+      background: rgba(255, 255, 255, 0.9);
       backdrop-filter: blur(8px);
       padding: 4px;
       border-radius: 999px;
@@ -347,9 +321,10 @@
       font-weight: 800;
       letter-spacing: -0.03em;
       line-height: 1.3;
+      word-break: keep-all;
     }
     .hero-preview-host {
-      margin-top: 6px;
+      margin-top: 8px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -371,318 +346,245 @@
     .kakao-btn {
       margin-top: 12px;
       width: 100%;
-      height: 42px;
-      border-radius: 999px;
+      padding: 12px;
+      border-radius: 12px;
       background: var(--kakao);
       color: var(--kakao-ink);
-      font-size: 13px;
       font-weight: 800;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      border: none;
+      font-size: 13.5px;
+      text-align: center;
     }
 
-    /* Zero-BS Trust Strip (3 Skepticism Killers) */
-    .trust-section {
-      padding: 12px 0 46px;
-    }
-    .trust-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
-    }
-    .trust-card {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      padding: 20px;
-    }
-    .trust-q {
+    /* ── Common Sections ── */
+    section.block { padding: 60px 0; }
+    .sec-head { margin-bottom: 26px; }
+    .sec-head.center { text-align: center; max-width: 650px; margin-left: auto; margin-right: auto; }
+    .sec-tag {
+      display: inline-block;
       font-size: 12px;
       font-weight: 800;
       color: var(--pine);
-    }
-    .trust-a-title {
-      margin-top: 6px;
-      font-size: 15.5px;
-      font-weight: 800;
-      letter-spacing: -0.025em;
-    }
-    .trust-a-desc {
-      margin-top: 6px;
-      font-size: 13px;
-      color: var(--muted);
-      line-height: 1.58;
-    }
-
-    /* Sections */
-    section.block { padding: 52px 0; }
-    .sec-head { max-width: 660px; margin-bottom: 24px; }
-    .sec-head.center { margin-left: auto; margin-right: auto; text-align: center; }
-    .sec-eyebrow {
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--pine);
+      background: var(--bg-tint);
+      padding: 4px 11px;
+      border-radius: 999px;
+      margin-bottom: 9px;
     }
     .sec-title {
-      margin-top: 7px;
-      font-size: clamp(22px, 3.2vw, 31px);
+      font-size: clamp(23px, 3vw, 31px);
       font-weight: 800;
+      letter-spacing: -0.03em;
       line-height: 1.24;
-      letter-spacing: -0.035em;
+      word-break: keep-all;
     }
     .sec-desc {
       margin-top: 8px;
-      font-size: 14px;
+      font-size: 15px;
       color: var(--muted);
-      line-height: 1.6;
+      word-break: keep-all;
     }
 
-    /* Before / After */
+    /* ── Section 2: Before/After + 5-Step Interactive ── */
     .compare-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 16px;
+      margin-bottom: 24px;
     }
     .compare-card {
-      border-radius: var(--radius-xl);
-      padding: 26px;
+      border-radius: var(--radius-lg);
+      padding: 24px;
       border: 1px solid var(--line);
+      background: var(--card);
+      box-shadow: var(--shadow-card);
     }
-    .compare-card.before { background: #F5F6F4; }
+    .compare-card.before { background: #F7F8F6; }
     .compare-card.after {
       background: var(--pine-deep);
       color: #FAFBF9;
-      border-color: var(--pine);
+      border-color: var(--pine-deep);
       box-shadow: var(--shadow-float);
     }
     .compare-tag {
-      display: inline-flex;
-      padding: 4px 11px;
-      border-radius: 999px;
-      font-size: 11px;
+      display: inline-block;
+      font-size: 11.5px;
       font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
     }
-    .before .compare-tag { background: rgba(18, 31, 24, 0.07); color: var(--muted); }
-    .after .compare-tag { background: rgba(255, 255, 255, 0.14); color: #C9E7D6; }
-    .compare-card h3 { margin-top: 12px; font-size: 19px; font-weight: 800; letter-spacing: -0.03em; }
-    .compare-list {
-      margin-top: 16px;
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
-      font-size: 13.5px;
-    }
-    .compare-list li { display: flex; align-items: flex-start; gap: 9px; line-height: 1.52; }
-    .before .compare-list { color: var(--muted); }
-    .after .compare-list { color: #E4F0E8; }
+    .before .compare-tag { background: var(--danger-bg); color: var(--danger); }
+    .after .compare-tag { background: rgba(255, 255, 255, 0.14); color: #E2F0E8; }
+    .compare-card h3 { font-size: 18px; font-weight: 800; letter-spacing: -0.025em; margin-bottom: 14px; }
+    .compare-list { list-style: none; display: grid; gap: 10px; }
+    .compare-list li { display: flex; gap: 9px; font-size: 13.5px; line-height: 1.5; word-break: keep-all; }
+    .before .compare-list li { color: var(--muted); }
+    .after .compare-list li { color: #E4EFE9; }
     .dot-x, .dot-ok {
+      flex-shrink: 0;
       width: 19px;
       height: 19px;
-      border-radius: 99px;
+      border-radius: 999px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 800;
-      flex-shrink: 0;
       margin-top: 2px;
     }
-    .dot-x { background: rgba(184, 74, 50, 0.12); color: #B84A32; }
-    .dot-ok { background: rgba(159, 211, 184, 0.22); color: #9FD3B8; }
+    .dot-x { background: #EFE3E1; color: var(--danger); }
+    .dot-ok { background: rgba(182, 232, 203, 0.22); color: #B6E8CB; }
+    .plan-pill {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #D2EBDD;
+      margin-left: 3px;
+      vertical-align: middle;
+    }
+    .plan-pill.light {
+      background: var(--bg-tint);
+      color: var(--pine);
+    }
 
-    /* Interactive 5-Step Product Experience */
+    /* Interactive 5-Step Shell */
     .showcase-shell {
       display: grid;
       grid-template-columns: 350px 1fr;
-      gap: 20px;
+      gap: 18px;
       align-items: stretch;
     }
-    .step-list { display: flex; flex-direction: column; gap: 9px; }
+    .step-list { display: flex; flex-direction: column; gap: 8px; }
     .step-btn {
-      width: 100%;
       text-align: left;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 17px;
+      width: 100%;
       padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: var(--card);
       cursor: pointer;
-      transition: all 0.18s;
-      font-family: inherit;
+      transition: all 0.16s ease;
     }
-    .step-btn:hover { border-color: rgba(27, 67, 50, 0.3); }
+    .step-btn:hover { border-color: var(--line-strong); background: #FCFDFC; }
     .step-btn.active {
       background: var(--pine);
       border-color: var(--pine);
       color: #FAFBF9;
-      box-shadow: 0 18px 38px -22px rgba(27, 67, 50, 0.72);
+      box-shadow: 0 10px 24px rgba(25, 61, 45, 0.2);
     }
-    .step-num { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; opacity: 0.72; }
-    .step-btn.active .step-num { color: #A8D5BC; opacity: 1; }
-    .step-name { margin-top: 2px; font-size: 14.5px; font-weight: 800; letter-spacing: -0.02em; }
+    .step-num { font-size: 11px; font-weight: 800; color: var(--pine); margin-bottom: 3px; }
+    .step-btn.active .step-num { color: #B8DCC7; }
+    .step-name { font-size: 14.5px; font-weight: 800; letter-spacing: -0.02em; }
     .step-sub { margin-top: 3px; font-size: 12px; color: var(--muted); line-height: 1.45; }
-    .step-btn.active .step-sub { color: #D7E8DE; }
+    .step-btn.active .step-sub { color: #D7E7DE; }
 
     .preview-stage {
-      background: linear-gradient(160deg, #F5F8F5 0%, #FFFFFF 100%);
+      border-radius: var(--radius-lg);
       border: 1px solid var(--line);
-      border-radius: var(--radius-xl);
-      padding: 26px;
+      background: linear-gradient(160deg, #FFFFFF 0%, #F4F7F4 100%);
+      padding: 24px;
       box-shadow: var(--shadow-card);
       display: flex;
-      flex-direction: column;
+      align-items: center;
       justify-content: center;
-      min-height: 450px;
+      min-height: 410px;
     }
-    .preview-pane { display: none; animation: fadeIn 0.22s ease; }
+    .preview-pane { display: none; width: 100%; max-width: 540px; animation: fadeUp 0.24s ease; }
     .preview-pane.active { display: block; }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(5px); }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(7px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
     .mock-card {
-      background: #fff;
-      border: 1px solid rgba(18, 31, 24, 0.09);
+      background: var(--card);
+      border: 1px solid var(--line);
       border-radius: 20px;
       overflow: hidden;
-      box-shadow: 0 20px 44px -28px rgba(18, 31, 24, 0.22);
+      box-shadow: 0 10px 28px rgba(18, 31, 24, 0.06);
     }
     .mock-body { padding: 18px 20px 20px; }
-    .mock-h { font-size: 17.5px; font-weight: 800; letter-spacing: -0.03em; }
+    .mock-h { font-size: 17px; font-weight: 800; letter-spacing: -0.025em; }
     .mock-meta { margin-top: 4px; font-size: 12.5px; color: var(--muted); }
     .chip-row { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
     .choice-chip {
       padding: 7px 12px;
       border-radius: 999px;
-      border: 1px solid rgba(18, 31, 24, 0.12);
-      background: #fff;
       font-size: 12px;
       font-weight: 700;
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
       color: var(--ink);
       cursor: pointer;
-      font-family: inherit;
     }
-    .choice-chip.selected { background: var(--pine); border-color: var(--pine); color: #fff; }
+    .choice-chip.selected { background: var(--pine); color: #fff; border-color: var(--pine); }
 
-    /* Poster preview using REAL embossed covers */
-    .poster-demo-grid {
-      display: grid;
-      grid-template-columns: 200px 1fr;
-      gap: 22px;
-      align-items: center;
-    }
+    /* Poster Preview */
+    .poster-demo-grid { display: grid; grid-template-columns: 196px 1fr; gap: 22px; align-items: center; }
     .story-frame {
       aspect-ratio: 9 / 16;
-      border-radius: 20px;
-      overflow: hidden;
-      position: relative;
+      border-radius: 18px;
+      padding: 13px;
       display: flex;
       flex-direction: column;
-      align-items: center;
       justify-content: space-between;
-      text-align: center;
-      padding: 16px 14px;
-      border: 1px solid rgba(18, 31, 24, 0.10);
-      box-shadow: 0 22px 44px -22px rgba(18, 31, 24, 0.30);
+      border: 1px solid rgba(18, 31, 24, 0.1);
+      box-shadow: 0 14px 32px rgba(18, 31, 24, 0.14);
+      overflow: hidden;
     }
-    .story-frame.ivory { background: #F5F1E9; color: var(--ink); }
-    .story-frame.pine { background: #143326; color: #FAFBF9; }
-    .story-top-img {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      object-fit: cover;
-      border-radius: 12px;
-    }
-    .story-brand { font-size: 8.5px; font-weight: 800; letter-spacing: 0.22em; opacity: 0.65; }
-    .story-date { font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em; color: var(--pine); }
-    .story-frame.pine .story-date { color: #A6D6BC; }
-    .story-title { margin-top: 3px; font-size: 13px; font-weight: 800; line-height: 1.3; }
-    .story-host { margin-top: 4px; font-size: 9.5px; opacity: 0.72; }
-
-    .theme-pills {
-      display: inline-flex;
-      background: var(--bg-soft);
-      padding: 3px;
-      border-radius: 999px;
-      gap: 3px;
-      margin-bottom: 12px;
-    }
-    .theme-pill {
-      padding: 6px 13px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      cursor: pointer;
-      font-family: inherit;
-    }
+    .story-frame.ivory { background: #F5F2EB; color: #16281F; }
+    .story-frame.pine { background: #143225; color: #F5F7F4; }
+    .story-top-img { width: 100%; height: 112px; border-radius: 10px; object-fit: cover; display: block; }
+    .story-brand { font-size: 9px; font-weight: 800; letter-spacing: 0.16em; opacity: 0.72; }
+    .story-date { font-size: 10px; font-weight: 700; opacity: 0.78; margin-bottom: 4px; }
+    .story-title { font-size: 14px; font-weight: 800; line-height: 1.25; letter-spacing: -0.02em; word-break: keep-all; }
+    .story-host { font-size: 10.5px; opacity: 0.78; margin-top: 5px; }
+    .theme-pills { display: inline-flex; gap: 6px; padding: 4px; border-radius: 999px; background: var(--bg-soft); border: 1px solid var(--line); margin-bottom: 12px; }
+    .theme-pill { border: none; background: transparent; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer; }
     .theme-pill.active { background: var(--pine); color: #fff; }
-
     .url-box {
       margin-top: 12px;
-      background: var(--bg-soft);
-      border: 1px solid var(--line);
+      padding: 10px 13px;
       border-radius: 12px;
-      padding: 9px 12px;
+      background: var(--bg-soft);
+      border: 1px dashed var(--line-strong);
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--pine);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
-    /* Kakao Alimtalk card */
+    /* Alimtalk Preview */
     .alim-card {
-      background: #fff;
-      border-radius: 18px;
-      overflow: hidden;
-      border: 1px solid rgba(18, 31, 24, 0.10);
-      max-width: 370px;
+      max-width: 340px;
       margin: 0 auto;
-      box-shadow: 0 20px 42px -28px rgba(18, 31, 24, 0.25);
+      background: #FFFFFF;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      overflow: hidden;
+      box-shadow: 0 10px 26px rgba(18, 31, 24, 0.08);
     }
     .alim-head {
       background: var(--kakao);
       color: var(--kakao-ink);
-      padding: 10px 15px;
+      padding: 10px 16px;
       font-size: 12px;
       font-weight: 800;
       display: flex;
       justify-content: space-between;
     }
-    .alim-body { padding: 15px; font-size: 12.5px; color: #2B3430; line-height: 1.6; }
-    .alim-btn {
-      margin-top: 12px;
-      padding: 9px;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: var(--bg);
-      text-align: center;
-      font-weight: 700;
-      font-size: 12px;
-    }
-    .auto-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 14px; }
-    .auto-chip {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: #fff;
-      border: 1px solid var(--line-strong);
-      color: var(--pine);
-    }
+    .alim-body { padding: 15px 16px; font-size: 12.5px; line-height: 1.62; color: #242E28; }
+    .alim-btn { margin-top: 11px; padding: 9px; border-radius: 9px; background: var(--bg-soft); text-align: center; font-weight: 700; font-size: 12px; }
+    .auto-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 13px; }
+    .auto-chip { font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--bg-tint); color: var(--pine); }
 
-    /* 5 Pillars */
+    /* ── Section 3: 5 Moods Setup Guide (Honest Scenario, Zero Fake Quotes) ── */
     .pillar-tabs {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
@@ -690,75 +592,66 @@
       margin-bottom: 16px;
     }
     .pillar-tab {
-      background: var(--surface);
-      border: 1px solid var(--line);
+      padding: 13px 10px;
       border-radius: 15px;
-      padding: 11px 10px;
-      text-align: left;
-      cursor: pointer;
-      transition: all 0.16s;
-      font-family: inherit;
-    }
-    .pillar-tab:hover { border-color: rgba(27, 67, 50, 0.35); }
-    .pillar-tab.active { background: var(--pine); border-color: var(--pine); color: #FAFBF9; }
-    .pillar-code { font-size: 10px; font-weight: 800; opacity: 0.72; }
-    .pillar-en { font-size: 12.5px; font-weight: 800; margin-top: 2px; }
-    .pillar-ko { font-size: 11px; opacity: 0.82; }
-
-    .pillar-panel {
-      background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: var(--radius-xl);
-      padding: 24px 26px;
-      box-shadow: var(--shadow-card);
-      display: grid;
-      grid-template-columns: 1.15fr 1fr;
-      gap: 22px;
-      align-items: center;
+      background: var(--card);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s;
     }
-    .pillar-quote { font-size: 18px; font-weight: 800; line-height: 1.4; letter-spacing: -0.03em; }
-    .pillar-desc { margin-top: 8px; font-size: 13.5px; color: var(--muted); }
-    .recipe-box {
-      background: var(--bg-soft);
-      border-radius: 16px;
-      padding: 16px 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-      font-size: 12.8px;
+    .pillar-tab:hover { border-color: var(--line-strong); }
+    .pillar-tab.active {
+      background: var(--pine);
+      border-color: var(--pine);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(25, 61, 45, 0.18);
     }
-    .recipe-row {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      border-bottom: 1px solid rgba(18, 31, 24, 0.06);
-      padding-bottom: 7px;
-    }
-    .recipe-row:last-child { border-bottom: none; padding-bottom: 0; }
-    .recipe-k { color: var(--subtle); font-weight: 600; flex-shrink: 0; }
-    .recipe-v { color: var(--ink); font-weight: 700; text-align: right; }
-
-    /* Easy Switch: 1-Click Kakao Notice Copy Box */
-    .switch-card {
-      background: var(--surface);
-      border: 1px solid var(--line-strong);
-      border-radius: var(--radius-xl);
+    .pillar-num { font-size: 10.5px; font-weight: 800; opacity: 0.65; }
+    .pillar-main { font-size: 14px; font-weight: 800; margin-top: 2px; }
+    .pillar-sub { font-size: 11.5px; opacity: 0.8; margin-top: 2px; }
+    .pillar-panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
       padding: 26px;
       box-shadow: var(--shadow-card);
       display: grid;
-      grid-template-columns: 1fr 1.1fr;
+      grid-template-columns: 1.08fr 0.92fr;
       gap: 24px;
       align-items: center;
     }
+    .pillar-headline { font-size: 19px; font-weight: 800; line-height: 1.38; letter-spacing: -0.025em; word-break: keep-all; }
+    .pillar-desc { margin-top: 9px; font-size: 14px; color: var(--muted); word-break: keep-all; }
+    .recipe-box { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 10px; }
+    .recipe-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; font-size: 13px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+    .recipe-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .recipe-k { color: var(--muted); font-weight: 600; flex-shrink: 0; }
+    .recipe-v { color: var(--ink); font-weight: 700; text-align: right; word-break: keep-all; }
+
+    /* ── Section 4: Notice Copy + Honest Trust Answers ── */
+    .switch-card {
+      background: var(--card);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      box-shadow: var(--shadow-card);
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 26px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
     .notice-preview {
-      background: #F6F8F6;
+      background: #F6F8F5;
       border: 1px solid var(--line);
       border-radius: 16px;
       padding: 16px 18px;
       font-size: 13px;
-      line-height: 1.65;
+      line-height: 1.66;
       color: var(--ink);
       white-space: pre-line;
+      word-break: keep-all;
     }
     .copy-feedback {
       margin-top: 10px;
@@ -769,369 +662,457 @@
       flex-wrap: wrap;
     }
 
-    /* Fee Calculator + Pricing */
-    .calc-card {
-      background: var(--surface);
+    .trust-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .trust-card {
+      background: var(--card);
       border: 1px solid var(--line);
-      border-radius: var(--radius-xl);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+    }
+    .trust-q {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--pine);
+      margin-bottom: 6px;
+    }
+    .trust-a-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 7px;
+      word-break: keep-all;
+    }
+    .trust-a-desc {
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.6;
+      word-break: keep-all;
+    }
+    .trust-a-desc strong { color: var(--ink); }
+
+    /* ── Section 5: Dual Calculator + Pricing + FAQ ── */
+    .calc-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
       padding: 26px;
       box-shadow: var(--shadow-card);
+      margin-bottom: 20px;
+    }
+    .calc-mode-bar {
+      display: inline-flex;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--bg-soft);
+      border: 1px solid var(--line);
+      margin-bottom: 20px;
+    }
+    .calc-mode-btn {
+      border: none;
+      background: transparent;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .calc-mode-btn.active { background: var(--pine); color: #fff; }
+    .calc-body {
       display: grid;
-      grid-template-columns: 1.1fr 0.9fr;
+      grid-template-columns: 1.12fr 0.88fr;
       gap: 26px;
       align-items: center;
-      margin-bottom: 18px;
     }
-    .slider-group { display: flex; flex-direction: column; gap: 15px; }
+    .slider-group { display: grid; gap: 15px; }
     .slider-item label {
       display: flex;
       justify-content: space-between;
-      font-size: 13px;
+      font-size: 13.5px;
       font-weight: 700;
-      margin-bottom: 5px;
+      margin-bottom: 6px;
     }
-    .slider-item label span { color: var(--pine); }
-    input[type="range"] { width: 100%; accent-color: var(--pine); cursor: pointer; }
+    .slider-item input[type="range"] { width: 100%; accent-color: var(--pine); cursor: pointer; }
     .calc-result {
       background: var(--pine-deep);
       color: #FAFBF9;
       border-radius: 20px;
-      padding: 22px;
+      padding: 24px;
     }
-    .calc-result-label { font-size: 11.5px; font-weight: 700; color: #9FD3B8; }
-    .calc-result-num { margin-top: 5px; font-size: clamp(26px, 3.8vw, 36px); font-weight: 800; letter-spacing: -0.04em; }
-    .calc-result-sub { margin-top: 5px; font-size: 12.5px; color: #CFE3D7; line-height: 1.52; }
+    .calc-result-label { font-size: 12.5px; color: #B4D4C2; font-weight: 600; }
+    .calc-result-num { margin-top: 6px; font-size: clamp(26px, 3.2vw, 35px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; }
+    .calc-result-sub { margin-top: 9px; font-size: 13px; color: #D7E7DE; line-height: 1.55; word-break: keep-all; }
 
-    .pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 36px; }
     .price-card {
-      background: var(--surface);
+      background: var(--card);
       border: 1px solid var(--line);
       border-radius: 22px;
       padding: 22px;
-    }
-    .price-card.featured { border: 1.5px solid var(--pine); box-shadow: 0 20px 46px -28px rgba(27, 67, 50, 0.28); }
-    .price-card.dark { background: var(--pine-deep); border-color: var(--pine); color: #FAFBF9; }
-    .price-name { font-size: 18px; font-weight: 800; letter-spacing: -0.03em; }
-    .price-num { margin-top: 8px; font-size: 26px; font-weight: 800; letter-spacing: -0.04em; }
-    .price-num span { font-size: 12.5px; font-weight: 600; opacity: 0.7; }
-    .price-note { margin-top: 3px; font-size: 11.8px; color: var(--subtle); }
-    .price-card.dark .price-note { color: #9FD3B8; }
-    .price-ul {
-      margin-top: 14px;
-      padding-top: 14px;
-      border-top: 1px solid var(--line);
-      list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      font-size: 12.5px;
+      box-shadow: var(--shadow-card);
     }
-    .price-card.dark .price-ul { border-top-color: rgba(255,255,255,0.12); color: #E5F0E9; }
-    .price-ul li { display: flex; gap: 7px; line-height: 1.46; }
-    .price-ul li::before { content: "✓"; font-weight: 800; color: var(--pine); flex-shrink: 0; }
-    .price-card.dark .price-ul li::before { color: #9FD3B8; }
-
-    /* FAQ */
-    .faq-list { display: flex; flex-direction: column; gap: 9px; max-width: 780px; margin: 0 auto; }
-    details.faq-item {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 15px;
-      padding: 15px 19px;
-    }
-    details.faq-item[open] { border-color: var(--line-strong); }
-    details.faq-item summary {
-      list-style: none;
-      cursor: pointer;
-      font-size: 14px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    details.faq-item summary::-webkit-details-marker { display: none; }
-    details.faq-item summary::after { content: "+"; font-size: 18px; color: var(--pine); transition: transform 0.16s; }
-    details.faq-item[open] summary::after { transform: rotate(45deg); }
-    details.faq-item p {
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid rgba(18, 31, 24, 0.06);
+    .price-card.featured { border: 2px solid var(--pine); }
+    .price-card.dark { background: var(--pine-deep); color: #FAFBF9; border-color: var(--pine-deep); }
+    .price-name { font-size: 17px; font-weight: 800; }
+    .price-num { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; margin-top: 4px; }
+    .price-num span { font-size: 13px; font-weight: 600; opacity: 0.72; }
+    .price-note { font-size: 12px; color: var(--muted); margin-top: 4px; padding-bottom: 13px; border-bottom: 1px solid var(--line); }
+    .dark .price-note { color: #BBD5C6; border-bottom-color: rgba(255, 255, 255, 0.14); }
+    .price-ul { list-style: none; display: grid; gap: 8px; margin-top: 13px; font-size: 13px; }
+    .price-ul li { display: flex; gap: 7px; line-height: 1.48; word-break: keep-all; }
+    .price-ul li::before { content: "✓"; color: var(--pine); font-weight: 800; flex-shrink: 0; }
+    .dark .price-ul li::before { color: #9ED9B8; }
+    .dark .price-ul li { color: #E4EFE9; }
+    .pricing-footnote {
+      text-align: center;
       font-size: 13px;
       color: var(--muted);
-      line-height: 1.62;
+      margin-top: -20px;
+      margin-bottom: 40px;
+      word-break: keep-all;
     }
+    .pricing-footnote a { color: var(--pine); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 
-    /* Final CTA */
+    /* FAQ */
+    .faq-list { max-width: 780px; margin: 0 auto; display: grid; gap: 10px; }
+    .faq-item {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px 20px;
+    }
+    .faq-item summary {
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      word-break: keep-all;
+    }
+    .faq-item summary::-webkit-details-marker { display: none; }
+    .faq-item summary::after { content: "+"; font-size: 18px; color: var(--pine); font-weight: 700; flex-shrink: 0; }
+    .faq-item[open] summary::after { content: "−"; }
+    .faq-item p { margin-top: 10px; font-size: 13.5px; color: var(--muted); line-height: 1.66; word-break: keep-all; }
+    .faq-item strong { color: var(--ink); }
+    .faq-item a { color: var(--pine); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+
+    /* ── Section 6: Final Single CTA + Scannable QR ── */
     .cta-banner {
-      background:
-        radial-gradient(500px 260px at 85% 10%, rgba(159, 211, 184, 0.18), transparent 65%),
-        var(--pine-deep);
+      background: linear-gradient(135deg, #17382A 0%, #10271D 100%);
       color: #FAFBF9;
       border-radius: 28px;
-      padding: 42px 28px;
+      padding: 40px 38px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 28px;
+      align-items: center;
+      box-shadow: 0 18px 44px rgba(17, 42, 31, 0.22);
+    }
+    .cta-banner h2 {
+      font-size: clamp(23px, 3vw, 32px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.26;
+      word-break: keep-all;
+    }
+    .cta-banner p {
+      margin-top: 10px;
+      color: #C7DDD0;
+      font-size: 14.5px;
+      max-width: 520px;
+      word-break: keep-all;
+    }
+    .cta-single-wrap { margin-top: 22px; }
+    .cta-mini-note {
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: #A8C9B7;
+      font-weight: 600;
+    }
+    .qr-box {
+      background: #FFFFFF;
+      color: var(--ink);
+      border-radius: 20px;
+      padding: 14px;
+      width: 158px;
       text-align: center;
-      box-shadow: var(--shadow-float);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);
     }
-    .cta-banner h2 { font-size: clamp(23px, 3.6vw, 33px); font-weight: 800; letter-spacing: -0.035em; line-height: 1.26; }
-    .cta-banner p { margin: 11px auto 0; max-width: 520px; font-size: 14px; color: #CFE3D7; }
-    .cta-actions { margin-top: 22px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-    .btn-white { background: #FAFBF9; color: var(--pine-deep); padding: 13px 24px; font-size: 14px; }
-    .btn-white:hover { background: #FFFFFF; }
-    .btn-ghost-dark {
-      background: rgba(255, 255, 255, 0.10);
-      color: #FAFBF9;
-      border-color: rgba(255, 255, 255, 0.18);
-      padding: 13px 20px;
-      font-size: 13.5px;
+    .qr-box svg { width: 118px; height: 118px; display: block; margin: 0 auto; }
+    .qr-caption {
+      margin-top: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--pine);
+      line-height: 1.35;
+      word-break: keep-all;
     }
-    .btn-ghost-dark:hover { background: rgba(255, 255, 255, 0.18); }
 
+    /* ── Trusted Footer with Business Info ── */
     footer {
-      margin-top: 40px;
-      padding: 26px 0 42px;
+      padding: 32px 0 56px;
       border-top: 1px solid var(--line);
-      text-align: center;
+      margin-top: 44px;
       font-size: 12px;
       color: var(--subtle);
+      line-height: 1.75;
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: flex-start;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+    .footer-links a, .footer-links button {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .footer-links a:hover, .footer-links button:hover { color: var(--pine); text-decoration: underline; }
+
+    /* ── Mobile Sticky Bottom 1-CTA Bar ── */
+    .mobile-sticky-cta {
+      display: none;
     }
 
-    @media (max-width: 880px) {
-      .topbar-link { display: none; }
-      .hero-grid,
-      .trust-grid,
-      .compare-grid,
-      .showcase-shell,
-      .pillar-panel,
-      .switch-card,
-      .calc-card,
-      .pricing-grid { grid-template-columns: 1fr; }
-      .pillar-tabs { grid-template-columns: repeat(3, 1fr); }
-      .poster-demo-grid { grid-template-columns: 1fr; justify-items: center; text-align: center; }
-    }
-    @media (max-width: 520px) {
-      .hero { padding: 28px 0 28px; }
-      section.block { padding: 38px 0; }
-      .pillar-tabs { grid-template-columns: repeat(2, 1fr); }
-      .preview-stage { padding: 18px; min-height: auto; }
-      .cta-banner { padding: 32px 18px; }
-    }
-    @media print {
-      .topbar, .hero-cta, .cta-actions button, .copy-feedback button { display: none !important; }
-      body { background: #fff; }
-      .compare-card.after, .calc-result, .price-card.dark, .cta-banner {
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
+    /* ── Responsive ── */
+    @media (max-width: 960px) {
+      .hero-grid, .compare-grid, .showcase-shell, .pillar-panel, .switch-card, .calc-body, .cta-banner {
+        grid-template-columns: 1fr;
       }
+      .trust-grid, .pricing-grid { grid-template-columns: 1fr; }
+      .pillar-tabs { grid-template-columns: repeat(2, 1fr); }
+      .poster-demo-grid { grid-template-columns: 1fr; text-align: center; }
+      .story-frame { max-width: 210px; margin: 0 auto; }
+      .topbar-link { display: none; }
+      .qr-box { display: none; }
+      .cta-banner { text-align: center; padding: 34px 22px; }
+      .cta-banner p { margin-left: auto; margin-right: auto; }
+    }
+
+    @media (max-width: 768px) {
+      body { padding-bottom: 84px; }
+      .hero { padding: 28px 0 28px; }
+      section.block { padding: 44px 0; }
+      .mobile-sticky-cta {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 60;
+        display: block;
+        background: rgba(250, 251, 249, 0.96);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-top: 1px solid var(--line);
+        padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+        box-shadow: 0 -8px 24px rgba(18, 31, 24, 0.08);
+        transform: translateY(110%);
+        transition: transform 0.22s ease;
+      }
+      .mobile-sticky-cta.visible { transform: translateY(0); }
+      .mobile-sticky-sub {
+        text-align: center;
+        font-size: 11px;
+        color: var(--muted);
+        font-weight: 600;
+        margin-top: 5px;
+      }
+    }
+
+    /* Print / PDF */
+    @media print {
+      .topbar, .live-try-box, .mobile-sticky-cta, #copy-notice-btn { display: none !important; }
+      body { background: #fff; padding-bottom: 0; }
+      .qr-box { display: block !important; }
+      section.block { padding: 24px 0; break-inside: avoid; }
     }
   </style>
 </head>
 <body>
   <div class="ambient-wrap">
-    <!-- Topbar -->
+    <!-- Topbar (3 clean links + 1 CTA) -->
     <header class="topbar">
       <div class="container topbar-inner">
         <a href="https://backtoraw.kr" class="brand font-jakarta">
           <span class="pebble" aria-hidden="true"><i></i><i></i></span>
           <span>BACK TO RAW</span>
         </a>
-        <nav class="topbar-nav" aria-label="가이드 탐색">
-          <a href="#experience" class="topbar-link">핵심 기능</a>
-          <a href="#pillars" class="topbar-link">모임별 세팅</a>
-          <a href="#savings" class="topbar-link">수수료 0원</a>
+        <nav class="topbar-nav" aria-label="가이드 메뉴">
+          <a href="#flow" class="topbar-link">기능 보기</a>
+          <a href="#pricing" class="topbar-link">비용 안내</a>
           <a href="#faq" class="topbar-link">자주 묻는 질문</a>
           <a href="https://backtoraw.kr/new" class="btn btn-pine btn-sm">
-            30초 만에 열기 →
+            첫 모임 만들기 →
           </a>
         </nav>
       </div>
     </header>
 
-    <!-- 1. Split Hero + Live Crew Name Preview -->
-    <section class="hero">
+    <!-- 1. Hero (10-second understanding + Neutral Live Personalizer + Single CTA) -->
+    <section class="hero" id="top-hero">
       <div class="container hero-grid">
         <div>
-          <span class="kicker font-jakarta">
+          <span class="kicker">
             <span class="kicker-dot"></span>
-            HOST GUIDE · BACK TO RAW
+            웰니스 모임장 운영 가이드 · 수수료 0원
           </span>
           <h1>
-            좋은 세션을 여는 사람이,<br />
-            <em>구글폼과 엑셀에 지치지 않도록.</em>
+            쉽고 빠른 모임 개설부터,<br />
+            <em>운영과 출석까지 한 번에.</em>
           </h1>
           <p class="hero-sub">
-            모집 폼·입금 확인·9:16 인스타 포스터·카카오 알림톡·현장 출석 체크까지.<br />
-            <strong>결제 수수료 0원</strong>으로 이번 주 세션만 딱 1번 시험 삼아 열어보세요.
+            구글폼·엑셀·포스터 따로 만들지 마세요.<br />
+            <strong>1분 만에 신청 링크를 만들면</strong> 인스타 포스터, 카카오 알림톡, 현장 출석 체크까지 자동으로 끝납니다.
           </p>
 
-          <!-- Live Crew Name Personalizer -->
+          <!-- Live Crew Name Personalizer (Empty by default -> neutral "우리 모임") -->
           <div class="live-try-box">
             <div class="live-try-label">
-              <span>✨ 우리 크루·모임 이름을 넣어 1초 만에 미리보세요</span>
+              <span>우리 모임 이름을 넣어 초대장을 미리보세요</span>
               <span style="font-weight:600; color:var(--subtle);">실시간 반영</span>
             </div>
-            <div class="live-try-input-wrap">
-              <input
-                id="crew-name-input"
-                type="text"
-                maxlength="22"
-                class="live-try-input"
-                value="성수새벽런"
-                placeholder="예: 성수새벽런, 한남요가클럽"
-                aria-label="우리 크루 또는 모임 이름 입력"
-              />
-            </div>
+            <input
+              id="crew-name-input"
+              type="text"
+              maxlength="22"
+              class="live-try-input"
+              value=""
+              placeholder="우리 모임 이름을 적어보세요 (예: 한남요가, 성수러닝)"
+              aria-label="우리 모임 이름 입력"
+            />
             <div class="sample-pills">
-              <span class="sample-pill-lbl">예시:</span>
-              <button type="button" class="sample-pill active" data-sample="성수새벽런" data-handle="seongsu_run" data-session="서울숲 토요 모닝 이지런 &amp; 커피챗 (7km)" data-cover="/posters/print-move-01.jpg">성수새벽런</button>
-              <button type="button" class="sample-pill" data-sample="한남요가클럽" data-handle="hannam_yoga" data-session="주말 아침 빈야사 &amp; 싱잉볼 리커버리" data-cover="/posters/print-recover-01.jpg">한남요가클럽</button>
-              <button type="button" class="sample-pill" data-sample="북촌명상회" data-handle="bukchon_mind" data-session="북촌 새벽 호흡 명상 &amp; 따뜻한 티 리추얼" data-cover="/posters/print-mind-01.jpg">북촌명상회</button>
-              <button type="button" class="sample-pill" data-sample="관악트레일" data-handle="gwanak_trail" data-session="관악산 연주대 일출 트레일러닝 (11km)" data-cover="/posters/print-explore-01.jpg">관악트레일</button>
+              <span class="sample-pill-lbl">빠른 예시:</span>
+              <button type="button" class="sample-pill" data-sample="성수러닝" data-handle="seongsu_run" data-session="서울숲 토요 모닝 이지런 &amp; 커피챗 (7km)" data-cover="/posters/print-move-01.jpg">성수러닝</button>
+              <button type="button" class="sample-pill" data-sample="한남요가" data-handle="hannam_yoga" data-session="주말 아침 빈야사 &amp; 싱잉볼 리커버리" data-cover="/posters/print-recover-01.jpg">한남요가</button>
+              <button type="button" class="sample-pill" data-sample="북촌명상" data-handle="bukchon_mind" data-session="북촌 새벽 호흡 명상 &amp; 따뜻한 차 모임" data-cover="/posters/print-mind-01.jpg">북촌명상</button>
+              <button type="button" class="sample-pill" data-sample="관악등산" data-handle="gwanak_trail" data-session="관악산 일출 산행 &amp; 정상 커피 (10km)" data-cover="/posters/print-explore-01.jpg">관악등산</button>
             </div>
           </div>
 
-          <div class="hero-cta">
-            <a href="https://backtoraw.kr/new" class="btn btn-pine">
-              <span data-crew-cta>성수새벽런</span> 첫 세션 30초 만에 열기 →
+          <div class="hero-cta-wrap">
+            <a href="https://backtoraw.kr/new" class="btn btn-pine" id="hero-primary-cta">
+              무료로 첫 모임 만들기 →
             </a>
-            <a href="#experience" class="btn btn-outline">
-              기능 5단계 보기
-            </a>
+            <div class="hero-steps-hint">
+              <b>카카오 1초 로그인</b> → 모임 정보 입력 → 링크 완성 <span>(카드 등록·심사 없음)</span>
+            </div>
           </div>
-          <p class="hero-reassure">
-            ✓ 별도 심사 없음 · 카드 등록 없음 · 안 맞으면 10초 만에 삭제 가능
-          </p>
         </div>
 
         <!-- Live Real-Asset Invitation Preview -->
         <div class="hero-preview-card">
           <div class="hero-cover-wrap">
-            <img id="hero-cover-img" src="/posters/print-move-01.jpg" alt="Back to Raw 양각 코튼 초대장 커버" class="hero-cover-img" />
-            <div class="hero-cover-switcher" aria-label="실제 커버 미리보기 전환">
-              <button type="button" class="cover-dot active" data-hero-cover="/posters/print-move-01.jpg" title="아이보리 MOVE"><img src="/posters/print-move-01.jpg" alt="아이보리 MOVE" /></button>
-              <button type="button" class="cover-dot" data-hero-cover="/posters/print-move-02.jpg" title="딥파인 MOVE"><img src="/posters/print-move-02.jpg" alt="딥파인 MOVE" /></button>
-              <button type="button" class="cover-dot" data-hero-cover="/posters/print-recover-01.jpg" title="아이보리 RECOVER"><img src="/posters/print-recover-01.jpg" alt="아이보리 RECOVER" /></button>
-              <button type="button" class="cover-dot" data-hero-cover="/posters/print-mind-02.jpg" title="딥파인 MIND"><img src="/posters/print-mind-02.jpg" alt="딥파인 MIND" /></button>
-              <button type="button" class="cover-dot" data-hero-cover="/posters/print-explore-01.jpg" title="아이보리 EXPLORE"><img src="/posters/print-explore-01.jpg" alt="아이보리 EXPLORE" /></button>
+            <img id="hero-cover-img" src="/posters/print-move-01.jpg" alt="Back to Raw 감성 초대장 디자인 미리보기" class="hero-cover-img" />
+            <div class="hero-cover-switcher" aria-label="초대장 디자인 바꾸기">
+              <button type="button" class="cover-dot active" data-hero-cover="/posters/print-move-01.jpg" title="크림색 러닝"><img src="/posters/print-move-01.jpg" alt="크림색 러닝 커버" /></button>
+              <button type="button" class="cover-dot" data-hero-cover="/posters/print-move-02.jpg" title="어두운 초록 러닝"><img src="/posters/print-move-02.jpg" alt="어두운 초록 러닝 커버" /></button>
+              <button type="button" class="cover-dot" data-hero-cover="/posters/print-recover-01.jpg" title="크림색 요가·회복"><img src="/posters/print-recover-01.jpg" alt="크림색 요가 커버" /></button>
+              <button type="button" class="cover-dot" data-hero-cover="/posters/print-mind-02.jpg" title="어두운 초록 명상"><img src="/posters/print-mind-02.jpg" alt="어두운 초록 명상 커버" /></button>
+              <button type="button" class="cover-dot" data-hero-cover="/posters/print-explore-01.jpg" title="크림색 등산·트레일"><img src="/posters/print-explore-01.jpg" alt="크림색 등산 커버" /></button>
             </div>
           </div>
           <div class="hero-preview-body">
             <div class="mock-badges">
               <span class="mini-badge">초대장 실시간 미리보기</span>
-              <span class="mini-badge gray">수수료 0원</span>
+              <span class="mini-badge gray">참가비 수수료 0원</span>
               <span class="mini-badge gray">초보 환영</span>
             </div>
-            <div class="hero-preview-title" id="hero-session-title">서울숲 토요 모닝 이지런 &amp; 커피챗 (7km)</div>
+            <div class="hero-preview-title" id="hero-session-title">주말 아침 웰니스 모임 &amp; 티타임</div>
             <div class="hero-preview-host">
-              <span>Hosted by <strong data-crew-name>성수새벽런</strong></span>
-              <code data-crew-url>backtoraw.kr/@seongsu_run</code>
+              <span>주최 · <strong data-crew-name>우리 모임</strong></span>
+              <code data-crew-url>backtoraw.kr/@우리모임주소</code>
             </div>
-            <div class="kakao-btn">💬 카카오로 1초 참여하기</div>
+            <div class="kakao-btn">💬 카카오로 3초 만에 신청하기</div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 2. Zero-BS Trust Section (Answering Cold-DM Skepticism Directly) -->
-    <section class="trust-section">
-      <div class="container">
-        <div class="trust-grid">
-          <article class="trust-card">
-            <div class="trust-q">의심 01 · “왜 핵심 기능이 무료예요?”</div>
-            <div class="trust-a-title">참가비 수수료 0원, 알림톡 과금 구조</div>
-            <p class="trust-a-desc">
-              호스트의 참가비·보증금에서 단 1원도 떼지 않습니다. 기본 기능과 월 50건 알림톡은 평생 무료이며, 규모가 커져 알림톡을 많이 쓸 때만 Plus·Pro를 선택하는 투명한 구조입니다.
-            </p>
-          </article>
-          <article class="trust-card">
-            <div class="trust-q">의심 02 · “우리 크루 비공개도 되나요?”</div>
-            <div class="trust-a-title">링크 전용(비공개) + 명단 CSV 내보내기</div>
-            <p class="trust-a-desc">
-              <strong>링크 전용</strong>을 선택하면 전국 캘린더와 호스트 홈 어디에도 노출되지 않습니다. 참가자 명단은 언제든 <strong>CSV로 호스트가 직접 보관</strong>할 수 있어 플랫폼에 묶이지 않습니다.
-            </p>
-          </article>
-          <article class="trust-card">
-            <div class="trust-q">의심 03 · “멤버들이 귀찮아하지 않을까요?”</div>
-            <div class="trust-a-title">앱 설치 0 · 가입 폼 0 · 카카오 1초</div>
-            <p class="trust-a-desc">
-              단톡방에서 링크를 누르면 별도 앱 설치 없이 카카오 1초로 신청이 끝납니다. 신청 직후 알림톡과 디지털 바코드 패스가 바로 도착해 오히려 구글폼보다 훨씬 편합니다.
-            </p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. Before vs After -->
-    <section class="block" style="padding-top:16px;">
+    <!-- 2. Before & After + Interactive 5-Step Product Preview -->
+    <section class="block" id="flow" style="padding-top:24px;">
       <div class="container">
         <div class="sec-head center">
-          <div class="sec-eyebrow font-jakarta">BEFORE &amp; AFTER</div>
-          <h2 class="sec-title">매주 2시간 쓰던 운영 잡무, 3분으로 줄어듭니다</h2>
+          <span class="sec-tag">운영 방식 비교 · 1분 체험</span>
+          <h2 class="sec-title">매주 2시간 쓰던 모임 준비, 1분으로 줄어듭니다</h2>
+          <p class="sec-desc">지금 쓰고 계신 방식과 비교해 보고, 아래 5단계를 눌러 실제 화면을 미리 확인해 보세요.</p>
         </div>
 
         <div class="compare-grid">
           <article class="compare-card before">
             <span class="compare-tag">기존 방식 · 툴 5개 수작업</span>
-            <h3>구글폼 · 엑셀 · 캔바 · 단톡방 공지</h3>
+            <h3>구글폼 · 엑셀 · 포스터 툴 · 단톡방 공지</h3>
             <ul class="compare-list">
-              <li><span class="dot-x">✕</span><span>구글폼 열고 신청자 명단을 엑셀로 옮겨 그룹 분반</span></li>
-              <li><span class="dot-x">✕</span><span>매주 인스타 스토리 포스터를 디자인 툴에서 새로 제작</span></li>
+              <li><span class="dot-x">✕</span><span>구글폼 명단을 매주 엑셀로 옮겨 그룹·옵션 정리</span></li>
+              <li><span class="dot-x">✕</span><span>매번 인스타 스토리 홍보 포스터를 디자인 툴에서 새로 제작</span></li>
               <li><span class="dot-x">✕</span><span>단톡방 공지가 잡담에 묻혀 집결지·시간 반복 질문</span></li>
-              <li><span class="dot-x">✕</span><span>유료·보증금 모임 시 플랫폼 수수료 10~15% 차감</span></li>
-              <li><span class="dot-x">✕</span><span>끝나면 단톡방 사진 유실 + 다음 주 처음부터 다시 작성</span></li>
+              <li><span class="dot-x">✕</span><span>유료·보증금 모임 시 타 플랫폼 수수료 10~15% 차감</span></li>
+              <li><span class="dot-x">✕</span><span>모임 끝나면 사진 유실 + 다음 주 처음부터 다시 작성</span></li>
             </ul>
           </article>
 
           <article class="compare-card after">
-            <span class="compare-tag">Back to Raw · 1번 생성으로 끝</span>
-            <h3>모집 · 포스터 · 알림톡 · 출석 · 포토 일체형</h3>
+            <span class="compare-tag">Back to Raw · 1분 개설로 끝</span>
+            <h3>신청 · 포스터 · 알림톡 · 출석 · 사진첩 일체형</h3>
             <ul class="compare-list">
-              <li><span class="dot-ok">✓</span><span>카카오 1초 접수 + 객관식 칩으로 페이스·옵션 자동 분류</span></li>
-              <li><span class="dot-ok">✓</span><span>10종 양각 코튼 커버 &amp; 9:16 인스타 스토리 포스터 1초 완성</span></li>
-              <li><span class="dot-ok">✓</span><span>확정·24시간 전 리마인더·우천 현장 공지 카카오 알림톡 발송</span></li>
-              <li><span class="dot-ok">✓</span><span>호스트 계좌 직접 정산으로 <strong>참가비·보증금 수수료 평생 0원</strong></span></li>
-              <li><span class="dot-ok">✓</span><span>바코드 출석 → 공유 포토 앨범 → 다음 주 <strong>1클릭 복제</strong></span></li>
+              <li><span class="dot-ok">✓</span><span>카카오 3초 신청 + 선택 버튼으로 그룹·장비 옵션 자동 분류</span></li>
+              <li><span class="dot-ok">✓</span><span>감성 초대장 디자인 10종 &amp; 9:16 인스타 포스터 자동 완성</span></li>
+              <li><span class="dot-ok">✓</span><span>확정·전날 리마인더·우천 현장 공지 카카오 알림톡 발송</span></li>
+              <li><span class="dot-ok">✓</span><span>모임장 계좌 직접 송금으로 <strong>참가비·보증금 수수료 평생 0원</strong></span></li>
+              <li><span class="dot-ok">✓</span><span>바코드 1초 출석 → 공유 사진첩 → 다음 주 복제 <span class="plan-pill">Pro 무제한</span></span></li>
             </ul>
           </article>
         </div>
-      </div>
-    </section>
 
-    <!-- 4. Interactive 5-Step Product Experience -->
-    <section class="block" id="experience">
-      <div class="container">
-        <div class="sec-head">
-          <div class="sec-eyebrow font-jakarta">ALL-IN-ONE HOST FLOW</div>
-          <h2 class="sec-title"><span data-crew-name>성수새벽런</span>의 5단계가 이렇게 바뀝니다</h2>
-          <p class="sec-desc">왼쪽 단계를 눌러 실제 화면을 미리 체험해 보세요. 위에서 입력한 크루명이 그대로 반영됩니다.</p>
-        </div>
-
+        <!-- Interactive 5-Step Showcase -->
         <div class="showcase-shell">
-          <div class="step-list" role="tablist" aria-label="호스트 운영 단계">
+          <div class="step-list" role="tablist" aria-label="모임 운영 5단계">
             <button type="button" class="step-btn active" data-step="1" role="tab" aria-selected="true">
-              <div class="step-num font-jakarta">STEP 01 · 30초 생성</div>
-              <div class="step-name">양각 초대장 &amp; 객관식 그룹 선택</div>
-              <div class="step-sub">페이스 그룹·장비 대여를 칩 버튼으로 받아 엑셀 정리 제거</div>
+              <div class="step-num">1단계 · 1분 개설</div>
+              <div class="step-name">감성 초대장 &amp; 선택 버튼 자동 분류</div>
+              <div class="step-sub">페이스 그룹·매트 대여를 버튼으로 받아 엑셀 정리 끝</div>
             </button>
             <button type="button" class="step-btn" data-step="2" role="tab" aria-selected="false">
-              <div class="step-num font-jakarta">STEP 02 · 1초 홍보</div>
-              <div class="step-name">9:16 인스타 포스터 &amp; 6자리 단축 링크</div>
-              <div class="step-sub">아이보리·딥파인·내 사진 배경 포스터 + 한글 깨짐 없는 짧은 링크</div>
+              <div class="step-num">2단계 · 바로 홍보</div>
+              <div class="step-name">9:16 인스타 포스터 &amp; 짧은 신청 링크</div>
+              <div class="step-sub">크림색·어두운 초록·내 사진 배경 포스터 + 깔끔한 주소</div>
             </button>
             <button type="button" class="step-btn" data-step="3" role="tab" aria-selected="false">
-              <div class="step-num font-jakarta">STEP 03 · 자동 알림톡</div>
-              <div class="step-name">노쇼를 막는 카카오 알림톡 4종 &amp; 현장 공지</div>
-              <div class="step-sub">세션별 자동 알림 ON/OFF + 우천·집결지 변경 카톡 일괄 발송</div>
+              <div class="step-num">3단계 · 노쇼 방지</div>
+              <div class="step-name">카카오 알림톡 자동 발송 &amp; 현장 공지</div>
+              <div class="step-sub">필요한 알림만 켜고 끄기 + 우천·집결지 변경 카톡 일괄 발송</div>
             </button>
             <button type="button" class="step-btn" data-step="4" role="tab" aria-selected="false">
-              <div class="step-num font-jakarta">STEP 04 · 현장 운영</div>
+              <div class="step-num">4단계 · 현장 운영</div>
               <div class="step-name">바코드 1초 출석 &amp; 공동 운영진 초대</div>
-              <div class="step-sub">스태프(체크인 전용)·매니저(전체 운영) 분리 + 이전 운영진 1클릭 불러오기</div>
+              <div class="step-sub">현장 출석 담당·전체 운영진 역할 분리 <span class="plan-pill light">Plus·Pro</span></div>
             </button>
             <button type="button" class="step-btn" data-step="5" role="tab" aria-selected="false">
-              <div class="step-num font-jakarta">STEP 05 · 팬덤 축적</div>
-              <div class="step-name">공유 포토 · 한줄평 · /@우리크루 홈</div>
-              <div class="step-sub">인스타 바이오 전용 캘린더 홈 + 다음 주 +7일 1클릭 복제</div>
+              <div class="step-num">5단계 · 모임 기록</div>
+              <div class="step-name">공유 사진첩 · 한줄 후기 · 모임 전용 페이지</div>
+              <div class="step-sub">인스타 프로필에 거는 우리 모임 일정·사진·후기 모아보기</div>
             </button>
           </div>
 
@@ -1139,26 +1120,26 @@
             <!-- Pane 1 -->
             <div class="preview-pane active" data-pane="1">
               <div class="mock-card">
-                <div style="height:170px; overflow:hidden; background:#EFE9DD;">
-                  <img id="pane1-cover" src="/posters/print-move-01.jpg" alt="초대장 커버" style="width:100%; height:100%; object-fit:cover; display:block;" />
+                <div style="height:164px; overflow:hidden; background:#EFE9DD;">
+                  <img id="pane1-cover" src="/posters/print-move-01.jpg" alt="초대장 디자인 예시" style="width:100%; height:100%; object-fit:cover; display:block;" />
                 </div>
                 <div class="mock-body">
                   <div class="mock-badges">
-                    <span class="mini-badge">⚡ 01 MOVE · 서울 성동</span>
+                    <span class="mini-badge">화면 예시 · 초대장</span>
                     <span class="mini-badge gray">초보 환영</span>
-                    <span class="mini-badge gray">혼자 참여 OK</span>
+                    <span class="mini-badge gray">혼자 참여 가능</span>
                   </div>
-                  <div class="mock-h" id="pane1-title">서울숲 토요 모닝 이지런 &amp; 커피챗 (7km)</div>
-                  <div class="mock-meta">Hosted by <strong data-crew-name>성수새벽런</strong> · 무료 (수수료 0원)</div>
-                  <div style="margin-top:12px; font-size:11.5px; font-weight:700; color:var(--muted);">
-                    희망 그룹 선택 (눌러보세요)
+                  <div class="mock-h" id="pane1-title">주말 아침 웰니스 모임 &amp; 티타임</div>
+                  <div class="mock-meta">주최 · <strong data-crew-name>우리 모임</strong> · 참가비 수수료 0원</div>
+                  <div style="margin-top:11px; font-size:11.5px; font-weight:700; color:var(--muted);">
+                    희망 옵션 선택 (직접 눌러보세요)
                   </div>
                   <div class="chip-row" id="demo-pace-chips">
-                    <button type="button" class="choice-chip selected">A그룹 · 5:30/km</button>
-                    <button type="button" class="choice-chip">B그룹 · 6:00/km</button>
-                    <button type="button" class="choice-chip">C그룹 · 6:30 입문</button>
+                    <button type="button" class="choice-chip selected">A그룹 · 편안한 페이스</button>
+                    <button type="button" class="choice-chip">B그룹 · 중급</button>
+                    <button type="button" class="choice-chip">C그룹 · 첫 참여 입문</button>
                   </div>
-                  <div class="kakao-btn">💬 카카오로 1초 참여하기</div>
+                  <div class="kakao-btn">💬 카카오로 3초 만에 신청하기</div>
                 </div>
               </div>
             </div>
@@ -1168,29 +1149,29 @@
               <div class="poster-demo-grid">
                 <div class="story-frame ivory" id="demo-story-frame">
                   <div class="story-brand font-jakarta">BACK TO RAW</div>
-                  <img id="story-cover-img" src="/posters/print-move-01.jpg" alt="9:16 포스터 커버" class="story-top-img" />
+                  <img id="story-cover-img" src="/posters/print-move-01.jpg" alt="9:16 인스타 스토리 포스터 예시" class="story-top-img" />
                   <div>
                     <div class="story-date font-jakarta">SAT · 07:30</div>
-                    <div class="story-title" id="story-session-title">서울숲 토요 모닝 이지런</div>
-                    <div class="story-host">Hosted by <span data-crew-name>성수새벽런</span></div>
+                    <div class="story-title" id="story-session-title">주말 아침 웰니스 모임</div>
+                    <div class="story-host">주최 · <span data-crew-name>우리 모임</span></div>
                   </div>
                   <div class="story-brand font-jakarta">BACKTORAW.KR</div>
                 </div>
 
                 <div>
-                  <div class="theme-pills" role="group" aria-label="포스터 테마 선택">
-                    <button type="button" class="theme-pill active" data-poster-theme="ivory">아이보리</button>
-                    <button type="button" class="theme-pill" data-poster-theme="pine">딥파인</button>
+                  <div class="theme-pills" role="group" aria-label="포스터 색감 전환">
+                    <button type="button" class="theme-pill active" data-poster-theme="ivory">크림색</button>
+                    <button type="button" class="theme-pill" data-poster-theme="pine">어두운 초록</button>
                   </div>
-                  <h3 style="font-size:19px; font-weight:800; letter-spacing:-0.03em;">
-                    인스타 스토리에 바로 올리는<br />1080×1920 <span data-crew-name>성수새벽런</span> 초대장
+                  <h3 style="font-size:18.5px; font-weight:800; letter-spacing:-0.03em; word-break:keep-all;">
+                    인스타 스토리에 바로 올리는<br /><span data-crew-name>우리 모임</span> 9:16 포스터
                   </h3>
-                  <p style="margin-top:8px; font-size:13.5px; color:var(--muted); line-height:1.6;">
-                    세션 발행 즉시 9:16 포스터가 완성됩니다. 모바일에서는 갤러리 저장 없이 <strong>바로 공유하기</strong>도 가능하고, 호스트가 올린 크루 사진 배경 테마도 지원해요.
+                  <p style="margin-top:8px; font-size:13.5px; color:var(--muted); line-height:1.62; word-break:keep-all;">
+                    모임을 만드는 즉시 세로 포스터가 자동 완성됩니다. 모바일에서는 저장 없이 바로 공유할 수 있고, 모임장이 올린 현장 사진 배경도 지원합니다.
                   </p>
                   <div class="url-box">
-                    <span>https://backtoraw.kr/s/seong7</span>
-                    <span style="font-family:inherit; font-weight:800; font-size:11px; background:#fff; padding:4px 9px; border-radius:99px; border:1px solid var(--line);">6자리 단축 링크</span>
+                    <span>https://backtoraw.kr/s/ab12cd</span>
+                    <span style="font-family:inherit; font-weight:800; font-size:11px; background:#fff; padding:4px 9px; border-radius:99px; border:1px solid var(--line);">짧은 신청 링크</span>
                   </div>
                 </div>
               </div>
@@ -1199,87 +1180,89 @@
             <!-- Pane 3 -->
             <div class="preview-pane" data-pane="3">
               <div class="auto-chips">
-                <span class="auto-chip">● 신청·입금 ON</span>
-                <span class="auto-chip">● 참여 확정 ON</span>
-                <span class="auto-chip">● 승인·취소 ON</span>
-                <span class="auto-chip">● 24h 리마인더 ON</span>
+                <span class="auto-chip">● 신청·입금 안내</span>
+                <span class="auto-chip">● 참여 확정</span>
+                <span class="auto-chip">● 승인·취소</span>
+                <span class="auto-chip">● 하루 전 리마인더</span>
+                <span class="auto-chip">● 모임 후 사진·후기</span>
               </div>
               <div class="alim-card">
                 <div class="alim-head">
-                  <span>알림톡 도착</span>
+                  <span>알림톡 도착 (예시)</span>
                   <span>kakao</span>
                 </div>
                 <div class="alim-body">
-                  <strong>[Back to Raw] 세션 진행 안내</strong><br /><br />
-                  김러너님, <strong><span data-crew-name>성수새벽런</span></strong> 세션의 현장 안내가 도착했습니다.<br /><br />
-                  ■ 일시: 토요일 07:30<br />
-                  ■ 집결지: 서울숲역 3번 출구 (우천 시 정상 진행 · 윈드브레이커 지참)<br />
-                  ■ 선택 그룹: A그룹 · 5:30/km
-                  <div class="alim-btn">내 디지털 체크인 패스 보기</div>
+                  <strong>[Back to Raw] 모임 현장 안내</strong><br /><br />
+                  김민지님, <strong><span data-crew-name>우리 모임</span></strong> 안내가 도착했습니다.<br /><br />
+                  ■ 일시: 이번 주 토요일 07:30<br />
+                  ■ 집결지: 서울숲역 3번 출구 (우천 시 정상 진행)<br />
+                  ■ 선택 옵션: A그룹 · 편안한 페이스
+                  <div class="alim-btn">내 바코드 출석 패스 열기</div>
                 </div>
               </div>
-              <p style="margin-top:12px; text-align:center; font-size:12px; color:var(--muted);">
-                세션별로 필요한 자동 알림만 골라 ON/OFF 할 수 있어 무료 50건도 알뜰하게 운영할 수 있습니다.
+              <p style="margin-top:12px; text-align:center; font-size:12px; color:var(--muted); word-break:keep-all;">
+                모임마다 필요한 자동 알림만 골라 켜고 끌 수 있어 월 50건 무료로도 충분히 운영됩니다.
               </p>
             </div>
 
             <!-- Pane 4 -->
             <div class="preview-pane" data-pane="4">
-              <div class="mock-card" style="padding:22px;">
+              <div class="mock-card" style="padding:20px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
                   <div>
-                    <div class="mini-badge" style="margin-bottom:6px; display:inline-block;">현장 체크인 &amp; 운영진</div>
-                    <div class="mock-h">새벽 야외 현장도 바코드 스캔 1초 출석</div>
+                    <div class="mini-badge" style="margin-bottom:6px; display:inline-block;">현장 출석 &amp; 공동 운영진</div>
+                    <div class="mock-h">야외 현장에서도 바코드 스캔 1초 출석</div>
                   </div>
-                  <div style="font-size:21px; font-weight:800; color:var(--pine);" class="tabular">38 / 40 출석</div>
+                  <div style="font-size:20px; font-weight:800; color:var(--pine);" class="tabular">38 / 40 출석</div>
                 </div>
                 <div style="margin-top:14px; display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                  <div style="background:var(--pine-deep); color:#fff; border-radius:15px; padding:14px;">
-                    <div style="font-size:10.5px; color:#9FD3B8; font-weight:800;">스태프 · 현장 체크인</div>
+                  <div style="background:var(--pine-deep); color:#fff; border-radius:14px; padding:14px;">
+                    <div style="font-size:10.5px; color:#9FD3B8; font-weight:800;">현장 스태프 (Plus·Pro)</div>
                     <div style="margin-top:3px; font-size:14px; font-weight:800;">페이서 / 보조 운영진</div>
-                    <p style="margin-top:5px; font-size:12px; color:#D4E6DC;">명단 확인 · 바코드 스캔 출석 · 포토 업로드 권한만 안전하게 위임</p>
+                    <p style="margin-top:5px; font-size:12px; color:#D4E6DC;">명단 확인 · 바코드 출석 체크 · 사진 업로드만 안전하게 맡기기</p>
                   </div>
-                  <div style="background:var(--bg-soft); border:1px solid var(--line); border-radius:15px; padding:14px;">
-                    <div style="font-size:10.5px; color:var(--pine); font-weight:800;">매니저 · 전체 운영</div>
-                    <div style="margin-top:3px; font-size:14px; font-weight:800;">공동 호스트</div>
-                    <p style="margin-top:5px; font-size:12px; color:var(--muted);">입금 승인 · 알림톡 발송 · 세션 수정 + 이전 세션 운영진 1클릭 불러오기</p>
+                  <div style="background:var(--bg-soft); border:1px solid var(--line); border-radius:14px; padding:14px;">
+                    <div style="font-size:10.5px; color:var(--pine); font-weight:800;">공동 매니저 (Plus·Pro)</div>
+                    <div style="margin-top:3px; font-size:14px; font-weight:800;">공동 모임장</div>
+                    <p style="margin-top:5px; font-size:12px; color:var(--muted);">입금 승인 · 알림톡 발송 · 모임 수정 권한 함께 관리</p>
                   </div>
                 </div>
-                <div style="margin-top:12px; padding:11px 13px; border-radius:12px; background:var(--bg-tint); font-size:12px; color:var(--pine); font-weight:700;">
-                  ✓ 참가자 명단 CSV 저장 · 종료 후 출석률/연령/성별 결과 리포트 자동 집계
+                <div style="margin-top:12px; padding:10px 13px; border-radius:11px; background:var(--bg-tint); font-size:12px; color:var(--pine); font-weight:700;">
+                  ✓ 참가자 명단은 언제든 엑셀 파일로 저장 가능 · Plus/Pro는 출석률·연령 결과표(엑셀·PDF) 제공
                 </div>
               </div>
             </div>
 
             <!-- Pane 5 -->
             <div class="preview-pane" data-pane="5">
-              <div class="mock-card" style="padding:22px;">
-                <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
-                  <div style="display:flex; align-items:center; gap:12px;">
-                    <div id="hub-avatar-initials" style="width:44px; height:44px; border-radius:13px; background:var(--pine); color:#FAFBF9; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:14px;">성수</div>
+              <div class="mock-card" style="padding:20px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                  <div style="display:flex; align-items:center; gap:11px;">
+                    <div id="hub-avatar-initials" style="width:42px; height:42px; border-radius:12px; background:var(--pine); color:#FAFBF9; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13.5px;">우리</div>
                     <div>
-                      <div style="font-size:11.5px; font-weight:700; color:var(--pine);" data-crew-url>backtoraw.kr/@seongsu_run</div>
-                      <div class="mock-h" data-crew-name>성수새벽런</div>
+                      <div style="font-size:11.5px; font-weight:700; color:var(--pine);" data-crew-url>backtoraw.kr/@우리모임주소</div>
+                      <div class="mock-h" data-crew-name>우리 모임</div>
                     </div>
                   </div>
                   <span class="mini-badge">인스타 프로필 링크 1개로 끝</span>
                 </div>
-                <div style="margin-top:14px; display:grid; grid-template-columns:repeat(3,1fr); gap:9px; text-align:center;">
-                  <div style="background:var(--bg-soft); border-radius:13px; padding:11px;">
-                    <div style="font-size:16px; font-weight:800; color:var(--pine);">1클릭 복제</div>
-                    <div style="font-size:11px; color:var(--muted); margin-top:2px;">다음 주 +7일 자동 세팅</div>
+                <div style="margin-top:14px; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center;">
+                  <div style="background:var(--bg-soft); border-radius:12px; padding:10px;">
+                    <div style="font-size:14.5px; font-weight:800; color:var(--pine);">모임 일정표</div>
+                    <div style="font-size:11px; color:var(--muted); margin-top:2px;">다가오는 모임 한눈에</div>
                   </div>
-                  <div style="background:var(--bg-soft); border-radius:13px; padding:11px;">
-                    <div style="font-size:16px; font-weight:800; color:var(--pine);">포토·한줄평</div>
-                    <div style="font-size:11px; color:var(--muted); margin-top:2px;">원본 공유 &amp; 후기 아카이브</div>
+                  <div style="background:var(--bg-soft); border-radius:12px; padding:10px;">
+                    <div style="font-size:14.5px; font-weight:800; color:var(--pine);">공유 사진첩</div>
+                    <div style="font-size:11px; color:var(--muted); margin-top:2px;">모임 원본 사진 보관</div>
                   </div>
-                  <div style="background:var(--bg-soft); border-radius:13px; padding:11px;">
-                    <div style="font-size:16px; font-weight:800; color:var(--pine);">정회원 링크</div>
-                    <div style="font-size:11px; color:var(--muted); margin-top:2px;">기존 크루원 자동 등록</div>
+                  <div style="background:var(--bg-soft); border-radius:12px; padding:10px;">
+                    <div style="font-size:14.5px; font-weight:800; color:var(--pine);">정회원 링크</div>
+                    <div style="font-size:11px; color:var(--muted); margin-top:2px;">기존 멤버 자동 등록</div>
                   </div>
                 </div>
-                <div style="margin-top:12px; padding:12px 14px; border-radius:13px; border:1px solid var(--line); background:var(--bg); font-size:12.5px; color:var(--muted); line-height:1.55;">
-                  <strong style="color:var(--ink);">“<span data-crew-name>성수새벽런</span> 신청부터 알림톡, 포토 앨범까지 너무 깔끔해요! 다음 주도 바로 신청합니다.”</strong>
+                <div style="margin-top:12px; padding:12px 14px; border-radius:12px; border:1px dashed var(--line-strong); background:var(--bg); font-size:12px; color:var(--muted); line-height:1.55;">
+                  <span class="mini-badge gray" style="margin-bottom:5px; display:inline-block;">화면 예시 · 참가자 한줄 후기 영역</span><br />
+                  모임이 끝나면 참가자가 남긴 짧은 소감과 현장 사진이 <strong><span data-crew-name>우리 모임</span> 전용 페이지</strong>에 차곡차곡 쌓여 신규 멤버 신뢰를 높여줍니다.
                 </div>
               </div>
             </div>
@@ -1288,241 +1271,301 @@
       </div>
     </section>
 
-    <!-- 5. 5 Wellness Pillars Scenarios -->
-    <section class="block" id="pillars" style="background:var(--bg-soft); border-top:1px solid var(--line); border-bottom:1px solid var(--line);">
+    <!-- 3. 5 Wellness Scenarios (Honest Setup Guide, Zero Fake Quotes) -->
+    <section class="block" style="background:var(--bg-soft); border-top:1px solid var(--line); border-bottom:1px solid var(--line);">
       <div class="container">
         <div class="sec-head center">
-          <div class="sec-eyebrow font-jakarta">5 WELLNESS PILLARS</div>
-          <h2 class="sec-title">우리 모임 성격에 딱 맞는 추천 세팅</h2>
+          <span class="sec-tag">모임별 추천 세팅</span>
+          <h2 class="sec-title">우리 모임 성격에 딱 맞는 설정 예시</h2>
+          <p class="sec-desc">운영 중인 모임 종류를 눌러 바로 써먹을 수 있는 추천 조합을 확인해 보세요.</p>
         </div>
 
-        <div class="pillar-tabs" role="tablist" aria-label="웰니스 5축 선택">
+        <div class="pillar-tabs" role="tablist" aria-label="모임 종류 선택">
           <button type="button" class="pillar-tab active" data-pillar="move" role="tab" aria-selected="true">
-            <div class="pillar-code font-jakarta">01</div>
-            <div class="pillar-en font-jakarta">MOVE</div>
-            <div class="pillar-ko">러닝 · 피트니스</div>
+            <div class="pillar-num">01</div>
+            <div class="pillar-main">러닝 · 피트니스</div>
+            <div class="pillar-sub">정기런 · 그룹 운동</div>
           </button>
           <button type="button" class="pillar-tab" data-pillar="recover" role="tab" aria-selected="false">
-            <div class="pillar-code font-jakarta">02</div>
-            <div class="pillar-en font-jakarta">RECOVER</div>
-            <div class="pillar-ko">요가 · 사우나</div>
+            <div class="pillar-num">02</div>
+            <div class="pillar-main">요가 · 사우나</div>
+            <div class="pillar-sub">원데이 클래스 · 회복</div>
           </button>
           <button type="button" class="pillar-tab" data-pillar="mind" role="tab" aria-selected="false">
-            <div class="pillar-code font-jakarta">03</div>
-            <div class="pillar-en font-jakarta">MIND</div>
-            <div class="pillar-ko">명상 · 리추얼</div>
+            <div class="pillar-num">03</div>
+            <div class="pillar-main">명상 · 차 모임</div>
+            <div class="pillar-sub">소규모 리추얼</div>
           </button>
           <button type="button" class="pillar-tab" data-pillar="grow" role="tab" aria-selected="false">
-            <div class="pillar-code font-jakarta">04</div>
-            <div class="pillar-en font-jakarta">GROW</div>
-            <div class="pillar-ko">독서 · 모닝페이지</div>
+            <div class="pillar-num">04</div>
+            <div class="pillar-main">독서 · 기록</div>
+            <div class="pillar-sub">스터디 · 모닝페이지</div>
           </button>
           <button type="button" class="pillar-tab" data-pillar="explore" role="tab" aria-selected="false">
-            <div class="pillar-code font-jakarta">05</div>
-            <div class="pillar-en font-jakarta">EXPLORE</div>
-            <div class="pillar-ko">트레일 · 등산</div>
+            <div class="pillar-num">05</div>
+            <div class="pillar-main">등산 · 트레일</div>
+            <div class="pillar-sub">아웃도어 · 산행</div>
           </button>
         </div>
 
         <div class="pillar-panel">
           <div>
-            <div class="mini-badge" id="p-badge">⚡ 01 MOVE · 정기 러닝·피트니스 크루 추천</div>
-            <h3 class="pillar-quote" id="p-quote" style="margin-top:11px;">
-              “매주 60명 페이스 그룹 나누고 페이서 체크인하는 데 이제 3분이면 끝나요.”
+            <div class="mini-badge" id="p-badge">추천 세팅 01 · 정기 러닝·피트니스 모임</div>
+            <h3 class="pillar-headline" id="p-headline" style="margin-top:11px;">
+              인원이 많아도 페이스 분반과 현장 출석이 엉키지 않게 세팅해 보세요
             </h3>
             <p class="pillar-desc" id="p-desc">
-              객관식 선택지로 A/B/C 페이스 그룹을 받고, 페이서들을 현장 스태프로 초대해 바코드로 1초 출석 체크하세요. 다음 주 정기런은 1클릭 복제로 바로 열립니다.
+              신청할 때 선택 버튼으로 A·B·C 페이스 그룹을 바로 받고, 현장에서는 휴대폰 바코드 스캔으로 1초 만에 출석을 체크할 수 있습니다.
             </p>
           </div>
           <div class="recipe-box" id="p-recipe">
-            <div class="recipe-row"><span class="recipe-k">추천 참가 방식</span><span class="recipe-v">무료 또는 노쇼방지 보증금 (수수료 0%)</span></div>
-            <div class="recipe-row"><span class="recipe-k">사전 객관식 칩</span><span class="recipe-v">A그룹 5:30 / B그룹 6:00 / C그룹 입문</span></div>
-            <div class="recipe-row"><span class="recipe-k">핵심 운영 기능</span><span class="recipe-v">스태프 체크인 · 정회원 링크 · 1클릭 복제</span></div>
-            <div class="recipe-row"><span class="recipe-k">추천 알림 조합</span><span class="recipe-v">확정 + 24h 리마인더 + 우천 현장 공지</span></div>
+            <div class="recipe-row"><span class="recipe-k">추천 참가 방식</span><span class="recipe-v">무료 또는 노쇼방지 보증금 (수수료 0원)</span></div>
+            <div class="recipe-row"><span class="recipe-k">사전 선택 버튼</span><span class="recipe-v">A그룹 5:30 / B그룹 6:00 / C그룹 입문</span></div>
+            <div class="recipe-row"><span class="recipe-k">핵심 운영 조합</span><span class="recipe-v">바코드 1초 출석 · 정회원 초대 링크</span></div>
+            <div class="recipe-row"><span class="recipe-k">추천 알림톡</span><span class="recipe-v">참여 확정 + 하루 전 안내 + 우천 현장 공지</span></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 6. Zero-Friction Switching Helper (1-Click Crew Chat Notice) -->
+    <!-- 4. Switching Helper (1-Click Notice Copy) + Zero-BS Trust Answers -->
     <section class="block">
       <div class="container">
         <div class="switch-card">
           <div>
-            <div class="sec-eyebrow font-jakarta">ZERO SWITCHING EFFORT</div>
-            <h2 class="sec-title" style="font-size:clamp(20px, 2.8vw, 27px);">기존 단톡방에 올릴 안내 문구까지<br />미리 써뒀습니다</h2>
+            <span class="sec-tag">단톡방 갈아타기 10초 완성</span>
+            <h2 class="sec-title" style="font-size:clamp(20px, 2.7vw, 26px);">기존 단톡방에 올릴 안내 문구까지<br />미리 써뒀습니다</h2>
             <p class="sec-desc">
-              멤버들에게 새 툴을 설명할 필요 없습니다. 이번 주 세션 링크를 만든 뒤, 오른쪽 문구만 복사해서 단톡방에 붙여 넣으세요.
+              멤버들에게 새 도구를 길게 설명할 필요 없습니다. 이번 주 모임 링크를 만든 뒤, 오른쪽 문구만 복사해서 단톡방에 붙여 넣으세요.
             </p>
             <div style="margin-top:16px;">
-              <a href="https://backtoraw.kr/new" class="btn btn-pine btn-sm">지금 내 초대 링크 만들기 →</a>
+              <a href="https://backtoraw.kr/new" class="btn btn-pine btn-sm">무료로 첫 모임 만들기 →</a>
             </div>
           </div>
 
           <div>
-            <div class="notice-preview" id="crew-notice-text">[성수새벽런 이번 주 세션 신청 안내 🌿]
+            <div class="notice-preview" id="crew-notice-text">[우리 모임 이번 주 신청 안내 🌿]
 
-이번 주부터 번거로운 구글폼 대신 카카오 1초 신청 링크로 바꿨어요!
-앱 설치 없이 링크 누르면 3초 만에 신청되고, 전날 카톡 알림톡과 체크인 패스까지 바로 도착합니다.
+이번 주부터 번거로운 구글폼 대신 카카오 3초 신청 링크로 바꿨어요!
+앱 설치 없이 링크 누르면 바로 신청되고, 하루 전 카톡 알림과 출석 바코드까지 자동으로 도착합니다.
 
 👉 신청 링크: https://backtoraw.kr/s/xxxxxx
-(희망 그룹만 톡 눌러서 신청해 주세요!)</div>
+(희망 옵션만 톡 눌러서 신청해 주세요!)</div>
             <div class="copy-feedback">
-              <span id="copy-status" style="font-size:12px; color:var(--subtle); font-weight:600;">입력하신 크루명이 자동 반영됩니다.</span>
+              <span id="copy-status" style="font-size:12px; color:var(--subtle); font-weight:600;">위에서 적은 모임 이름이 자동 반영됩니다.</span>
               <button type="button" id="copy-notice-btn" class="btn btn-outline btn-sm">단톡방 공지 문구 복사</button>
             </div>
           </div>
         </div>
+
+        <!-- 3 Honest Trust Answers -->
+        <div class="trust-grid">
+          <article class="trust-card">
+            <div class="trust-q">불안 01 · “참가비 수수료 0원이면 입금은 어떻게 확인하나요?”</div>
+            <div class="trust-a-title">모임장 계좌 직접 송금 + 1클릭 승인</div>
+            <p class="trust-a-desc">
+              참가자가 모임장 계좌로 직접 입금하므로 플랫폼 수수료가 단 1원도 없습니다. <strong>자동 입금 연동은 아니며</strong>, 모임장이 입금을 확인한 뒤 운영 화면에서 <strong>‘승인’ 버튼 한 번</strong>만 누르면 확정 알림톡이 자동 발송됩니다.
+            </p>
+          </article>
+          <article class="trust-card">
+            <div class="trust-q">불안 02 · “무료 알림톡 50건 다 쓰면 자동 결제되나요?”</div>
+            <div class="trust-a-title">절대 자동 결제 없음 · 기본 기능 평생 무료</div>
+            <p class="trust-a-desc">
+              카드 등록 자체가 필요 없습니다. 무료 알림톡 월 50건을 다 써도 <strong>추가 요금이 결제되지 않으며</strong>, 알림톡만 잠시 멈추고 모임 개설·신청 받기·포스터·출석 체크는 계속 무료로 사용할 수 있습니다.
+            </p>
+          </article>
+          <article class="trust-card">
+            <div class="trust-q">불안 03 · “비공개 모임도 되나요? 명단은 우리 건가요?”</div>
+            <div class="trust-a-title">링크 전용(비공개) + 엑셀 파일 직접 보관</div>
+            <p class="trust-a-desc">
+              <strong>링크 전용</strong>을 고르면 전체 일정표와 모임 페이지 어디에도 노출되지 않습니다. 참가자 명단은 언제든 <strong>엑셀 파일로 직접 저장</strong>할 수 있고, 원치 않으면 모임을 즉시 삭제할 수 있습니다.
+            </p>
+          </article>
+        </div>
       </div>
     </section>
 
-    <!-- 7. Fee Calculator + Pricing -->
-    <section class="block" id="savings" style="padding-top:8px;">
+    <!-- 5. Transparent Pricing (Dual Calculator + 3 Plans aligned with /pricing + 5 FAQs) -->
+    <section class="block" id="pricing" style="padding-top:12px;">
       <div class="container">
         <div class="sec-head center">
-          <div class="sec-eyebrow font-jakarta">ZERO COMMISSION · TRANSPARENT PRICING</div>
-          <h2 class="sec-title">참가비 수수료 0%, 아낀 비용을 커뮤니티에 돌려주세요</h2>
-          <p class="sec-desc">핵심 운영 기능은 평생 무료입니다. 규모가 커질 때만 필요한 패스를 선택하세요.</p>
+          <span class="sec-tag">투명한 비용 안내</span>
+          <h2 class="sec-title">참가비 수수료 0원, 필요한 만큼만 선택하세요</h2>
+          <p class="sec-desc">무료 모임이면 운영 시간을, 유료 모임이면 결제 수수료를 얼마나 아낄 수 있는지 직접 계산해 보세요.</p>
         </div>
 
         <div class="calc-card">
-          <div class="slider-group">
-            <div class="slider-item">
-              <label for="sl-fee">1인당 참가비 <span id="val-fee" class="tabular">15,000원</span></label>
-              <input id="sl-fee" type="range" min="5000" max="60000" step="1000" value="15000" />
-            </div>
-            <div class="slider-item">
-              <label for="sl-people">회당 참가 인원 <span id="val-people" class="tabular">25명</span></label>
-              <input id="sl-people" type="range" min="5" max="100" step="5" value="25" />
-            </div>
-            <div class="slider-item">
-              <label for="sl-count">월 세션 횟수 <span id="val-count" class="tabular">4회</span></label>
-              <input id="sl-count" type="range" min="1" max="12" step="1" value="4" />
-            </div>
+          <div class="calc-mode-bar" role="tablist" aria-label="모임 유형 계산기 선택">
+            <button type="button" class="calc-mode-btn active" data-calc-mode="paid" role="tab" aria-selected="true">유료 모임 (수수료 절약)</button>
+            <button type="button" class="calc-mode-btn" data-calc-mode="free" role="tab" aria-selected="false">무료·보증금 모임 (운영 시간 절약)</button>
           </div>
 
-          <div class="calc-result">
-            <div class="calc-result-label">타 모임 플랫폼(평균 수수료 10% 기준) 대비</div>
-            <div class="calc-result-num tabular" id="val-save-year">연 1,800,000원 절약</div>
-            <div class="calc-result-sub tabular" id="val-save-month">
-              월 참가비 규모 1,500,000원 기준 · 매월 150,000원의 결제 수수료가 0원이 됩니다.
+          <div class="calc-body">
+            <div class="slider-group">
+              <div class="slider-item" id="fee-slider-wrap">
+                <label for="sl-fee">1인당 참가비 <span id="val-fee" class="tabular">15,000원</span></label>
+                <input id="sl-fee" type="range" min="5000" max="60000" step="1000" value="15000" />
+              </div>
+              <div class="slider-item">
+                <label for="sl-people">회당 참가 인원 <span id="val-people" class="tabular">25명</span></label>
+                <input id="sl-people" type="range" min="5" max="100" step="5" value="25" />
+              </div>
+              <div class="slider-item">
+                <label for="sl-count">월 모임 횟수 <span id="val-count" class="tabular">4회</span></label>
+                <input id="sl-count" type="range" min="1" max="12" step="1" value="4" />
+              </div>
+            </div>
+
+            <div class="calc-result">
+              <div class="calc-result-label" id="calc-res-label">타 모임 플랫폼(평균 수수료 10% 기준) 대비</div>
+              <div class="calc-result-num tabular" id="calc-res-main">연 1,800,000원 절약</div>
+              <div class="calc-result-sub tabular" id="calc-res-sub">
+                월 참가비 규모 1,500,000원 기준 · 매달 150,000원의 결제 수수료가 0원이 됩니다.
+              </div>
             </div>
           </div>
         </div>
 
+        <!-- 3 Pricing Plans (100% aligned with /pricing) -->
         <div class="pricing-grid">
           <article class="price-card">
-            <div class="mini-badge gray" style="display:inline-block; margin-bottom:9px;">STARTER · 평생 무료</div>
+            <div class="mini-badge gray" style="display:inline-block; margin-bottom:9px;">무료 시작 · 평생 무료</div>
             <div class="price-name">Free</div>
             <div class="price-num tabular">0원 <span>/ 기본</span></div>
-            <div class="price-note">결제 수수료 0% · 소규모 모임 시작</div>
+            <div class="price-note">참가비 수수료 0원 · 카드 등록 없음</div>
             <ul class="price-ul">
-              <li>세션 개설 · 10종 양각 커버 · 9:16 포스터 무제한</li>
-              <li>카카오 1초 접수 · 정회원 전용 초대 링크 자동 등록</li>
-              <li>자동 알림톡 4종 + 현장 공지 월 50건 무료</li>
-              <li>바코드 출석 체크 · 공유 포토 앨범 · 10초 후기</li>
+              <li>모임 개설 · 감성 초대장 10종 · 9:16 인스타 포스터 무제한</li>
+              <li>카카오 3초 신청 · 정회원 전용 초대 링크 자동 등록</li>
+              <li>자동 알림톡 5종 + 현장 공지 월 50건 무료</li>
+              <li>바코드 1초 출석 · 공유 사진첩 · 모임 후 한줄 후기</li>
             </ul>
           </article>
 
           <article class="price-card featured">
-            <div class="mini-badge" style="display:inline-block; margin-bottom:9px;">SINGLE SESSION · 단일 추천</div>
+            <div class="mini-badge" style="display:inline-block; margin-bottom:9px;">1회 모임용 · 단일 추천</div>
             <div class="price-name">Plus</div>
-            <div class="price-num tabular">9,900원 <span>/ 1세션</span></div>
+            <div class="price-num tabular">9,900원 <span>/ 1모임</span></div>
             <div class="price-note">구독 없이 필요할 때 1회 결제 (VAT 포함)</div>
             <ul class="price-ul">
-              <li>Free 모든 기능 포함 · 결제 수수료 0%</li>
-              <li>해당 세션 카카오 알림톡 150건 포함</li>
+              <li>Free 모든 기능 포함 · 참가비 수수료 0원</li>
+              <li>해당 모임 카카오 알림톡 150건 포함</li>
               <li>알림톡 예약 발송</li>
-              <li>공동 운영진 초대 · 결과 리포트 (CSV/PDF)</li>
+              <li>공동 운영진 초대 · 모임 결과표 (엑셀·PDF)</li>
             </ul>
           </article>
 
           <article class="price-card dark">
-            <div class="mini-badge" style="display:inline-block; margin-bottom:9px; background:rgba(255,255,255,0.14); color:#E3EFE8;">MONTHLY PASS · 정기 크루 추천</div>
+            <div class="mini-badge" style="display:inline-block; margin-bottom:9px; background:rgba(255,255,255,0.14); color:#E3EFE8;">정기 모임용 · 매주 운영 추천</div>
             <div class="price-name">Pro</div>
             <div class="price-num tabular">29,000원 <span>/ 월</span></div>
-            <div class="price-note">30일 단위 정기구독 · 언제든 해지 가능</div>
+            <div class="price-note">30일 단위 정기구독 · 마이페이지 1클릭 해지 (위약금 없음)</div>
             <ul class="price-ul">
-              <li>Plus 모든 혜택 매월 모든 세션 무제한</li>
+              <li>Plus 모든 혜택 매월 모든 모임 무제한</li>
               <li>카카오 알림톡 월 1,000건 포함</li>
-              <li>[Pro 전용] 과거 참여자 새 세션 초대 알림톡</li>
-              <li>[Pro 전용] 크루 고정 스태프 · 1클릭 복제 무제한</li>
+              <li>[Pro 전용] 지난 참가자 새 모임 초대 알림톡</li>
+              <li>[Pro 전용] 고정 스태프 · 모임 1클릭 복제 무제한</li>
             </ul>
           </article>
         </div>
-      </div>
-    </section>
+        <p class="pricing-footnote">
+          유료 패스 결제·취소·중도 해지 기준은 <a href="https://backtoraw.kr/refund-policy" target="_blank" rel="noopener">환불정책</a>에서 투명하게 확인하실 수 있습니다.
+        </p>
 
-    <!-- 8. FAQ -->
-    <section class="block" id="faq">
-      <div class="container">
-        <div class="sec-head center">
-          <div class="sec-eyebrow font-jakarta">HOST FAQ</div>
-          <h2 class="sec-title">시작 전 가장 많이 묻는 5가지</h2>
-        </div>
+        <!-- FAQ -->
+        <div id="faq" style="padding-top:14px;">
+          <div class="sec-head center">
+            <span class="sec-tag">자주 묻는 질문</span>
+            <h2 class="sec-title">시작 전 가장 많이 묻는 5가지</h2>
+          </div>
 
-        <div class="faq-list">
-          <details class="faq-item" open>
-            <summary>정말로 참가비·보증금 결제 수수료가 0원인가요?</summary>
-            <p>네. 유료 세션과 보증금은 호스트가 등록한 계좌로 게스트가 직접 입금하는 구조라 플랫폼 수수료가 0원입니다. 기본 계좌를 한 번만 저장해 두면 다음 세션부터 자동으로 채워집니다.</p>
-          </details>
-          <details class="faq-item">
-            <summary>게스트도 앱을 설치해야 신청할 수 있나요?</summary>
-            <p>아니요. 모바일 웹에서 초대 링크만 누르면 카카오 1초 로그인으로 바로 신청됩니다. 신청 직후 알림톡과 디지털 바코드 체크인 패스가 자동 발급됩니다.</p>
-          </details>
-          <details class="faq-item">
-            <summary>우리 크루원만 들어오는 비공개·정회원 전용 세션도 가능한가요?</summary>
-            <p>네. <strong>링크 전용(비공개)</strong>을 고르면 전국 공개 캘린더와 호스트 홈 어디에도 노출되지 않습니다. <strong>정회원 전용 초대 링크</strong>를 단톡방에 올리면 기존 크루원이 클릭 한 번으로 정회원 자동 등록됩니다.</p>
-          </details>
-          <details class="faq-item">
-            <summary>무료 알림톡 50건을 아껴 쓰려면 어떻게 하나요?</summary>
-            <p>운영룸의 <strong>알림톡·공지</strong> 탭에서 자동 알림 4종(신청·확정·승인·24시간 리마인더)을 세션별로 자유롭게 켜고 끌 수 있습니다. 예상 최대 차감 건수가 실시간 표시되어 한도를 미리 조절할 수 있어요.</p>
-          </details>
-          <details class="faq-item">
-            <summary>매주 같은 정기 모임을 여는 게 편한가요?</summary>
-            <p>네. <strong>내 공간 → 호스트 관리</strong>에서 <code>복제</code> 버튼 한 번이면 장소·안내문·계좌·그룹 옵션이 그대로 채워지고 날짜만 +7일 자동 제안됩니다. 이전 세션 운영진도 1클릭으로 불러올 수 있어요.</p>
-          </details>
-        </div>
-      </div>
-    </section>
-
-    <!-- 9. Final CTA -->
-    <section class="block" style="padding-top:8px;">
-      <div class="container">
-        <div class="cta-banner">
-          <h2><span data-crew-name>성수새벽런</span>의 이번 주 세션,<br />딱 한 번만 30초 만에 열어보세요.</h2>
-          <p>
-            구글폼 대신 양각 초대장과 9:16 포스터를 단톡방에 올리는 순간,<br />
-            멤버들이 먼저 “어? 이번에 바뀐 곳 너무 예쁘다”고 반응합니다.
-          </p>
-          <div class="cta-actions">
-            <a href="https://backtoraw.kr/new" class="btn btn-white">
-              지금 무료로 첫 세션 열기 →
-            </a>
-            <a href="https://backtoraw.kr" class="btn btn-ghost-dark">
-              backtoraw.kr 둘러보기
-            </a>
-            <button type="button" class="btn btn-ghost-dark" onclick="window.print()">
-              PDF로 저장하기
-            </button>
+          <div class="faq-list">
+            <details class="faq-item" open>
+              <summary>정말로 참가비·보증금 수수료가 0원인가요? 입금 확인은 어떻게 하나요?</summary>
+              <p>네. 참가자가 모임장 계좌로 직접 입금하는 구조라 플랫폼 수수료가 0원입니다. 모임장은 입금 내역을 확인한 뒤 운영 화면에서 <strong>‘승인’ 버튼 한 번</strong>만 누르면 참가자에게 확정 알림톡이 자동 발송됩니다. 계좌번호는 한 번만 저장해 두면 다음 모임부터 자동 입력됩니다.</p>
+            </details>
+            <details class="faq-item">
+              <summary>무료 알림톡 50건을 다 쓰면 자동으로 요금이 결제되나요?</summary>
+              <p>아니요. 무료 시작 시 카드를 등록하지 않으므로 <strong>절대 자동 결제되지 않습니다.</strong> 월 50건을 모두 사용하면 알림톡 발송만 잠시 멈추며, 모임 개설·신청 받기·포스터·출석 체크는 계속 무료로 이용하실 수 있습니다. 알림톡이 더 필요할 때만 Plus 또는 Pro를 직접 선택하시면 됩니다.</p>
+            </details>
+            <details class="faq-item">
+              <summary>참가자들도 앱을 따로 설치해야 신청할 수 있나요?</summary>
+              <p>아니요. 단톡방이나 인스타에서 링크를 누르면 <strong>앱 설치 없이 카카오 3초 로그인</strong>으로 바로 신청이 끝납니다. 신청 직후 알림톡과 현장 출석용 바코드가 바로 도착합니다.</p>
+            </details>
+            <details class="faq-item">
+              <summary>우리 멤버만 들어오는 비공개 모임도 열 수 있나요?</summary>
+              <p>네. 모임을 만들 때 <strong>링크 전용(비공개)</strong>을 선택하면 사이트 전체 일정표와 모임 페이지 어디에도 노출되지 않습니다. 링크를 받은 멤버만 신청할 수 있고, 참가자 명단도 언제든 엑셀 파일로 저장하실 수 있습니다.</p>
+            </details>
+            <details class="faq-item">
+              <summary>Pro(월 29,000원) 구독은 언제든 해지할 수 있나요?</summary>
+              <p>네. 약정이나 위약금 없이 마이페이지에서 클릭 한 번으로 언제든 해지할 수 있습니다. 미사용·중도 해지 환불 기준은 <a href="https://backtoraw.kr/refund-policy" target="_blank" rel="noopener">환불정책</a>에 그대로 명시되어 있습니다.</p>
+            </details>
           </div>
         </div>
       </div>
     </section>
 
-    <footer>
+    <!-- 6. Final Single CTA Banner + Real Scannable QR Code -->
+    <section class="block" style="padding-top:8px;">
       <div class="container">
-        <div class="font-jakarta" style="font-weight:800; letter-spacing:0.08em; color:var(--ink);">BACK TO RAW</div>
-        <div style="margin-top:4px;">전국 웰니스 커뮤니티 OS · https://backtoraw.kr · 문의: support@backtoraw.kr</div>
+        <div class="cta-banner">
+          <div>
+            <h2><span data-crew-name>우리 모임</span>의 이번 주 일정,<br />딱 한 번만 1분 만에 열어보세요.</h2>
+            <p>
+              구글폼 대신 감성 초대장과 9:16 포스터를 단톡방에 올리는 순간,
+              운영은 편해지고 모임의 첫인상이 달라집니다.
+            </p>
+            <div class="cta-single-wrap">
+              <a href="https://backtoraw.kr/new" class="btn btn-white">
+                무료로 첫 모임 만들기 →
+              </a>
+              <div class="cta-mini-note">
+                카카오 1초 로그인 → 모임 정보 입력 → 링크 완성 (카드 등록·심사 없음)
+              </div>
+            </div>
+          </div>
+
+          <!-- Real Scannable QR Code for https://backtoraw.kr/new (Desktop & Print) -->
+          <div class="qr-box" aria-label="휴대폰으로 바로 첫 모임 만들기 QR코드">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 27 27" shape-rendering="crispEdges" role="img" aria-label="https://backtoraw.kr/new QR코드">
+              <path fill="#FFFFFF" d="M0 0h27v27H0z"/>
+              <path stroke="#122F22" d="M1 1.5h7m2 0h2m2 0h1m4 0h7M1 2.5h1m5 0h1m3 0h1m1 0h5m1 0h1m5 0h1M1 3.5h1m1 0h3m1 0h1m1 0h3m5 0h1m1 0h1m1 0h3m1 0h1M1 4.5h1m1 0h3m1 0h1m1 0h1m3 0h5m1 0h1m1 0h3m1 0h1M1 5.5h1m1 0h3m1 0h1m1 0h2m2 0h2m2 0h1m1 0h1m1 0h3m1 0h1M1 6.5h1m5 0h1m1 0h6m1 0h2m1 0h1m5 0h1M1 7.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M9 8.5h1m1 0h1m3 0h2M1 9.5h1m1 0h5m2 0h2m1 0h4m2 0h5M1 10.5h2m6 0h1m2 0h2m1 0h1m1 0h1m2 0h1m3 0h1M1 11.5h3m3 0h1m1 0h6m1 0h1m2 0h1m1 0h2m1 0h2M1 12.5h4m1 0h1m1 0h1m2 0h3m4 0h2m5 0h1M1 13.5h2m4 0h2m3 0h1m1 0h1m1 0h4m1 0h1m1 0h3M1 14.5h2m1 0h2m7 0h2m2 0h1m2 0h1m1 0h1m1 0h1M1 15.5h1m2 0h1m2 0h3m4 0h4m1 0h4m1 0h2M1 16.5h1m2 0h1m3 0h4m1 0h1m1 0h1m1 0h2m1 0h2m3 0h1M1 17.5h1m3 0h4m1 0h1m2 0h3m1 0h5m1 0h1M9 18.5h3m2 0h1m1 0h2m3 0h2M1 19.5h7m2 0h6m1 0h1m1 0h1m1 0h1m1 0h3M1 20.5h1m5 0h1m1 0h4m4 0h1m3 0h2m2 0h1M1 21.5h1m1 0h3m1 0h1m1 0h1m2 0h10m1 0h1M1 22.5h1m1 0h3m1 0h1m1 0h2m2 0h1m2 0h1m1 0h2m1 0h5M1 23.5h1m1 0h3m1 0h1m1 0h1m5 0h1m6 0h2m1 0h1M1 24.5h1m5 0h1m4 0h1m2 0h1m1 0h1m2 0h3m2 0h1M1 25.5h7m1 0h1m4 0h2m2 0h1m1 0h6"/>
+            </svg>
+            <div class="qr-caption">폰으로 바로 열기<br />backtoraw.kr/new</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trustworthy Footer with Real Business Info & Legal Links -->
+    <footer>
+      <div class="container footer-inner">
+        <div>
+          <div class="font-jakarta" style="font-weight:800; letter-spacing:0.06em; color:var(--ink);">BACK TO RAW (백투로우)</div>
+          <div>웰니스 모임 개설·운영 도구 · 운영: 사주로 (대표 김호진) · 사업자등록번호 185-12-03000</div>
+          <div>통신판매업신고: 제 2026-서울강동-1988 호 · 서울특별시 강동구 천호대로176길 10-12, 503호 · 문의: support@backtoraw.kr</div>
+        </div>
+        <div class="footer-links">
+          <a href="https://backtoraw.kr/terms">이용약관</a>
+          <a href="https://backtoraw.kr/privacy">개인정보처리방침</a>
+          <a href="https://backtoraw.kr/refund-policy">환불정책</a>
+          <button type="button" onclick="window.print()">운영진 공유용 PDF 인쇄</button>
+        </div>
       </div>
     </footer>
   </div>
 
+  <!-- Mobile Sticky Bottom Single CTA -->
+  <div class="mobile-sticky-cta" id="mobile-sticky-cta" aria-label="빠른 모임 만들기">
+    <a href="https://backtoraw.kr/new" class="btn btn-pine btn-full" style="padding:13px 18px; font-size:14.5px;">
+      무료로 첫 모임 만들기 →
+    </a>
+    <div class="mobile-sticky-sub">카카오 1초 로그인 · 카드 등록 없음 · 수수료 0원</div>
+  </div>
+
   <script>
-    // 1. Live Crew Name Personalizer (updates Hero, CTA, 9:16 Poster, Alimtalk, Crew Hub & Kakao Notice)
+    // 1. Live Crew Name Personalizer (Neutral default + Korean-safe URL preview)
     const crewInput = document.getElementById("crew-name-input");
     const crewNameNodes = document.querySelectorAll("[data-crew-name]");
-    const crewCtaNodes = document.querySelectorAll("[data-crew-cta]");
     const crewUrlNodes = document.querySelectorAll("[data-crew-url]");
     const hubAvatar = document.getElementById("hub-avatar-initials");
     const noticeTextEl = document.getElementById("crew-notice-text");
@@ -1533,25 +1576,24 @@
     const pane1CoverImg = document.getElementById("pane1-cover");
     const storyCoverImg = document.getElementById("story-cover-img");
 
-    let currentHandle = "seongsu_run";
-
-    function toHandle(name) {
-      const ascii = name.toLowerCase().replace(/[^a-z0-9_]/g, "");
-      if (ascii.length >= 3) return ascii.slice(0, 16);
-      return currentHandle;
+    function formatPreviewUrl(rawName, explicitHandle) {
+      if (explicitHandle) return `backtoraw.kr/@${explicitHandle}`;
+      const trimmed = (rawName || "").trim();
+      if (!trimmed) return "backtoraw.kr/@우리모임주소";
+      const ascii = trimmed.toLowerCase().replace(/[^a-z0-9_]/g, "");
+      if (ascii.length >= 3) return `backtoraw.kr/@${ascii.slice(0, 16)}`;
+      return "backtoraw.kr/@우리모임주소";
     }
 
     function syncCrewName(rawName, explicitHandle) {
-      const clean = (rawName || "").trim() || "우리 크루";
-      if (explicitHandle) currentHandle = explicitHandle;
-      const handle = explicitHandle || toHandle(clean);
+      const clean = (rawName || "").trim() || "우리 모임";
+      const previewUrl = formatPreviewUrl(rawName, explicitHandle);
 
       crewNameNodes.forEach((n) => (n.textContent = clean));
-      crewCtaNodes.forEach((n) => (n.textContent = clean));
-      crewUrlNodes.forEach((n) => (n.textContent = `backtoraw.kr/@${handle}`));
-      if (hubAvatar) hubAvatar.textContent = clean.slice(0, 2);
+      crewUrlNodes.forEach((n) => (n.textContent = previewUrl));
+      if (hubAvatar) hubAvatar.textContent = clean.replace(/\s+/g, "").slice(0, 2);
       if (noticeTextEl) {
-        noticeTextEl.textContent = `[${clean} 이번 주 세션 신청 안내 🌿]\n\n이번 주부터 번거로운 구글폼 대신 카카오 1초 신청 링크로 바꿨어요!\n앱 설치 없이 링크 누르면 3초 만에 신청되고, 전날 카톡 알림톡과 체크인 패스까지 바로 도착합니다.\n\n👉 신청 링크: https://backtoraw.kr/s/xxxxxx\n(희망 그룹만 톡 눌러서 신청해 주세요!)`;
+        noticeTextEl.textContent = `[${clean} 이번 주 신청 안내 🌿]\n\n이번 주부터 번거로운 구글폼 대신 카카오 3초 신청 링크로 바꿨어요!\n앱 설치 없이 링크 누르면 바로 신청되고, 하루 전 카톡 알림과 출석 바코드까지 자동으로 도착합니다.\n\n👉 신청 링크: https://backtoraw.kr/s/xxxxxx\n(희망 옵션만 톡 눌러서 신청해 주세요!)`;
       }
     }
 
@@ -1585,7 +1627,6 @@
       });
     });
 
-    // Hero cover thumbnail dots
     document.querySelectorAll(".cover-dot").forEach((dot) => {
       dot.addEventListener("click", () => {
         const src = dot.dataset.heroCover;
@@ -1611,7 +1652,6 @@
       });
     });
 
-    // Interactive pace chips
     document.querySelectorAll("#demo-pace-chips .choice-chip").forEach((chip) => {
       chip.addEventListener("click", () => {
         document.querySelectorAll("#demo-pace-chips .choice-chip").forEach((c) => c.classList.remove("selected"));
@@ -1619,7 +1659,6 @@
       });
     });
 
-    // Interactive 9:16 Poster theme toggle
     const posterBtns = document.querySelectorAll("[data-poster-theme]");
     const storyFrame = document.getElementById("demo-story-frame");
     posterBtns.forEach((btn) => {
@@ -1636,68 +1675,68 @@
       });
     });
 
-    // 3. 5 Pillars Scenarios
+    // 3. 5 Wellness Setup Recipes (Honest practical setups — no fake quotes)
     const PILLARS = {
       move: {
-        badge: "⚡ 01 MOVE · 정기 러닝·피트니스 크루 추천",
-        quote: "“매주 60명 페이스 그룹 나누고 페이서 체크인하는 데 이제 3분이면 끝나요.”",
-        desc: "객관식 선택지로 A/B/C 페이스 그룹을 받고, 페이서들을 현장 스태프로 초대해 바코드로 1초 출석 체크하세요. 다음 주 정기런은 1클릭 복제로 바로 열립니다.",
+        badge: "추천 세팅 01 · 정기 러닝·피트니스 모임",
+        headline: "인원이 많아도 페이스 분반과 현장 출석이 엉키지 않게 세팅해 보세요",
+        desc: "신청할 때 선택 버튼으로 A·B·C 페이스 그룹을 바로 받고, 현장에서는 휴대폰 바코드 스캔으로 1초 만에 출석을 체크할 수 있습니다.",
         rows: [
-          ["추천 참가 방식", "무료 또는 노쇼방지 보증금 (수수료 0%)"],
-          ["사전 객관식 칩", "A그룹 5:30 / B그룹 6:00 / C그룹 입문"],
-          ["핵심 운영 기능", "스태프 체크인 · 정회원 링크 · 1클릭 복제"],
-          ["추천 알림 조합", "확정 + 24h 리마인더 + 우천 현장 공지"],
+          ["추천 참가 방식", "무료 또는 노쇼방지 보증금 (수수료 0원)"],
+          ["사전 선택 버튼", "A그룹 5:30 / B그룹 6:00 / C그룹 입문"],
+          ["핵심 운영 조합", "바코드 1초 출석 · 정회원 초대 링크"],
+          ["추천 알림톡", "참여 확정 + 하루 전 안내 + 우천 현장 공지"],
         ],
       },
       recover: {
-        badge: "💧 02 RECOVER · 요가·사우나·아이스배스 호스트 추천",
-        quote: "“스튜디오 감도에 어울리는 초대장과 수수료 0원 계좌 정산이 가장 만족스러워요.”",
-        desc: "딥파인·아이보리 톤의 에디토리얼 초대장으로 브랜드 신뢰를 높이고, 매트 대여·컨디션 메모를 사전 수집해 소수 정예 클래스의 완성도를 끌어올리세요.",
+        badge: "추천 세팅 02 · 요가·사우나·원데이 클래스",
+        headline: "감성 초대장으로 첫인상을 높이고, 참가비 수수료 없이 계좌로 정산하세요",
+        desc: "크림색·어두운 초록 초대장 디자인에 매트 대여·컨디션 질문을 미리 받아 두면, 소수 정예 클래스 준비가 훨씬 단정해집니다.",
         rows: [
-          ["추천 참가 방식", "유료 원데이 클래스 (기본 계좌 자동 채움)"],
-          ["사전 객관식 칩", "개인 매트 지참 / 스튜디오 매트 대여"],
-          ["핵심 운영 기능", "호스트 승인제 · 확정자 전용 집결지 메모"],
-          ["추천 알림 조합", "신청·입금 안내 + 승인 완료 + 24h 리마인더"],
+          ["추천 참가 방식", "유료 원데이 클래스 (모임장 계좌 직접 송금)"],
+          ["사전 선택 버튼", "개인 매트 지참 / 스튜디오 매트 대여"],
+          ["핵심 운영 조합", "입금 후 1클릭 승인 · 확정자 전용 장소 안내"],
+          ["추천 알림톡", "신청·입금 안내 + 승인 완료 + 하루 전 안내"],
         ],
       },
       mind: {
-        badge: "◎ 03 MIND · 명상·티 세레모니·리추얼 호스트 추천",
-        quote: "“단톡방 소음 없이 조용하고 단정한 종이 초대장 느낌 그대로 모임을 열 수 있어요.”",
-        desc: "양각 코튼 03 MIND 커버로 첫인상부터 고요한 무드를 전달하고, 세션 종료 후 따뜻한 한줄평을 호스트 전용 캘린더 홈에 아카이빙하세요.",
+        badge: "추천 세팅 03 · 명상·차 모임·소규모 리추얼",
+        headline: "단톡방 소음 없이 조용하고 단정한 종이 초대장 느낌으로 모임을 열어보세요",
+        desc: "링크 전용(비공개)으로 아는 사람끼리만 모집하고, 모임이 끝난 뒤에는 따뜻한 한줄 후기와 현장 사진을 전용 페이지에 모아둘 수 있습니다.",
         rows: [
           ["추천 참가 방식", "링크 전용(비공개) 또는 소규모 승인제"],
-          ["사전 객관식 칩", "호지차 / 보이차 / 논카페인 허브티"],
-          ["핵심 운영 기능", "9:16 양각 포스터 · 한줄평 아카이브"],
-          ["추천 알림 조합", "참여 확정 + 종료 후 포토·한줄평 알림"],
+          ["사전 선택 버튼", "호지차 / 보이차 / 논카페인 허브티"],
+          ["핵심 운영 조합", "감성 초대장 디자인 · 사진·후기 모아보기"],
+          ["추천 알림톡", "참여 확정 + 모임 후 사진·한줄 후기 안내"],
         ],
       },
       grow: {
-        badge: "🌱 04 GROW · 독서·모닝페이지·러닝 스터디 추천",
-        quote: "“인스타 프로필에 /@우리핸들 링크 하나만 걸어두니 매달 신규 멤버가 알아서 들어와요.”",
-        desc: "복잡한 카페 가입 절차 없이 카카오 1초 신청으로 진입 장벽을 낮추고, 사전 질문으로 나누고 싶은 주제를 미리 모아 밀도 있는 대화를 만드세요.",
+        badge: "추천 세팅 04 · 독서·모닝페이지·기록 모임",
+        headline: "인스타 프로필 링크 하나로 다음 모임 일정과 신청을 한곳에 모아두세요",
+        desc: "복잡한 카페 가입 없이 카카오 3초 신청으로 문턱을 낮추고, 사전 질문으로 나누고 싶은 문장을 미리 모아 대화를 풍성하게 만들 수 있습니다.",
         rows: [
           ["추천 참가 방식", "무료 또는 노쇼방지 보증금 10,000원"],
           ["사전 질문 활용", "이번 모임에서 나누고 싶은 한 문장"],
-          ["핵심 운영 기능", "/@handle 크루 홈 · 공유 포토 앨범"],
-          ["추천 알림 조합", "참여 확정 + 24h 리마인더"],
+          ["핵심 운영 조합", "인스타 프로필 전용 페이지 · 공유 사진첩"],
+          ["추천 알림톡", "참여 확정 + 하루 전 리마인더"],
         ],
       },
       explore: {
-        badge: "⛰ 05 EXPLORE · 트레일러닝·등산·아웃도어 대장 추천",
-        quote: "“산행 전날 비 올 때 카톡 알림톡 1번이면 전 인원에게 집결지 변경이 즉시 전달돼요.”",
-        desc: "안전 면책 동의와 비상연락처 수집이 기본 탑재되어 야외 활동 리스크를 줄여줍니다. 현장 공지를 보내면 초대장 상단에도 자동 고정되어 혼선이 없습니다.",
+        badge: "추천 세팅 05 · 등산·트레일러닝·아웃도어",
+        headline: "전날 날씨나 집결지가 바뀌어도 카톡 알림톡 한 번으로 전원에게 전달하세요",
+        desc: "안전 수칙 동의와 비상연락처 입력을 신청 단계에서 미리 받고, 긴급 공지를 보내면 초대장 상단에도 자동 고정되어 혼선을 줄여줍니다.",
         rows: [
           ["추천 참가 방식", "무료 또는 셔틀·장비 실비 직접 정산"],
-          ["사전 객관식 칩", "초급 8km / 중급 15km · 스틱 보유 여부"],
-          ["핵심 운영 기능", "안전 면책 동의 · 비상연락처 · 우천 공지"],
-          ["추천 알림 조합", "확정 + 24h 리마인더 + 긴급 기상 공지"],
+          ["사전 선택 버튼", "초급 8km / 중급 15km · 스틱 보유 여부"],
+          ["핵심 운영 조합", "안전 수칙·비상연락처 동의 · 우천 현장 공지"],
+          ["추천 알림톡", "참여 확정 + 하루 전 안내 + 긴급 기상 공지"],
         ],
       },
     };
 
     const pillarTabs = document.querySelectorAll(".pillar-tab");
     const pBadge = document.getElementById("p-badge");
-    const pQuote = document.getElementById("p-quote");
+    const pHeadline = document.getElementById("p-headline");
     const pDesc = document.getElementById("p-desc");
     const pRecipe = document.getElementById("p-recipe");
 
@@ -1711,7 +1750,7 @@
           t.setAttribute("aria-selected", String(active));
         });
         pBadge.textContent = data.badge;
-        pQuote.textContent = data.quote;
+        pHeadline.textContent = data.headline;
         pDesc.textContent = data.desc;
         pRecipe.innerHTML = data.rows
           .map(([k, v]) => `<div class="recipe-row"><span class="recipe-k">${k}</span><span class="recipe-v">${v}</span></div>`)
@@ -1728,36 +1767,82 @@
         copyStatus.textContent = "✓ 복사 완료! 단톡방에 바로 붙여 넣으세요.";
         copyStatus.style.color = "var(--pine)";
       } catch {
-        copyStatus.textContent = "텍스트를 길게 눌러 복사해 주세요.";
+        copyStatus.textContent = "문구를 길게 눌러 복사해 주세요.";
       }
     });
 
-    // 5. Fee Savings Calculator
+    // 5. Dual Mode Calculator (Paid Fee Savings vs Free Time Savings)
+    let calcMode = "paid";
+    const calcModeBtns = document.querySelectorAll("[data-calc-mode]");
+    const feeSliderWrap = document.getElementById("fee-slider-wrap");
     const slFee = document.getElementById("sl-fee");
     const slPeople = document.getElementById("sl-people");
     const slCount = document.getElementById("sl-count");
     const valFee = document.getElementById("val-fee");
     const valPeople = document.getElementById("val-people");
     const valCount = document.getElementById("val-count");
-    const valSaveYear = document.getElementById("val-save-year");
-    const valSaveMonth = document.getElementById("val-save-month");
+    const calcResLabel = document.getElementById("calc-res-label");
+    const calcResMain = document.getElementById("calc-res-main");
+    const calcResSub = document.getElementById("calc-res-sub");
 
     function updateCalc() {
       const fee = Number(slFee.value);
       const people = Number(slPeople.value);
       const count = Number(slCount.value);
-      const monthlyRev = fee * people * count;
-      const monthlySaved = Math.round(monthlyRev * 0.1);
-      const yearlySaved = monthlySaved * 12;
 
       valFee.textContent = `${fee.toLocaleString("ko-KR")}원`;
       valPeople.textContent = `${people}명`;
       valCount.textContent = `${count}회`;
-      valSaveYear.textContent = `연 ${yearlySaved.toLocaleString("ko-KR")}원 절약`;
-      valSaveMonth.textContent = `월 참가비 규모 ${monthlyRev.toLocaleString("ko-KR")}원 기준 · 매월 ${monthlySaved.toLocaleString("ko-KR")}원의 결제 수수료가 0원이 됩니다.`;
+
+      if (calcMode === "paid") {
+        feeSliderWrap.style.display = "block";
+        const monthlyRev = fee * people * count;
+        const monthlySaved = Math.round(monthlyRev * 0.1);
+        const yearlySaved = monthlySaved * 12;
+        calcResLabel.textContent = "타 모임 플랫폼(평균 수수료 10% 기준) 대비";
+        calcResMain.textContent = `연 ${yearlySaved.toLocaleString("ko-KR")}원 절약`;
+        calcResSub.textContent = `월 참가비 규모 ${monthlyRev.toLocaleString("ko-KR")}원 기준 · 매달 ${monthlySaved.toLocaleString("ko-KR")}원의 결제 수수료가 0원이 됩니다.`;
+      } else {
+        feeSliderWrap.style.display = "none";
+        // Realistic time estimate per session: ~40 min base (form + poster + notice) + ~2 min per attendee (sorting + replies + check-in)
+        const minutesPerSession = 40 + people * 2;
+        const monthlyHours = Math.round((minutesPerSession * count) / 60 * 10) / 10;
+        const yearlyHours = Math.round(monthlyHours * 12);
+        calcResLabel.textContent = "구글폼·엑셀·포스터·개별 안내 수작업 대비 (예상)";
+        calcResMain.textContent = `매달 약 ${monthlyHours}시간 절약`;
+        calcResSub.textContent = `회당 ${people}명 · 월 ${count}회 기준 · 1년이면 약 ${yearlyHours}시간의 운영 잡무를 줄이고 모임 자체에 집중할 수 있습니다.`;
+      }
     }
+
+    calcModeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        calcMode = btn.dataset.calcMode;
+        calcModeBtns.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", String(active));
+        });
+        updateCalc();
+      });
+    });
+
     [slFee, slPeople, slCount].forEach((el) => el.addEventListener("input", updateCalc));
     updateCalc();
+
+    // 6. Mobile Sticky Bottom CTA visibility (shows once hero CTA scrolls out)
+    const stickyBar = document.getElementById("mobile-sticky-cta");
+    const heroCta = document.getElementById("hero-primary-cta");
+    if (stickyBar && heroCta && "IntersectionObserver" in window) {
+      const obs = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            stickyBar.classList.toggle("visible", !entry.isIntersecting);
+          });
+        },
+        { threshold: 0.1 }
+      );
+      obs.observe(heroCta);
+    }
   </script>
 </body>
 </html>
