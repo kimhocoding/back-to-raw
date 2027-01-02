@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       {
+        source: "/host-guide",
+        destination: "/host-guide.html",
+      },
+      {
         source: "/@:handle",
         destination: "/host/:handle",
       },
